@@ -2052,76 +2052,127 @@ app.get("/livekit/token", function (req, res) {
     }
 });
 
+app.get("/health", function (req, res) {
+    res.status(200).send("ok");
+});
 app.get("/", function (req, res) {
     try {
+        function sendPageNotFound() {
+            if (res.headersSent) {
+                return;
+            }
+            res.set("Content-Type", "text/html");
+            res.status(404).write("<h4>Page Not Found 404</h4>");
+            res.end();
+        }
+
+        function sendServerError(message, error) {
+            if (error) {
+                console.log(message, error);
+            } else {
+                console.log(message);
+            }
+            if (!res.headersSent) {
+                res.status(500).send(message);
+            }
+        }
+
         hostname = req.hostname;
-        HostRepo.getById(1).then((res) => {
-            if (res) {
+        HostRepo.getById(1).then((hostRow) => {
+            if (hostRow) {
             } else {
                 HostRepo.create({ hostname: hostname, setting: 1 });
                 SiteRepo.create({ host: hostname, ids: 1 });
                 RefreshHostList();
             }
+        }).catch((error) => {
+            console.log("HostRepo.getById failed:", error);
         });
     
-        const isdmoin = ListHost.findIndex((x) => x.hostname.includes(req.hostname));
+        if (!Array.isArray(ListHost)) {
+            return sendPageNotFound();
+        }
+
+        const isdmoin = ListHost.findIndex((x) => x && x.hostname && x.hostname.includes(req.hostname));
         if (isdmoin != -1) {
             SettingRepo.getById(ListHost[isdmoin].setting).then((isdres) => {
                 if (isdres) {
-                    var SiteSettings = JSON.parse(isdres.site);
+                    var SiteSettings;
+                    try {
+                        SiteSettings = JSON.parse(isdres.site);
+                    } catch (error) {
+                        return sendServerError("Invalid site settings JSON", error);
+                    }
+                    if (!SiteSettings || !SiteSettings["siteScript"]) {
+                        return sendServerError("Site script setting missing");
+                    }
                     fs.readFile("uploads/" + SiteSettings["siteScript"], function (err, f) {
-                        if (f) {
-                            var array = f.toString().split("\n");
-                            array = JSON.parse(array);
-                            OwnerRepo.getById(1).then(function (own) {
-                                if (own) {
-                                    SiteRepo.getById(ListHost[isdmoin].setting).then((issi) => {
-                                        if (issi) {
-                                            res.render("index", {
-                                                title: array["title"] || "",
-                                                logo: '/site/' + issi.logo,
-                                                banner: '/site/' + issi.banner,
-                                                entrySlides: getEntrySlides(),
-                                                dailyRoomUrl: Config.DailyRoomUrl || "",
-                                                jitsiMeetingUrl: Config.JitsiMeetingUrl || "",
-                                                liveKitWsUrl: Config.LiveKitWsUrl || "wss://group-z3b4iud3.livekit.cloud",
-                                                liveKitToken: isLikelyJwt(Config.LiveKitToken) ? Config.LiveKitToken : "",
-                                                liveKitRoomName: Config.LiveKitRoomName || "",
-                                                rtcIceServers: Array.isArray(Config.RtcIceServers) ? Config.RtcIceServers : [],
-                                                online: filteredArray(online, "s", false).length,
-                                                namehost: '',
-                                                colors: {
-                                                    hicolor: SiteSettings["background"],
-                                                    bgcolor: SiteSettings["bg"],
-                                                    btcolor: SiteSettings["buttons"],
-                                                },
-                                                ifbanner: own.isbanner,
-                                                script: String(array["settscr"]),
-                                                head: String(array["setthead"]),
-                                                description: array["settdescription"] || "",
-                                                keywords: array["settkeywords"] || "",
-                                                istite: array["name"] || "",
-                                            });
-                                        };
-                                    });
-                                };
+                        if (err || !f) {
+                            return sendServerError("Site script file missing", err && err.message ? err.message : err);
+                        }
+
+                        var array;
+                        try {
+                            array = JSON.parse(f.toString());
+                        } catch (error) {
+                            return sendServerError("Invalid site script JSON", error);
+                        }
+
+                        OwnerRepo.getById(1).then(function (own) {
+                            if (!own) {
+                                return sendServerError("Owner settings missing");
+                            }
+                            SiteRepo.getById(ListHost[isdmoin].setting).then((issi) => {
+                                if (!issi) {
+                                    return sendServerError("Site record missing");
+                                }
+                                res.render("index", {
+                                    title: array["title"] || "",
+                                    logo: '/site/' + issi.logo,
+                                    banner: '/site/' + issi.banner,
+                                    entrySlides: getEntrySlides(),
+                                    dailyRoomUrl: Config.DailyRoomUrl || "",
+                                    jitsiMeetingUrl: Config.JitsiMeetingUrl || "",
+                                    liveKitWsUrl: Config.LiveKitWsUrl || "wss://group-z3b4iud3.livekit.cloud",
+                                    liveKitToken: isLikelyJwt(Config.LiveKitToken) ? Config.LiveKitToken : "",
+                                    liveKitRoomName: Config.LiveKitRoomName || "",
+                                    rtcIceServers: Array.isArray(Config.RtcIceServers) ? Config.RtcIceServers : [],
+                                    online: filteredArray(online, "s", false).length,
+                                    namehost: '',
+                                    colors: {
+                                        hicolor: SiteSettings["background"],
+                                        bgcolor: SiteSettings["bg"],
+                                        btcolor: SiteSettings["buttons"],
+                                    },
+                                    ifbanner: own.isbanner,
+                                    script: String(array["settscr"] || ""),
+                                    head: String(array["setthead"] || ""),
+                                    description: array["settdescription"] || "",
+                                    keywords: array["settkeywords"] || "",
+                                    istite: array["name"] || "",
+                                });
+                            }).catch((error) => {
+                                return sendServerError("SiteRepo.getById failed", error);
                             });
-                        };
+                        }).catch((error) => {
+                            return sendServerError("OwnerRepo.getById failed", error);
+                        });
                     });
     
                 } else {
-                    res.set("Content-Type", "text/html");
-                    res.write("<h4>Page Not Found 404</h4>");
-                    res.end();
+                    sendPageNotFound();
                 }
+            }).catch((error) => {
+                return sendServerError("SettingRepo.getById failed", error);
             });
         } else {
-            res.set("Content-Type", "text/html");
-            res.write("<h4>Page Not Found 404</h4>");
-            res.end();
+            sendPageNotFound();
         }
     } catch (error) {
        console.log(error) ;
+       if (!res.headersSent) {
+            res.status(500).send("Internal Server Error");
+       }
     }
    
 });
