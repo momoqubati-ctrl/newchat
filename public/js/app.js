@@ -1416,6 +1416,56 @@ function applyMicAvailabilityUI() {
 function setStageLocalAudioEnabled(enabled) {
     var desired = !!enabled;
     var applied = false;
+
+    function emitMicState(tag) {
+        try {
+            if (socket && myid) {
+                socket.emit("broadcasting", {
+                    cmd: "mic-state",
+                    muted: !desired
+                });
+                if (window.__voiceTrace) {
+                    window.__voiceTrace("mic-state:emit:stageToggle", { user: myid, muted: !desired, tag: tag || "" });
+                }
+            }
+        } catch (errEmit) {
+            console.log("mic-state emit failed:", errEmit);
+        }
+    }
+
+    function replaceOutgoingAudioTrack(newTrack) {
+        if (!newTrack) {
+            return false;
+        }
+        var replaced = false;
+        try {
+            if (typeof ic !== "undefined" && ic && ic.peeres) {
+                Object.keys(ic.peeres).forEach(function (slotKey) {
+                    var peers = ic.peeres[slotKey] || {};
+                    Object.keys(peers).forEach(function (peerKey) {
+                        var peerObj = peers[peerKey];
+                        var pc = peerObj && (peerObj.pc || peerObj.peerConnection || peerObj.connection);
+                        if (!pc || typeof pc.getSenders !== "function") {
+                            return;
+                        }
+                        pc.getSenders().forEach(function (sender) {
+                            if (sender && sender.track && sender.track.kind === "audio") {
+                                if (typeof sender.replaceTrack === "function") {
+                                    sender.replaceTrack(newTrack);
+                                }
+                                sender.track.enabled = desired;
+                                replaced = true;
+                            }
+                        });
+                    });
+                });
+            }
+        } catch (errReplace) {
+            console.log("sender track replace failed:", errReplace);
+        }
+        return replaced;
+    }
+
     try {
         if (window.call && typeof call.setLocalAudio === "function") {
             call.setLocalAudio(desired);
@@ -1424,19 +1474,30 @@ function setStageLocalAudioEnabled(enabled) {
     } catch (err) {
         console.log("setLocalAudio failed:", err);
     }
+
+    var localTrackEnded = false;
     try {
         if (ie && typeof ie.getAudioTracks === "function") {
             var tracks = ie.getAudioTracks();
             if (tracks && tracks.length) {
                 for (var i = 0; i < tracks.length; i++) {
+                    if (tracks[i].readyState === "ended") {
+                        localTrackEnded = true;
+                        continue;
+                    }
                     tracks[i].enabled = desired;
+                    applied = true;
                 }
-                applied = true;
+            } else {
+                localTrackEnded = true;
             }
+        } else if (desired) {
+            localTrackEnded = true;
         }
     } catch (err2) {
         console.log("legacy mic toggle failed:", err2);
     }
+
     try {
         if (typeof ic !== "undefined" && ic && ic.peeres) {
             Object.keys(ic.peeres).forEach(function (slotKey) {
@@ -1449,6 +1510,10 @@ function setStageLocalAudioEnabled(enabled) {
                     }
                     pc.getSenders().forEach(function (sender) {
                         if (sender && sender.track && sender.track.kind === "audio") {
+                            if (sender.track.readyState === "ended") {
+                                localTrackEnded = true;
+                                return;
+                            }
                             sender.track.enabled = desired;
                             applied = true;
                         }
@@ -1459,18 +1524,35 @@ function setStageLocalAudioEnabled(enabled) {
     } catch (err3) {
         console.log("sender track toggle failed:", err3);
     }
-    try {
-        if (applied && socket && myid) {
-            socket.emit("broadcasting", {
-                cmd: "mic-state",
-                muted: !desired
-            });
-            if (window.__voiceTrace) {
-                window.__voiceTrace("mic-state:emit:stageToggle", { user: myid, muted: !desired, applied: applied });
+
+    if (desired && localTrackEnded && navigator.mediaDevices && typeof navigator.mediaDevices.getUserMedia === "function") {
+        navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
+            try {
+                var newTrack = stream && stream.getAudioTracks ? stream.getAudioTracks()[0] : null;
+                if (!newTrack) {
+                    return;
+                }
+                try {
+                    if (ie && typeof ie.getTracks === "function") {
+                        ie.getTracks().forEach(function (oldTrack) {
+                            try { oldTrack.stop(); } catch (e) {}
+                        });
+                    }
+                } catch (e) {}
+                ie = stream;
+                newTrack.enabled = true;
+                replaceOutgoingAudioTrack(newTrack);
+                emitMicState("reacquire-track");
+            } catch (errNewTrack) {
+                console.log("reacquire track failed:", errNewTrack);
             }
-        }
-    } catch (err4) {
-        console.log("mic-state emit failed:", err4);
+        }).catch(function (errGetUserMedia) {
+            console.log("getUserMedia on unmute failed:", errGetUserMedia);
+        });
+    }
+
+    if (applied) {
+        emitMicState("direct-toggle");
     }
     return applied;
 }
