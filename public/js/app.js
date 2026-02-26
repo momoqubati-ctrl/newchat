@@ -1415,10 +1415,26 @@ function applyMicAvailabilityUI() {
 }
 function setStageLocalAudioEnabled(enabled) {
     var desired = !!enabled;
+    var applied = false;
+    try {
+        if (typeof livekitLocalTrack !== "undefined" && livekitLocalTrack) {
+            if (typeof __setLiveKitTrackEnabled === "function") {
+                __setLiveKitTrackEnabled(livekitLocalTrack, desired);
+                applied = true;
+            } else if (livekitLocalTrack.mediaStreamTrack) {
+                livekitLocalTrack.mediaStreamTrack.enabled = desired;
+                applied = true;
+            }
+        }
+    } catch (err0) {
+        console.log("livekit mic toggle failed:", err0);
+    }
     try {
         if (window.call && typeof call.setLocalAudio === "function") {
             call.setLocalAudio(desired);
-            return true;
+            if ((typeof jitsiApi !== "undefined" && jitsiApi) || (typeof livekitLocalTrack !== "undefined" && livekitLocalTrack)) {
+                applied = true;
+            }
         }
     } catch (err) {
         console.log("setLocalAudio failed:", err);
@@ -1430,13 +1446,35 @@ function setStageLocalAudioEnabled(enabled) {
                 for (var i = 0; i < tracks.length; i++) {
                     tracks[i].enabled = desired;
                 }
-                return true;
+                applied = true;
             }
         }
     } catch (err2) {
         console.log("legacy mic toggle failed:", err2);
     }
-    return false;
+    try {
+        if (typeof ic !== "undefined" && ic && ic.peeres) {
+            Object.keys(ic.peeres).forEach(function (slotKey) {
+                var peers = ic.peeres[slotKey] || {};
+                Object.keys(peers).forEach(function (peerKey) {
+                    var peerObj = peers[peerKey];
+                    var pc = peerObj && (peerObj.pc || peerObj.peerConnection || peerObj.connection);
+                    if (!pc || typeof pc.getSenders !== "function") {
+                        return;
+                    }
+                    pc.getSenders().forEach(function (sender) {
+                        if (sender && sender.track && sender.track.kind === "audio") {
+                            sender.track.enabled = desired;
+                            applied = true;
+                        }
+                    });
+                });
+            });
+        }
+    } catch (err3) {
+        console.log("sender track toggle failed:", err3);
+    }
+    return applied;
 }
 function fmute(e) {
     e.preventDefault(), e.stopPropagation();
