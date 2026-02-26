@@ -6200,13 +6200,20 @@ playTrack = function (evt) {
                 participantIdForAudio = String(evt.participant.identity || evt.participant.sid || evt.participant.session_id || "");
             }
         } catch (e) {}
+        var isSelfParticipantAudio = false;
+        try {
+            isSelfParticipantAudio = !!participantIdForAudio && String(participantIdForAudio) === String(typeof myid !== "undefined" ? myid : "");
+        } catch (e) {}
         attachedEl.autoplay = true;
-        attachedEl.muted = false;
-        attachedEl.volume = 1;
+        attachedEl.muted = !!isSelfParticipantAudio;
+        attachedEl.volume = isSelfParticipantAudio ? 0 : 1;
         attachedEl.playsInline = true;
         attachedEl.setAttribute("data-livekit-audio", "1");
         if (participantIdForAudio) {
             attachedEl.setAttribute("data-participant-id", participantIdForAudio);
+        }
+        if (isSelfParticipantAudio) {
+            attachedEl.setAttribute("data-self-audio", "1");
         }
         if (attachedEl.parentNode !== document.body) {
             document.body.appendChild(attachedEl);
@@ -7070,7 +7077,7 @@ function __setLiveKitTrackEnabled(track, enabled) {
         if (!userId) {
             return;
         }
-        var muted = __isMutedForMe(userId);
+        var muted = __isMutedForMe(userId) || String(userId) === String(typeof myid !== "undefined" ? myid : "");
 
         var scoped = $("#prod" + userId + " audio");
         scoped.each(function () {
