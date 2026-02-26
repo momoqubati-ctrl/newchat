@@ -1413,6 +1413,54 @@ function applyMicAvailabilityUI() {
         }
     });
 }
+function setStageLocalAudioEnabled(enabled) {
+    var desired = !!enabled;
+    var applied = false;
+    try {
+        if (window.call && typeof call.setLocalAudio === "function") {
+            call.setLocalAudio(desired);
+            applied = true;
+        }
+    } catch (err) {
+        console.log("setLocalAudio failed:", err);
+    }
+    try {
+        if (ie && typeof ie.getAudioTracks === "function") {
+            var tracks = ie.getAudioTracks();
+            if (tracks && tracks.length) {
+                for (var i = 0; i < tracks.length; i++) {
+                    tracks[i].enabled = desired;
+                }
+                applied = true;
+            }
+        }
+    } catch (err2) {
+        console.log("legacy mic toggle failed:", err2);
+    }
+    try {
+        if (typeof ic !== "undefined" && ic && ic.peeres) {
+            Object.keys(ic.peeres).forEach(function (slotKey) {
+                var peers = ic.peeres[slotKey] || {};
+                Object.keys(peers).forEach(function (peerKey) {
+                    var peerObj = peers[peerKey];
+                    var pc = peerObj && (peerObj.pc || peerObj.peerConnection || peerObj.connection);
+                    if (!pc || typeof pc.getSenders !== "function") {
+                        return;
+                    }
+                    pc.getSenders().forEach(function (sender) {
+                        if (sender && sender.track && sender.track.kind === "audio") {
+                            sender.track.enabled = desired;
+                            applied = true;
+                        }
+                    });
+                });
+            });
+        }
+    } catch (err3) {
+        console.log("sender track toggle failed:", err3);
+    }
+    return applied;
+}
 function fmute(e) {
     e.preventDefault(), e.stopPropagation();
     var t = $(this);
@@ -1439,15 +1487,15 @@ function fmute(e) {
             return;
         }
         var isMicOn = t.attr("data-mic-on") === "1";
-        if (window.call && typeof call.setLocalAudio === "function") {
+        {
             if (isMicOn) {
-                call.setLocalAudio(false);
+                setStageLocalAudioEnabled(false);
                 console.log("�� �������");
                 t.attr("data-mic-on", "0");
                 t.text("����� �����");
                 scope.find(".ismute").show();
             } else {
-                call.setLocalAudio(true);
+                setStageLocalAudioEnabled(true);
                 console.log("�� �������");
                 t.attr("data-mic-on", "1");
                 t.text("����� �����");
@@ -1586,9 +1634,9 @@ function fx(e) {
                 (ia[e.it].ev = !0), (ia[e.it].id = e.user);
                 var t = getuser(e.user),
                     o = $(".broadcasters .prod[data='" + e.it + "']");
-                if (e.user === myid && window.call && typeof call.setLocalAudio === "function") {
+                if (e.user === myid) {
                     var isMutedByStateNew = !!(micMutedUsers && micMutedUsers[String(myid)]);
-                    call.setLocalAudio(!isMutedByStateNew);
+                    setStageLocalAudioEnabled(!isMutedByStateNew);
                     if (window.__voiceTrace) {
                         window.__voiceTrace("stage:autoAudioState", { slot: e.it, user: e.user, enabled: !isMutedByStateNew });
                     }
@@ -1667,9 +1715,9 @@ function fx(e) {
                 //   console.log(e.ev);
                     var t = getuser(e.id),
                         n = $(".broadcasters .prod[data='" + o + "']");
-                    if (e.id === myid && window.call && typeof call.setLocalAudio === "function") {
+                    if (e.id === myid) {
                         var isMutedByState = !!(micMutedUsers && micMutedUsers[String(myid)]);
-                        call.setLocalAudio(!isMutedByState);
+                        setStageLocalAudioEnabled(!isMutedByState);
                         if (window.__voiceTrace) {
                             window.__voiceTrace("stage:autoAudioStateFromAll", { slot: o, user: e.id, enabled: !isMutedByState });
                         }
@@ -1703,7 +1751,7 @@ function fo(t) {
                 n.children().show(), n.find(".ismute").hide(), n.removeClass("is_speaking"), n.find(".evant").hide(), n.find("audio").remove(), n.css("background-image", ""), n.attr("id", "");
             
                 if (myid === o.target)
-                call.setLocalAudio(false);
+                setStageLocalAudioEnabled(false);
 
                 inmic=false;
             }

@@ -2109,23 +2109,25 @@ app.get("/", function (req, res) {
                     }
                     fs.readFile("uploads/" + SiteSettings["siteScript"], function (err, f) {
                         if (err || !f) {
-                            return sendServerError("Site script file missing", err && err.message ? err.message : err);
+                            console.log("siteScript read error:", err && err.message, SiteSettings["siteScript"]);
+                            return res.status(500).send("Site script file missing");
                         }
 
                         var array;
                         try {
                             array = JSON.parse(f.toString());
-                        } catch (error) {
-                            return sendServerError("Invalid site script JSON", error);
+                        } catch (e) {
+                            console.log("siteScript JSON parse error:", e.message);
+                            return res.status(500).send("Invalid site script JSON");
                         }
 
                         OwnerRepo.getById(1).then(function (own) {
                             if (!own) {
-                                return sendServerError("Owner settings missing");
+                                return res.status(500).send("Owner settings missing");
                             }
                             SiteRepo.getById(ListHost[isdmoin].setting).then((issi) => {
                                 if (!issi) {
-                                    return sendServerError("Site record missing");
+                                    return res.status(500).send("Site record missing");
                                 }
                                 res.render("index", {
                                     title: array["title"] || "",
@@ -2152,11 +2154,13 @@ app.get("/", function (req, res) {
                                     keywords: array["settkeywords"] || "",
                                     istite: array["name"] || "",
                                 });
-                            }).catch((error) => {
-                                return sendServerError("SiteRepo.getById failed", error);
+                            }).catch((e) => {
+                                console.log("SiteRepo.getById error:", e);
+                                return res.status(500).send("Site repo error");
                             });
-                        }).catch((error) => {
-                            return sendServerError("OwnerRepo.getById failed", error);
+                        }).catch((e) => {
+                            console.log("OwnerRepo.getById error:", e);
+                            return res.status(500).send("Owner repo error");
                         });
                     });
     
