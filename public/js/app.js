@@ -1491,8 +1491,6 @@ function setStageLocalAudioEnabled(enabled) {
             } else {
                 localTrackEnded = true;
             }
-        } else if (desired) {
-            localTrackEnded = true;
         }
     } catch (err2) {
         console.log("legacy mic toggle failed:", err2);
@@ -1525,7 +1523,7 @@ function setStageLocalAudioEnabled(enabled) {
         console.log("sender track toggle failed:", err3);
     }
 
-    if (desired && localTrackEnded && navigator.mediaDevices && typeof navigator.mediaDevices.getUserMedia === "function") {
+    if (desired && localTrackEnded && !applied && navigator.mediaDevices && typeof navigator.mediaDevices.getUserMedia === "function") {
         navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
             try {
                 var newTrack = stream && stream.getAudioTracks ? stream.getAudioTracks()[0] : null;
@@ -1541,8 +1539,14 @@ function setStageLocalAudioEnabled(enabled) {
                 } catch (e) {}
                 ie = stream;
                 newTrack.enabled = true;
-                replaceOutgoingAudioTrack(newTrack);
+                var replaced = replaceOutgoingAudioTrack(newTrack);
+                if (window.call && typeof call.setLocalAudio === "function") {
+                    try { call.setLocalAudio(true); } catch (e2) {}
+                }
                 emitMicState("reacquire-track");
+                if (window.__voiceTrace) {
+                    window.__voiceTrace("reacquire-track:done", { replaced: !!replaced });
+                }
             } catch (errNewTrack) {
                 console.log("reacquire track failed:", errNewTrack);
             }
