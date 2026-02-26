@@ -6032,6 +6032,7 @@ async function initLiveKitAudio() {
         adaptiveStream: true,
         dynacast: true
     });
+    var currentRoom = livekitRoom;
 
     var roomEvent = livekitSdk.RoomEvent || {};
     livekitRoom.on(roomEvent.TrackSubscribed || "trackSubscribed", function (track, publication, participant) {
@@ -6073,12 +6074,14 @@ async function initLiveKitAudio() {
 
     livekitRoom.on(roomEvent.Disconnected || "disconnected", function () {
         livekitLocalTrack = null;
-        livekitRoom = null;
+        if (livekitRoom === currentRoom) {
+            livekitRoom = null;
+        }
         livekitParticipantCount = 0;
         setParticipantCountText(0);
     });
 
-    await livekitRoom.connect(livekitWsUrl, livekitToken, {
+    await currentRoom.connect(livekitWsUrl, livekitToken, {
         autoSubscribe: true
     });
 
@@ -6088,7 +6091,10 @@ async function initLiveKitAudio() {
             noiseSuppression: true,
             autoGainControl: true
         });
-        await livekitRoom.localParticipant.publishTrack(livekitLocalTrack);
+        if (!currentRoom || !currentRoom.localParticipant) {
+            throw new Error("LiveKit room disconnected before localParticipant was ready");
+        }
+        await currentRoom.localParticipant.publishTrack(livekitLocalTrack);
         __setLiveKitTrackEnabled(livekitLocalTrack, false);
     }
 
