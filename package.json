@@ -1,0 +1,37 @@
+{
+  "name": "ChatSystem",
+  "version": "1.0.5",
+  "description": "This chat by mahdi slama",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "stop": "node -e \"process.exit(0)\"",
+    "restart": "node server.js"
+  },
+  "dependencies": {
+    "@citoyasha/yt-search": "^1.0.1",
+    "babel-plugin-transform-remove-console": "^6.9.4",
+    "bluebird": "^3.7.2",
+    "child_process": "^1.0.2",
+    "cors": "^2.8.6",
+    "ejs": "^4.0.1",
+    "express": "^5.2.1",
+    "g": "^2.0.1",
+    "jimp": "^1.6.0",
+    "multer": "^2.0.2",
+    "mysql": "^2.18.1",
+    "password-hash": "^1.2.2",
+    "readline": "^1.3.0",
+    "socket.io": "^4.8.3"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "overrides": {
+    "minimatch": "^10.2.2"
+  },
+  "devDependencies": {
+    "gulp": "^5.0.1",
+    "peer": "^1.0.2"
+  }
+}
