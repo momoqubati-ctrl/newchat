@@ -14,32 +14,6 @@
     <meta name="viewport" content=" user-scalable=0, width=device-width" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
-    <script>
-        window.tailwind = window.tailwind || {};
-        window.tailwind.config = {
-            theme: {
-                extend: {
-                    colors: {
-                        brand: {
-                            50: "#eef7ff",
-                            100: "#d8ecff",
-                            500: "#2f6fd6",
-                            600: "#285bc1",
-                            700: "#2149a2",
-                            900: "#1b2440"
-                        }
-                    },
-                    boxShadow: {
-                        soft: "0 18px 60px rgba(15, 23, 42, .18)"
-                    }
-                }
-            }
-        };
-    </script>
-    <script src="https://cdn.tailwindcss.com"></script>
     <link rel="preload" as="image" href="44.png" />
     <title><%= title %></title>
     <meta name="description" content="<%= description %>" />
@@ -199,149 +173,6 @@
     <% if(head){ %>
     <%- head %>
     <% } %>
-<style type="text/tailwindcss">
-    @layer base {
-        body {
-            font-family: "Tajawal", sans-serif;
-            @apply bg-slate-900 text-slate-100;
-        }
-    }
-
-    @layer components {
-        body.entry-split {
-            @apply bg-gradient-to-br from-slate-950 via-slate-900 to-slate-800;
-        }
-
-        body.entry-split::before {
-            content: "";
-            position: fixed;
-            inset: 0;
-            background:
-                radial-gradient(circle at 20% 20%, rgba(59,130,246,.20), transparent 45%),
-                radial-gradient(circle at 80% 15%, rgba(16,185,129,.14), transparent 42%),
-                radial-gradient(circle at 50% 90%, rgba(168,85,247,.12), transparent 48%);
-            pointer-events: none;
-            z-index: 0;
-        }
-
-        .entry-split-stage {
-            @apply rounded-3xl border border-white/10 shadow-soft overflow-hidden backdrop-blur-sm;
-            z-index: 1;
-        }
-
-        .dad {
-            @apply relative z-10 px-2 sm:px-4;
-        }
-
-        #Hchat {
-            @apply bg-white/90 text-slate-800 border border-white/60 rounded-3xl shadow-soft overflow-hidden backdrop-blur-xl;
-        }
-
-        #Hchat .homeTop > a.label.label-primary.fl {
-            @apply !bg-gradient-to-r !from-brand-700 !to-brand-500 !border-0 !rounded-none !text-white;
-        }
-
-        #Hchat .isbnr {
-            @apply rounded-xl border border-slate-200 shadow-sm;
-        }
-
-        #Hchat .nav.nav-tabs {
-            @apply mt-3 flex w-full gap-1 rounded-xl bg-slate-100 p-1 border-0;
-        }
-
-        #Hchat .nav.nav-tabs > li {
-            @apply float-none inline-block flex-1;
-        }
-
-        #Hchat .nav.nav-tabs > li > a {
-            @apply !border-0 rounded-lg text-center text-slate-700 bg-transparent px-2 py-2;
-        }
-
-        #Hchat .nav.nav-tabs > li.active > a,
-        #Hchat .nav.nav-tabs > li > a:hover {
-            @apply !bg-white !text-brand-700 shadow-sm;
-        }
-
-        #Hchat input.border.corner,
-        #Hchat textarea.border.corner {
-            @apply w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-500/40;
-        }
-
-        #Hchat .sagin {
-            @apply rounded-xl !border-0 !bg-gradient-to-r !from-emerald-500 !to-teal-500 text-white shadow-md hover:brightness-105;
-        }
-
-        #Hchat .label.mini.fl.label-primary {
-            @apply flex items-center justify-between gap-2 rounded-xl border border-slate-200 !bg-slate-50 !text-slate-700 px-2 py-2;
-        }
-
-        #Hchat .loginstat {
-            @apply !bg-brand-50 !text-brand-700 rounded-lg border border-brand-100;
-        }
-
-        #room {
-            @apply mt-2 rounded-2xl border border-white/10 bg-slate-900/70 shadow-soft backdrop-blur-md overflow-hidden;
-        }
-
-        #d2 {
-            @apply bg-slate-950/40;
-        }
-
-        #room .footer {
-            @apply !bg-white/90 backdrop-blur border-t border-slate-200/70;
-        }
-
-        #tbox {
-            @apply !bg-slate-100 !text-slate-800 border border-slate-300 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-brand-500/35;
-        }
-
-        #d0 {
-            @apply !bg-slate-800/95 border-b border-white/10;
-        }
-
-        #d0 .ae.label.label-primary {
-            @apply !bg-slate-700/90 !border-slate-600 !text-white rounded-xl mr-1 ml-1 transition hover:!bg-brand-600;
-        }
-
-        #dpnl {
-            @apply !bg-white/95 !border-slate-200 rounded-2xl shadow-soft backdrop-blur-xl;
-        }
-
-        #dpnl .pnhead {
-            @apply !bg-slate-100 !text-slate-800 rounded-lg border border-slate-200;
-        }
-
-        #users, #chats, #wall, #rooms, #settings, #mic {
-            @apply !bg-white/80;
-        }
-
-        .lonline.light.break {
-            @apply rounded-xl border border-slate-200 bg-white/80 mt-2;
-        }
-
-        .fr.borderg.bg {
-            @apply rounded-xl border border-white/10 bg-slate-800/70 px-3 py-2 text-center;
-        }
-    }
-    
-    @media (max-width: 640px) {
-        .entry-split-stage {
-            @apply hidden;
-        }
-
-        .dad {
-            @apply max-w-full px-2;
-        }
-
-        #Hchat {
-            @apply rounded-2xl;
-        }
-
-        #room {
-            @apply rounded-xl;
-        }
-    }
-</style>
 <style>
     * {
     font-family: serif;
@@ -360,7 +191,7 @@
 
 @font-face {
     font-family: 'FontAwesome';
-    src: url('../fonts/fontawesome-webfont3295.woff2?v=4.5.0') format('woff2');
+    src: url('../fonts/fontawesome-webfont.woff2?v=4.5.0') format('woff2');
     font-weight: normal;
     font-style: normal;
     font-display: swap;
@@ -9320,30 +9151,6 @@ crossorigin="anonymous"></script> -->
 
 
 </style>
-<style>
-    body, body * {
-        font-family: "Tajawal", sans-serif !important;
-    }
-    #tbox, #Hchat input, #Hchat textarea {
-        font-weight: 500 !important;
-    }
-    /* Keep the mic strip fixed when mobile keyboard opens; only chat area should shift */
-    :root {
-        --broadcasters-strip-height: 58px;
-    }
-    .broadcasters {
-        position: fixed !important;
-        top: 0 !important;
-        left: 50% !important;
-        transform: translateX(-50%) !important;
-        width: calc(100vw - 4px) !important;
-        max-width: 380px !important;
-        z-index: 1005 !important;
-    }
-    #room {
-        padding-top: var(--broadcasters-strip-height) !important;
-    }
-</style>
 
 <script>
     $(`<div><marquee direction="right" width="100%" id="des0" onmouseover="this.stop()" onmouseout="this.start()" scrolldelay="2" scrollamount="4"> اهلا وسهلا بكم في شات <font color="#357524" class="des2"> ارجوان  </font>افضل حضور الاسبوع<font class="des2" color="#800000">قريبا </font>مبدع الشات <font class="des2" color="#223366"> قريبا </font>افضل روم لهذا الاسبوع<font class="des2" color="#ff00ff"> قريبا   </font>افضل سوبر هذا الآسبوع  <font class="des2" color="#5CAD9A">قريبا </font>مبدع الحائط لهذا الاسبوع<font class="des2" color="#800000"> َقريبا  </font>مع تمنياتنا للجميع باطيب الاوقات </marquee></div>`).insertBefore('.lonline.light.break');
@@ -9401,48 +9208,5 @@ crossorigin="anonymous"></script> -->
         $(".storiesWrapper2").css("display", "block");
     }
 </script>
-<style>
-    /* Final icon-font hard fix: prevent Arabic/UI font overrides from replacing icon glyphs */
-    @font-face {
-        font-family: 'FontAwesome';
-        src: url('/fonts/fontawesome-webfont3295.woff2?v=4.5.0') format('woff2');
-        font-weight: normal;
-        font-style: normal;
-        font-display: swap;
-    }
-
-    .fa,
-    .fa::before,
-    [class^="fa-"],
-    [class^="fa-"]::before,
-    [class*=" fa-"],
-    [class*=" fa-"]::before {
-        font-family: 'FontAwesome' !important;
-        font-style: normal !important;
-        font-weight: normal !important;
-        font-variant: normal !important;
-        text-transform: none !important;
-        line-height: 1 !important;
-        speak: none;
-        -webkit-font-smoothing: antialiased;
-        -moz-osx-font-smoothing: grayscale;
-    }
-
-    /* If bootstrap glyphicons font files are missing, avoid forcing broken glyph font on pseudo icons */
-    .glyphicon,
-    .glyphicon::before {
-        font-family: 'FontAwesome', 'Glyphicons Halflings' !important;
-        font-style: normal !important;
-        font-weight: normal !important;
-    }
-
-    /* Iconify custom elements should not inherit icon fonts */
-    iconify-icon {
-        font-family: initial !important;
-        font-style: normal !important;
-        font-weight: normal !important;
-        display: inline-block;
-    }
-</style>
 
 </html>
