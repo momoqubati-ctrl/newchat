@@ -1459,6 +1459,19 @@ function setStageLocalAudioEnabled(enabled) {
     } catch (err3) {
         console.log("sender track toggle failed:", err3);
     }
+    try {
+        if (applied && socket && myid) {
+            socket.emit("broadcasting", {
+                cmd: "mic-state",
+                muted: !desired
+            });
+            if (window.__voiceTrace) {
+                window.__voiceTrace("mic-state:emit:stageToggle", { user: myid, muted: !desired, applied: applied });
+            }
+        }
+    } catch (err4) {
+        console.log("mic-state emit failed:", err4);
+    }
     return applied;
 }
 function fmute(e) {
