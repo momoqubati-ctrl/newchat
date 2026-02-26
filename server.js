@@ -2027,10 +2027,9 @@ app.get("/livekit/token", function (req, res) {
         const identity = String(req.query.identity || ("guest-" + Date.now()));
         let token = "";
 
-        if (isLikelyJwt(Config.LiveKitToken)) {
+        token = createLiveKitAccessToken(room, identity);
+        if (!token && isLikelyJwt(Config.LiveKitToken)) {
             token = Config.LiveKitToken;
-        } else {
-            token = createLiveKitAccessToken(room, identity);
         }
 
         if (!token) {

@@ -6472,9 +6472,7 @@ async function __ensureLiveKitToken(roomName) {
         window.LIVEKIT_WS_URL = "wss://group-z3b4iud3.livekit.cloud";
     }
 
-    if (__isLikelyJwtToken(window.LIVEKIT_TOKEN)) {
-        return true;
-    }
+    var existingJwtToken = __isLikelyJwtToken(window.LIVEKIT_TOKEN) ? String(window.LIVEKIT_TOKEN) : "";
 
     try {
         var identity = (typeof myid !== "undefined" && myid) ? String(myid) : ("guest-" + Date.now());
@@ -6484,7 +6482,7 @@ async function __ensureLiveKitToken(roomName) {
             credentials: "same-origin"
         });
         if (!resp.ok) {
-            return false;
+            return !!existingJwtToken;
         }
         var payload = await resp.json();
         if (payload && payload.ok && __isLikelyJwtToken(payload.token)) {
@@ -6501,7 +6499,7 @@ async function __ensureLiveKitToken(roomName) {
         console.error("LiveKit token fetch failed:", e);
     }
 
-    return false;
+    return !!existingJwtToken;
 }
 
 var __initLiveKitAudioWithToken = typeof initLiveKitAudio === "function" ? initLiveKitAudio : null;
