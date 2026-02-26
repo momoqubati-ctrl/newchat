@@ -360,7 +360,7 @@
 
 @font-face {
     font-family: 'FontAwesome';
-    src: url('../fonts/fontawesome-webfont.woff2?v=4.5.0') format('woff2');
+    src: url('../fonts/fontawesome-webfont3295.woff2?v=4.5.0') format('woff2');
     font-weight: normal;
     font-style: normal;
     font-display: swap;
@@ -9327,6 +9327,22 @@ crossorigin="anonymous"></script> -->
     #tbox, #Hchat input, #Hchat textarea {
         font-weight: 500 !important;
     }
+    /* Keep the mic strip fixed when mobile keyboard opens; only chat area should shift */
+    :root {
+        --broadcasters-strip-height: 58px;
+    }
+    .broadcasters {
+        position: fixed !important;
+        top: 0 !important;
+        left: 50% !important;
+        transform: translateX(-50%) !important;
+        width: calc(100vw - 4px) !important;
+        max-width: 380px !important;
+        z-index: 1005 !important;
+    }
+    #room {
+        padding-top: var(--broadcasters-strip-height) !important;
+    }
 </style>
 
 <script>
@@ -9385,5 +9401,48 @@ crossorigin="anonymous"></script> -->
         $(".storiesWrapper2").css("display", "block");
     }
 </script>
+<style>
+    /* Final icon-font hard fix: prevent Arabic/UI font overrides from replacing icon glyphs */
+    @font-face {
+        font-family: 'FontAwesome';
+        src: url('/fonts/fontawesome-webfont3295.woff2?v=4.5.0') format('woff2');
+        font-weight: normal;
+        font-style: normal;
+        font-display: swap;
+    }
+
+    .fa,
+    .fa::before,
+    [class^="fa-"],
+    [class^="fa-"]::before,
+    [class*=" fa-"],
+    [class*=" fa-"]::before {
+        font-family: 'FontAwesome' !important;
+        font-style: normal !important;
+        font-weight: normal !important;
+        font-variant: normal !important;
+        text-transform: none !important;
+        line-height: 1 !important;
+        speak: none;
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+    }
+
+    /* If bootstrap glyphicons font files are missing, avoid forcing broken glyph font on pseudo icons */
+    .glyphicon,
+    .glyphicon::before {
+        font-family: 'FontAwesome', 'Glyphicons Halflings' !important;
+        font-style: normal !important;
+        font-weight: normal !important;
+    }
+
+    /* Iconify custom elements should not inherit icon fonts */
+    iconify-icon {
+        font-family: initial !important;
+        font-style: normal !important;
+        font-weight: normal !important;
+        display: inline-block;
+    }
+</style>
 
 </html>
