@@ -1413,69 +1413,6 @@ function applyMicAvailabilityUI() {
         }
     });
 }
-function setStageLocalAudioEnabled(enabled) {
-    var desired = !!enabled;
-    var applied = false;
-    try {
-        if (typeof livekitLocalTrack !== "undefined" && livekitLocalTrack) {
-            if (typeof __setLiveKitTrackEnabled === "function") {
-                __setLiveKitTrackEnabled(livekitLocalTrack, desired);
-                applied = true;
-            } else if (livekitLocalTrack.mediaStreamTrack) {
-                livekitLocalTrack.mediaStreamTrack.enabled = desired;
-                applied = true;
-            }
-        }
-    } catch (err0) {
-        console.log("livekit mic toggle failed:", err0);
-    }
-    try {
-        if (window.call && typeof call.setLocalAudio === "function") {
-            call.setLocalAudio(desired);
-            if ((typeof jitsiApi !== "undefined" && jitsiApi) || (typeof livekitLocalTrack !== "undefined" && livekitLocalTrack)) {
-                applied = true;
-            }
-        }
-    } catch (err) {
-        console.log("setLocalAudio failed:", err);
-    }
-    try {
-        if (ie && typeof ie.getAudioTracks === "function") {
-            var tracks = ie.getAudioTracks();
-            if (tracks && tracks.length) {
-                for (var i = 0; i < tracks.length; i++) {
-                    tracks[i].enabled = desired;
-                }
-                applied = true;
-            }
-        }
-    } catch (err2) {
-        console.log("legacy mic toggle failed:", err2);
-    }
-    try {
-        if (typeof ic !== "undefined" && ic && ic.peeres) {
-            Object.keys(ic.peeres).forEach(function (slotKey) {
-                var peers = ic.peeres[slotKey] || {};
-                Object.keys(peers).forEach(function (peerKey) {
-                    var peerObj = peers[peerKey];
-                    var pc = peerObj && (peerObj.pc || peerObj.peerConnection || peerObj.connection);
-                    if (!pc || typeof pc.getSenders !== "function") {
-                        return;
-                    }
-                    pc.getSenders().forEach(function (sender) {
-                        if (sender && sender.track && sender.track.kind === "audio") {
-                            sender.track.enabled = desired;
-                            applied = true;
-                        }
-                    });
-                });
-            });
-        }
-    } catch (err3) {
-        console.log("sender track toggle failed:", err3);
-    }
-    return applied;
-}
 function fmute(e) {
     e.preventDefault(), e.stopPropagation();
     var t = $(this);
@@ -1502,15 +1439,15 @@ function fmute(e) {
             return;
         }
         var isMicOn = t.attr("data-mic-on") === "1";
-        if ((window.call && typeof call.setLocalAudio === "function") || (ie && typeof ie.getAudioTracks === "function")) {
+        if (window.call && typeof call.setLocalAudio === "function") {
             if (isMicOn) {
-                setStageLocalAudioEnabled(false);
+                call.setLocalAudio(false);
                 console.log("�� �������");
                 t.attr("data-mic-on", "0");
                 t.text("����� �����");
                 scope.find(".ismute").show();
             } else {
-                setStageLocalAudioEnabled(true);
+                call.setLocalAudio(true);
                 console.log("�� �������");
                 t.attr("data-mic-on", "1");
                 t.text("����� �����");
@@ -1649,9 +1586,9 @@ function fx(e) {
                 (ia[e.it].ev = !0), (ia[e.it].id = e.user);
                 var t = getuser(e.user),
                     o = $(".broadcasters .prod[data='" + e.it + "']");
-                if (e.user === myid) {
+                if (e.user === myid && window.call && typeof call.setLocalAudio === "function") {
                     var isMutedByStateNew = !!(micMutedUsers && micMutedUsers[String(myid)]);
-                    setStageLocalAudioEnabled(!isMutedByStateNew);
+                    call.setLocalAudio(!isMutedByStateNew);
                     if (window.__voiceTrace) {
                         window.__voiceTrace("stage:autoAudioState", { slot: e.it, user: e.user, enabled: !isMutedByStateNew });
                     }
@@ -1730,9 +1667,9 @@ function fx(e) {
                 //   console.log(e.ev);
                     var t = getuser(e.id),
                         n = $(".broadcasters .prod[data='" + o + "']");
-                    if (e.id === myid) {
+                    if (e.id === myid && window.call && typeof call.setLocalAudio === "function") {
                         var isMutedByState = !!(micMutedUsers && micMutedUsers[String(myid)]);
-                        setStageLocalAudioEnabled(!isMutedByState);
+                        call.setLocalAudio(!isMutedByState);
                         if (window.__voiceTrace) {
                             window.__voiceTrace("stage:autoAudioStateFromAll", { slot: o, user: e.id, enabled: !isMutedByState });
                         }
@@ -1766,7 +1703,7 @@ function fo(t) {
                 n.children().show(), n.find(".ismute").hide(), n.removeClass("is_speaking"), n.find(".evant").hide(), n.find("audio").remove(), n.css("background-image", ""), n.attr("id", "");
             
                 if (myid === o.target)
-                setStageLocalAudioEnabled(false);
+                call.setLocalAudio(false);
 
                 inmic=false;
             }
@@ -6070,7 +6007,6 @@ async function initLiveKitAudio() {
         adaptiveStream: true,
         dynacast: true
     });
-    var currentRoom = livekitRoom;
 
     var roomEvent = livekitSdk.RoomEvent || {};
     livekitRoom.on(roomEvent.TrackSubscribed || "trackSubscribed", function (track, publication, participant) {
@@ -6112,14 +6048,12 @@ async function initLiveKitAudio() {
 
     livekitRoom.on(roomEvent.Disconnected || "disconnected", function () {
         livekitLocalTrack = null;
-        if (livekitRoom === currentRoom) {
-            livekitRoom = null;
-        }
+        livekitRoom = null;
         livekitParticipantCount = 0;
         setParticipantCountText(0);
     });
 
-    await currentRoom.connect(livekitWsUrl, livekitToken, {
+    await livekitRoom.connect(livekitWsUrl, livekitToken, {
         autoSubscribe: true
     });
 
@@ -6129,10 +6063,7 @@ async function initLiveKitAudio() {
             noiseSuppression: true,
             autoGainControl: true
         });
-        if (!currentRoom || !currentRoom.localParticipant) {
-            throw new Error("LiveKit room disconnected before localParticipant was ready");
-        }
-        await currentRoom.localParticipant.publishTrack(livekitLocalTrack);
+        await livekitRoom.localParticipant.publishTrack(livekitLocalTrack);
         __setLiveKitTrackEnabled(livekitLocalTrack, false);
     }
 
@@ -6194,27 +6125,11 @@ main = async function (xxx) {
 playTrack = function (evt) {
     if (evt && evt.track && typeof evt.track.attach === "function") {
         var attachedEl = evt.track.attach();
-        var participantIdForAudio = "";
-        try {
-            if (evt && evt.participant) {
-                participantIdForAudio = String(evt.participant.identity || evt.participant.sid || evt.participant.session_id || "");
-            }
-        } catch (e) {}
-        var isSelfParticipantAudio = false;
-        try {
-            isSelfParticipantAudio = !!participantIdForAudio && String(participantIdForAudio) === String(typeof myid !== "undefined" ? myid : "");
-        } catch (e) {}
         attachedEl.autoplay = true;
-        attachedEl.muted = !!isSelfParticipantAudio;
-        attachedEl.volume = isSelfParticipantAudio ? 0 : 1;
+        attachedEl.muted = false;
+        attachedEl.volume = 1;
         attachedEl.playsInline = true;
         attachedEl.setAttribute("data-livekit-audio", "1");
-        if (participantIdForAudio) {
-            attachedEl.setAttribute("data-participant-id", participantIdForAudio);
-        }
-        if (isSelfParticipantAudio) {
-            attachedEl.setAttribute("data-self-audio", "1");
-        }
         if (attachedEl.parentNode !== document.body) {
             document.body.appendChild(attachedEl);
         }
@@ -6472,7 +6387,9 @@ async function __ensureLiveKitToken(roomName) {
         window.LIVEKIT_WS_URL = "wss://group-z3b4iud3.livekit.cloud";
     }
 
-    var existingJwtToken = __isLikelyJwtToken(window.LIVEKIT_TOKEN) ? String(window.LIVEKIT_TOKEN) : "";
+    if (__isLikelyJwtToken(window.LIVEKIT_TOKEN)) {
+        return true;
+    }
 
     try {
         var identity = (typeof myid !== "undefined" && myid) ? String(myid) : ("guest-" + Date.now());
@@ -6482,7 +6399,7 @@ async function __ensureLiveKitToken(roomName) {
             credentials: "same-origin"
         });
         if (!resp.ok) {
-            return !!existingJwtToken;
+            return false;
         }
         var payload = await resp.json();
         if (payload && payload.ok && __isLikelyJwtToken(payload.token)) {
@@ -6499,7 +6416,7 @@ async function __ensureLiveKitToken(roomName) {
         console.error("LiveKit token fetch failed:", e);
     }
 
-    return !!existingJwtToken;
+    return false;
 }
 
 var __initLiveKitAudioWithToken = typeof initLiveKitAudio === "function" ? initLiveKitAudio : null;
@@ -7075,7 +6992,7 @@ function __setLiveKitTrackEnabled(track, enabled) {
         if (!userId) {
             return;
         }
-        var muted = __isMutedForMe(userId) || String(userId) === String(typeof myid !== "undefined" ? myid : "");
+        var muted = __isMutedForMe(userId);
 
         var scoped = $("#prod" + userId + " audio");
         scoped.each(function () {
@@ -7118,18 +7035,10 @@ function __setLiveKitTrackEnabled(track, enabled) {
                 if (pid) {
                     var els = document.querySelectorAll('audio[data-livekit-audio="1"]');
                     if (els && els.length) {
-                        for (var li = els.length - 1; li >= 0; li--) {
-                            var audioEl = els[li];
-                            if (!audioEl.getAttribute("data-participant-id")) {
-                                audioEl.setAttribute("data-participant-id", pid);
-                                break;
-                            }
-                        }
-                        var participantAudios = document.querySelectorAll('audio[data-livekit-audio="1"][data-participant-id="' + pid + '"]');
-                        for (var ai = 0; ai < participantAudios.length; ai++) {
-                            participantAudios[ai].muted = __isMutedForMe(pid);
-                            participantAudios[ai].volume = __isMutedForMe(pid) ? 0 : 1;
-                        }
+                        var last = els[els.length - 1];
+                        last.setAttribute("data-participant-id", pid);
+                        last.muted = __isMutedForMe(pid);
+                        last.volume = __isMutedForMe(pid) ? 0 : 1;
                     }
                     __setProdMuteIcon(pid, __isMutedForMe(pid));
                 }

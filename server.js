@@ -2027,9 +2027,10 @@ app.get("/livekit/token", function (req, res) {
         const identity = String(req.query.identity || ("guest-" + Date.now()));
         let token = "";
 
-        token = createLiveKitAccessToken(room, identity);
-        if (!token && isLikelyJwt(Config.LiveKitToken)) {
+        if (isLikelyJwt(Config.LiveKitToken)) {
             token = Config.LiveKitToken;
+        } else {
+            token = createLiveKitAccessToken(room, identity);
         }
 
         if (!token) {
@@ -2054,6 +2055,7 @@ app.get("/livekit/token", function (req, res) {
 app.get("/health", function (req, res) {
     res.status(200).send("ok");
 });
+
 app.get("/", function (req, res) {
     try {
         function sendPageNotFound() {
