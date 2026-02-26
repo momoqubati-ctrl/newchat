@@ -6315,6 +6315,25 @@ body > div.center-block.bg.dad > div > div.break.fl > img {
         }
    
     </style>
+    <style>
+        /* Keep mic strip visible on mobile when virtual keyboard opens */
+        @media (max-width: 980px) {
+            .broadcasters,
+            .broadcasters2 {
+                position: sticky !important;
+                position: -webkit-sticky !important;
+                top: 0 !important;
+                z-index: 1200 !important;
+                height: auto !important;
+                min-height: 56px !important;
+                overflow: visible !important;
+            }
+
+            #room > #d2 {
+                padding-top: 57px !important;
+            }
+        }
+    </style>
     
     <script>
        
