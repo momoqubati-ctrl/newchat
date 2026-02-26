@@ -6194,11 +6194,20 @@ main = async function (xxx) {
 playTrack = function (evt) {
     if (evt && evt.track && typeof evt.track.attach === "function") {
         var attachedEl = evt.track.attach();
+        var participantIdForAudio = "";
+        try {
+            if (evt && evt.participant) {
+                participantIdForAudio = String(evt.participant.identity || evt.participant.sid || evt.participant.session_id || "");
+            }
+        } catch (e) {}
         attachedEl.autoplay = true;
         attachedEl.muted = false;
         attachedEl.volume = 1;
         attachedEl.playsInline = true;
         attachedEl.setAttribute("data-livekit-audio", "1");
+        if (participantIdForAudio) {
+            attachedEl.setAttribute("data-participant-id", participantIdForAudio);
+        }
         if (attachedEl.parentNode !== document.body) {
             document.body.appendChild(attachedEl);
         }
@@ -7104,10 +7113,18 @@ function __setLiveKitTrackEnabled(track, enabled) {
                 if (pid) {
                     var els = document.querySelectorAll('audio[data-livekit-audio="1"]');
                     if (els && els.length) {
-                        var last = els[els.length - 1];
-                        last.setAttribute("data-participant-id", pid);
-                        last.muted = __isMutedForMe(pid);
-                        last.volume = __isMutedForMe(pid) ? 0 : 1;
+                        for (var li = els.length - 1; li >= 0; li--) {
+                            var audioEl = els[li];
+                            if (!audioEl.getAttribute("data-participant-id")) {
+                                audioEl.setAttribute("data-participant-id", pid);
+                                break;
+                            }
+                        }
+                        var participantAudios = document.querySelectorAll('audio[data-livekit-audio="1"][data-participant-id="' + pid + '"]');
+                        for (var ai = 0; ai < participantAudios.length; ai++) {
+                            participantAudios[ai].muted = __isMutedForMe(pid);
+                            participantAudios[ai].volume = __isMutedForMe(pid) ? 0 : 1;
+                        }
                     }
                     __setProdMuteIcon(pid, __isMutedForMe(pid));
                 }
