@@ -219,17 +219,13 @@
     overflow: hidden !important;
 }
 
-#room > #d0 {
-    order: 4;
-    flex: 0 0 auto;
-    width: 100%;
-}
-
 #room > #d2 {
     order: 2;
     flex: 1 1 auto;
     min-height: 0;
     width: 100%;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
 }
 
 #room > #roomHeader {
@@ -261,6 +257,9 @@
     padding: 6px 10px;
     border-bottom: 1px solid #d6d6d6;
     background: #f7f7f7;
+    position: sticky;
+    top: 0;
+    z-index: 5;
 }
 
 .room-header-pic {
@@ -6401,6 +6400,9 @@ body > div.center-block.bg.dad > div > div.break.fl > img {
                 if (!mobileQuery.matches) {
                     document.body.classList.remove("keyboard-open");
                     baselineHeight = 0;
+                    if (typeof window.fixSize === "function") {
+                        setTimeout(function () { window.fixSize(1); }, 0);
+                    }
                     return;
                 }
 
@@ -6413,6 +6415,9 @@ body > div.center-block.bg.dad > div > div.break.fl > img {
 
                 var isKeyboardOpen = (baselineHeight - currentHeight) > keyboardThreshold;
                 document.body.classList.toggle("keyboard-open", isKeyboardOpen);
+                if (typeof window.fixSize === "function") {
+                    setTimeout(function () { window.fixSize(1); }, 0);
+                }
             }
 
             window.addEventListener("resize", setKeyboardState, { passive: true });

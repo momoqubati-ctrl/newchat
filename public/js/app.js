@@ -1209,12 +1209,13 @@ function refreshonline() {
 }
 function fixSize(again) {
     var w = $(document.body).innerWidth();
-    $(document.documentElement).css("height", $(window).height() - 2 + "px");
+    var viewportHeight = (window.visualViewport && window.visualViewport.height) ? window.visualViewport.height : $(window).height();
+    $(document.documentElement).css("height", viewportHeight - 2 + "px");
     docss();
     startcss();
     var lonline = $(".lonline");
     if (lonline.length > 0) {
-        lonline.css("height", $(window).height() - lonline.position().top - 5 + "px");
+        lonline.css("height", viewportHeight - lonline.position().top - 5 + "px");
     }
     $("#dpnl").css("left", $(".dad").width() - ($("#dpnl").width() + 2) + "px").css("height", $("#room").height() - ($("#d0").height() + 2) + "px").css("top", "0px");
     if (again != 1) {
