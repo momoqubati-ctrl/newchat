@@ -1276,6 +1276,9 @@ function setRoomMicsVisibility(show) {
     if (!room.length || !btn.length) {
         return;
     }
+    if (room.hasClass("mic-disabled")) {
+        return;
+    }
     room.toggleClass("mic-hidden", !show);
     btn.toggleClass("is-off", !show);
     btn.attr("title", show ? "إخفاء المايكات" : "إظهار المايكات");
@@ -1341,11 +1344,14 @@ function updateRoomHeader() {
     var micsEnabled = broadcastEnabled && micCountEnabled;
     if (micToggle.length) {
         if (micsEnabled) {
+            $("#room").removeClass("mic-disabled");
             micToggle.show();
             ensureRoomMicsToggleReady();
         } else {
+            $("#room").addClass("mic-disabled");
             micToggle.hide();
             $("#room").removeClass("mic-hidden");
+            $(".broadcasters").html("").css("padding", "0px");
         }
     }
 }
