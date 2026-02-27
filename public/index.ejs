@@ -6393,6 +6393,36 @@ body > div.center-block.bg.dad > div > div.break.fl > img {
    
     </style>
     <style>
+        /* Final room mic bar override: keep a real reserved area under room header */
+        #room > .broadcasters {
+            height: 58px !important;
+            min-height: 58px !important;
+            display: flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            overflow: hidden !important;
+        }
+
+        #room > .broadcasters > div {
+            width: 100% !important;
+            max-width: 320px !important;
+            display: flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            gap: 2px !important;
+        }
+
+        #room > .broadcasters > div > .prod,
+        #room > .broadcasters > div > .prods {
+            float: none !important;
+            position: relative !important;
+            top: auto !important;
+            right: auto !important;
+            left: auto !important;
+            margin-top: 0 !important;
+            margin-bottom: 0 !important;
+        }
+
         @media (max-width: 980px) {
             .broadcasters,
             .broadcasters2 {
