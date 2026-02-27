@@ -226,22 +226,76 @@
 }
 
 #room > #d2 {
-    order: 1;
+    order: 2;
     flex: 1 1 auto;
     min-height: 0;
     width: 100%;
 }
 
+#room > #roomHeader {
+    order: 1;
+    flex: 0 0 auto;
+    width: 100%;
+}
+
 #room > .isreply {
-    order: 2;
+    order: 3;
     flex: 0 0 auto;
     width: 100%;
 }
 
 #room > .tablebox.footer {
-    order: 3;
+    order: 4;
     flex: 0 0 auto;
     width: 100%;
+}
+
+#room > #d0 {
+    order: 5;
+}
+
+.room-header {
+    display: none;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 10px;
+    border-bottom: 1px solid #d6d6d6;
+    background: #f7f7f7;
+}
+
+.room-header-pic {
+    width: 44px;
+    height: 44px;
+    border-radius: 10px;
+    object-fit: cover;
+    border: 1px solid #ddd;
+}
+
+.room-header-meta {
+    min-width: 0;
+    flex: 1;
+}
+
+.room-header-name {
+    font-size: 14px !important;
+    color: #222;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.room-header-count {
+    font-size: 12px !important;
+    color: #666;
+    margin: 1px 0;
+}
+
+.room-header-about {
+    font-size: 12px !important;
+    color: #444;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .bg {
@@ -6336,6 +6390,7 @@ body > div.center-block.bg.dad > div > div.break.fl > img {
             }
         }
     </style>
+
     <script>
         (function () {
             var mobileQuery = window.matchMedia("(max-width: 980px)");
@@ -6553,6 +6608,14 @@ body > div.center-block.bg.dad > div > div.break.fl > img {
             <iframe src="" scrolling="no" frameborder="no" allowfullscreen></iframe>
         </div>
         <div id="room" style="height: 100%; width: 100%;" class="break fr">
+            <div id="roomHeader" class="room-header">
+                <img id="roomHeaderPic" class="room-header-pic" src="room.png" alt="room">
+                <div class="room-header-meta">
+                    <div id="roomHeaderName" class="room-header-name">اسم الغرفة</div>
+                    <div id="roomHeaderCount" class="room-header-count">0 عضو</div>
+                    <div id="roomHeaderAbout" class="room-header-about">لا يوجد تعريف للغرفة</div>
+                </div>
+            </div>
             <div id="d2" onclick="$('.dpnl').hide();" class="d2 light filh break" style=" background-image: url('44.png');  "></div>
             <div class="isreply" class="fl hid" style="background: aliceblue;"></div>
             <div onclick="$('.dpnl').hide();" class="tablebox footer fl light"

@@ -241,6 +241,7 @@ function checkupdate() {
     if (needUpdate && $("#dpnl:visible").find("#users.active,#rooms.active").length > 0) {
         updateusers();
         updaterooms();
+        updateRoomHeader();
         needUpdate = false;
         needSort = true;
     }
@@ -1268,6 +1269,37 @@ function pickedemo(e) {
     par.parent().find(".tbox").val($(par).parent().find(".tbox").val() + " ف" + ei);
     par.popover("hide").blur();
 }
+function updateRoomHeader() {
+    var header = $("#roomHeader");
+    if (!header.length) {
+        return;
+    }
+    var r = getroom(myroom);
+    if (r == null) {
+        header.hide();
+        return;
+    }
+    var ru = $.grep(rusers(r.id), function (e) {
+        return e.s == null;
+    });
+    var max = parseInt(r.max, 10);
+    var countText = ru.length + " عضو";
+    if (!isNaN(max) && max > 0) {
+        countText = ru.length + "/" + max + " عضو";
+    }
+    var pic = (r.pic && ("" + r.pic).trim() !== "") ? removegifpic(r.pic) : "room.png";
+    var about = "لا يوجد تعريف للغرفة";
+    if (r.about && ("" + r.about).trim() !== "") {
+        about = r.about;
+    } else if (r.welcome && ("" + r.welcome).trim() !== "") {
+        about = r.welcome;
+    }
+    $("#roomHeaderPic").attr("src", pic);
+    $("#roomHeaderName").text(r.topic || "بدون اسم");
+    $("#roomHeaderCount").text(countText);
+    $("#roomHeaderAbout").text(about);
+    header.css("display", "flex");
+}
 function roomChanged(isme) {
     $("#users").find(".inroom").removeClass("inroom");
     $("#rooms").find(".inroom").removeClass("inroom");
@@ -1303,6 +1335,7 @@ function roomChanged(isme) {
         $(".redit").hide();
         $("#tbox").css("background-color", "#AAAAAF");
     }
+    updateRoomHeader();
 }
 function emopop(eid) {
     var emo = $(eid);
@@ -2627,6 +2660,7 @@ function ondata(cmd, data) {
                     $(".busers").text($.grep(users, function (e) {
                         return e.s == null;
                     }).length);
+                    updateRoomHeader();
                 }
                 break;
             case "u+":
@@ -2643,6 +2677,7 @@ function ondata(cmd, data) {
                     $(".busers").text($.grep(users, function (e) {
                         return e.s == null;
                     }).length);
+                    updateRoomHeader();
                 }
                 break;
             case "ur":
@@ -2726,6 +2761,7 @@ function ondata(cmd, data) {
                             ht.find(".uc").text(ru.length + "/" + oroom.max).attr("v", ru.length);
                             ht.attr("v", ru.length);
                         }
+                        updateRoomHeader();
                     }
                 }
 
@@ -2796,6 +2832,7 @@ function ondata(cmd, data) {
                     }
                     rooms.push(data);
                     updater(data);
+                    updateRoomHeader();
                 }
                 break;
             case "rlist":
@@ -2805,6 +2842,7 @@ function ondata(cmd, data) {
                         rcach[e.id] = e;
                         addroom(e);
                     });
+                    updateRoomHeader();
                 };
                 break;
             case "r+":
@@ -2812,6 +2850,7 @@ function ondata(cmd, data) {
                     rcach[data.id] = data;
                     rooms.push(data);
                     addroom(data);
+                    updateRoomHeader();
                 }
                 break;
             case "r-":
@@ -2821,6 +2860,7 @@ function ondata(cmd, data) {
                     rooms = $.grep(rooms, function (value) {
                         return value.id != data;
                     });
+                    updateRoomHeader();
                 }
                 break;
         }
@@ -4662,6 +4702,7 @@ function updaterooms() {
         ht.find(".uc").html(ru.length + "/" + e.max).attr("v", ru.length);
         ht.attr("v", ru.length);
     });
+    updateRoomHeader();
 }
 function updater(r) {
     var ht = $(".r" + r.id);
