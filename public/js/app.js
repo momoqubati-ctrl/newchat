@@ -1638,7 +1638,6 @@ function fp() {
                 fk(e, t, myid);
             })) : void alert("��� ������� �������� ������" + " " + istalkmicro);
         }), $(".broadcasters").html(e);
-        $("#d2").css("padding-top", "57px");
         $(".broadcasters").css("padding", "3px");
     } else {
         alert("الرجاء المحاولة في وقت لاحق");

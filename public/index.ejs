@@ -220,7 +220,7 @@
 }
 
 #room > #d2 {
-    order: 2;
+    order: 3;
     flex: 1 1 auto;
     min-height: 0;
     width: 100%;
@@ -234,20 +234,36 @@
     width: 100%;
 }
 
-#room > .isreply {
-    order: 3;
+#room > .broadcasters {
+    order: 2;
     flex: 0 0 auto;
     width: 100%;
+    position: sticky;
+    top: 0 !important;
+    z-index: 4;
+    padding: 0 !important;
 }
 
-#room > .tablebox.footer {
+#room > .broadcasters > div {
+    position: static !important;
+    top: auto !important;
+    margin: 0 auto !important;
+}
+
+#room > .isreply {
     order: 4;
     flex: 0 0 auto;
     width: 100%;
 }
 
-#room > #d0 {
+#room > .tablebox.footer {
     order: 5;
+    flex: 0 0 auto;
+    width: 100%;
+}
+
+#room > #d0 {
+    order: 6;
 }
 
 .room-header {
@@ -6373,8 +6389,6 @@ body > div.center-block.bg.dad > div > div.break.fl > img {
     width: 100%;
     max-width: 260px;
     margin: auto auto;
-    position: absolute !important;
-    top: 0px !important;
 }
    
     </style>
@@ -6382,12 +6396,12 @@ body > div.center-block.bg.dad > div > div.break.fl > img {
         @media (max-width: 980px) {
             .broadcasters,
             .broadcasters2 {
-                top: 0px !important;
+                top: auto !important;
             }
 
             body.keyboard-open .broadcasters,
             body.keyboard-open .broadcasters2 {
-                top: 290px !important;
+                top: auto !important;
             }
         }
     </style>
@@ -6607,7 +6621,6 @@ body > div.center-block.bg.dad > div > div.break.fl > img {
                     <div class="lonline light break">
                     </div>
         </div>
-        <div class="broadcasters"></div>
         <div class="pallboll" style="display: none;">
             <div onclick="ShowPool(1)"
                 style="position: relative; color: #fff; width: 100%; text-align: center; background: red;"><i
@@ -6623,6 +6636,7 @@ body > div.center-block.bg.dad > div > div.break.fl > img {
                     <div id="roomHeaderAbout" class="room-header-about">لا يوجد تعريف للغرفة</div>
                 </div>
             </div>
+            <div class="broadcasters"></div>
             <div id="d2" onclick="$('.dpnl').hide();" class="d2 light filh break" style=" background-image: url('44.png');  "></div>
             <div class="isreply" class="fl hid" style="background: aliceblue;"></div>
             <div onclick="$('.dpnl').hide();" class="tablebox footer fl light"
