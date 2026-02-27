@@ -293,6 +293,36 @@
     flex: 1;
 }
 
+.room-header-actions {
+    flex: 0 0 auto;
+}
+
+.room-mic-toggle {
+    border: 1px solid #c8c8c8;
+    background: #fff;
+    color: #333;
+    border-radius: 6px;
+    padding: 4px 8px;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    cursor: pointer;
+}
+
+.room-mic-toggle iconify-icon {
+    font-size: 16px !important;
+}
+
+.room-mic-toggle .room-mic-toggle-text {
+    font-size: 12px !important;
+    line-height: 1.2 !important;
+}
+
+.room-mic-toggle.is-off {
+    background: #f7f7f7;
+    color: #666;
+}
+
 .room-header-name {
     font-size: 14px !important;
     color: #222;
@@ -6423,6 +6453,15 @@ body > div.center-block.bg.dad > div > div.break.fl > img {
             margin-bottom: 0 !important;
         }
 
+        #room.mic-hidden > .broadcasters {
+            display: none !important;
+            height: 0 !important;
+            min-height: 0 !important;
+            padding: 0 !important;
+            border: 0 !important;
+            margin: 0 !important;
+        }
+
         /* Side panels must stay above room header + mic bar */
         #dpnl,
         .dpnl {
@@ -6670,6 +6709,13 @@ body > div.center-block.bg.dad > div > div.break.fl > img {
                     <div id="roomHeaderName" class="room-header-name">اسم الغرفة</div>
                     <div id="roomHeaderCount" class="room-header-count">0 عضو</div>
                     <div id="roomHeaderAbout" class="room-header-about">لا يوجد تعريف للغرفة</div>
+                </div>
+                <div class="room-header-actions">
+                    <button id="roomMicToggle" class="room-mic-toggle" type="button" title="إخفاء المايكات"
+                        onclick="toggleRoomMics(); return false;">
+                        <iconify-icon icon="mdi:microphone"></iconify-icon>
+                        <span class="room-mic-toggle-text">إخفاء المايكات</span>
+                    </button>
                 </div>
             </div>
             <div class="broadcasters"></div>

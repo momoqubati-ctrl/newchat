@@ -1270,6 +1270,40 @@ function pickedemo(e) {
     par.parent().find(".tbox").val($(par).parent().find(".tbox").val() + " ف" + ei);
     par.popover("hide").blur();
 }
+function setRoomMicsVisibility(show) {
+    var room = $("#room");
+    var btn = $("#roomMicToggle");
+    if (!room.length || !btn.length) {
+        return;
+    }
+    room.toggleClass("mic-hidden", !show);
+    btn.toggleClass("is-off", !show);
+    btn.attr("title", show ? "إخفاء المايكات" : "إظهار المايكات");
+    btn.find("iconify-icon").attr("icon", show ? "mdi:microphone" : "mdi:microphone-off");
+    btn.find(".room-mic-toggle-text").text(show ? "إخفاء المايكات" : "إظهار المايكات");
+    try {
+        localStorage.setItem("room_mics_hidden", show ? "0" : "1");
+    } catch (e) {}
+}
+function ensureRoomMicsToggleReady() {
+    var btn = $("#roomMicToggle");
+    if (!btn.length || btn.attr("data-ready") == "1") {
+        return;
+    }
+    btn.attr("data-ready", "1");
+    var hidden = false;
+    try {
+        hidden = localStorage.getItem("room_mics_hidden") == "1";
+    } catch (e) {}
+    setRoomMicsVisibility(!hidden);
+}
+function toggleRoomMics() {
+    var room = $("#room");
+    if (!room.length) {
+        return;
+    }
+    setRoomMicsVisibility(room.hasClass("mic-hidden"));
+}
 function updateRoomHeader() {
     var header = $("#roomHeader");
     if (!header.length) {
@@ -1300,6 +1334,7 @@ function updateRoomHeader() {
     $("#roomHeaderCount").text(countText);
     $("#roomHeaderAbout").text(about);
     header.css("display", "flex");
+    ensureRoomMicsToggleReady();
 }
 function roomChanged(isme) {
     $("#users").find(".inroom").removeClass("inroom");
