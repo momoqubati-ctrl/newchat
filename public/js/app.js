@@ -1484,12 +1484,30 @@ function getFirstAvailableSlot(preferredSlot) {
     return "";
 }
 
+function canManageStageMicSlots() {
+    try {
+        if (power && (power.createroom || power.roomowner)) {
+            return true;
+        }
+        var room = getroom(myroom);
+        var me = getuser(myid);
+        if (room && me && room.owner && me.idreg && room.owner == me.idreg) {
+            return true;
+        }
+        return false;
+    } catch (e) {
+        return false;
+    }
+}
+
 function applyMicAvailabilityUI() {
     $(".qzbcx .prod").each(function () {
         var prod = $(this);
         var slot = String(prod.attr("data") || "");
         var slotNum = parseInt(slot, 10);
-        var unavailable = !slotNum || slotNum > roomMicCount || !!roomLockedSlots[slot];
+        var outOfRange = !slotNum || slotNum > roomMicCount;
+        var unavailable = outOfRange || !!roomLockedSlots[slot];
+        prod.toggle(!outOfRange);
         prod.toggleClass("slot-locked", unavailable);
         var icon = prod.find(".fa-microphone, .fa-lock").first();
         if (icon && icon.length) {
@@ -1497,6 +1515,16 @@ function applyMicAvailabilityUI() {
                 icon.removeClass("fa-microphone").addClass("fa-lock");
             } else {
                 icon.removeClass("fa-lock").addClass("fa-microphone");
+            }
+        }
+        var number = prod.find(".number");
+        if (number && number.length) {
+            if (canManageStageMicSlots() && !outOfRange) {
+                number.attr("title", "Click to lock/unlock this mic");
+                number.css("cursor", "pointer");
+            } else {
+                number.removeAttr("title");
+                number.css("cursor", "");
             }
         }
     });
@@ -1691,7 +1719,26 @@ function fp() {
             }).catch(function (e) {
                 fk(e, t, myid);
             })) : void alert("��� ������� �������� ������" + " " + istalkmicro);
-        }), $(".qzbcx").html(e);
+        });
+        e.find(".prod .number").off("click").on("click", function (ev) {
+            ev.preventDefault();
+            ev.stopPropagation();
+            if (!canManageStageMicSlots()) {
+                return;
+            }
+            var prod = $(this).closest(".prod");
+            var slot = String(prod.attr("data") || "");
+            var slotNum = parseInt(slot, 10);
+            if (!slotNum || slotNum < 1 || slotNum > roomMicCount) {
+                return;
+            }
+            var isLocked = !!roomLockedSlots[slot];
+            socket.emit("broadcasting", {
+                cmd: isLocked ? "unlock-slot" : "lock-slot",
+                it: slot
+            });
+        });
+        $(".qzbcx").html(e);
         $(".qzbcx").css("padding", "3px");
     } else {
         alert("الرجاء المحاولة في وقت لاحق");
@@ -4572,6 +4619,48 @@ function ChangePassword() {
         });
     }
 }
+function normalizeMicLocksForForm(input) {
+    var locks = { "1": 0, "2": 0, "3": 0, "4": 0, "5": 0 };
+    if (input && typeof input === "object") {
+        for (var i = 1; i <= 5; i++) {
+            var key = String(i);
+            locks[key] = input[key] ? 1 : 0;
+        }
+    }
+    return locks;
+}
+function readMicLocksFromForm(ht) {
+    var locks = { "1": 0, "2": 0, "3": 0, "4": 0, "5": 0 };
+    ht.find(".miclock").each(function () {
+        var slot = String($(this).attr("data-slot") || "");
+        if (!slot) return;
+        locks[slot] = $(this).val() === "1" ? 1 : 0;
+    });
+    return locks;
+}
+function applyMicLocksToForm(ht, locks) {
+    var norm = normalizeMicLocksForForm(locks);
+    ht.find(".miclock").each(function () {
+        var slot = String($(this).attr("data-slot") || "");
+        $(this).val(norm[slot] ? "1" : "0");
+    });
+}
+function refreshMicLocksFormVisibility(ht) {
+    var micCount = parseInt(ht.find(".micnumber").val(), 10);
+    if (isNaN(micCount)) micCount = 0;
+    if (micCount < 0) micCount = 0;
+    if (micCount > 5) micCount = 5;
+    var micEnabled = ht.find(".broadcast").prop("checked");
+    ht.find(".miclock-row").each(function () {
+        var row = $(this);
+        var slot = parseInt(row.attr("data-slot"), 10);
+        var visible = micEnabled && slot >= 1 && slot <= micCount;
+        row.toggle(visible);
+        if (!visible) {
+            row.find(".miclock").val("0");
+        }
+    });
+}
 function mkr() {
     picroom = "room.png";
     $("#ops").children().remove();
@@ -4593,6 +4682,11 @@ function mkr() {
     ht.find(".micnumber").val("");
     ht.find(".rdel").prop("checked", false).parent().show();
     ht.find(".broadcast").prop("checked", false).parent().show();
+    applyMicLocksToForm(ht, null);
+    ht.find(".micnumber, .broadcast").off(".miclocks").on("input.miclocks change.miclocks", function () {
+        refreshMicLocksFormVisibility(ht);
+    });
+    refreshMicLocksFormVisibility(ht);
     ht.find(".rmake").show().off().click(function () {
         if (ht.find(".rtopic").val().trim().length <= 0) return alert("لا يمكن ترك اسم الغرفة فارغاً ");
         if (ht.find(".rabout").val().trim().length <= 0) return alert("لا يمكن ترك وصف الغرفة فارغاً ");
@@ -4609,6 +4703,7 @@ function mkr() {
             delete: ht.find(".rdel").prop("checked"),
             broadcast: ht.find(".broadcast").prop("checked"),
             mic: ht.find(".micnumber").val(),
+            micLocks: readMicLocksFromForm(ht),
             pic: picroom,
             color: ht.find(".colorrooms").val(),
         });
@@ -4702,6 +4797,7 @@ function redit(e) {
             max: ht.find(".rmax").val(),
             like: ht.find(".rlike").val(),
             mic: ht.find(".micnumber").val(),
+            micLocks: readMicLocksFromForm(ht),
             pic: picroom,
             color: ht.find(".colorrooms").val(),
         });
@@ -4731,6 +4827,17 @@ function redit(e) {
             ht.find(".picroom").attr("src", r.pic + "?1");
             picroom = r.pic;
         }, 50);
+    var sourceLocks = null;
+    if (r.micLocks && typeof r.micLocks === "object") {
+        sourceLocks = r.micLocks;
+    } else if (e == myroom && typeof roomLockedSlots !== "undefined") {
+        sourceLocks = roomLockedSlots;
+    }
+    applyMicLocksToForm(ht, sourceLocks);
+    ht.find(".micnumber, .broadcast").off(".miclocks").on("input.miclocks change.miclocks", function () {
+        refreshMicLocksFormVisibility(ht);
+    });
+    refreshMicLocksFormVisibility(ht);
     ht.find(".picroom").attr("onclick", "sendpicroom('" + r.id + "');");
     ht.find(".rmake").hide();
     ht.find(".rdel").parent().hide();

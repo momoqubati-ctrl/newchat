@@ -219,6 +219,29 @@ function getRoomMicLimit(roomId) {
     }
 }
 
+function applyRoomMicLocks(roomId, inputLocks) {
+    const removedUsers = [];
+    if (!roomId) {
+        return removedUsers;
+    }
+    const roomPeers = ensureRoomMicState(roomId);
+    const lockedSlots = normalizeLockedSlots(inputLocks);
+    const roomMicLimit = getRoomMicLimit(roomId);
+    for (let i = roomMicLimit + 1; i <= MIC_SLOT_COUNT; i++) {
+        lockedSlots[String(i)] = 0;
+    }
+    for (let i = 1; i <= MIC_SLOT_COUNT; i++) {
+        const key = String(i);
+        if (lockedSlots[key] && roomPeers[key] && roomPeers[key].id) {
+            removedUsers.push(roomPeers[key].id);
+            roomPeers[key].id = "";
+            roomPeers[key].ev = false;
+        }
+    }
+    PeerRoomLocks[roomId] = lockedSlots;
+    return removedUsers;
+}
+
 function normalizeCountryMeta(payload) {
     if (!payload || typeof payload !== "object") {
         return null;
@@ -8099,6 +8122,7 @@ io.on("connection", function (socket) {
                         });
                         RoomsRepo.getByMId(data.data["id"]).then((isro) => {
                             if (isro) {
+                                const removedUsers = applyRoomMicLocks(data.data["id"], data.data["micLocks"]);
                                 RefreshRooms();
                                 savestate({ state: "تعديل غرفه", topic: UserInfo[socket.id].topic, ip: UserInfo[socket.id].ip, topic1: UserInfo[socket.id].username, room: data.data["topic"], time: new Date().getTime() });
                                 io.emit("msg", {
@@ -8118,9 +8142,13 @@ io.on("connection", function (socket) {
                                         max: data.data["max"],
                                         color: data.data["color"],
                                         mic: data.data["mic"],
+                                        micLocks: PeerRoomLocks[data.data["id"]] || createLockedSlots(),
                                     },
                                 });
 
+                                removedUsers.forEach((removedUser) => {
+                                    io.to(data.data["id"]).emit("broadcasting", { cmd: "rleave", user: removedUser });
+                                });
                                 if (isro.broadcast) {
                                     io.to(data.data["id"]).emit("broadcasting", { cmd: "rjoin", user: data.data["id"] });
                                     emitRoomMicStateToRoom(data.data["id"]);
@@ -8441,6 +8469,8 @@ io.on("connection", function (socket) {
                                             RefreshRooms();
                                             RoomsRepo.getById(idroms).then((myr) => {
                                                 if (myr) {
+                                                    applyRoomMicLocks(idroms, data.data["micLocks"]);
+                                                    myr.micLocks = PeerRoomLocks[idroms] || createLockedSlots();
                                                     savestate({
                                                         state: "انشاء غرفه",
                                                         ip: UserInfo[socket.id].ip,
