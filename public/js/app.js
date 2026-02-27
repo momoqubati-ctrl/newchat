@@ -343,7 +343,7 @@ function load() {
     }
     uhtml = $("#uhtml").html();
     rhtml = $("#rhtml").html();
-    phtml = $("#broadcasters").html();
+    phtml = $("#qzbcx").html();
     $(".ae").click(function (params) {
         $(".phide").click();
     });
@@ -1351,7 +1351,7 @@ function updateRoomHeader() {
             $("#room").addClass("xqv-md-1");
             micToggle.hide();
             $("#room").removeClass("xqv-mh-1");
-            $(".broadcasters").html("").css("padding", "0px");
+            $(".qzbcx").html("").css("padding", "0px");
         }
     }
 }
@@ -1485,7 +1485,7 @@ function getFirstAvailableSlot(preferredSlot) {
 }
 
 function applyMicAvailabilityUI() {
-    $(".broadcasters .prod").each(function () {
+    $(".qzbcx .prod").each(function () {
         var prod = $(this);
         var slot = String(prod.attr("data") || "");
         var slotNum = parseInt(slot, 10);
@@ -1691,8 +1691,8 @@ function fp() {
             }).catch(function (e) {
                 fk(e, t, myid);
             })) : void alert("��� ������� �������� ������" + " " + istalkmicro);
-        }), $(".broadcasters").html(e);
-        $(".broadcasters").css("padding", "3px");
+        }), $(".qzbcx").html(e);
+        $(".qzbcx").css("padding", "3px");
     } else {
         alert("الرجاء المحاولة في وقت لاحق");
     }
@@ -1716,7 +1716,7 @@ function fq(e, t, o) {
 var ib = null;
 
 function clearSpeakingGlow() {
-    $(".broadcasters .prod").removeClass("speaking-gold");
+    $(".qzbcx .prod").removeClass("speaking-gold");
 }
 
 function setSpeakingGlow(userId) {
@@ -1737,7 +1737,7 @@ function fx(e) {
                 }
                 (ia[e.it].ev = !0), (ia[e.it].id = e.user);
                 var t = getuser(e.user),
-                    o = $(".broadcasters .prod[data='" + e.it + "']");
+                    o = $(".qzbcx .prod[data='" + e.it + "']");
                 if (e.user === myid) {
                     var isMutedByStateNew = !!(micMutedUsers && micMutedUsers[String(myid)]);
                     setStageLocalAudioEnabled(!isMutedByStateNew);
@@ -1796,7 +1796,7 @@ function fx(e) {
             }
             // console.log("brodcast");
             // console.log(e.data);
-            $(".broadcasters").html(""), fp(), (ia = e.data || {});
+            $(".qzbcx").html(""), fp(), (ia = e.data || {});
             roomMicCount = parseInt(e.micCount, 10) || 5;
             if (roomMicCount < 1) roomMicCount = 1;
             if (roomMicCount > 5) roomMicCount = 5;
@@ -1818,7 +1818,7 @@ function fx(e) {
                 if (e.ev) {
                 //   console.log(e.ev);
                     var t = getuser(e.id),
-                        n = $(".broadcasters .prod[data='" + o + "']");
+                        n = $(".qzbcx .prod[data='" + o + "']");
                     if (e.id === myid) {
                         var isMutedByState = !!(micMutedUsers && micMutedUsers[String(myid)]);
                         setStageLocalAudioEnabled(!isMutedByState);
@@ -2190,7 +2190,7 @@ function ondata(cmd, data) {
                         if (data.uid) {
                             $("#chngpass").css("display", "block");
                         }
-                        $(".broadcasters2").css("padding", "0px");
+                        $(".qzbc2x").css("padding", "0px");
                         $("#d2").css("padding-top", "0px");
                         stors(xxp);
 
@@ -2752,9 +2752,9 @@ function ondata(cmd, data) {
                     }
                     if (u != null) {
                         if (myroom == roomid && (!r || !r.broadcast)) {
-                            $(".broadcasters").html("");
+                            $(".qzbcx").html("");
                             istalkromm = false;
-                            $(".broadcasters").css("padding", "0px");
+                            $(".qzbcx").css("padding", "0px");
                             $("#d2").css("padding-top", "0px");
                         }
                         u.roomid = roomid;
@@ -4777,9 +4777,9 @@ function updater(r) {
         ht.find(".uc").addClass("fa-user");
         ht.find(".uc").removeClass("");
         ht.find(".uc").addClass("label-primary");
-        $(".broadcasters").html("");
+        $(".qzbcx").html("");
         istalkromm = false;
-        $(".broadcasters").css("padding", "0px");
+        $(".qzbcx").css("padding", "0px");
         $("#d2").css("padding-top", "0px");
     }
     if (r.needpass) {
@@ -6878,7 +6878,7 @@ function __setLiveKitTrackEnabled(track, enabled) {
     }
 
     function __syncMySoundButtonState(enabled) {
-        var buttons = $(".broadcasters .prod#prod" + myid + " #showpf > .sounds");
+        var buttons = $(".qzbcx .prod#prod" + myid + " #showpf > .sounds");
         if (!buttons || !buttons.length) {
             return;
         }
@@ -7007,7 +7007,7 @@ function __setLiveKitTrackEnabled(track, enabled) {
     }
 
     function __applyMutedBorders() {
-        $(".broadcasters .prod").each(function () {
+        $(".qzbcx .prod").each(function () {
             var prod = $(this);
             var pid = (prod.attr("id") || "").replace("prod", "");
             if (!pid) {
@@ -7135,7 +7135,7 @@ function __setLiveKitTrackEnabled(track, enabled) {
     }
 
     function __setAllMuteIcon(on) {
-        var allButtons = $(".broadcasters .prods, .broadcasters2 .prods");
+        var allButtons = $(".qzbcx .prods, .qzbc2x .prods");
         allButtons.each(function () {
             var btn = $(this);
             if (on) {
@@ -7174,7 +7174,7 @@ function __setLiveKitTrackEnabled(track, enabled) {
         var st = __ensureRoomState();
         __setAllMuteIcon(!!st.allMuted);
 
-        $(".broadcasters .prod[id^='prod'], .broadcasters2 .prod[id^='prod']").each(function () {
+        $(".qzbcx .prod[id^='prod'], .qzbc2x .prod[id^='prod']").each(function () {
             var pid = (($(this).attr("id") || "").replace("prod", ""));
             if (!pid) {
                 return;
