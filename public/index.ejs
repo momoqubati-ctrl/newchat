@@ -6423,6 +6423,12 @@ body > div.center-block.bg.dad > div > div.break.fl > img {
             margin-bottom: 0 !important;
         }
 
+        /* Side panels must stay above room header + mic bar */
+        #dpnl,
+        .dpnl {
+            z-index: 10050 !important;
+        }
+
         @media (max-width: 980px) {
             .broadcasters,
             .broadcasters2 {
