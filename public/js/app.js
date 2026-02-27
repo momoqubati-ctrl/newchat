@@ -1276,14 +1276,14 @@ function setRoomMicsVisibility(show) {
     if (!room.length || !btn.length) {
         return;
     }
-    if (room.hasClass("mic-disabled")) {
+    if (room.hasClass("xqv-md-1")) {
         return;
     }
-    room.toggleClass("mic-hidden", !show);
+    room.toggleClass("xqv-mh-1", !show);
     btn.toggleClass("is-off", !show);
     btn.attr("title", show ? "إخفاء المايكات" : "إظهار المايكات");
     btn.find("iconify-icon").attr("icon", show ? "mdi:microphone" : "mdi:microphone-off");
-    btn.find(".room-mic-toggle-text").text(show ? "إخفاء المايكات" : "إظهار المايكات");
+    btn.find(".xqv-mt-t1").text(show ? "إخفاء المايكات" : "إظهار المايكات");
     try {
         localStorage.setItem("room_mics_hidden", show ? "0" : "1");
     } catch (e) {}
@@ -1305,7 +1305,7 @@ function toggleRoomMics() {
     if (!room.length) {
         return;
     }
-    setRoomMicsVisibility(room.hasClass("mic-hidden"));
+    setRoomMicsVisibility(room.hasClass("xqv-mh-1"));
 }
 function updateRoomHeader() {
     var header = $("#roomHeader");
@@ -1344,13 +1344,13 @@ function updateRoomHeader() {
     var micsEnabled = broadcastEnabled && micCountEnabled;
     if (micToggle.length) {
         if (micsEnabled) {
-            $("#room").removeClass("mic-disabled");
+            $("#room").removeClass("xqv-md-1");
             micToggle.show();
             ensureRoomMicsToggleReady();
         } else {
-            $("#room").addClass("mic-disabled");
+            $("#room").addClass("xqv-md-1");
             micToggle.hide();
-            $("#room").removeClass("mic-hidden");
+            $("#room").removeClass("xqv-mh-1");
             $(".broadcasters").html("").css("padding", "0px");
         }
     }
