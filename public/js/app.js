@@ -1597,13 +1597,13 @@ function fmute(e) {
                 setStageLocalAudioEnabled(false);
                 console.log("�� �������");
                 t.attr("data-mic-on", "0");
-                t.text("����� �����");
+                t.text("Unmute");
                 scope.find(".ismute").show();
             } else {
                 setStageLocalAudioEnabled(true);
                 console.log("�� �������");
                 t.attr("data-mic-on", "1");
-                t.text("����� �����");
+                t.text("Mute");
                 scope.find(".ismute").hide();
             }
         }
@@ -1655,7 +1655,7 @@ function fp() {
 
         var e = $(phtml);
       
-        e.find(".sounds").attr("data-mic-on", "0").text("����� �����");
+        e.find(".sounds").attr("data-mic-on", "0").text("Mute");
         e.find(".evant").off().click(fmutes), e.find(".evant i").off().click(fmute), e.find(".prod").off().click(function () {
             var e = $(this),
                 t = e.attr("data"),
@@ -6886,11 +6886,11 @@ function __setLiveKitTrackEnabled(track, enabled) {
             var btn = $(this);
             if (enabled) {
                 btn.attr("data-mic-on", "1");
-                btn.text("����� �����");
+                btn.text("Mute");
                 btn.closest(".prod").find(".ismute").hide();
             } else {
                 btn.attr("data-mic-on", "0");
-                btn.text("����� �����");
+                btn.text("Unmute");
                 btn.closest(".prod").find(".ismute").show();
             }
         });
