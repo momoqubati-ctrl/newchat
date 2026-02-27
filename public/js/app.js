@@ -1334,7 +1334,20 @@ function updateRoomHeader() {
     $("#roomHeaderCount").text(countText);
     $("#roomHeaderAbout").text(about);
     header.css("display", "flex");
-    ensureRoomMicsToggleReady();
+    var micToggle = $("#roomMicToggle");
+    var broadcastEnabled = (r.broadcast === true || r.broadcast === 1 || r.broadcast === "1");
+    var micCount = parseInt(r.mic, 10);
+    var micCountEnabled = isNaN(micCount) ? true : micCount > 0;
+    var micsEnabled = broadcastEnabled && micCountEnabled;
+    if (micToggle.length) {
+        if (micsEnabled) {
+            micToggle.show();
+            ensureRoomMicsToggleReady();
+        } else {
+            micToggle.hide();
+            $("#room").removeClass("mic-hidden");
+        }
+    }
 }
 function roomChanged(isme) {
     $("#users").find(".inroom").removeClass("inroom");
