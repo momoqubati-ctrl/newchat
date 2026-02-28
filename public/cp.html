@@ -151,6 +151,7 @@ background-color:#286090
 			<li><a data-toggle="tab" onclick="fltr();" href="#fltr">فلتر</a></li>
 			
 			<li><a data-toggle="tab" onclick="rooms();" href="#rooms">الغرف</a></li>
+			<li><a data-toggle="tab" onclick="roomBadges();" href="#roomBadges">شارات الغرف</a></li>
 			
 			<li><a data-toggle="tab" onclick="shrt();" href="#shrt">الإختصارات</a></li>
 			
@@ -408,6 +409,41 @@ background-color:#286090
 		</div>
 		
 		<div id="rooms" class="tab-pane fade"></div>
+		<div id="roomBadges" class="tab-pane fade">
+			<div style="padding:6px;max-width:420px;">
+				<input class="rbg-id" type="hidden" />
+				<div style="margin-bottom:6px;">
+					<label class="label label-primary">اسم الشارة</label><br>
+					<input class="rbg-name" type="text" style="width:100%;" placeholder="اسم الشارة">
+				</div>
+				<div style="margin-bottom:6px;">
+					<label class="label label-primary">خلفية الشارة</label><br>
+					<div style="display:flex;gap:6px;align-items:center;margin-bottom:6px;">
+						<input class="rbg-c1" type="color" value="#ff0000" title="C1">
+						<input class="rbg-c2" type="color" value="#fff200" title="C2">
+						<input class="rbg-c3" type="color" value="#ff0000" title="C3">
+						<input class="rbg-c4" type="color" value="#ffffff" title="C4">
+					</div>
+					<input class="rbg-bg" type="text" style="width:100%;" placeholder="background: linear-gradient(60deg, #f00, #fff200, #f00);">
+					<div style="margin-top:6px;">
+						<label class="label label-primary">نوع الخلفية</label><br>
+						<select class="rbg-bg-type" style="width:100%;">
+							<option value="static">ثابت</option>
+							<option value="animated">متحرك</option>
+						</select>
+					</div>
+					<div class="rbg-bg-preview" style="margin-top:6px;height:28px;border-radius:8px;border:1px solid #999;background-clip:border-box;background-size:220% auto;animation:textclip 2s linear infinite;"></div>
+				</div>
+				<div style="margin-bottom:6px;">
+					<label class="label label-primary">أيقونة الشارة</label><br>
+					<img class="rbg-icon-preview" src="" style="width:32px;height:32px;border-radius:50%;display:none;border:1px solid #999;">
+					<button class="btn btn-info fa fa-photo" onclick="roomBadgePickIcon();" type="button">اختيار أيقونة</button>
+					<input class="rbg-icon" type="hidden">
+				</div>
+				<button class="btn btn-success fa fa-save" onclick="roomBadgeSave();" type="button">حفظ الشارة</button>
+			</div>
+			<div class="rbg-list" style="padding:6px;"></div>
+		</div>
 		
 		<div id="shrt" class="tab-pane fade">
 			<input style="margin: 4px;" class="shrtname" placeholder="الإختصار \ س1">

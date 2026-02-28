@@ -1,9 +1,28 @@
 class GetSetting {
     constructor(dao) {
         this.dao = dao;
+        this._createTablePromise = null;
+    }
+    ensureColumnExists(columnName, columnDefinition) {
+        const checkSql = "SELECT COUNT(*) AS c FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'settings' AND COLUMN_NAME = ?";
+        return this.dao.get(checkSql, [columnName]).then((row) => {
+            const exists = row && Number(row.c) > 0;
+            if (exists) {
+                return true;
+            }
+            return this.dao.run("ALTER TABLE settings ADD COLUMN " + columnName + " " + columnDefinition).catch((err) => {
+                if (err && (err.code === "ER_DUP_FIELDNAME" || Number(err.errno) === 1060)) {
+                    return true;
+                }
+                throw err;
+            });
+        });
     }
 
     createTable() {
+        if (this._createTablePromise) {
+            return this._createTablePromise;
+        }
         const sql = `
     CREATE TABLE IF NOT EXISTS settings (
       id INTEGER PRIMARY KEY AUTO_INCREMENT,
@@ -12,8 +31,17 @@ class GetSetting {
       them TEXT,
       cover TEXT,
 	  emo TEXT,
-      sico TEXT)`;
-        return this.dao.run(sql);
+      sico TEXT,
+      room_badges TEXT)`;
+        this._createTablePromise = this.dao.run(sql).then(() => {
+            return this.ensureColumnExists("room_badges", "TEXT").then(() => {
+                return this.dao.run("UPDATE settings SET room_badges = '[]' WHERE room_badges IS NULL OR room_badges = ''");
+            });
+        }).catch((err) => {
+            this._createTablePromise = null;
+            throw err;
+        });
+        return this._createTablePromise;
     }
 
     create(data) {
@@ -55,9 +83,14 @@ class GetSetting {
         }
     }
 	
-	updateEmo(data) {
+    updateEmo(data) {
         if (data) {
             return this.dao.run(`UPDATE settings SET emo = ? WHERE id = ?`, [data.emo,data.id]);
+        }
+    }
+    updateRoomBadges(data) {
+        if (data) {
+            return this.dao.run(`UPDATE settings SET room_badges = ? WHERE id = ?`, [data.room_badges, data.id]);
         }
     }
 	

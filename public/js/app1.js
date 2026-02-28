@@ -1,4 +1,4 @@
-
+﻿
 		function addbot(){
 		const nameb = $('#nameb').val() || '';
 		const rankbot = $('#rankbot').val() || '';
@@ -115,6 +115,7 @@ $('#btnSystem').click(function(){
 						powersarr = [],
 						loginsarr = [];
 		var roomslist = [];
+		var roomBadgesCache = [];
 
 		/*var token = getUrlParameter('token');
 		function getUrlParameter(sParam){
@@ -1321,6 +1322,179 @@ function bansIs(){
 				});
 			}); 
 		}
+		function roomBadgePickIcon(){
+			sendfilea('.rbg-icon-preview',function(fn){
+				var path = '/room_badges/' + fn;
+				$('.rbg-icon').val(path);
+				$('.rbg-icon-preview').attr('src',path).show();
+			},'room_badges');
+		}
+		function roomBadgeBuildGradientFromColors(){
+			var c1 = ($('.rbg-c1').val() || '#ff0000').trim();
+			var c2 = ($('.rbg-c2').val() || '#fff200').trim();
+			var c3 = ($('.rbg-c3').val() || '#ff0000').trim();
+			var c4 = ($('.rbg-c4').val() || '#ffffff').trim();
+			return 'linear-gradient(60deg, ' + c1 + ', ' + c2 + ', ' + c3 + ', ' + c4 + ')';
+		}
+		function roomBadgeGetBgType(){
+			var type = String($('.rbg-bg-type').val() || 'static').trim().toLowerCase();
+			return type === 'animated' ? 'animated' : 'static';
+		}
+		function ensureRoomBadgeAnimationKeyframes(){
+			if(document.getElementById('room-owner-badge-anim-style')){
+				return;
+			}
+			var style = document.createElement('style');
+			style.id = 'room-owner-badge-anim-style';
+			style.type = 'text/css';
+			style.textContent = '@keyframes textclip{0%{background-position:0% 50%;}50%{background-position:100% 50%;}100%{background-position:0% 50%;}}';
+			document.head.appendChild(style);
+		}
+		function roomBadgeApplyBgPreview(bgValue){
+			var v = (bgValue || '').trim();
+			if(!v){
+				v = roomBadgeBuildGradientFromColors();
+			}
+			var type = roomBadgeGetBgType();
+			var preview = $('.rbg-bg-preview');
+			preview.css('background', v);
+			if(type === 'animated'){
+				ensureRoomBadgeAnimationKeyframes();
+				preview.css({
+					'background-clip': 'border-box',
+					'background-size': '220% auto',
+					'animation': 'textclip 2s linear infinite'
+				});
+			}else{
+				preview.css({
+					'background-clip': '',
+					'background-size': '',
+					'animation': 'none'
+				});
+			}
+		}
+		function roomBadgeSyncBgFromColors(){
+			var gradient = roomBadgeBuildGradientFromColors();
+			$('.rbg-bg').val(gradient);
+			roomBadgeApplyBgPreview(gradient);
+		}
+		function roomBadgeApplyColorsFromBg(bgValue){
+			var src = String(bgValue || '').trim();
+			var colors = src.match(/#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})\\b/g) || [];
+			var d1 = '#ff0000', d2 = '#fff200', d3 = '#ff0000', d4 = '#ffffff';
+			$('.rbg-c1').val(colors[0] || d1);
+			$('.rbg-c2').val(colors[1] || d2);
+			$('.rbg-c3').val(colors[2] || d3);
+			$('.rbg-c4').val(colors[3] || d4);
+			roomBadgeApplyBgPreview(src || roomBadgeBuildGradientFromColors());
+		}
+		function roomBadgeResetForm(){
+			$('.rbg-id').val('');
+			$('.rbg-name').val('');
+			$('.rbg-c1').val('#ff0000');
+			$('.rbg-c2').val('#fff200');
+			$('.rbg-c3').val('#ff0000');
+			$('.rbg-c4').val('#ffffff');
+			$('.rbg-bg-type').val('static');
+			roomBadgeSyncBgFromColors();
+			$('.rbg-icon').val('');
+			$('.rbg-icon-preview').hide().attr('src','');
+		}
+		function roomBadgeSave(){
+			if(!($('.rbg-bg').val() || '').trim()){
+				roomBadgeSyncBgFromColors();
+			}
+			roomBadgeApplyBgPreview($('.rbg-bg').val());
+			var payload = {
+				id: $('.rbg-id').val() || '',
+				name: ($('.rbg-name').val() || '').trim(),
+				bg: ($('.rbg-bg').val() || '').trim(),
+				icon: ($('.rbg-icon').val() || '').trim(),
+				bg_type: roomBadgeGetBgType()
+			};
+			if(!payload.name){
+				alert('الرجاء كتابة اسم الشارة');
+				return;
+			}
+			$.get('cp.nd?cmd=room_badges_save&token='+token+'&data='+encodeURIComponent(JSON.stringify(payload)),function(d){
+				var res = JSON.parse(d);
+				if(res.err){
+					alert(res.msg || 'فشل حفظ الشارة');
+					return;
+				}
+				alert(res.msg || 'تم حفظ الشارة');
+				roomBadgeResetForm();
+				roomBadges();
+			});
+		}
+		function roomBadgeEdit(id){
+			var item = null;
+			for(var i=0;i<roomBadgesCache.length;i++){
+				if(String(roomBadgesCache[i].id || '') === String(id || '')){
+					item = roomBadgesCache[i];
+					break;
+				}
+			}
+			if(!item){return;}
+			$('.rbg-id').val(item.id || '');
+			$('.rbg-name').val(item.name || '');
+			$('.rbg-bg').val(item.bg || '');
+			roomBadgeApplyColorsFromBg(item.bg || '');
+			$('.rbg-bg-type').val((item.bg_type || item.bgType || 'static') === 'animated' ? 'animated' : 'static');
+			roomBadgeApplyBgPreview(item.bg || '');
+			$('.rbg-icon').val(item.icon || '');
+			if(item.icon){
+				$('.rbg-icon-preview').attr('src',item.icon).show();
+			}else{
+				$('.rbg-icon-preview').hide().attr('src','');
+			}
+		}
+		function roomBadgeDelete(id){
+			if(!id){return;}
+			if(!confirm('تأكيد حذف الشارة؟')){return;}
+			$.get('cp.nd?cmd=room_badges_del&token='+token+'&id='+encodeURIComponent(id),function(d){
+				var res = JSON.parse(d);
+				alert(res.msg || '');
+				roomBadges();
+			});
+		}
+		function roomBadges(){
+			$.get('cp.nd?cmd=room_badges&token='+token,function(d){
+				var res = JSON.parse(d);
+				if(res.err){
+					$('#roomBadges').text('لا تملك صلاحيات');return;
+				}
+				roomBadgeResetForm();
+				$('.rbg-c1,.rbg-c2,.rbg-c3,.rbg-c4').off('.rbg').on('input.rbg change.rbg',function(){
+					roomBadgeSyncBgFromColors();
+				});
+				$('.rbg-bg').off('.rbg').on('input.rbg change.rbg',function(){
+					roomBadgeApplyColorsFromBg($(this).val());
+				});
+				$('.rbg-bg-type').off('.rbg').on('input.rbg change.rbg',function(){
+					roomBadgeApplyBgPreview($('.rbg-bg').val());
+				});
+				roomBadgeApplyBgPreview($('.rbg-bg').val());
+				var list = res.data || [];
+				roomBadgesCache = list;
+				var box = $('#roomBadges .rbg-list');
+				box.children().remove();
+				var h=createTable('اسم الشارة,خلفية الشارة,الأيقونة,التحكم'.split(','));
+				box.append(h);
+				$.each(list,function(i,e){
+					var bgType = ((e.bg_type || e.bgType || 'static') + '').toLowerCase() === 'animated' ? 'animated' : 'static';
+					var bgExtra = bgType === 'animated' ? "background-clip:border-box;background-size:220% auto;animation:textclip 2s linear infinite;" : "";
+					var bgValue = (e.bg || '').toString().trim();
+					var bgStyle = bgValue ? ("background:" + bgValue + ";color:#fff;") : "background:#e9ecef;color:#333;";
+					var bgLabel = bgValue || 'لا يوجد';
+					var bgPreview = "<div style='padding:3px 8px;border-radius:8px;display:inline-block;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" + bgStyle + bgExtra + "'>" + bgLabel + "</div>";
+					var iconPreview = e.icon ? ("<img src='" + e.icon + "' style='width:28px;height:28px;border-radius:50%;'>") : '-';
+					var ctrl = "<a class='btn btn-primary fa fa-edit' onclick='roomBadgeEdit(\""+e.id+"\");'></a> <a class='btn btn-danger fa fa-times' onclick='roomBadgeDelete(\""+e.id+"\");'></a>";
+					tableAddhtm(h,[e.name,bgPreview,iconPreview,ctrl],e.id);
+				});
+				$('#roomBadges .tablesorter').trigger('update');
+			});
+		}
 		
 		function shrt(){
 			$.get('cp.nd?cmd=shrt&token='+token,function(d){
@@ -1329,7 +1503,7 @@ function bansIs(){
 					$('#shrt').text('لا تملك صلاحيات');return;
 				}
 				$('#shrt .tablesorter').remove();
-				var h=createTable( "الإختصار,الزخرفه,حذف".split(','));
+				var h=createTable("الإختصار,الزخرفة,حذف".split(','));
 				$("#shrt").append(h);
 				$.each(data,function(i,e){
 
@@ -2051,6 +2225,10 @@ var setthead = $("#sett_head").val()
 			}); 
 		}
 		
+
+
+
+
 
 
 

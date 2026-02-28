@@ -122,6 +122,31 @@ function normalizeLockedSlots(value) {
     return locked;
 }
 
+function parseRoomJson(value, fallback) {
+    if (value && typeof value === "object") {
+        return value;
+    }
+    if (typeof value === "string" && value.trim()) {
+        try {
+            return JSON.parse(value);
+        } catch (error) {
+            return fallback;
+        }
+    }
+    return fallback;
+}
+
+function getRoomById(roomId) {
+    if (!roomId || !Array.isArray(roomslists)) {
+        return null;
+    }
+    const roomIndex = roomslists.findIndex((x) => x.id == roomId);
+    if (roomIndex === -1) {
+        return null;
+    }
+    return roomslists[roomIndex];
+}
+
 function ensureRoomMicState(roomId) {
     if (!roomId) {
         return null;
@@ -134,6 +159,11 @@ function ensureRoomMicState(roomId) {
         if (!PeerRoom[roomId][key] || typeof PeerRoom[roomId][key] !== "object") {
             PeerRoom[roomId][key] = { id: "", ev: false };
         }
+    }
+    if (!PeerRoomLocks[roomId]) {
+        const room = getRoomById(roomId);
+        const stageState = parseRoomJson(room && room.stage_state, null);
+        PeerRoomLocks[roomId] = normalizeLockedSlots(stageState);
     }
     PeerRoomLocks[roomId] = normalizeLockedSlots(PeerRoomLocks[roomId]);
     if (!PeerRoomMuted[roomId] || typeof PeerRoomMuted[roomId] !== "object") {
@@ -202,16 +232,17 @@ function clearUserMicSlots(roomId, userId) {
 
 function getRoomMicLimit(roomId) {
     try {
-        if (!roomId || !Array.isArray(roomslists)) {
+        const room = getRoomById(roomId);
+        if (!room) {
             return MIC_SLOT_COUNT;
         }
-        const roomIndex = roomslists.findIndex((x) => x.id == roomId);
-        if (roomIndex === -1) {
+        const stageCount = parseInt(room.stage_count, 10);
+        const micLimit = Number.isFinite(stageCount) ? stageCount : parseInt(room.mic, 10);
+        if (!Number.isFinite(micLimit)) {
             return MIC_SLOT_COUNT;
         }
-        const micLimit = parseInt(roomslists[roomIndex].mic, 10);
-        if (!Number.isFinite(micLimit) || micLimit < 1) {
-            return MIC_SLOT_COUNT;
+        if (micLimit < 0) {
+            return 0;
         }
         return Math.min(micLimit, MIC_SLOT_COUNT);
     } catch (error) {
@@ -240,6 +271,198 @@ function applyRoomMicLocks(roomId, inputLocks) {
     }
     PeerRoomLocks[roomId] = lockedSlots;
     return removedUsers;
+}
+
+function buildRoomOwnerMeta(userData) {
+    if (!userData) {
+        return "{}";
+    }
+    const meta = {
+        ownerId: userData.idreg || "",
+        ownerUser: userData.username || "",
+        ownerTopic: userData.topic || ""
+    };
+    return JSON.stringify(meta);
+}
+
+function getSystemRoomOwner() {
+    return {
+        owner: "#1",
+        meta: JSON.stringify({ ownerId: "#1", ownerUser: "system", ownerTopic: "System", badge_id: "", badge: { name: "", bg: "", icon: "" }, assignments: [] })
+    };
+}
+
+function normalizeRoomOwnerBadge(value) {
+    const badge = { name: "", bg: "", icon: "", bg_type: "static" };
+    if (value && typeof value === "object") {
+        badge.name = String(value.name || "").trim();
+        badge.bg = String(value.bg || "").trim();
+        badge.icon = String(value.icon || "").trim();
+        const bgType = String(value.bg_type || value.bgType || "").trim().toLowerCase();
+        badge.bg_type = bgType === "animated" ? "animated" : "static";
+    }
+    return badge;
+}
+
+function normalizeRoomOwnerAssignment(value) {
+    if (!value || typeof value !== "object") {
+        return null;
+    }
+    const userRaw = String(value.userId || value.ownerId || "").trim();
+    if (!userRaw) {
+        return null;
+    }
+    const userId = "#" + userRaw.replace(/^#/, "");
+    return {
+        userId: userId,
+        userUser: String(value.userUser || value.ownerUser || "").trim(),
+        userTopic: String(value.userTopic || value.ownerTopic || "").trim(),
+        badge_id: String(value.badge_id || "").trim(),
+        badge: normalizeRoomOwnerBadge(value.badge || {})
+    };
+}
+
+function parseRoomOwnerMeta(value) {
+    let source = value;
+    if (typeof source === "string") {
+        try {
+            source = JSON.parse(source);
+        } catch (e) {
+            source = {};
+        }
+    }
+    if (!source || typeof source !== "object") {
+        source = {};
+    }
+    const ownerIdRaw = String(source.ownerId || "").trim();
+    const ownerId = ownerIdRaw ? ("#" + ownerIdRaw.replace(/^#/, "")) : "#1";
+    const ownerUser = String(source.ownerUser || (ownerId === "#1" ? "system" : "")).trim();
+    const ownerTopic = String(source.ownerTopic || (ownerId === "#1" ? "System" : "")).trim();
+    const out = {
+        ownerId: ownerId,
+        ownerUser: ownerUser,
+        ownerTopic: ownerTopic,
+        badge_id: String(source.badge_id || "").trim(),
+        badge: normalizeRoomOwnerBadge(source.badge || {})
+    };
+    const rawAssignments = Array.isArray(source.assignments) ? source.assignments : [];
+    out.assignments = [];
+    rawAssignments.forEach((entry) => {
+        const norm = normalizeRoomOwnerAssignment(entry);
+        if (norm) {
+            out.assignments.push(norm);
+        }
+    });
+    return out;
+}
+
+function upsertRoomOwnerAssignment(metaObj, assignment) {
+    if (!metaObj || !assignment) {
+        return metaObj;
+    }
+    if (!Array.isArray(metaObj.assignments)) {
+        metaObj.assignments = [];
+    }
+    const targetId = String(assignment.userId || "").trim();
+    if (!targetId || targetId === "#1") {
+        return metaObj;
+    }
+    const idx = metaObj.assignments.findIndex((x) => x && String(x.userId || "").trim() === targetId);
+    if (idx === -1) {
+        metaObj.assignments.push(assignment);
+    } else {
+        metaObj.assignments[idx] = assignment;
+    }
+    return metaObj;
+}
+
+function normalizeRoomBadgesCatalog(rawValue) {
+    let source = rawValue;
+    if (typeof source === "string") {
+        try {
+            source = JSON.parse(source);
+        } catch (e) {
+            source = [];
+        }
+    }
+    if (!Array.isArray(source)) {
+        source = [];
+    }
+    const out = [];
+    source.forEach((item, index) => {
+        if (!item || typeof item !== "object") return;
+        const id = String(item.id || ("badge_" + index)).trim();
+        const name = String(item.name || "").trim();
+        const bg = String(item.bg || "").trim();
+        const icon = String(item.icon || "").trim();
+        const bgType = String(item.bg_type || item.bgType || "").trim().toLowerCase();
+        if (!id || !name) return;
+        out.push({ id: id, name: name, bg: bg, icon: icon, bg_type: (bgType === "animated" ? "animated" : "static") });
+    });
+    return out;
+}
+
+function getRoomBadgeById(badgeId) {
+    const id = String(badgeId || "").trim();
+    if (!id) {
+        return null;
+    }
+    const idx = RoomBadges.findIndex((x) => x && String(x.id || "").trim() === id);
+    if (idx === -1) {
+        return null;
+    }
+    return RoomBadges[idx];
+}
+
+function resolveRoomOwnerAssignment(ownerTargetUser, currentRoom) {
+    const requested = String(ownerTargetUser || "").trim();
+    if (!requested) {
+        if (currentRoom && currentRoom.owner) {
+            return Promise.resolve({
+                owner: currentRoom.owner,
+                meta: currentRoom.room_owner_meta || JSON.stringify({ ownerId: currentRoom.owner, ownerUser: "", ownerTopic: "", badge_id: "", badge: { name: "", bg: "", icon: "" }, assignments: [] })
+            });
+        }
+        return Promise.resolve(getSystemRoomOwner());
+    }
+    if (requested.toLowerCase() === "system") {
+        return Promise.resolve(getSystemRoomOwner());
+    }
+    const requestedIdMatch = requested.match(/^#?(\d+)$/);
+    if (requestedIdMatch) {
+        const ownerIdNum = parseInt(requestedIdMatch[1], 10);
+        if (!Number.isFinite(ownerIdNum) || ownerIdNum < 1) {
+            return Promise.resolve({ error: "معرف العضو غير صالح لتعيينه مالكاً للغرفة" });
+        }
+        return UsersRepo.getById(ownerIdNum).then((targetUser) => {
+            if (!targetUser) {
+                return { error: "العضو غير موجود لتعيينه مالكاً للغرفة" };
+            }
+            return {
+                owner: "#" + targetUser.idreg,
+                meta: JSON.stringify({
+                    ownerId: "#" + targetUser.idreg,
+                    ownerUser: targetUser.username || "",
+                    ownerTopic: targetUser.topic || targetUser.username || "",
+                    assignments: []
+                })
+            };
+        });
+    }
+    return UsersRepo.getByUserName(requested.toLowerCase()).then((targetUser) => {
+        if (!targetUser) {
+            return { error: "العضو غير موجود لتعيينه مالكاً للغرفة" };
+        }
+        return {
+            owner: "#" + targetUser.idreg,
+            meta: JSON.stringify({
+                ownerId: "#" + targetUser.idreg,
+                ownerUser: targetUser.username || requested.toLowerCase(),
+                ownerTopic: targetUser.topic || targetUser.username || requested.toLowerCase(),
+                assignments: []
+            })
+        };
+    });
 }
 
 function normalizeCountryMeta(payload) {
@@ -387,6 +610,7 @@ var dro3s = [];
 var sicos = [];
 var them3 = [];
 var cover3 = [];
+var RoomBadges = [];
 var SiteSetting;
 var walllikes;
 var ShowPowers;
@@ -518,6 +742,15 @@ app.get("/cp.html", function (req, res) {
     res.set("Content-Type", "text/html");
     res.write("<h4>لاتملك صلاحيآت</h4>");
     res.end();
+});
+app.get("/room_badges", function (req, res) {
+    try {
+        res.setHeader("Content-Type", "application/json");
+        res.end(JSON.stringify({ err: false, data: normalizeRoomBadgesCatalog(RoomBadges) }));
+    } catch (error) {
+        console.log(error);
+        res.end(JSON.stringify({ err: true, data: [] }));
+    }
 });
 
 function savestor(data) {
@@ -1139,6 +1372,9 @@ if (!fs.existsSync("uploads/sendfile")) {
 
 if (!fs.existsSync("uploads/sico")) {
     fs.mkdirSync("uploads/sico");
+}
+if (!fs.existsSync("uploads/room_badges")) {
+    fs.mkdirSync("uploads/room_badges");
 }
 
 function StopVPN(data) {
@@ -1795,6 +2031,9 @@ function beginserver(state) {
                                 welcome: "مرحبا بيكم و حياكم في الغرفة العامة",
                                 color: "#0000",
                                 mic: 5,
+                                stage_count: 5,
+                                stage_state: JSON.stringify(createLockedSlots()),
+                                room_owner_meta: JSON.stringify({ ownerId: "#1", ownerUser: "system", ownerTopic: "System", badge_id: "", badge: { name: "", bg: "", icon: "" }, assignments: [] }),
                                 max: 40,
                             });
                             setInterval(function () {
@@ -1816,6 +2055,7 @@ function beginserver(state) {
                             sicos = JSON.parse(res.sico);
                             them3 = JSON.parse(res.them);
                             cover3 = JSON.parse(res.cover);
+                            RoomBadges = normalizeRoomBadgesCatalog(res.room_badges || "[]");
                           
                             if (iswlc == false) {
                                 iswlc = true;
@@ -1885,6 +2125,7 @@ function beginserver(state) {
                                     sicos = JSON.parse(res.sico);
                                     them3 = JSON.parse(res.them);
                                     cover3 = JSON.parse(res.cover);
+                                    RoomBadges = normalizeRoomBadgesCatalog(res.room_badges || "[]");
                                     setTimeout(function () {
                                         process.exit(1);
                                     }, 3000);
@@ -3883,6 +4124,147 @@ app.get("/cp/cp.nd", function (req, res) {
                                 }
                             });
                         }
+                    });
+                } else if (req.query.cmd == "room_badges") {
+                    if (!ShowPowers[MyCpA].owner) {
+                        res.end(JSON.stringify({ err: true, msg: "لا تملك صلاحية" }));
+                        return;
+                    }
+                    res.end(JSON.stringify({ err: false, data: normalizeRoomBadgesCatalog(RoomBadges) }));
+                } else if (req.query.cmd == "room_badges_save") {
+                    if (!ShowPowers[MyCpA].owner) {
+                        res.end(JSON.stringify({ err: true, msg: "لا تملك صلاحية" }));
+                        return;
+                    }
+                    let parsed = null;
+                    try {
+                        parsed = JSON.parse(req.query.data || "{}");
+                    } catch (e) {
+                        parsed = null;
+                    }
+                    if (!parsed || typeof parsed !== "object") {
+                        res.end(JSON.stringify({ err: true, msg: "بيانات الشارة غير صالحة" }));
+                        return;
+                    }
+                    const badgeName = String(parsed.name || "").trim();
+                    const badgeBg = String(parsed.bg || "").trim();
+                    const badgeIcon = String(parsed.icon || "").trim();
+                    const badgeBgType = String(parsed.bg_type || parsed.bgType || "").trim().toLowerCase() === "animated" ? "animated" : "static";
+                    const badgeIdRaw = String(parsed.id || "").trim();
+                    if (!badgeName) {
+                        res.end(JSON.stringify({ err: true, msg: "اسم الشارة مطلوب" }));
+                        return;
+                    }
+                    const nextId = badgeIdRaw || ("rb_" + Date.now());
+                    const nextBadge = {
+                        id: nextId,
+                        name: badgeName,
+                        bg: badgeBg,
+                        icon: badgeIcon,
+                        bg_type: badgeBgType
+                    };
+                    const normalizedList = normalizeRoomBadgesCatalog(RoomBadges);
+                    const idx = normalizedList.findIndex((x) => String(x.id || "").trim() === nextId);
+                    if (idx === -1) {
+                        normalizedList.push(nextBadge);
+                    } else {
+                        normalizedList[idx] = nextBadge;
+                    }
+                    RoomBadges = normalizeRoomBadgesCatalog(normalizedList);
+                    SettingRepo.updateRoomBadges({ id: 1, room_badges: JSON.stringify(RoomBadges) }).then(() => {
+                        // Propagate updated badge style to rooms that reference this badge id.
+                        const syncTasks = [];
+                        (roomslists || []).forEach((room) => {
+                            if (!room || !room.id) return;
+                            const metaObj = parseRoomOwnerMeta(room.room_owner_meta || {});
+                            let changed = false;
+                            const linkedBadgeId = String(metaObj.badge_id || "").trim();
+                            if (linkedBadgeId && linkedBadgeId === nextId) {
+                                metaObj.badge = normalizeRoomOwnerBadge(nextBadge);
+                                changed = true;
+                            }
+                            if (Array.isArray(metaObj.assignments) && metaObj.assignments.length) {
+                                metaObj.assignments = metaObj.assignments.map((entry) => {
+                                    const row = normalizeRoomOwnerAssignment(entry) || entry;
+                                    if (!row) return row;
+                                    if (String(row.badge_id || "").trim() !== nextId) {
+                                        return row;
+                                    }
+                                    row.badge = normalizeRoomOwnerBadge(nextBadge);
+                                    changed = true;
+                                    return row;
+                                }).filter(Boolean);
+                            }
+                            if (!changed) {
+                                return;
+                            }
+                            metaObj.ownerId = "#" + String(room.owner || "#1").replace(/^#/, "");
+                            room.room_owner_meta = JSON.stringify(metaObj);
+                            const stageCountNum = parseInt(room.stage_count, 10);
+                            const stageCountSafe = Number.isFinite(stageCountNum) ? stageCountNum : parseInt(room.mic, 10) || 0;
+                            const stageStateSafe = room.stage_state ? String(room.stage_state) : "{}";
+                            syncTasks.push(
+                                RoomsRepo.updateRoom({
+                                    topic: room.topic,
+                                    owner: room.owner,
+                                    broadcast: room.broadcast,
+                                    color: room.color,
+                                    about: room.about,
+                                    welcome: room.welcome,
+                                    pass: room.pass || "",
+                                    needpass: room.needpass ? true : false,
+                                    mic: room.mic,
+                                    stage_count: stageCountSafe,
+                                    stage_state: stageStateSafe,
+                                    max: room.max,
+                                    rmli: room.rmli || 0,
+                                    room_owner_meta: room.room_owner_meta,
+                                    id: room.id
+                                })
+                            );
+                            io.emit("msg", {
+                                cmd: "r^",
+                                data: {
+                                    id: room.id,
+                                    topic: room.topic,
+                                    delete: room.delete,
+                                    needpass: room.needpass,
+                                    owner: room.owner,
+                                    pic: room.pic,
+                                    broadcast: room.broadcast,
+                                    user: room.user,
+                                    rmli: room.rmli || 0,
+                                    about: room.about,
+                                    welcome: room.welcome,
+                                    max: room.max,
+                                    color: room.color,
+                                    mic: room.mic,
+                                    stage_count: stageCountSafe,
+                                    stage_state: stageStateSafe,
+                                    micLocks: PeerRoomLocks[room.id] || createLockedSlots(),
+                                    room_owner_meta: room.room_owner_meta
+                                }
+                            });
+                        });
+                        Promise.all(syncTasks).finally(() => {
+                            io.emit("msg", { cmd: "room_badges", data: RoomBadges });
+                            res.end(JSON.stringify({ err: false, msg: "تم حفظ الشارة", data: nextBadge }));
+                        });
+                    });
+                } else if (req.query.cmd == "room_badges_del") {
+                    if (!ShowPowers[MyCpA].owner) {
+                        res.end(JSON.stringify({ err: true, msg: "لا تملك صلاحية" }));
+                        return;
+                    }
+                    const delId = String(req.query.id || "").trim();
+                    if (!delId) {
+                        res.end(JSON.stringify({ err: true, msg: "معرف الشارة غير صالح" }));
+                        return;
+                    }
+                    RoomBadges = normalizeRoomBadgesCatalog(RoomBadges).filter((x) => String(x.id || "").trim() !== delId);
+                    SettingRepo.updateRoomBadges({ id: 1, room_badges: JSON.stringify(RoomBadges) }).then(() => {
+                        io.emit("msg", { cmd: "room_badges", data: RoomBadges });
+                        res.end(JSON.stringify({ err: false, msg: "تم حذف الشارة" }));
                     });
                 } else if (req.query.cmd == "rooms") {
                     if (!ShowPowers[MyCpA].roomowner) {
@@ -8072,8 +8454,15 @@ io.on("connection", function (socket) {
                 return;
             }
             if (UserInfo[socket.id]) {
+                const roomEditIndex = roomslists.findIndex((x) => x.id == data.data["id"]);
+                const currentRoom = roomEditIndex !== -1 ? roomslists[roomEditIndex] : null;
+                const ownerValueRaw = currentRoom && currentRoom.owner ? String(currentRoom.owner) : "";
+                const socketOwnerRaw = UserInfo[socket.id] && UserInfo[socket.id].idreg ? String(UserInfo[socket.id].idreg) : "";
+                const ownerValueNorm = ownerValueRaw.replace(/^#/, "");
+                const socketOwnerNorm = socketOwnerRaw.replace(/^#/, "");
+                const isAssignedOwner = !!(ownerValueNorm && socketOwnerNorm && ownerValueNorm === socketOwnerNorm);
                 const indexroodama = ShowPowers.findIndex((x) => x.name == UserInfo[socket.id].rank);
-                if (indexroodama == -1) {
+                if (indexroodama == -1 && !isAssignedOwner) {
                     socket.emit("msg", {
                         cmd: "not",
                         data: {
@@ -8084,7 +8473,7 @@ io.on("connection", function (socket) {
                         },
                     });
                 } else {
-                    if (ShowPowers[indexroodama].createroom == 0) {
+                    if (indexroodama != -1 && ShowPowers[indexroodama].createroom == 0 && !isAssignedOwner) {
                         socket.emit("msg", {
                             cmd: "not",
                             data: {
@@ -8098,66 +8487,147 @@ io.on("connection", function (socket) {
                         if (NoTikrar() == false) {
                             return;
                         }
-                        RoomsRepo.updateRoom({
-                            topic: data.data["topic"].split("<").join("&#x3C;"),
-                            broadcast: data.data["broadcast"],
-                            about: data.data["about"].split("<").join("&#x3C;"),
-                            welcome: data.data["welcome"].split("<").join("&#x3C;"),
-                            pass: data.data["pass"],
-                            rmli: data.data["like"] || 0,
-                            needpass: data.data["pass"] ? true : false,
-                            max: data.data["max"],
-                            color: data.data["color"],
-                            mic: data.data["mic"],
-                            id: data.data["id"],
-
-                        });
-                        RoomsRepo.updatePic({ pic: data.data["pic"], id: data.data["id"] }).then((doneup) => {
-                            if (doneup) {
-                                RefreshRooms();
-                                RoomsRepo.getByMId(data.data["id"]).then((isro) => {
-
-                                });
-                            }
-                        });
-                        RoomsRepo.getByMId(data.data["id"]).then((isro) => {
-                            if (isro) {
-                                const removedUsers = applyRoomMicLocks(data.data["id"], data.data["micLocks"]);
-                                RefreshRooms();
-                                savestate({ state: "تعديل غرفه", topic: UserInfo[socket.id].topic, ip: UserInfo[socket.id].ip, topic1: UserInfo[socket.id].username, room: data.data["topic"], time: new Date().getTime() });
-                                io.emit("msg", {
-                                    cmd: "r^",
+                        const stageCount = parseInt(data.data["mic"], 10);
+                        const stageCountSafe = Number.isFinite(stageCount) ? Math.max(0, Math.min(stageCount, MIC_SLOT_COUNT)) : MIC_SLOT_COUNT;
+                        const normalizedMicLocks = normalizeLockedSlots(data.data["micLocks"]);
+                        resolveRoomOwnerAssignment(data.data["ownerTargetUser"], currentRoom).then((ownerResolved) => {
+                            if (ownerResolved && ownerResolved.error) {
+                                socket.emit("msg", {
+                                    cmd: "not",
                                     data: {
-                                        id: data.data["id"],
-                                        topic: data.data["topic"],
-                                        delete: isro.delete,
-                                        needpass: isro.needpass,
-                                        owner: isro.owner,
-                                        pic: data.data["pic"],
-                                        broadcast: isro.broadcast,
-                                        user: isro.user,
-                                        rmli: data.data["like"] || 0,
-                                        about: data.data["about"],
-                                        welcome: data.data["welcome"],
-                                        max: data.data["max"],
-                                        color: data.data["color"],
-                                        mic: data.data["mic"],
-                                        micLocks: PeerRoomLocks[data.data["id"]] || createLockedSlots(),
+                                        topic: "",
+                                        force: 1,
+                                        msg: ownerResolved.error,
+                                        user: "",
                                     },
                                 });
-
-                                removedUsers.forEach((removedUser) => {
-                                    io.to(data.data["id"]).emit("broadcasting", { cmd: "rleave", user: removedUser });
-                                });
-                                if (isro.broadcast) {
-                                    io.to(data.data["id"]).emit("broadcasting", { cmd: "rjoin", user: data.data["id"] });
-                                    emitRoomMicStateToRoom(data.data["id"]);
-                                    console.log("broadcasting");
-                                    console.log(PeerRoom[data.idroom]);
+                                return;
+                            }
+                            const selectedOwnerTarget = String(data.data["ownerTargetUser"] || "").trim();
+                            const ownerValue = currentRoom && currentRoom.owner ? String(currentRoom.owner) : "#1";
+                            const ownerMetaObj = parseRoomOwnerMeta((currentRoom && currentRoom.room_owner_meta) || {});
+                            const currentMetaObj = parseRoomOwnerMeta((currentRoom && currentRoom.room_owner_meta) || {});
+                            const hasRequestedBadgeId = Object.prototype.hasOwnProperty.call(data.data, "ownerBadgeId");
+                            const requestedBadgeId = String(data.data["ownerBadgeId"] || "").trim();
+                            const currentBadgeId = String(currentMetaObj.badge_id || "").trim();
+                            let finalBadgeId = hasRequestedBadgeId ? requestedBadgeId : currentBadgeId;
+                            let resolvedBadge = getRoomBadgeById(finalBadgeId);
+                            if (!resolvedBadge && !hasRequestedBadgeId && currentMetaObj.badge) {
+                                resolvedBadge = normalizeRoomOwnerBadge(currentMetaObj.badge);
+                            }
+                            if (!resolvedBadge && !hasRequestedBadgeId && data.data["ownerBadge"]) {
+                                resolvedBadge = normalizeRoomOwnerBadge(data.data["ownerBadge"]);
+                            }
+                            if (!resolvedBadge) {
+                                resolvedBadge = normalizeRoomOwnerBadge({});
+                                finalBadgeId = "";
+                            }
+                            const selectedOwnerResolvedId = ownerResolved && ownerResolved.owner ? ("#" + String(ownerResolved.owner).replace(/^#/, "")) : "";
+                            const currentOwnerId = "#" + String(ownerValue || "").replace(/^#/, "");
+                            if (selectedOwnerTarget && selectedOwnerTarget.toLowerCase() !== "system" && selectedOwnerResolvedId) {
+                                if (selectedOwnerResolvedId === currentOwnerId) {
+                                    ownerMetaObj.badge_id = finalBadgeId || "";
+                                    ownerMetaObj.badge = normalizeRoomOwnerBadge(resolvedBadge);
                                 } else {
+                                    let assignmentFromResolved = {};
+                                    try {
+                                        assignmentFromResolved = ownerResolved && ownerResolved.meta ? JSON.parse(ownerResolved.meta) : {};
+                                    } catch (e) {
+                                        assignmentFromResolved = {};
+                                    }
+                                    upsertRoomOwnerAssignment(ownerMetaObj, normalizeRoomOwnerAssignment({
+                                        userId: selectedOwnerResolvedId,
+                                        userUser: assignmentFromResolved.ownerUser || "",
+                                        userTopic: assignmentFromResolved.ownerTopic || "",
+                                        badge_id: finalBadgeId || "",
+                                        badge: normalizeRoomOwnerBadge(resolvedBadge)
+                                    }));
+                                }
+                            } else {
+                                ownerMetaObj.badge_id = finalBadgeId || "";
+                                ownerMetaObj.badge = normalizeRoomOwnerBadge(resolvedBadge);
+                            }
+                            ownerMetaObj.ownerId = currentOwnerId;
+                            const ownerMetaRaw = JSON.stringify(ownerMetaObj);
+                            if (currentRoom) {
+                                currentRoom.owner = ownerValue;
+                                currentRoom.mic = stageCountSafe;
+                                currentRoom.stage_count = stageCountSafe;
+                                currentRoom.stage_state = JSON.stringify(normalizedMicLocks);
+                                currentRoom.room_owner_meta = ownerMetaRaw;
+                            }
+                            Promise.all([
+                                RoomsRepo.updateRoom({
+                                topic: data.data["topic"].split("<").join("&#x3C;"),
+                                owner: ownerValue,
+                                broadcast: data.data["broadcast"],
+                                about: data.data["about"].split("<").join("&#x3C;"),
+                                welcome: data.data["welcome"].split("<").join("&#x3C;"),
+                                pass: data.data["pass"],
+                                rmli: data.data["like"] || 0,
+                                needpass: data.data["pass"] ? true : false,
+                                max: data.data["max"],
+                                color: data.data["color"],
+                                mic: data.data["mic"],
+                                stage_count: stageCountSafe,
+                                stage_state: JSON.stringify(normalizedMicLocks),
+                                room_owner_meta: ownerMetaRaw,
+                                id: data.data["id"],
+                                }),
+                                RoomsRepo.updatePic({ pic: data.data["pic"], id: data.data["id"] })
+                            ]).then(() => RoomsRepo.getByMId(data.data["id"])).then((isro) => {
+                                if (isro) {
+                                    const removedUsers = applyRoomMicLocks(data.data["id"], normalizedMicLocks);
+                                    RefreshRooms();
+                                    savestate({ state: "تعديل غرفه", topic: UserInfo[socket.id].topic, ip: UserInfo[socket.id].ip, topic1: UserInfo[socket.id].username, room: data.data["topic"], time: new Date().getTime() });
+                                    io.emit("msg", {
+                                        cmd: "r^",
+                                        data: {
+                                            id: data.data["id"],
+                                            topic: isro.topic,
+                                            delete: isro.delete,
+                                            needpass: isro.needpass,
+                                            owner: isro.owner,
+                                            pic: isro.pic,
+                                            broadcast: isro.broadcast,
+                                            user: isro.user,
+                                            rmli: isro.rmli || 0,
+                                            about: isro.about,
+                                            welcome: isro.welcome,
+                                            max: isro.max,
+                                            color: isro.color,
+                                            mic: isro.mic,
+                                            stage_count: stageCountSafe,
+                                            stage_state: JSON.stringify(PeerRoomLocks[data.data["id"]] || createLockedSlots()),
+                                            micLocks: PeerRoomLocks[data.data["id"]] || createLockedSlots(),
+                                            room_owner_meta: isro.room_owner_meta || ownerMetaRaw,
+                                        },
+                                    });
 
+                                    removedUsers.forEach((removedUser) => {
+                                        io.to(data.data["id"]).emit("broadcasting", { cmd: "rleave", user: removedUser });
+                                    });
+                                    if (isro.broadcast) {
+                                        io.to(data.data["id"]).emit("broadcasting", { cmd: "rjoin", user: data.data["id"] });
+                                        emitRoomMicStateToRoom(data.data["id"]);
+                                        console.log("broadcasting");
+                                        console.log(PeerRoom[data.idroom]);
+                                    } else {
+
+                                    };
                                 };
-                            };
+                            }).catch((err) => {
+                                console.log("r^ update failed:", err);
+                                socket.emit("msg", {
+                                    cmd: "not",
+                                    data: {
+                                        topic: "",
+                                        force: 1,
+                                        msg: "فشل حفظ تعديل الغرفة",
+                                        user: "",
+                                    },
+                                });
+                            });
                         });
                     };
                 };
@@ -8447,6 +8917,15 @@ io.on("connection", function (socket) {
                                     if (NoTikrar() == false) {
                                         return;
                                     }
+                                    const stageCount = parseInt(data.data["mic"], 10);
+                                    const stageCountSafe = Number.isFinite(stageCount) ? Math.max(0, Math.min(stageCount, MIC_SLOT_COUNT)) : MIC_SLOT_COUNT;
+                                    const initialStageState = JSON.stringify(normalizeLockedSlots(data.data["micLocks"]));
+                                    let roomOwnerMetaObj = JSON.parse(getSystemRoomOwner().meta);
+                                    const selectedBadgeId = String(data.data["ownerBadgeId"] || "").trim();
+                                    const selectedBadge = getRoomBadgeById(selectedBadgeId);
+                                    roomOwnerMetaObj.badge_id = selectedBadgeId || "";
+                                    roomOwnerMetaObj.badge = normalizeRoomOwnerBadge(selectedBadge || data.data["ownerBadge"] || {});
+                                    const roomOwnerMeta = JSON.stringify(roomOwnerMetaObj);
                                     var idroms = stringGen(10);
                                     RoomsRepo.create({
                                         id: idroms,
@@ -8457,13 +8936,16 @@ io.on("connection", function (socket) {
                                         needpass: ispass,
                                         rmli: data.data["like"] || 0,
                                         deleted: data.data["delete"],
-                                        owner: UserInfo[socket.id].idreg,
+                                        owner: getSystemRoomOwner().owner,
                                         topic: data.data["topic"].split("<").join("&#x3C;"),
                                         pic: data.data["pic"],
                                         welcome: data.data["welcome"].split("<").join("&#x3C;"),
                                         max: data.data["max"],
                                         color: data.data["color"],
                                         mic: data.data["mic"],
+                                        stage_count: stageCountSafe,
+                                        stage_state: initialStageState,
+                                        room_owner_meta: roomOwnerMeta,
                                     }).then((saveroom) => {
                                         if (saveroom) {
                                             RefreshRooms();
@@ -8471,6 +8953,9 @@ io.on("connection", function (socket) {
                                                 if (myr) {
                                                     applyRoomMicLocks(idroms, data.data["micLocks"]);
                                                     myr.micLocks = PeerRoomLocks[idroms] || createLockedSlots();
+                                                    myr.stage_count = stageCountSafe;
+                                                    myr.stage_state = initialStageState;
+                                                    myr.room_owner_meta = roomOwnerMeta;
                                                     savestate({
                                                         state: "انشاء غرفه",
                                                         ip: UserInfo[socket.id].ip,
