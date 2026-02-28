@@ -266,6 +266,19 @@
     order: 6;
 }
 
+#d0 .ae {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+
+#d0 .ae[data-active-label]:not([data-active-label=""])::after {
+    content: attr(data-active-label);
+    font-size: 11px;
+    line-height: 1;
+    white-space: nowrap;
+}
+
 .xqv-rh-a93 {
     display: none;
     align-items: center;

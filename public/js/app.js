@@ -511,6 +511,39 @@ function ShowTV() {
 }
 $(function () {
     var istogladmin = true;
+    function footerButtonTitle(btn) {
+        var el = $(btn);
+        var t = (el.attr("title") || "").trim();
+        if (t) return t;
+        var target = (el.attr("data-target") || "").trim();
+        if (target == "#users") return "المتواجدين";
+        if (target == "#chats") return "المحادثات الخاصة";
+        if (target == "#rooms") return "غرف الدردشة";
+        if (target == "#wall") return "الحائط";
+        if (target == "#settings") return "الإعدادات";
+        if (target == "#mic") return "المايك";
+        return "";
+    }
+    function setActiveFooterButtonLabel(btn) {
+        var bar = $("#d0");
+        if (!bar.length) return;
+        bar.find(".ae").attr("data-active-label", "");
+        var el = $(btn);
+        if (!el.length) return;
+        el.attr("data-active-label", footerButtonTitle(el));
+    }
+    $(document).off("click.footerLabel", "#d0 .ae").on("click.footerLabel", "#d0 .ae", function () {
+        setActiveFooterButtonLabel(this);
+    });
+    $(document).off("shown.bs.tab.footerLabel", "#d0 .ae[data-toggle='tab']").on("shown.bs.tab.footerLabel", "#d0 .ae[data-toggle='tab']", function () {
+        setActiveFooterButtonLabel(this);
+    });
+    setTimeout(function () {
+        var current = $("#d0 .ae[data-target='#users']").first();
+        if (current.length) {
+            setActiveFooterButtonLabel(current);
+        }
+    }, 50);
     // $("#myadmin").click(function () {
     //     if (istogladmin) {
     //         istogladmin = false;
