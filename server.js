@@ -6942,6 +6942,16 @@ io.on("connection", function (socket) {
                     site_badge: JSON.stringify(safeBadge)
                 });
             }
+            var badgeNotifyMsg = "";
+            if (safeBadge && safeBadge.name) {
+                badgeNotifyMsg = "تم منحك شارة الموقع: " + safeBadge.name;
+            } else {
+                badgeNotifyMsg = "تمت إزالة شارة الموقع";
+            }
+            io.to(data.data["id"]).emit("msg", {
+                cmd: "not",
+                data: { topic: "", force: 1, msg: badgeNotifyMsg, user: socket.id },
+            });
             socket.emit("msg", {
                 cmd: "not",
                 data: { topic: "", force: 1, msg: "تم حفظ شارة الموقع", user: socket.id },
