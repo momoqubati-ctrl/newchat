@@ -420,6 +420,43 @@
     text-overflow: ellipsis;
     white-space: nowrap;
 }
+.site-badge-inline {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin-right: 6px;
+    vertical-align: middle;
+}
+
+.site-badge-inline-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.site-badge-inline-icon img {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 1px solid rgba(255, 255, 255, 0.5);
+}
+
+.site-badge-inline-name {
+    display: inline-flex;
+    align-items: center;
+    padding: 1px 6px;
+    border-radius: 10px;
+    background-clip: border-box;
+    background-size: 220% auto;
+    color: #fff;
+    font-size: 11px !important;
+    line-height: 1.2 !important;
+    max-width: 170px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
 @keyframes textclip {
     0% { background-position: 0% 50%; }
     50% { background-position: 100% 50%; }
@@ -7798,6 +7835,15 @@ data-toggle="tab" data-target="#topWall3" class="border btn fl" aria-expanded="t
                                     <label>الحاله</label><br />
                                     <input type="text" placeholder="الحاله" class="usmsg" />
                                     <a class="fa fa-check btn ui-corner-all ui-shadow ui-btn ui-btn-inline usmsgs border"
+                                        style="margin: 2px;">حفظ</a>
+                                </div>
+                                <div class="border fl sitebadgebox" style="width: 100%; padding: 4px; margin-top: 2px; display:none;">
+                                    <label>شارة الموقع</label><br />
+                                    <select style="width: 200px; display: inline;"
+                                        class="user-site-badge selbox form-control">
+                                        <option value="">بدون شارة</option>
+                                    </select>
+                                    <a class="fa fa-check btn ui-corner-all ui-shadow ui-btn ui-btn-inline usitebadge border"
                                         style="margin: 2px;">حفظ</a>
                                 </div>
                                 <div class="border fl powerbox" style="width: 100%; padding: 4px; margin-top: 2px;">

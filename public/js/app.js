@@ -113,6 +113,7 @@ var socket = null,
     them = [],
     cover = [],
     roomBadgesCatalog = [],
+    siteBadgesCatalog = [],
     roomSavePending = false,
     roomSavePendingMode = "",
     roomSavePendingRoomId = "",
@@ -1527,6 +1528,106 @@ function applyOwnerBadgeInline(msgEl, userObj) {
     badgeEl.append(nameEl);
     msgEl.find(".u-topic").after(badgeEl);
 }
+function getSiteBadgeByIdFromCatalog(badgeId) {
+    var id = String(badgeId || "").trim();
+    if (!id) {
+        return null;
+    }
+    var list = siteBadgesCatalog || [];
+    for (var i = 0; i < list.length; i++) {
+        var item = list[i] || {};
+        if (String(item.id || "").trim() === id) {
+            return item;
+        }
+    }
+    return null;
+}
+function parseSiteBadgeValue(rawValue) {
+    if (!rawValue) {
+        return null;
+    }
+    if (typeof rawValue === "object") {
+        return rawValue;
+    }
+    if (typeof rawValue === "string") {
+        try {
+            return JSON.parse(rawValue);
+        } catch (e) {
+            return null;
+        }
+    }
+    return null;
+}
+function normalizeSiteBadgeForRender(rawBadge) {
+    var b = rawBadge || {};
+    var name = String(b.name || "").trim();
+    var icon = String(b.icon || "").trim();
+    if (!name && !icon) {
+        return null;
+    }
+    return {
+        name: name || "Badge",
+        bg: String(b.bg || "").trim() || "#2f4f7f",
+        icon: icon,
+        bg_type: String(b.bg_type || b.bgType || "").trim().toLowerCase() === "animated" ? "animated" : "static"
+    };
+}
+function getSiteBadgeForUser(userObj) {
+    if (!userObj) {
+        return null;
+    }
+    var badgeId = String(userObj.site_badge_id || userObj.siteBadgeId || "").trim();
+    if (badgeId) {
+        var fromCatalog = getSiteBadgeByIdFromCatalog(badgeId);
+        if (fromCatalog) {
+            return normalizeSiteBadgeForRender(fromCatalog);
+        }
+    }
+    var parsed = parseSiteBadgeValue(userObj.site_badge || userObj.siteBadge || {});
+    return normalizeSiteBadgeForRender(parsed);
+}
+function applySiteBadgeInline(msgEl, userObj) {
+    if (!msgEl || !msgEl.length) {
+        return;
+    }
+    msgEl.find(".site-badge-inline").remove();
+    var badge = getSiteBadgeForUser(userObj);
+    if (!badge) {
+        return;
+    }
+    var badgeEl = $("<span class='site-badge-inline'></span>");
+    if (badge.icon) {
+        var iconWrap = $("<span class='site-badge-inline-icon'></span>");
+        iconWrap.append($("<img alt='badge' />").attr("src", badge.icon));
+        badgeEl.append(iconWrap);
+    }
+    var nameEl = $("<span class='site-badge-inline-name'></span>");
+    applyRoomOwnerBadgeBackground(nameEl, badge.bg, badge.bg_type);
+    nameEl.text(badge.name);
+    badgeEl.append(nameEl);
+    msgEl.find(".u-topic").after(badgeEl);
+}
+function applySiteBadgeToTopicWrap(wrapEl, userObj) {
+    if (!wrapEl || !wrapEl.length) {
+        return;
+    }
+    wrapEl.find(".site-badge-inline").remove();
+    var badge = getSiteBadgeForUser(userObj);
+    if (!badge) {
+        return;
+    }
+    var badgeEl = $("<span class='site-badge-inline'></span>");
+    if (badge.icon) {
+        var iconWrap = $("<span class='site-badge-inline-icon'></span>");
+        iconWrap.append($("<img alt='badge' />").attr("src", badge.icon));
+        badgeEl.append(iconWrap);
+    }
+    var nameEl = $("<span class='site-badge-inline-name'></span>");
+    applyRoomOwnerBadgeBackground(nameEl, badge.bg, badge.bg_type);
+    nameEl.text(badge.name);
+    badgeEl.append(nameEl);
+    wrapEl.find(".u-topic").after(badgeEl);
+}
 function roomChanged(isme) {
     $("#users").find(".inroom").removeClass("inroom");
     $("#rooms").find(".inroom").removeClass("inroom");
@@ -2345,6 +2446,14 @@ function ondata(cmd, data) {
                     roomBadgesCatalog = data;
                 }
                 break;
+            case "site_badges":
+                if ($.isArray(data)) {
+                    siteBadgesCatalog = data;
+                    $.each(users || [], function (i, e) {
+                        updateu(e.id, e);
+                    });
+                }
+                break;
                 case "them":
                     them = data;
                     break;
@@ -2418,6 +2527,7 @@ function ondata(cmd, data) {
                         $("#d2").css("padding-top", "0px");
                         stors(xxp);
                         loadRoomBadgesCatalog();
+                        loadSiteBadgesCatalog();
 
                         let timerValue = localStorage.getItem('timer') || 500000000000000000000000000;
                         const wait = (ms) => new Promise(r => setTimeout(r, ms));
@@ -2580,6 +2690,7 @@ function ondata(cmd, data) {
                         "background-color": user.bg,
                         color: user.ucol
                     });
+                    applySiteBadgeToTopicWrap(uh, user);
                     var ico = getico(user);
                     if (ico != "") {
                         uh.find(".u-ico").attr("src", ico);
@@ -2621,6 +2732,7 @@ function ondata(cmd, data) {
                         "background-color": user.bg,
                         color: user.ucol
                     });
+                    applySiteBadgeToTopicWrap(uh1, user);
 
                     var ico = getico(user);
                     if (ico != "") {
@@ -2767,6 +2879,7 @@ function ondata(cmd, data) {
                 break;
             case "pmsghide":
                 if (myid) {
+                    var pmsgUser = getuser(data.id || "");
                     var not = $($("#not").html()).first();
 
                     not.find("#isfil").text("إعلان مهم");
@@ -2780,6 +2893,7 @@ function ondata(cmd, data) {
                         "background-color": data.bg,
                         color: data.ucol
                     });
+                    applySiteBadgeToTopicWrap(uh, pmsgUser);
 
                     not.append(uh);
                     not.append("<div   style='width:100%;display:block;padding:0px 5px;' class='break fl'>" + emo(data.msg) + "</div>");
@@ -2804,6 +2918,7 @@ function ondata(cmd, data) {
                         "background-color": data.bg,
                         color: data.ucol
                     });
+                    applySiteBadgeToTopicWrap(uh1, pmsgUser);
 
                     notf.find("p#isfil").text("إعلان مهم");
 
@@ -2815,6 +2930,7 @@ function ondata(cmd, data) {
                     if (power.publicmsg == 0) {
                         return;
                     }
+                    var ppmsgUser = getuser(data.id || "");
                     var not = $($("#not").html()).first();
 
                     not.find("#isfil").text("إعلان مهم للسوابر");
@@ -2828,6 +2944,7 @@ function ondata(cmd, data) {
                         "background-color": data.bg,
                         color: data.ucol
                     });
+                    applySiteBadgeToTopicWrap(uh, ppmsgUser);
 
                     not.append(uh);
                     not.append("<div   style='width:100%;display:block;padding:0px 5px;' class='break fl'>" + emo(data.msg) + "</div>");
@@ -2852,6 +2969,7 @@ function ondata(cmd, data) {
                         "background-color": data.bg,
                         color: data.ucol
                     });
+                    applySiteBadgeToTopicWrap(uh1, ppmsgUser);
 
                     notf.find("p#isfil").text("إعلان مهم للسوابر");
 
@@ -2924,6 +3042,7 @@ function ondata(cmd, data) {
                     $.each(users, function (i, e) {
                         ucach[e.id] = e;
                         AddUser(e.id, e);
+                        updateu(e.id, e);
                     });
                 };
                 break;
@@ -3420,6 +3539,7 @@ function updateu(id, uuu) {
         "background-color": u.bg,
         color: u.ucol
     });
+    applySiteBadgeToTopicWrap(uh, u);
     uh.find(".u-msg").html(emo(u.msg));
     uh.find(".u-pic").css("background-image", 'url("' + removegifpic(u.pic) + '")');
     uh = $("#c" + id);
@@ -3433,6 +3553,7 @@ function updateu(id, uuu) {
             "background-color": u.bg,
             color: u.ucol
         });
+        applySiteBadgeToTopicWrap(uh, u);
         uh.find(".u-pic").css("background-image", 'url("' + removegifpic(u.pic) + '")');
         uh.find(".u-them").css("background-image", 'url("' + removegifpic(u.them) + '")');
         uh = $(".w" + id).find(".head .uzr");
@@ -3440,6 +3561,7 @@ function updateu(id, uuu) {
         if (ico != "") {
             uh.find(".u-ico").attr("src", ico);
         }
+        applySiteBadgeToTopicWrap(uh, u);
     }
     stealthit(u);
     
@@ -4066,6 +4188,7 @@ function AddMsg(wid, data) {
             "background-color": data.bg || ""
         });
     }
+    applySiteBadgeInline(msg, u);
     applyOwnerBadgeInline(msg, u);
     var isbc = wid == ".d2bc";
     if (data.bid != null) {
@@ -4482,6 +4605,26 @@ function upro(id) {
         });
     } else {
         ht.find(".msgbox").hide();
+    }
+    if (power.edituser) {
+        ht.find(".sitebadgebox").show();
+        $("#myadmin").show();
+        var selectedSiteBadgeId = (u.site_badge_id || "").toString().trim();
+        if (!selectedSiteBadgeId) {
+            var parsedUserBadge = parseSiteBadgeValue(u.site_badge || {});
+            selectedSiteBadgeId = parsedUserBadge && parsedUserBadge.id ? String(parsedUserBadge.id).trim() : "";
+        }
+        loadSiteBadgesCatalog(function () {
+            populateUserSiteBadgeSelect(ht, selectedSiteBadgeId);
+        });
+        ht.find(".usitebadge").off().click(function () {
+            send("setSiteBadge", {
+                id: u.id,
+                badgeId: (ht.find(".user-site-badge").val() || "").trim()
+            });
+        });
+    } else {
+        ht.find(".sitebadgebox").hide();
     }
     if (power.setpower) {
         powers = powers.sort(function (a, b) {
@@ -4900,6 +5043,45 @@ function loadRoomBadgesCatalog(done) {
         roomBadgesCatalog = [];
         if (typeof done === "function") done([]);
     });
+}
+function loadSiteBadgesCatalog(done) {
+    $.get("/site_badges", function (raw) {
+        var parsed = raw;
+        if (typeof parsed === "string") {
+            try {
+                parsed = JSON.parse(parsed);
+            } catch (e) {
+                parsed = {};
+            }
+        }
+        var list = [];
+        if (parsed && parsed.data && $.isArray(parsed.data)) {
+            list = parsed.data;
+        }
+        siteBadgesCatalog = list;
+        if (typeof done === "function") done(list);
+    }).fail(function () {
+        siteBadgesCatalog = [];
+        if (typeof done === "function") done([]);
+    });
+}
+function populateUserSiteBadgeSelect(ht, selectedBadgeId) {
+    var select = ht.find(".user-site-badge");
+    if (!select.length) {
+        return;
+    }
+    var selected = (selectedBadgeId || "").toString().trim();
+    select.html("");
+    select.append($("<option></option>").val("").text("بدون شارة"));
+    $.each(siteBadgesCatalog || [], function (i, badge) {
+        var id = (badge && badge.id) ? String(badge.id).trim() : "";
+        if (!id) {
+            return;
+        }
+        var name = (badge && badge.name) ? String(badge.name).trim() : id;
+        select.append($("<option></option>").val(id).text(name));
+    });
+    select.val(selected);
 }
 function populateRoomBadgeSelect(ht, selectedBadgeId) {
     var select = ht.find(".rbadgeid");

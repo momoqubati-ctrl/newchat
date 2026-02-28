@@ -116,6 +116,7 @@ $('#btnSystem').click(function(){
 						loginsarr = [];
 		var roomslist = [];
 		var roomBadgesCache = [];
+		var siteBadgesCache = [];
 
 		/*var token = getUrlParameter('token');
 		function getUrlParameter(sParam){
@@ -1493,6 +1494,169 @@ function bansIs(){
 					tableAddhtm(h,[e.name,bgPreview,iconPreview,ctrl],e.id);
 				});
 				$('#roomBadges .tablesorter').trigger('update');
+			});
+		}
+		function siteBadgePickIcon(){
+			sendfilea('.sbg-icon-preview',function(fn){
+				var path = '/room_badges/' + fn;
+				$('.sbg-icon').val(path);
+				$('.sbg-icon-preview').attr('src',path).show();
+			},'room_badges');
+		}
+		function siteBadgeBuildGradientFromColors(){
+			var c1 = ($('.sbg-c1').val() || '#ff0000').trim();
+			var c2 = ($('.sbg-c2').val() || '#fff200').trim();
+			var c3 = ($('.sbg-c3').val() || '#ff0000').trim();
+			var c4 = ($('.sbg-c4').val() || '#ffffff').trim();
+			return 'linear-gradient(60deg, ' + c1 + ', ' + c2 + ', ' + c3 + ', ' + c4 + ')';
+		}
+		function siteBadgeGetBgType(){
+			var type = String($('.sbg-bg-type').val() || 'static').trim().toLowerCase();
+			return type === 'animated' ? 'animated' : 'static';
+		}
+		function siteBadgeApplyBgPreview(bgValue){
+			var v = (bgValue || '').trim();
+			if(!v){
+				v = siteBadgeBuildGradientFromColors();
+			}
+			var type = siteBadgeGetBgType();
+			var preview = $('.sbg-bg-preview');
+			preview.css('background', v);
+			if(type === 'animated'){
+				ensureRoomBadgeAnimationKeyframes();
+				preview.css({
+					'background-clip': 'border-box',
+					'background-size': '220% auto',
+					'animation': 'textclip 2s linear infinite'
+				});
+			}else{
+				preview.css({
+					'background-clip': '',
+					'background-size': '',
+					'animation': 'none'
+				});
+			}
+		}
+		function siteBadgeSyncBgFromColors(){
+			var gradient = siteBadgeBuildGradientFromColors();
+			$('.sbg-bg').val(gradient);
+			siteBadgeApplyBgPreview(gradient);
+		}
+		function siteBadgeApplyColorsFromBg(bgValue){
+			var src = String(bgValue || '').trim();
+			var colors = src.match(/#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})\\b/g) || [];
+			var d1 = '#ff0000', d2 = '#fff200', d3 = '#ff0000', d4 = '#ffffff';
+			$('.sbg-c1').val(colors[0] || d1);
+			$('.sbg-c2').val(colors[1] || d2);
+			$('.sbg-c3').val(colors[2] || d3);
+			$('.sbg-c4').val(colors[3] || d4);
+			siteBadgeApplyBgPreview(src || siteBadgeBuildGradientFromColors());
+		}
+		function siteBadgeResetForm(){
+			$('.sbg-id').val('');
+			$('.sbg-name').val('');
+			$('.sbg-c1').val('#ff0000');
+			$('.sbg-c2').val('#fff200');
+			$('.sbg-c3').val('#ff0000');
+			$('.sbg-c4').val('#ffffff');
+			$('.sbg-bg-type').val('static');
+			siteBadgeSyncBgFromColors();
+			$('.sbg-icon').val('');
+			$('.sbg-icon-preview').hide().attr('src','');
+		}
+		function siteBadgeSave(){
+			if(!($('.sbg-bg').val() || '').trim()){
+				siteBadgeSyncBgFromColors();
+			}
+			siteBadgeApplyBgPreview($('.sbg-bg').val());
+			var payload = {
+				id: $('.sbg-id').val() || '',
+				name: ($('.sbg-name').val() || '').trim(),
+				bg: ($('.sbg-bg').val() || '').trim(),
+				icon: ($('.sbg-icon').val() || '').trim(),
+				bg_type: siteBadgeGetBgType()
+			};
+			if(!payload.name){
+				alert('الرجاء كتابة اسم الشارة');
+				return;
+			}
+			$.get('cp.nd?cmd=site_badges_save&token='+token+'&data='+encodeURIComponent(JSON.stringify(payload)),function(d){
+				var res = JSON.parse(d);
+				if(res.err){
+					alert(res.msg || 'فشل حفظ الشارة');
+					return;
+				}
+				alert(res.msg || 'تم حفظ الشارة');
+				siteBadgeResetForm();
+				siteBadges();
+			});
+		}
+		function siteBadgeEdit(id){
+			var item = null;
+			for(var i=0;i<siteBadgesCache.length;i++){
+				if(String(siteBadgesCache[i].id || '') === String(id || '')){
+					item = siteBadgesCache[i];
+					break;
+				}
+			}
+			if(!item){return;}
+			$('.sbg-id').val(item.id || '');
+			$('.sbg-name').val(item.name || '');
+			$('.sbg-bg').val(item.bg || '');
+			siteBadgeApplyColorsFromBg(item.bg || '');
+			$('.sbg-bg-type').val((item.bg_type || item.bgType || 'static') === 'animated' ? 'animated' : 'static');
+			siteBadgeApplyBgPreview(item.bg || '');
+			$('.sbg-icon').val(item.icon || '');
+			if(item.icon){
+				$('.sbg-icon-preview').attr('src',item.icon).show();
+			}else{
+				$('.sbg-icon-preview').hide().attr('src','');
+			}
+		}
+		function siteBadgeDelete(id){
+			if(!id){return;}
+			if(!confirm('تأكيد حذف الشارة؟')){return;}
+			$.get('cp.nd?cmd=site_badges_del&token='+token+'&id='+encodeURIComponent(id),function(d){
+				var res = JSON.parse(d);
+				alert(res.msg || '');
+				siteBadges();
+			});
+		}
+		function siteBadges(){
+			$.get('cp.nd?cmd=site_badges&token='+token,function(d){
+				var res = JSON.parse(d);
+				if(res.err){
+					$('#siteBadges').text('لا تملك صلاحيات');return;
+				}
+				siteBadgeResetForm();
+				$('.sbg-c1,.sbg-c2,.sbg-c3,.sbg-c4').off('.sbg').on('input.sbg change.sbg',function(){
+					siteBadgeSyncBgFromColors();
+				});
+				$('.sbg-bg').off('.sbg').on('input.sbg change.sbg',function(){
+					siteBadgeApplyColorsFromBg($(this).val());
+				});
+				$('.sbg-bg-type').off('.sbg').on('input.sbg change.sbg',function(){
+					siteBadgeApplyBgPreview($('.sbg-bg').val());
+				});
+				siteBadgeApplyBgPreview($('.sbg-bg').val());
+				var list = res.data || [];
+				siteBadgesCache = list;
+				var box = $('#siteBadges .sbg-list');
+				box.children().remove();
+				var h=createTable('اسم الشارة,خلفية الشارة,الأيقونة,التحكم'.split(','));
+				box.append(h);
+				$.each(list,function(i,e){
+					var bgType = ((e.bg_type || e.bgType || 'static') + '').toLowerCase() === 'animated' ? 'animated' : 'static';
+					var bgExtra = bgType === 'animated' ? "background-clip:border-box;background-size:220% auto;animation:textclip 2s linear infinite;" : "";
+					var bgValue = (e.bg || '').toString().trim();
+					var bgStyle = bgValue ? ("background:" + bgValue + ";color:#fff;") : "background:#e9ecef;color:#333;";
+					var bgLabel = bgValue || 'لا يوجد';
+					var bgPreview = "<div style='padding:3px 8px;border-radius:8px;display:inline-block;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" + bgStyle + bgExtra + "'>" + bgLabel + "</div>";
+					var iconPreview = e.icon ? ("<img src='" + e.icon + "' style='width:28px;height:28px;border-radius:50%;'>") : '-';
+					var ctrl = "<a class='btn btn-primary fa fa-edit' onclick='siteBadgeEdit(\""+e.id+"\");'></a> <a class='btn btn-danger fa fa-times' onclick='siteBadgeDelete(\""+e.id+"\");'></a>";
+					tableAddhtm(h,[e.name,bgPreview,iconPreview,ctrl],e.id);
+				});
+				$('#siteBadges .tablesorter').trigger('update');
 			});
 		}
 		

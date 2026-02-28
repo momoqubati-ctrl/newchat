@@ -1,9 +1,29 @@
 class GetUsers {
     constructor(dao) {
         this.dao = dao;
+        this._createTablePromise = null;
+    }
+
+    ensureColumnExists(columnName, columnDefinition) {
+        const checkSql = "SELECT COUNT(*) AS c FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'users' AND COLUMN_NAME = ?";
+        return this.dao.get(checkSql, [columnName]).then((row) => {
+            const exists = row && Number(row.c) > 0;
+            if (exists) {
+                return true;
+            }
+            return this.dao.run("ALTER TABLE users ADD COLUMN " + columnName + " " + columnDefinition).catch((err) => {
+                if (err && (err.code === "ER_DUP_FIELDNAME" || Number(err.errno) === 1060)) {
+                    return true;
+                }
+                throw err;
+            });
+        });
     }
 
     createTable() {
+        if (this._createTablePromise) {
+            return this._createTablePromise;
+        }
         const sql = `
     CREATE TABLE IF NOT EXISTS users (
       idreg INTEGER PRIMARY KEY AUTO_INCREMENT,
@@ -34,7 +54,19 @@ class GetUsers {
       documentationc INTEGER DEFAULT 0,
 	  lastssen TEXT,
 	  joinuser TEXT)`;
-        return this.dao.run(sql);
+        this._createTablePromise = this.dao.run(sql).then(() => {
+            return this.ensureColumnExists("site_badge_id", "VARCHAR(255) DEFAULT ''").then(() => {
+                return this.ensureColumnExists("site_badge", "TEXT");
+            }).then(() => {
+                return this.dao.run("UPDATE users SET site_badge_id = '' WHERE site_badge_id IS NULL");
+            }).then(() => {
+                return this.dao.run("UPDATE users SET site_badge = '' WHERE site_badge IS NULL");
+            });
+        }).catch((err) => {
+            this._createTablePromise = null;
+            throw err;
+        });
+        return this._createTablePromise;
     }
 	
 
@@ -141,11 +173,16 @@ class GetUsers {
 	
 	
 								
-		updateprofile(data) {
+	updateprofile(data) {
         if (data) {
             return this.dao.run(`UPDATE users SET bg = ? , ucol = ? , topic = ? , mcol = ? , pic = ? , msg = ? , youtub = ? WHERE uid = ?`, 
 			[data.bg,data.ucol,data.topic,data.mcol,data.pic,data.msg,data.yp,data.uid]
 			);
+        }
+    }
+    updateSiteBadge(data) {
+        if (data) {
+            return this.dao.run(`UPDATE users SET site_badge_id = ? , site_badge = ? WHERE uid = ?`, [data.site_badge_id, data.site_badge, data.uid]);
         }
     }
 
@@ -179,7 +216,7 @@ class GetUsers {
     }
 
     getAll() {
-        return this.dao.all(`SELECT lastssen,documentationc,joinuser,loginG,username,topic,pic,rep,power,fp,id,ip,uid,idreg FROM users`);
+        return this.dao.all(`SELECT site_badge_id,site_badge,lastssen,documentationc,joinuser,loginG,username,topic,pic,rep,power,fp,id,ip,uid,idreg FROM users`);
     }
 	
 	dtl() {
@@ -196,7 +233,7 @@ class GetUsers {
 
     getBy(data) {
 		if(data){
-        return this.dao.all(`SELECT muted,lastssen,documentationc,evaluation,joinuser,loginG,username,topic,rep,power,fp,ip,idreg FROM users WHERE ip LIKE ? OR fp LIKE ? OR username LIKE ? OR topic lIKE ?`,['%'+data.ip+'%','%'+data.ip+'%','%'+data.ip+'%','%'+data.ip+'%']);
+        return this.dao.all(`SELECT site_badge_id,site_badge,muted,lastssen,documentationc,evaluation,joinuser,loginG,username,topic,rep,power,fp,ip,idreg FROM users WHERE ip LIKE ? OR fp LIKE ? OR username LIKE ? OR topic lIKE ?`,['%'+data.ip+'%','%'+data.ip+'%','%'+data.ip+'%','%'+data.ip+'%']);
 		};
     }
 }

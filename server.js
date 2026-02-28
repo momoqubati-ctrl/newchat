@@ -402,6 +402,44 @@ function normalizeRoomBadgesCatalog(rawValue) {
     return out;
 }
 
+function normalizeSiteBadgesCatalog(rawValue) {
+    let source = rawValue;
+    if (typeof source === "string") {
+        try {
+            source = JSON.parse(source);
+        } catch (e) {
+            source = [];
+        }
+    }
+    if (!Array.isArray(source)) {
+        source = [];
+    }
+    const out = [];
+    source.forEach((item, index) => {
+        if (!item || typeof item !== "object") return;
+        const id = String(item.id || ("sbadge_" + index)).trim();
+        const name = String(item.name || "").trim();
+        const bg = String(item.bg || "").trim();
+        const icon = String(item.icon || "").trim();
+        const bgType = String(item.bg_type || item.bgType || "").trim().toLowerCase();
+        if (!id || !name) return;
+        out.push({ id: id, name: name, bg: bg, icon: icon, bg_type: (bgType === "animated" ? "animated" : "static") });
+    });
+    return out;
+}
+
+function getSiteBadgeById(badgeId) {
+    const id = String(badgeId || "").trim();
+    if (!id) {
+        return null;
+    }
+    const idx = SiteBadges.findIndex((x) => x && String(x.id || "").trim() === id);
+    if (idx === -1) {
+        return null;
+    }
+    return SiteBadges[idx];
+}
+
 function getRoomBadgeById(badgeId) {
     const id = String(badgeId || "").trim();
     if (!id) {
@@ -611,6 +649,7 @@ var sicos = [];
 var them3 = [];
 var cover3 = [];
 var RoomBadges = [];
+var SiteBadges = [];
 var SiteSetting;
 var walllikes;
 var ShowPowers;
@@ -747,6 +786,15 @@ app.get("/room_badges", function (req, res) {
     try {
         res.setHeader("Content-Type", "application/json");
         res.end(JSON.stringify({ err: false, data: normalizeRoomBadgesCatalog(RoomBadges) }));
+    } catch (error) {
+        console.log(error);
+        res.end(JSON.stringify({ err: true, data: [] }));
+    }
+});
+app.get("/site_badges", function (req, res) {
+    try {
+        res.setHeader("Content-Type", "application/json");
+        res.end(JSON.stringify({ err: false, data: normalizeSiteBadgesCatalog(SiteBadges) }));
     } catch (error) {
         console.log(error);
         res.end(JSON.stringify({ err: true, data: [] }));
@@ -2056,6 +2104,7 @@ function beginserver(state) {
                             them3 = JSON.parse(res.them);
                             cover3 = JSON.parse(res.cover);
                             RoomBadges = normalizeRoomBadgesCatalog(res.room_badges || "[]");
+                            SiteBadges = normalizeSiteBadgesCatalog(res.site_badges || "[]");
                           
                             if (iswlc == false) {
                                 iswlc = true;
@@ -2126,6 +2175,7 @@ function beginserver(state) {
                                     them3 = JSON.parse(res.them);
                                     cover3 = JSON.parse(res.cover);
                                     RoomBadges = normalizeRoomBadgesCatalog(res.room_badges || "[]");
+                                    SiteBadges = normalizeSiteBadgesCatalog(res.site_badges || "[]");
                                     setTimeout(function () {
                                         process.exit(1);
                                     }, 3000);
@@ -4131,6 +4181,71 @@ app.get("/cp/cp.nd", function (req, res) {
                         return;
                     }
                     res.end(JSON.stringify({ err: false, data: normalizeRoomBadgesCatalog(RoomBadges) }));
+                } else if (req.query.cmd == "site_badges") {
+                    if (!ShowPowers[MyCpA].owner) {
+                        res.end(JSON.stringify({ err: true, msg: "لا تملك صلاحية" }));
+                        return;
+                    }
+                    res.end(JSON.stringify({ err: false, data: normalizeSiteBadgesCatalog(SiteBadges) }));
+                } else if (req.query.cmd == "site_badges_save") {
+                    if (!ShowPowers[MyCpA].owner) {
+                        res.end(JSON.stringify({ err: true, msg: "لا تملك صلاحية" }));
+                        return;
+                    }
+                    let parsed = null;
+                    try {
+                        parsed = JSON.parse(req.query.data || "{}");
+                    } catch (e) {
+                        parsed = null;
+                    }
+                    if (!parsed || typeof parsed !== "object") {
+                        res.end(JSON.stringify({ err: true, msg: "بيانات الشارة غير صالحة" }));
+                        return;
+                    }
+                    const badgeName = String(parsed.name || "").trim();
+                    const badgeBg = String(parsed.bg || "").trim();
+                    const badgeIcon = String(parsed.icon || "").trim();
+                    const badgeBgType = String(parsed.bg_type || parsed.bgType || "").trim().toLowerCase() === "animated" ? "animated" : "static";
+                    const badgeIdRaw = String(parsed.id || "").trim();
+                    if (!badgeName) {
+                        res.end(JSON.stringify({ err: true, msg: "اسم الشارة مطلوب" }));
+                        return;
+                    }
+                    const nextId = badgeIdRaw || ("sb_" + Date.now());
+                    const nextBadge = {
+                        id: nextId,
+                        name: badgeName,
+                        bg: badgeBg,
+                        icon: badgeIcon,
+                        bg_type: badgeBgType
+                    };
+                    const normalizedList = normalizeSiteBadgesCatalog(SiteBadges);
+                    const idx = normalizedList.findIndex((x) => String(x.id || "").trim() === nextId);
+                    if (idx === -1) {
+                        normalizedList.push(nextBadge);
+                    } else {
+                        normalizedList[idx] = nextBadge;
+                    }
+                    SiteBadges = normalizeSiteBadgesCatalog(normalizedList);
+                    SettingRepo.updateSiteBadges({ id: 1, site_badges: JSON.stringify(SiteBadges) }).then(() => {
+                        io.emit("msg", { cmd: "site_badges", data: SiteBadges });
+                        res.end(JSON.stringify({ err: false, msg: "تم حفظ الشارة", data: nextBadge }));
+                    });
+                } else if (req.query.cmd == "site_badges_del") {
+                    if (!ShowPowers[MyCpA].owner) {
+                        res.end(JSON.stringify({ err: true, msg: "لا تملك صلاحية" }));
+                        return;
+                    }
+                    const delId = String(req.query.id || "").trim();
+                    if (!delId) {
+                        res.end(JSON.stringify({ err: true, msg: "معرف الشارة غير صالح" }));
+                        return;
+                    }
+                    SiteBadges = normalizeSiteBadgesCatalog(SiteBadges).filter((x) => String(x.id || "").trim() !== delId);
+                    SettingRepo.updateSiteBadges({ id: 1, site_badges: JSON.stringify(SiteBadges) }).then(() => {
+                        io.emit("msg", { cmd: "site_badges", data: SiteBadges });
+                        res.end(JSON.stringify({ err: false, msg: "تم حذف الشارة" }));
+                    });
                 } else if (req.query.cmd == "room_badges_save") {
                     if (!ShowPowers[MyCpA].owner) {
                         res.end(JSON.stringify({ err: true, msg: "لا تملك صلاحية" }));
@@ -4559,6 +4674,8 @@ function EnterBoot(data) {
             yp:data.youtub,
             them:data.them,
             cover:data.cover,
+            site_badge_id: String(data.site_badge_id || "").trim(),
+            site_badge: data.site_badge || "",
             idroom: data.idroom,
         };
 
@@ -4591,7 +4708,9 @@ function EnterBoot(data) {
                 stat: data.stat,
                 yp: data.youtub,
                 them:data.them,
-            cover:data.cover,
+                cover:data.cover,
+                site_badge_id: String(data.site_badge_id || "").trim(),
+                site_badge: data.site_badge || "",
                 topic: data.topic.split("<").join("&#x3C;"),
                 ucol: data.ucol,
             });
@@ -4619,7 +4738,9 @@ function EnterBoot(data) {
                     stat: data.stat,
                     yp: "data.youtub",
                     them:data.them,
-            cover:data.cover,
+                    cover:data.cover,
+                    site_badge_id: String(data.site_badge_id || "").trim(),
+                    site_badge: data.site_badge || "",
                     topic: data.topic.split("<").join("&#x3C;"),
                     ucol: data.ucol,
                 }
@@ -5294,6 +5415,8 @@ io.on("connection", function (socket) {
                 yp:data.youtub,
                 them:data.them,
                 cover:data.cover,
+                site_badge_id: String(data.site_badge_id || "").trim(),
+                site_badge: data.site_badge || "",
                 pich: data.pich,
                 idroom: data.idroom,
             };
@@ -5370,7 +5493,9 @@ io.on("connection", function (socket) {
                         yp:data.yp,
                         them:data.them,
                         cover:data.cover,
-                pich: data.pich,
+                        site_badge_id: String(data.site_badge_id || "").trim(),
+                        site_badge: data.site_badge || "",
+                        pich: data.pich,
                         topic: data.topic.split("<").join("&#x3C;"),
                         ucol: data.ucol,
                     });
@@ -5398,7 +5523,9 @@ io.on("connection", function (socket) {
                             yp:data.yp,
                             them:data.them,
                             cover:data.cover,
-                pich: data.pich,
+                            site_badge_id: String(data.site_badge_id || "").trim(),
+                            site_badge: data.site_badge || "",
+                            pich: data.pich,
                             s: true,
                             topic: data.topic.split("<").join("&#x3C;"),
                             ucol: data.ucol,
@@ -5428,7 +5555,9 @@ io.on("connection", function (socket) {
                         yp:data.yp,
                         them:data.them,
                         cover:data.cover,
-                pich: data.pich,
+                        site_badge_id: String(data.site_badge_id || "").trim(),
+                        site_badge: data.site_badge || "",
+                        pich: data.pich,
                         topic: data.topic.split("<").join("&#x3C;"),
                         ucol: data.ucol,
                     });
@@ -5457,6 +5586,8 @@ io.on("connection", function (socket) {
                             yp:data.yp,
                             them:data.them,
                             cover:data.cover,
+                            site_badge_id: String(data.site_badge_id || "").trim(),
+                            site_badge: data.site_badge || "",
                             pich: data.pich,
                             topic: data.topic.split("<").join("&#x3C;"),
                             ucol: data.ucol,
@@ -6752,6 +6883,69 @@ io.on("connection", function (socket) {
                     };
                 };
             };
+        } else if (data.cmd == "setSiteBadge") {
+            if (typeof data.data != "object") {
+                return;
+            }
+            if (!data.data["id"]) {
+                return;
+            }
+            if (!UserInfo[data.data["id"]] || !UserInfo[socket.id]) {
+                return;
+            }
+            if (!VerPower({ to: UserInfo[socket.id].rank, me: UserInfo[data.data["id"]].rank })) {
+                socket.emit("msg", {
+                    cmd: "not",
+                    data: { topic: "", force: 1, msg: "اعلى منك رتبة", user: "" },
+                });
+                return;
+            }
+            const MyCp = ShowPowers.findIndex((x) => x.name == UserInfo[socket.id].rank);
+            if (MyCp == -1 || !ShowPowers[MyCp].edituser) {
+                socket.emit("msg", {
+                    cmd: "not",
+                    data: { topic: "", msg: "ليس لديك صلاحية", user: socket.id, force: 0 },
+                });
+                return;
+            }
+            const targetUser = UserInfo[data.data["id"]];
+            const badgeId = String(data.data["badgeId"] || "").trim();
+            const badgeObj = badgeId ? getSiteBadgeById(badgeId) : null;
+            if (badgeId && !badgeObj) {
+                socket.emit("msg", {
+                    cmd: "not",
+                    data: { topic: "", force: 1, msg: "الشارة غير موجودة", user: socket.id },
+                });
+                return;
+            }
+            const safeBadge = badgeObj ? {
+                id: String(badgeObj.id || "").trim(),
+                name: String(badgeObj.name || "").trim(),
+                bg: String(badgeObj.bg || "").trim(),
+                icon: String(badgeObj.icon || "").trim(),
+                bg_type: String(badgeObj.bg_type || "static").trim().toLowerCase() === "animated" ? "animated" : "static"
+            } : {};
+            targetUser.site_badge_id = badgeId;
+            targetUser.site_badge = safeBadge;
+            const indexa = online.findIndex((x) => x.id == data.data["id"]);
+            if (indexa != -1) {
+                online[indexa].site_badge_id = badgeId;
+                online[indexa].site_badge = safeBadge;
+                io.emit("msg", { cmd: "u^", data: online[indexa] });
+            } else {
+                io.to(data.data["id"]).emit("msg", { cmd: "u^", data: { id: data.data["id"], site_badge_id: badgeId, site_badge: safeBadge } });
+            }
+            if (targetUser.uid) {
+                UsersRepo.updateSiteBadge({
+                    uid: targetUser.uid,
+                    site_badge_id: badgeId,
+                    site_badge: JSON.stringify(safeBadge)
+                });
+            }
+            socket.emit("msg", {
+                cmd: "not",
+                data: { topic: "", force: 1, msg: "تم حفظ شارة الموقع", user: socket.id },
+            });
         } else if (data.cmd == "msg") {
             if (typeof data.data != "object") {
                 return;

@@ -32,10 +32,15 @@ class GetSetting {
       cover TEXT,
 	  emo TEXT,
       sico TEXT,
-      room_badges TEXT)`;
+      room_badges TEXT,
+      site_badges TEXT)`;
         this._createTablePromise = this.dao.run(sql).then(() => {
             return this.ensureColumnExists("room_badges", "TEXT").then(() => {
-                return this.dao.run("UPDATE settings SET room_badges = '[]' WHERE room_badges IS NULL OR room_badges = ''");
+                return this.ensureColumnExists("site_badges", "TEXT").then(() => {
+                    return this.dao.run("UPDATE settings SET room_badges = '[]' WHERE room_badges IS NULL OR room_badges = ''").then(() => {
+                        return this.dao.run("UPDATE settings SET site_badges = '[]' WHERE site_badges IS NULL OR site_badges = ''");
+                    });
+                });
             });
         }).catch((err) => {
             this._createTablePromise = null;
@@ -91,6 +96,11 @@ class GetSetting {
     updateRoomBadges(data) {
         if (data) {
             return this.dao.run(`UPDATE settings SET room_badges = ? WHERE id = ?`, [data.room_badges, data.id]);
+        }
+    }
+    updateSiteBadges(data) {
+        if (data) {
+            return this.dao.run(`UPDATE settings SET site_badges = ? WHERE id = ?`, [data.site_badges, data.id]);
         }
     }
 	
