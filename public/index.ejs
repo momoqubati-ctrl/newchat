@@ -6505,7 +6505,9 @@ body > div.center-block.bg.dad > div > div.break.fl > img {
     </style>
     <style>
         /* Final room mic bar override: keep a real reserved area under room header */
-        #room > .qzbcx {
+        #room > .qzbcx,
+        #room > .xqv-micbar,
+        #room > [data-micbar="live"] {
             height: 58px !important;
             min-height: 58px !important;
             display: flex !important;
@@ -6514,7 +6516,9 @@ body > div.center-block.bg.dad > div > div.break.fl > img {
             overflow: visible !important;
         }
 
-        #room > .qzbcx > div {
+        #room > .qzbcx > div,
+        #room > .xqv-micbar > div,
+        #room > [data-micbar="live"] > div {
             width: 100% !important;
             max-width: 320px !important;
             display: flex !important;
@@ -6526,7 +6530,11 @@ body > div.center-block.bg.dad > div > div.break.fl > img {
         }
 
         #room > .qzbcx > div > .prod,
-        #room > .qzbcx > div > .prods {
+        #room > .qzbcx > div > .prods,
+        #room > .xqv-micbar > div > .prod,
+        #room > .xqv-micbar > div > .prods,
+        #room > [data-micbar="live"] > div > .prod,
+        #room > [data-micbar="live"] > div > .prods {
             float: none !important;
             position: relative !important;
             top: auto !important;
@@ -6536,7 +6544,9 @@ body > div.center-block.bg.dad > div > div.break.fl > img {
             margin-bottom: 0 !important;
         }
 
-        #room > .qzbcx #showpf {
+        #room > .qzbcx #showpf,
+        #room > .xqv-micbar #showpf,
+        #room > [data-micbar="live"] #showpf {
             z-index: 10060 !important;
             top: 100% !important;
             left: 50% !important;
@@ -6546,7 +6556,9 @@ body > div.center-block.bg.dad > div > div.break.fl > img {
             transform: translateX(-50%) !important;
         }
 
-        #room.xqv-mh-1 > .qzbcx {
+        #room.xqv-mh-1 > .qzbcx,
+        #room.xqv-mh-1 > .xqv-micbar,
+        #room.xqv-mh-1 > [data-micbar="live"] {
             display: none !important;
             height: 0 !important;
             min-height: 0 !important;
@@ -6555,7 +6567,9 @@ body > div.center-block.bg.dad > div > div.break.fl > img {
             margin: 0 !important;
         }
 
-        #room.xqv-md-1 > .qzbcx {
+        #room.xqv-md-1 > .qzbcx,
+        #room.xqv-md-1 > .xqv-micbar,
+        #room.xqv-md-1 > [data-micbar="live"] {
             display: none !important;
             height: 0 !important;
             min-height: 0 !important;
@@ -6836,7 +6850,7 @@ body > div.center-block.bg.dad > div > div.break.fl > img {
                     </button>
                 </div>
             </div>
-            <div class="qzbcx"></div>
+            <div class="qzbcx xqv-micbar" data-micbar="live"></div>
             <div id="d2" onclick="$('.dpnl').hide();" class="d2 light filh break" style=" background-image: url('44.png');  "></div>
             <div class="isreply" class="fl hid" style="background: aliceblue;"></div>
             <div onclick="$('.dpnl').hide();" class="tablebox footer fl light"
@@ -8249,7 +8263,7 @@ data-toggle="tab" data-target="#topWall3" class="border btn fl" aria-expanded="t
             </span>
         </div>
     </x>
-    <x id="qzbcx" style="display: none;">
+    <x id="qzbcx" data-mic-template="main" style="display: none;">
         <div style="position: absolute; top: 0;">
             <span id="maice" class="fitimg prod before" data="1">
                 <div class="ismute"></div>

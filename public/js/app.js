@@ -347,7 +347,7 @@ function load() {
     }
     uhtml = $("#uhtml").html();
     rhtml = $("#rhtml").html();
-    phtml = $("#qzbcx").html();
+    phtml = getMicTemplateHtml();
     $(".ae").click(function (params) {
         $(".phide").click();
     });
@@ -1356,9 +1356,16 @@ function updateRoomHeader() {
             $("#room").addClass("xqv-md-1");
             micToggle.hide();
             $("#room").removeClass("xqv-mh-1");
-            $(".qzbcx").html("").css("padding", "0px");
+            getMicBarRoot().html("").css("padding", "0px");
         }
     }
+}
+function getMicBarRoot() {
+    return $("#room .qzbcx, #room .xqv-micbar, #room [data-micbar='live']").first();
+}
+function getMicTemplateHtml() {
+    var tpl = $("#qzbcx[data-mic-template='main'], #qzbcx, #xqv-qzbcx, [data-mic-template='main']").first();
+    return tpl.length ? tpl.html() : "";
 }
 function normalizeOwnerIdValue(value) {
     return String(value || "").trim().replace(/^#/, "");
@@ -1666,7 +1673,7 @@ function canManageStageMicSlots() {
 }
 
 function applyMicAvailabilityUI() {
-    $(".qzbcx .prod").each(function () {
+    getMicBarRoot().find(".prod").each(function () {
         var prod = $(this);
         var slot = String(prod.attr("data") || "");
         var slotNum = parseInt(slot, 10);
@@ -1903,8 +1910,8 @@ function fp() {
                 it: slot
             });
         });
-        $(".qzbcx").html(e);
-        $(".qzbcx").css("padding", "3px");
+        getMicBarRoot().html(e);
+        getMicBarRoot().css("padding", "3px");
     } else {
         alert("الرجاء المحاولة في وقت لاحق");
     }
@@ -1928,7 +1935,7 @@ function fq(e, t, o) {
 var ib = null;
 
 function clearSpeakingGlow() {
-    $(".qzbcx .prod").removeClass("speaking-gold");
+    getMicBarRoot().find(".prod").removeClass("speaking-gold");
 }
 
 function setSpeakingGlow(userId) {
@@ -1949,7 +1956,7 @@ function fx(e) {
                 }
                 (ia[e.it].ev = !0), (ia[e.it].id = e.user);
                 var t = getuser(e.user),
-                    o = $(".qzbcx .prod[data='" + e.it + "']");
+                    o = getMicBarRoot().find(".prod[data='" + e.it + "']");
                 if (e.user === myid) {
                     var isMutedByStateNew = !!(micMutedUsers && micMutedUsers[String(myid)]);
                     setStageLocalAudioEnabled(!isMutedByStateNew);
@@ -2008,7 +2015,7 @@ function fx(e) {
             }
             // console.log("brodcast");
             // console.log(e.data);
-            $(".qzbcx").html(""), fp(), (ia = e.data || {});
+            getMicBarRoot().html(""), fp(), (ia = e.data || {});
             roomMicCount = parseInt(e.micCount, 10) || 5;
             if (roomMicCount < 1) roomMicCount = 1;
             if (roomMicCount > 5) roomMicCount = 5;
@@ -2030,7 +2037,7 @@ function fx(e) {
                 if (e.ev) {
                 //   console.log(e.ev);
                     var t = getuser(e.id),
-                        n = $(".qzbcx .prod[data='" + o + "']");
+                        n = getMicBarRoot().find(".prod[data='" + o + "']");
                     if (e.id === myid) {
                         var isMutedByState = !!(micMutedUsers && micMutedUsers[String(myid)]);
                         setStageLocalAudioEnabled(!isMutedByState);
@@ -2407,7 +2414,7 @@ function ondata(cmd, data) {
                         if (data.uid) {
                             $("#chngpass").css("display", "block");
                         }
-                        $(".qzbc2x").css("padding", "0px");
+                        getMicBarRoot().css("padding", "0px");
                         $("#d2").css("padding-top", "0px");
                         stors(xxp);
                         loadRoomBadgesCatalog();
@@ -2975,9 +2982,9 @@ function ondata(cmd, data) {
                     }
                     if (u != null) {
                         if (myroom == roomid && (!r || !r.broadcast)) {
-                            $(".qzbcx").html("");
+                            getMicBarRoot().html("");
                             istalkromm = false;
-                            $(".qzbcx").css("padding", "0px");
+                            getMicBarRoot().css("padding", "0px");
                             $("#d2").css("padding-top", "0px");
                         }
                         u.roomid = roomid;
@@ -5224,9 +5231,9 @@ function updater(r) {
         ht.find(".uc").addClass("fa-user");
         ht.find(".uc").removeClass("");
         ht.find(".uc").addClass("label-primary");
-        $(".qzbcx").html("");
+        getMicBarRoot().html("");
         istalkromm = false;
-        $(".qzbcx").css("padding", "0px");
+        getMicBarRoot().css("padding", "0px");
         $("#d2").css("padding-top", "0px");
     }
     if (r.needpass) {
@@ -7325,7 +7332,7 @@ function __setLiveKitTrackEnabled(track, enabled) {
     }
 
     function __syncMySoundButtonState(enabled) {
-        var buttons = $(".qzbcx .prod#prod" + myid + " #showpf > .sounds");
+        var buttons = getMicBarRoot().find(".prod#prod" + myid + " #showpf > .sounds");
         if (!buttons || !buttons.length) {
             return;
         }
@@ -7454,7 +7461,7 @@ function __setLiveKitTrackEnabled(track, enabled) {
     }
 
     function __applyMutedBorders() {
-        $(".qzbcx .prod").each(function () {
+        getMicBarRoot().find(".prod").each(function () {
             var prod = $(this);
             var pid = (prod.attr("id") || "").replace("prod", "");
             if (!pid) {
@@ -7582,7 +7589,7 @@ function __setLiveKitTrackEnabled(track, enabled) {
     }
 
     function __setAllMuteIcon(on) {
-        var allButtons = $(".qzbcx .prods, .qzbc2x .prods");
+        var allButtons = getMicBarRoot().find(".prods");
         allButtons.each(function () {
             var btn = $(this);
             if (on) {
@@ -7621,7 +7628,7 @@ function __setLiveKitTrackEnabled(track, enabled) {
         var st = __ensureRoomState();
         __setAllMuteIcon(!!st.allMuted);
 
-        $(".qzbcx .prod[id^='prod'], .qzbc2x .prod[id^='prod']").each(function () {
+        getMicBarRoot().find(".prod[id^='prod']").each(function () {
             var pid = (($(this).attr("id") || "").replace("prod", ""));
             if (!pid) {
                 return;
