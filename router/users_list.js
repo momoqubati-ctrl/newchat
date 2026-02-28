@@ -182,7 +182,16 @@ class GetUsers {
     }
     updateSiteBadge(data) {
         if (data) {
-            return this.dao.run(`UPDATE users SET site_badge_id = ? , site_badge = ? WHERE uid = ?`, [data.site_badge_id, data.site_badge, data.uid]);
+            return this.dao.run(`UPDATE users SET site_badge_id = ? , site_badge = ? WHERE uid = ?`, [data.site_badge_id, data.site_badge, data.uid]).catch((err) => {
+                if (err && (err.code === "ER_BAD_FIELD_ERROR" || Number(err.errno) === 1054)) {
+                    return this.ensureColumnExists("site_badge_id", "VARCHAR(255) DEFAULT ''").then(() => {
+                        return this.ensureColumnExists("site_badge", "TEXT");
+                    }).then(() => {
+                        return this.dao.run(`UPDATE users SET site_badge_id = ? , site_badge = ? WHERE uid = ?`, [data.site_badge_id, data.site_badge, data.uid]);
+                    });
+                }
+                throw err;
+            });
         }
     }
 
@@ -216,7 +225,18 @@ class GetUsers {
     }
 
     getAll() {
-        return this.dao.all(`SELECT site_badge_id,site_badge,lastssen,documentationc,joinuser,loginG,username,topic,pic,rep,power,fp,id,ip,uid,idreg FROM users`);
+        return this.dao.all(`SELECT site_badge_id,site_badge,lastssen,documentationc,joinuser,loginG,username,topic,pic,rep,power,fp,id,ip,uid,idreg FROM users`).catch((err) => {
+            if (err && (err.code === "ER_BAD_FIELD_ERROR" || Number(err.errno) === 1054)) {
+                return this.dao.all(`SELECT lastssen,documentationc,joinuser,loginG,username,topic,pic,rep,power,fp,id,ip,uid,idreg FROM users`).then((rows) => {
+                    return (rows || []).map((row) => {
+                        row.site_badge_id = "";
+                        row.site_badge = "";
+                        return row;
+                    });
+                });
+            }
+            throw err;
+        });
     }
 	
 	dtl() {
@@ -233,7 +253,18 @@ class GetUsers {
 
     getBy(data) {
 		if(data){
-        return this.dao.all(`SELECT site_badge_id,site_badge,muted,lastssen,documentationc,evaluation,joinuser,loginG,username,topic,rep,power,fp,ip,idreg FROM users WHERE ip LIKE ? OR fp LIKE ? OR username LIKE ? OR topic lIKE ?`,['%'+data.ip+'%','%'+data.ip+'%','%'+data.ip+'%','%'+data.ip+'%']);
+        return this.dao.all(`SELECT site_badge_id,site_badge,muted,lastssen,documentationc,evaluation,joinuser,loginG,username,topic,rep,power,fp,ip,idreg FROM users WHERE ip LIKE ? OR fp LIKE ? OR username LIKE ? OR topic lIKE ?`,['%'+data.ip+'%','%'+data.ip+'%','%'+data.ip+'%','%'+data.ip+'%']).catch((err) => {
+            if (err && (err.code === "ER_BAD_FIELD_ERROR" || Number(err.errno) === 1054)) {
+                return this.dao.all(`SELECT muted,lastssen,documentationc,evaluation,joinuser,loginG,username,topic,rep,power,fp,ip,idreg FROM users WHERE ip LIKE ? OR fp LIKE ? OR username LIKE ? OR topic lIKE ?`,['%'+data.ip+'%','%'+data.ip+'%','%'+data.ip+'%','%'+data.ip+'%']).then((rows) => {
+                    return (rows || []).map((row) => {
+                        row.site_badge_id = "";
+                        row.site_badge = "";
+                        return row;
+                    });
+                });
+            }
+            throw err;
+        });
 		};
     }
 }
