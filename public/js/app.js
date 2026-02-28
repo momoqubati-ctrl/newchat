@@ -112,6 +112,10 @@ var socket = null,
     dro3 = [],
     them = [],
     cover = [],
+    roomBadgesCatalog = [],
+    roomSavePending = false,
+    roomSavePendingMode = "",
+    roomSavePendingRoomId = "",
     token = "",
     rbans = [],
     blocked = [],
@@ -1336,10 +1340,11 @@ function updateRoomHeader() {
     $("#roomHeaderName").text(r.topic || "بدون اسم");
     $("#roomHeaderCount").text(countText);
     $("#roomHeaderAbout").text(about);
+    $("#roomHeaderOwnerWrap").hide();
     header.css("display", "flex");
     var micToggle = $("#roomMicToggle");
     var broadcastEnabled = (r.broadcast === true || r.broadcast === 1 || r.broadcast === "1");
-    var micCount = parseInt(r.mic, 10);
+    var micCount = parseInt((typeof r.stage_count !== "undefined" ? r.stage_count : r.mic), 10);
     var micCountEnabled = isNaN(micCount) ? true : micCount > 0;
     var micsEnabled = broadcastEnabled && micCountEnabled;
     if (micToggle.length) {
@@ -1354,6 +1359,166 @@ function updateRoomHeader() {
             $(".qzbcx").html("").css("padding", "0px");
         }
     }
+}
+function normalizeOwnerIdValue(value) {
+    return String(value || "").trim().replace(/^#/, "");
+}
+function getRoomBadgeByIdFromCatalog(badgeId) {
+    var id = String(badgeId || "").trim();
+    if (!id) {
+        return null;
+    }
+    var list = roomBadgesCatalog || [];
+    for (var i = 0; i < list.length; i++) {
+        var item = list[i] || {};
+        if (String(item.id || "").trim() === id) {
+            return item;
+        }
+    }
+    return null;
+}
+function getRoomBadgeByNameFromCatalog(badgeName) {
+    var name = String(badgeName || "").trim();
+    if (!name) {
+        return null;
+    }
+    var list = roomBadgesCatalog || [];
+    for (var i = 0; i < list.length; i++) {
+        var item = list[i] || {};
+        if (String(item.name || "").trim() === name) {
+            return item;
+        }
+    }
+    return null;
+}
+function getRoomOwnerBadgeForUser(userObj) {
+    if (!userObj) {
+        return null;
+    }
+    var room = getroom(myroom);
+    if (!room) {
+        return null;
+    }
+    var uidNorm = normalizeOwnerIdValue(userObj.idreg || "");
+    var lidNorm = normalizeOwnerIdValue(userObj.lid || "");
+    var ownerMeta = parseRoomOwnerMetaForForm(room.room_owner_meta) || {};
+    var assignments = $.isArray(ownerMeta.assignments) ? ownerMeta.assignments : [];
+    var matchedAssignment = null;
+    for (var i = 0; i < assignments.length; i++) {
+        var row = assignments[i] || {};
+        var rowNorm = normalizeOwnerIdValue(row.userId || row.ownerId || "");
+        if (!rowNorm) {
+            continue;
+        }
+        if ((uidNorm && rowNorm === uidNorm) || (lidNorm && rowNorm === lidNorm)) {
+            matchedAssignment = row;
+            break;
+        }
+    }
+    var badgeId = "";
+    var badge = null;
+    if (matchedAssignment) {
+        badgeId = String(matchedAssignment.badge_id || "").trim();
+        badge = getRoomBadgeByIdFromCatalog(badgeId);
+        if (!badge && matchedAssignment.badge && matchedAssignment.badge.name) {
+            badge = getRoomBadgeByNameFromCatalog(matchedAssignment.badge.name);
+        }
+        badge = badge || matchedAssignment.badge || {};
+    } else {
+        var ownerRaw = ownerMeta.ownerId || room.owner || "";
+        var ownerNorm = normalizeOwnerIdValue(ownerRaw);
+        var isOwner = false;
+        if (ownerNorm && uidNorm && ownerNorm === uidNorm) {
+            isOwner = true;
+        } else if (ownerNorm && lidNorm && ownerNorm === lidNorm) {
+            isOwner = true;
+        }
+        if (!isOwner) {
+            return null;
+        }
+        badgeId = String(ownerMeta.badge_id || "").trim();
+        badge = getRoomBadgeByIdFromCatalog(badgeId);
+        if (!badge && ownerMeta.badge && ownerMeta.badge.name) {
+            badge = getRoomBadgeByNameFromCatalog(ownerMeta.badge.name);
+        }
+        badge = badge || ownerMeta.badge || {};
+    }
+    var name = (badge.name || "").toString().trim();
+    var bg = (badge.bg || "").toString().trim();
+    var icon = (badge.icon || "").toString().trim();
+    var bgType = (badge.bg_type || badge.bgType || "").toString().trim().toLowerCase();
+    if (!name && !icon) {
+        return null;
+    }
+    return {
+        name: name || "Badge",
+        bg: bg || "#2f4f7f",
+        icon: icon,
+        bg_type: bgType === "animated" ? "animated" : "static"
+    };
+}
+function ensureRoomBadgeAnimationKeyframes() {
+    if (document.getElementById("room-owner-badge-anim-style")) {
+        return;
+    }
+    var style = document.createElement("style");
+    style.id = "room-owner-badge-anim-style";
+    style.type = "text/css";
+    style.textContent =
+        "@keyframes textclip{" +
+        "0%{background-position:0% 50%;}" +
+        "50%{background-position:100% 50%;}" +
+        "100%{background-position:0% 50%;}" +
+        "}";
+    document.head.appendChild(style);
+}
+function applyRoomOwnerBadgeBackground(nameEl, rawBg, bgType) {
+    if (!nameEl || !nameEl.length || !nameEl[0]) {
+        return;
+    }
+    var bg = (rawBg || "").toString().trim();
+    if (!bg) {
+        bg = "#2f4f7f";
+    }
+    // Accept values like "background: linear-gradient(...)" from manual input.
+    bg = bg.replace(/^background\s*:\s*/i, "").replace(/;+\s*$/, "").trim();
+    if (!bg) {
+        bg = "#2f4f7f";
+    }
+    var elStyle = nameEl[0].style;
+    elStyle.setProperty("background", bg);
+    elStyle.setProperty("background-image", bg);
+    if (String(bgType || "").toLowerCase() === "animated") {
+        ensureRoomBadgeAnimationKeyframes();
+        elStyle.setProperty("background-clip", "border-box");
+        elStyle.setProperty("background-size", "220% auto");
+        elStyle.setProperty("animation", "textclip 2s linear infinite");
+    } else {
+        elStyle.removeProperty("background-clip");
+        elStyle.removeProperty("background-size");
+        elStyle.setProperty("animation", "none");
+    }
+}
+function applyOwnerBadgeInline(msgEl, userObj) {
+    if (!msgEl || !msgEl.length) {
+        return;
+    }
+    msgEl.find(".room-owner-badge-inline").remove();
+    var badge = getRoomOwnerBadgeForUser(userObj);
+    if (!badge) {
+        return;
+    }
+    var badgeEl = $("<span class='room-owner-badge-inline'></span>");
+    if (badge.icon) {
+        var iconWrap = $("<span class='room-owner-badge-inline-icon'></span>");
+        iconWrap.append($("<img alt='badge' />").attr("src", badge.icon));
+        badgeEl.append(iconWrap);
+    }
+    var nameEl = $("<span class='room-owner-badge-inline-name'></span>");
+    applyRoomOwnerBadgeBackground(nameEl, badge.bg, badge.bg_type);
+    nameEl.text(badge.name);
+    badgeEl.append(nameEl);
+    msgEl.find(".u-topic").after(badgeEl);
 }
 function roomChanged(isme) {
     $("#users").find(".inroom").removeClass("inroom");
@@ -1374,7 +1539,7 @@ function roomChanged(isme) {
         $("#rooms").find(".r" + r.id).addClass("inroom bord");
         $("#tbox").css("background-color", "");
         var u = getuser(myid);
-        if (u && (r.owner == u.lid || power.roomowner == true)) {
+        if (u && (r.owner == u.lid || r.owner == u.idreg || power.roomowner == true)) {
             $(".redit").show();
         }
     } else {
@@ -2168,6 +2333,11 @@ function ondata(cmd, data) {
             case "sicos":
                 sico = data;
                 break;
+            case "room_badges":
+                if ($.isArray(data)) {
+                    roomBadgesCatalog = data;
+                }
+                break;
                 case "them":
                     them = data;
                     break;
@@ -2240,6 +2410,7 @@ function ondata(cmd, data) {
                         $(".qzbc2x").css("padding", "0px");
                         $("#d2").css("padding-top", "0px");
                         stors(xxp);
+                        loadRoomBadgesCatalog();
 
                         let timerValue = localStorage.getItem('timer') || 500000000000000000000000000;
                         const wait = (ms) => new Promise(r => setTimeout(r, ms));
@@ -2361,6 +2532,11 @@ function ondata(cmd, data) {
                 };
                 break;
             case "not":
+                if (roomSavePending && data && data.force == 1) {
+                    roomSavePending = false;
+                    roomSavePendingMode = "";
+                    roomSavePendingRoomId = "";
+                }
                 if (data.user != null && data.force != 1 && nonot == true) {
                     send("nonot", {
                         id: data.user
@@ -2817,7 +2993,7 @@ function ondata(cmd, data) {
                                 $("#tbox").css("background-color", "");
                                 $("#rooms .r" + roomid).addClass("bord");
                                 $(".ninr,.rout").show();
-                                if (r.owner == u.lid || power.roomowner == true) {
+                                if (r.owner == u.lid || r.owner == u.idreg || power.roomowner == true) {
                                     $(".redit").show();
                                 } else {
                                     $(".redit").hide();
@@ -2868,27 +3044,28 @@ function ondata(cmd, data) {
 
 
 
-                if (myroom == roomid && (r.mic)) {
+                var roomStageCountLegacy = (typeof r.stage_count !== "undefined") ? r.stage_count : r.mic;
+                if (myroom == roomid && (roomStageCountLegacy)) {
 
 
-                    if (r.mic == "4") {
+                    if (roomStageCountLegacy == "4") {
                         setTimeout(() => {
                             $(".mic").remove();
                         }, 10);
-                    } else if (r.mic == "3") {
+                    } else if (roomStageCountLegacy == "3") {
                         setTimeout(() => {
 
 
                             $(".mic").remove();
                             $(".mic2").remove();
                         }, 10);
-                    } else if (r.mic == "2") {
+                    } else if (roomStageCountLegacy == "2") {
                         setTimeout(() => {
                             $(".mic").remove();
                             $(".mic2").remove();
                             $(".mic3").remove();
                         }, 10);
-                    } else if (r.mic == "1") {
+                    } else if (roomStageCountLegacy == "1") {
                         setTimeout(() => {
                             $(".mic").remove();
                             $(".mic2").remove();
@@ -2934,6 +3111,12 @@ function ondata(cmd, data) {
                     rooms.push(data);
                     updater(data);
                     updateRoomHeader();
+                    if (roomSavePending && roomSavePendingMode === "edit" && String(roomSavePendingRoomId || "") === String(data.id || "")) {
+                        roomSavePending = false;
+                        roomSavePendingMode = "";
+                        roomSavePendingRoomId = "";
+                        alert("تم حفظ إعدادات الغرفة بنجاح");
+                    }
                 }
                 break;
             case "rlist":
@@ -2952,6 +3135,12 @@ function ondata(cmd, data) {
                     rooms.push(data);
                     addroom(data);
                     updateRoomHeader();
+                    if (roomSavePending && roomSavePendingMode === "create") {
+                        roomSavePending = false;
+                        roomSavePendingMode = "";
+                        roomSavePendingRoomId = "";
+                        alert("تم إنشاء الغرفة وحفظ الإعدادات بنجاح");
+                    }
                 }
                 break;
             case "r-":
@@ -3870,6 +4059,7 @@ function AddMsg(wid, data) {
             "background-color": data.bg || ""
         });
     }
+    applyOwnerBadgeInline(msg, u);
     var isbc = wid == ".d2bc";
     if (data.bid != null) {
         msg.find('.uzr').css('width', '78%')
@@ -4661,6 +4851,118 @@ function refreshMicLocksFormVisibility(ht) {
         }
     });
 }
+function parseRoomOwnerMetaForForm(value) {
+    if (!value) {
+        return null;
+    }
+    if (typeof value === "object") {
+        return value;
+    }
+    if (typeof value === "string") {
+        try {
+            return JSON.parse(value);
+        } catch (e) {
+            return null;
+        }
+    }
+    return null;
+}
+function getOwnerBadgeIdFromForm(ht) {
+    return (ht.find(".rbadgeid").val() || "").trim();
+}
+function setOwnerBadgeIdToForm(ht, badgeId) {
+    ht.find(".rbadgeid").val((badgeId || "").toString());
+}
+function loadRoomBadgesCatalog(done) {
+    $.get("/room_badges", function (raw) {
+        var parsed = raw;
+        if (typeof parsed === "string") {
+            try {
+                parsed = JSON.parse(parsed);
+            } catch (e) {
+                parsed = {};
+            }
+        }
+        var list = [];
+        if (parsed && parsed.data && $.isArray(parsed.data)) {
+            list = parsed.data;
+        }
+        roomBadgesCatalog = list;
+        if (typeof done === "function") done(list);
+    }).fail(function () {
+        roomBadgesCatalog = [];
+        if (typeof done === "function") done([]);
+    });
+}
+function populateRoomBadgeSelect(ht, selectedBadgeId) {
+    var select = ht.find(".rbadgeid");
+    if (!select.length) {
+        return;
+    }
+    var selected = (selectedBadgeId || "").toString().trim();
+    select.html("");
+    select.append($("<option></option>").val("").text("بدون شارة"));
+    $.each(roomBadgesCatalog || [], function (i, badge) {
+        var id = (badge && badge.id) ? String(badge.id).trim() : "";
+        if (!id) {
+            return;
+        }
+        var name = (badge && badge.name) ? String(badge.name).trim() : id;
+        select.append($("<option></option>").val(id).text(name));
+    });
+    select.val(selected);
+}
+function populateRoomOwnerSelect(ht, roomId, selectedValue) {
+    var select = ht.find(".rowneruser");
+    if (!select.length) {
+        return;
+    }
+    var target = (selectedValue || "system").toString().trim();
+    if (!target) {
+        target = "system";
+    }
+    var targetKey = target.toLowerCase();
+    select.html("");
+    select.append($("<option></option>").val("system").text("system"));
+    var added = { "system": true };
+    function appendMember(member) {
+        var idreg = ((member && member.idreg) ? String(member.idreg) : "").trim();
+        if (!idreg) {
+            return;
+        }
+        var key = "#" + idreg.replace(/^#/, "");
+        if (added[key]) {
+            return;
+        }
+        added[key] = true;
+        var title = (member && member.topic) ? String(member.topic).trim() : "";
+        var uname = ((member && member.username) ? String(member.username).trim() : "");
+        if (!title) {
+            title = uname || "Member";
+        }
+        var caption = uname ? (title + " (" + uname + ")") : (title + " (" + key + ")");
+        select.append($("<option></option>").val(key).text(caption));
+    }
+    if (roomId) {
+        var members = rusers(roomId) || [];
+        $.each(members, function (i, member) {
+            appendMember(member);
+        });
+    }
+    if (typeof users !== "undefined" && $.isArray(users)) {
+        $.each(users, function (i, member) {
+            appendMember(member);
+        });
+    }
+    if (!added[targetKey]) {
+        var extraLabel = target;
+        if (target !== "system") {
+            extraLabel = "Selected (" + target + ")";
+        }
+        select.append($("<option></option>").val(target).text(extraLabel));
+    }
+    select.val(target);
+}
 function mkr() {
     picroom = "room.png";
     $("#ops").children().remove();
@@ -4680,6 +4982,11 @@ function mkr() {
     ht.find(".rmax").val("");
     ht.find(".rlike").val("");
     ht.find(".micnumber").val("");
+    populateRoomOwnerSelect(ht, null, "system");
+    populateRoomBadgeSelect(ht, "");
+    loadRoomBadgesCatalog(function () {
+        populateRoomBadgeSelect(ht, "");
+    });
     ht.find(".rdel").prop("checked", false).parent().show();
     ht.find(".broadcast").prop("checked", false).parent().show();
     applyMicLocksToForm(ht, null);
@@ -4693,6 +5000,9 @@ function mkr() {
         if (ht.find(".rwelcome").val().trim().length <= 0) return alert("لا يمكن ترك  رسالة الترحيب فارغا");
         if (ht.find(".micnumber").val().trim().length <= 0) return alert("لايمكن ترك عدد المايكات فارغ");
         if (ht.find(".rmax").val().trim().length <= 0 || ht.find(".rmax").val() > 40 || ht.find(".rmax").val() < 2) return alert("يجب ان يكون عدداعظاء الروم لا يزيد عن 40 او اقل من 2");
+        roomSavePending = true;
+        roomSavePendingMode = "create";
+        roomSavePendingRoomId = "";
         send("r+", {
             topic: ht.find(".rtopic").val(),
             about: ht.find(".rabout").val(),
@@ -4704,6 +5014,8 @@ function mkr() {
             broadcast: ht.find(".broadcast").prop("checked"),
             mic: ht.find(".micnumber").val(),
             micLocks: readMicLocksFromForm(ht),
+            ownerTargetUser: (ht.find(".rowneruser").val() || "system").trim(),
+            ownerBadgeId: getOwnerBadgeIdFromForm(ht),
             pic: picroom,
             color: ht.find(".colorrooms").val(),
         });
@@ -4787,6 +5099,9 @@ function redit(e) {
         if (ht.find(".rabout").val().trim().length <= 0) return alert("لا يمكن ترك وصف الغرفة فارغاً ");
         if (ht.find(".rwelcome").val().trim().length <= 0) return alert("لا يمكن ترك  رسالة الترحيب فارغا");
         if (ht.find(".rmax").val().trim().length <= 0 || ht.find(".rmax").val() > 40 || ht.find(".rmax").val() < 2) return alert("يجب ان يكون عدداعظاء الروم لا يزيد عن 40 او اقل من 2");
+        roomSavePending = true;
+        roomSavePendingMode = "edit";
+        roomSavePendingRoomId = e;
         send("r^", {
             id: e,
             topic: ht.find(".rtopic").val(),
@@ -4798,6 +5113,8 @@ function redit(e) {
             like: ht.find(".rlike").val(),
             mic: ht.find(".micnumber").val(),
             micLocks: readMicLocksFromForm(ht),
+            ownerTargetUser: (ht.find(".rowneruser").val() || "").trim(),
+            ownerBadgeId: getOwnerBadgeIdFromForm(ht),
             pic: picroom,
             color: ht.find(".colorrooms").val(),
         });
@@ -4821,8 +5138,9 @@ function redit(e) {
     ht.find(".broadcast").prop("checked", r.broadcast);
     ht.find(".rmax").val(r.max);
     ht.find(".rlike").val(r.rmli);
+    var roomStageCount = (typeof r.stage_count !== "undefined") ? r.stage_count : r.mic;
     ht.find(".colorrooms").val(r.color).css("background-color", r.color),
-        ht.find(".micnumber").val(r.mic),
+        ht.find(".micnumber").val(roomStageCount),
         setTimeout(function () {
             ht.find(".picroom").attr("src", r.pic + "?1");
             picroom = r.pic;
@@ -4830,6 +5148,12 @@ function redit(e) {
     var sourceLocks = null;
     if (r.micLocks && typeof r.micLocks === "object") {
         sourceLocks = r.micLocks;
+    } else if (r.stage_state) {
+        try {
+            sourceLocks = (typeof r.stage_state === "string") ? JSON.parse(r.stage_state) : r.stage_state;
+        } catch (err) {
+            sourceLocks = null;
+        }
     } else if (e == myroom && typeof roomLockedSlots !== "undefined") {
         sourceLocks = roomLockedSlots;
     }
@@ -4838,6 +5162,22 @@ function redit(e) {
         refreshMicLocksFormVisibility(ht);
     });
     refreshMicLocksFormVisibility(ht);
+    var ownerMeta = parseRoomOwnerMetaForForm(r.room_owner_meta);
+    var ownerFieldValue = "system";
+    if (ownerMeta && ownerMeta.ownerId && ownerMeta.ownerId != "#1") {
+        ownerFieldValue = ownerMeta.ownerId;
+    } else if (r.owner && r.owner != "#1") {
+        ownerFieldValue = String(r.owner).startsWith("#") ? r.owner : ("#" + r.owner);
+    }
+    populateRoomOwnerSelect(ht, e, ownerFieldValue);
+    var selectedBadgeId = "";
+    if (ownerMeta && ownerMeta.badge_id) {
+        selectedBadgeId = String(ownerMeta.badge_id || "").trim();
+    }
+    populateRoomBadgeSelect(ht, selectedBadgeId);
+    loadRoomBadgesCatalog(function () {
+        populateRoomBadgeSelect(ht, selectedBadgeId);
+    });
     ht.find(".picroom").attr("onclick", "sendpicroom('" + r.id + "');");
     ht.find(".rmake").hide();
     ht.find(".rdel").parent().hide();
@@ -4854,7 +5194,7 @@ function updaterooms() {
     $(".brooms").text(rooms.length);
     $.each(rooms, function (i, e) {
         var ht = $(".r" + e.id);
-        if (e.owner == (u.lid || "")) {
+        if (e.owner == (u.lid || "") || e.owner == (u.idreg || "")) {
             ht.css("background-color", "snow");
         }
         var ru = $.grep(rusers(e.id), function (e) {

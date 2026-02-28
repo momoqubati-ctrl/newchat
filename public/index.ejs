@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="ar" hreflang="ar-sa">
 
 <head>
@@ -281,8 +281,8 @@
 }
 
 .xqv-rh-p2 {
-    width: 44px;
-    height: 44px;
+    width: 64px;
+    height: 64px;
     border-radius: 10px;
     object-fit: cover;
     border: 1px solid #ddd;
@@ -343,6 +343,87 @@
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+}
+
+.xqv-rh-o1 {
+    font-size: 11px !important;
+    color: #333;
+    margin-top: 2px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+}
+
+.xqv-rh-ob {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 1px 6px;
+    border-radius: 10px;
+    color: #fff;
+    background: #2f4f7f;
+    white-space: nowrap;
+    max-width: 170px;
+    overflow: hidden;
+}
+
+.xqv-rh-ob img {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 1px solid rgba(255, 255, 255, 0.5);
+}
+
+.xqv-rh-obn {
+    font-size: 11px !important;
+    line-height: 1.2 !important;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.room-owner-badge-inline {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin-right: 6px;
+    vertical-align: middle;
+}
+
+.room-owner-badge-inline-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.room-owner-badge-inline-icon img {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 1px solid rgba(255, 255, 255, 0.5);
+}
+
+.room-owner-badge-inline-name {
+    display: inline-flex;
+    align-items: center;
+    padding: 1px 6px;
+    border-radius: 10px;
+    background-clip: border-box;
+    background-size: 220% auto;
+    color: #fff;
+    font-size: 11px !important;
+    line-height: 1.2 !important;
+    max-width: 170px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+@keyframes textclip {
+    0% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+    100% { background-position: 0% 50%; }
 }
 
 .bg {
@@ -6489,6 +6570,15 @@ body > div.center-block.bg.dad > div > div.break.fl > img {
             z-index: 10050 !important;
         }
 
+        /* Keep royal login entrance above room header and mic bar */
+        .loginItms,
+        .loginItmsS,
+        .loginItmsS1 {
+            position: fixed !important;
+            z-index: 100120 !important;
+            pointer-events: none !important;
+        }
+
         @media (max-width: 980px) {
             .qzbcx,
             .qzbc2x {
@@ -6730,6 +6820,13 @@ body > div.center-block.bg.dad > div > div.break.fl > img {
                     <div id="roomHeaderName" class="xqv-rh-n3">اسم الغرفة</div>
                     <div id="roomHeaderCount" class="xqv-rh-c6">0 عضو</div>
                     <div id="roomHeaderAbout" class="xqv-rh-b5">لا يوجد تعريف للغرفة</div>
+                    <div id="roomHeaderOwnerWrap" class="xqv-rh-o1" style="display:none;">
+                        <span id="roomHeaderOwnerText">مالك الغرفة: system</span>
+                        <span id="roomOwnerBadge" class="xqv-rh-ob" style="display:none;">
+                            <img id="roomOwnerBadgeIcon" src="" alt="badge" style="display:none;">
+                            <span id="roomOwnerBadgeName" class="xqv-rh-obn"></span>
+                        </span>
+                    </div>
                 </div>
                 <div class="xqv-rh-a8">
                     <button id="roomMicToggle" class="xqv-mt-k4" type="button" title="إخفاء المايكات"
@@ -7938,6 +8035,12 @@ data-toggle="tab" data-target="#topWall3" class="border btn fl" aria-expanded="t
                         <input class="rpwd" style="width: 200px;" type="password" placeholder="كلمه المرور" />
                         <input class="rmax" style="width: 200px;" type="number" placeholder="حجم الغرفه من 2 ألى 40"
                             min="2" max="40" />
+                        <select class="rowneruser" style="width: 200px;">
+                            <option value="system">system</option>
+                        </select>
+                        <select class="rbadgeid" style="width: 200px;">
+                            <option value="">بدون شارة</option>
+                        </select>
                         <label class="checkbox-inline"><input class="rdel" type="checkbox" value="" />تثبيت
                             الغرفه</label><br />
                         <label style="    display: block;
