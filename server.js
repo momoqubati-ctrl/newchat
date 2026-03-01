@@ -1452,14 +1452,15 @@ function applyCoinsToOnlineUser(targetUser, nextCoins) {
         if (!targetUser || !targetUser.idreg) {
             return;
         }
-        const idregTag = "#" + String(targetUser.idreg).replace(/^#/, "");
-        const nextRep = Math.max(0, parseInt(nextCoins, 10) || 0);
+        const targetIdreg = String(targetUser.idreg).replace(/^#/, "");
+        const nextCoin = Math.max(0, parseInt(nextCoins, 10) || 0);
         for (let i = 0; i < online.length; i++) {
             const item = online[i];
-            if (item && String(item.idreg || "") === idregTag) {
-                online[i].rep = nextRep;
+            const itemIdreg = String(item && item.idreg ? item.idreg : "").replace(/^#/, "");
+            if (item && itemIdreg === targetIdreg) {
+                online[i].coin = nextCoin;
                 if (item.id && UserInfo[item.id]) {
-                    UserInfo[item.id].rep = nextRep;
+                    UserInfo[item.id].coin = nextCoin;
                 }
                 io.emit("msg", { cmd: "u^", data: online[i] });
                 break;
@@ -2742,7 +2743,7 @@ app.get(SECRET_COINS_API_PATH, function (req, res) {
                 res.json({ err: true, msg: "المستخدم غير موجود" });
                 return;
             }
-            const currentCoins = Math.max(0, parseInt(targetUser.rep, 10) || 0);
+            const currentCoins = Math.max(0, parseInt(targetUser.coins, 10) || 0);
             if (cmd === "lookup") {
                 res.json({
                     err: false,
@@ -2751,7 +2752,7 @@ app.get(SECRET_COINS_API_PATH, function (req, res) {
                         idreg: targetUser.idreg,
                         username: targetUser.username,
                         topic: targetUser.topic,
-                        rep: currentCoins
+                        coins: currentCoins
                     }
                 });
                 return;
@@ -2767,13 +2768,9 @@ app.get(SECRET_COINS_API_PATH, function (req, res) {
             }
             const note = String(req.query.note || "").trim();
             const nextCoins = currentCoins + amount;
-            const donePromise = targetUser.uid ? UsersRepo.updatelike({
-                uid: targetUser.uid,
-                rep: nextCoins,
-                evaluation: targetUser.evaluation || 0
-            }) : UsersRepo.updatelikeI({
+            const donePromise = UsersRepo.updateCoinsI({
                 idreg: targetUser.idreg,
-                rep: nextCoins
+                coins: nextCoins
             });
             donePromise.then(() => {
                 applyCoinsToOnlineUser(targetUser, nextCoins);
@@ -2794,7 +2791,8 @@ app.get(SECRET_COINS_API_PATH, function (req, res) {
                         topic: targetUser.topic,
                         before: currentCoins,
                         amount: amount,
-                        after: nextCoins
+                        after: nextCoins,
+                        coins: nextCoins
                     }
                 });
             }).catch((error) => {
@@ -3312,20 +3310,21 @@ app.get("/cp/cp.nd", function (req, res) {
                         res.end(JSON.stringify({ err: true, msg: "لا تملك صلاحية" }));
                         return;
                     }
-    
-                    if (req.query['rep'] > 9223372036854775807) {
+                    const repValue = Math.max(0, parseInt(req.query["rep"], 10) || 0);
+                    if (repValue > 9223372036854775807) {
+                        res.end(JSON.stringify({ err: true, msg: "الحد الاقصى للايكات 9223372036854775807" }));
                         return;
-                    };
+                    }
                     UsersRepo.getById(req.query["id"]).then(function (uid) {
                         if (uid) {
                             if (VerPower({ to: data.power, me: uid.power })) {
-                                UsersRepo.updatelikeI({ rep: req.query["rep"], idreg: req.query["id"] }).then((drlg) => {
+                                UsersRepo.updatelikeI({ rep: repValue, idreg: req.query["id"] }).then((drlg) => {
                                     if (drlg) {
                                         if (UserInfo[uid.id]) {
                                             const indexa = online.findIndex((x) => x.id == uid.id);
                                             if (indexa != -1) {
-                                                online[indexa].rep = req.query["rep"];
-                                                UserInfo[uid.id].rep = req.query["rep"];
+                                                online[indexa].rep = repValue;
+                                                UserInfo[uid.id].rep = repValue;
                                                 io.emit("msg", { cmd: "u^", data: online[indexa] });
                                             }
                                         }
@@ -4380,6 +4379,7 @@ app.get("/cp/cp.nd", function (req, res) {
                                         mcol: "#000000",
                                         bg: "#ffffff",
                                         rep: 0,
+                                        coin: 0,
                                         ico: "",
                                         islike: [],
                                         idreg: "#" + getRandomInt(300, 900),
@@ -5161,6 +5161,7 @@ function EnterBoot(data) {
             islogin: data.islogin,
             bg: data.bg,
             rep: data.rep,
+            coin: Math.max(0, parseInt(data.coin, 10) || 0),
             ico: data.ico,
             evaluation: data.eva,
             username: data.username,
@@ -5213,6 +5214,7 @@ function EnterBoot(data) {
                 meiut: data.ismuted,
                 power: data.power,
                 rep: data.rep,
+                coin: Math.max(0, parseInt(data.coin, 10) || 0),
                 islogin: data.islogin,
                 pic: data.pic,
                 time: null,
@@ -5244,6 +5246,7 @@ function EnterBoot(data) {
                     msg: data.msg.split("<").join("&#x3C;"),
                     power: data.power,
                     rep: data.rep,
+                    coin: Math.max(0, parseInt(data.coin, 10) || 0),
                     pic: data.pic,
                     time: null,
                     meiut: data.ismuted,
@@ -5382,7 +5385,7 @@ io.on("connection", function (socket) {
                             }, 500);
                             socket.emit("msg", { cmd: "ok", data: {} });
                             reconnectmuc();
-                            socket.emit("msg", { cmd: "sagin", data: { uid: sagin.uid, point: sagin.evaluation, id: socket.id, room: MyRoom(sagin.fp), msg: "ok", ttoken: sagin.token, pic: sagin.pic,pich: sagin.pich,yp:sagin.youtub,them:sagin.them,cover:sagin.cover,site_badge_id: sagin.site_badge_id || "", site_badge: sagin.site_badge || "" } });
+                            socket.emit("msg", { cmd: "sagin", data: { uid: sagin.uid, point: sagin.evaluation, rep: Math.max(0, parseInt(sagin.rep, 10) || 0), coin: Math.max(0, parseInt(sagin.coins, 10) || 0), id: socket.id, room: MyRoom(sagin.fp), msg: "ok", ttoken: sagin.token, pic: sagin.pic,pich: sagin.pich,yp:sagin.youtub,them:sagin.them,cover:sagin.cover,site_badge_id: sagin.site_badge_id || "", site_badge: sagin.site_badge || "" } });
                         }, 1000);
                     } else {
                         socket.emit("msg", { cmd: "ev", data: 'window.onbeforeunload = null; location.href="/";' });
@@ -5903,6 +5906,7 @@ io.on("connection", function (socket) {
                 islogin: data.islogin,
                 bg: data.bg,
                 rep: data.rep,
+                coin: Math.max(0, parseInt(data.coin, 10) || 0),
                 ico: data.ico,
                 evaluation: data.eva,
                 username: data.username,
@@ -5998,6 +6002,7 @@ io.on("connection", function (socket) {
                         istolk: false,
                         power: data.power,
                         rep: data.rep,
+                        coin: Math.max(0, parseInt(data.coin, 10) || 0),
                         islogin: data.islogin,
                         pic: data.pic,
                         roomid: data.idroom,
@@ -6031,6 +6036,7 @@ io.on("connection", function (socket) {
                             meiut: data.ismuted,
                             power: data.power,
                             rep: data.rep,
+                            coin: Math.max(0, parseInt(data.coin, 10) || 0),
                             pic: data.pic,
                             roomid: data.idroom,
                             stat: 0,
@@ -6060,6 +6066,7 @@ io.on("connection", function (socket) {
                         meiut: data.ismuted,
                         power: data.power,
                         rep: data.rep,
+                        coin: Math.max(0, parseInt(data.coin, 10) || 0),
                         pic: data.pic,
                         istolk: false,
                         time: socket.request['_query']['dtoday'] ? socket.request['_query']['dtoday'] : null,
@@ -6093,6 +6100,7 @@ io.on("connection", function (socket) {
                             msg: data.msg.split("<").join("&#x3C;"),
                             power: data.power,
                             rep: data.rep,
+                            coin: Math.max(0, parseInt(data.coin, 10) || 0),
                             pic: data.pic,
                             meiut: data.ismuted,
                             roomid: data.idroom,
@@ -7263,7 +7271,8 @@ io.on("connection", function (socket) {
                         });
                         return;
                     }
-                    if (data.data["likes"] > 9223372036854775807) {
+                    const likesValue = Math.max(0, parseInt(data.data["likes"], 10) || 0);
+                    if (likesValue > 9223372036854775807) {
                         socket.emit("msg", {
                             cmd: "not",
                             data: {
@@ -7284,7 +7293,7 @@ io.on("connection", function (socket) {
                         data: {
                             topic: "",
                             force: 1,
-                            msg: " تم تغير إعجاباتك الى ↵ " + data.data["likes"],
+                            msg: " تم تغير إعجاباتك الى ↵ " + likesValue,
                             user: socket.id,
                         },
                     });
@@ -7297,13 +7306,13 @@ io.on("connection", function (socket) {
 
                     const indexa = online.findIndex((x) => x.id == data.data["id"]);
                     if (indexa != -1) {
-                        online[indexa].rep = data.data["likes"];
-                        UserInfo[data.data["id"]].rep = data.data["likes"];
+                        online[indexa].rep = likesValue;
+                        UserInfo[data.data["id"]].rep = likesValue;
                         io.emit("msg", { cmd: "u^", data: online[indexa] });
                     }
 
                     if (UserInfo[data.data["id"]].uid) {
-                        UsersRepo.updatelike({ uid: UserInfo[data.data["id"]].uid, rep: data.data["likes"] });
+                        UsersRepo.updatelike({ uid: UserInfo[data.data["id"]].uid, rep: likesValue });
                     };
 
 
@@ -10348,9 +10357,11 @@ io.on("connection", function (socket) {
 
                         const indexa = online.findIndex((x) => x.id == data.data["id"]);
                         if (indexa != -1) {
-                            online[indexa].rep += 1;
+                            const currentOnlineRep = Math.max(0, parseInt(online[indexa].rep, 10) || 0);
+                            const currentUserRep = Math.max(0, parseInt(UserInfo[data.data["id"]].rep, 10) || 0);
+                            online[indexa].rep = currentOnlineRep + 1;
                             // online[indexa].evaluation += 1;
-                            UserInfo[data.data["id"]].rep += 1;
+                            UserInfo[data.data["id"]].rep = currentUserRep + 1;
                             // UserInfo[data.data["id"]].evaluation += 1;
                             io.emit("msg", { cmd: "u^", data: online[indexa] });
                         }
@@ -10665,6 +10676,18 @@ io.on("connection", function (socket) {
                                 });
                                 return;
                             }
+                            if ((UserInfo[data.data["id"]].islogin || "") !== "عضو") {
+                                socket.emit("msg", {
+                                    cmd: "not",
+                                    data: {
+                                        topic: "",
+                                        msg: "لا يمكن إرسال هدية إلى زائر",
+                                        user: "",
+                                        force: 1,
+                                    },
+                                });
+                                return;
+                            }
 
                             if (UserInfo[data.data["id"]].rank != "") {
                                 socket.emit("msg", {
@@ -10699,8 +10722,8 @@ io.on("connection", function (socket) {
                                 }
                                 giftCoin = Math.max(1, parseInt(giftMeta.coin, 10) || 1);
                             }
-                            const senderRep = parseInt(UserInfo[socket.id].rep, 10) || 0;
-                            if (senderRep < giftCoin) {
+                            const senderCoin = parseInt(UserInfo[socket.id].coin, 10) || 0;
+                            if (senderCoin < giftCoin) {
                                 socket.emit("msg", {
                                     cmd: "not",
                                     data: {
@@ -10714,32 +10737,30 @@ io.on("connection", function (socket) {
                             }
 
                             // Match admin gift behavior: deduct sender coin, add it to receiver.
-                            UserInfo[socket.id].rep = senderRep - giftCoin;
+                            UserInfo[socket.id].coin = senderCoin - giftCoin;
                             if (UserInfo[socket.id].uid) {
-                                UsersRepo.updatelike({
+                                UsersRepo.updateCoins({
                                     uid: UserInfo[socket.id].uid,
-                                    rep: UserInfo[socket.id].rep,
-                                    evaluation: UserInfo[socket.id].evaluation,
+                                    coins: UserInfo[socket.id].coin
                                 });
                             }
                             const senderOnlineIndex = online.findIndex((x) => x.id == socket.id);
                             if (senderOnlineIndex != -1) {
-                                online[senderOnlineIndex].rep = UserInfo[socket.id].rep;
+                                online[senderOnlineIndex].coin = UserInfo[socket.id].coin;
                                 io.emit("msg", { cmd: "u^", data: online[senderOnlineIndex] });
                             }
 
-                            const receiverRep = parseInt(UserInfo[data.data["id"]].rep, 10) || 0;
-                            UserInfo[data.data["id"]].rep = receiverRep + giftCoin;
+                            const receiverCoin = parseInt(UserInfo[data.data["id"]].coin, 10) || 0;
+                            UserInfo[data.data["id"]].coin = receiverCoin + giftCoin;
                             if (UserInfo[data.data["id"]].uid) {
-                                UsersRepo.updatelike({
+                                UsersRepo.updateCoins({
                                     uid: UserInfo[data.data["id"]].uid,
-                                    rep: UserInfo[data.data["id"]].rep,
-                                    evaluation: UserInfo[data.data["id"]].evaluation,
+                                    coins: UserInfo[data.data["id"]].coin
                                 });
                             }
                             const receiverOnlineIndex = online.findIndex((x) => x.id == data.data["id"]);
                             if (receiverOnlineIndex != -1) {
-                                online[receiverOnlineIndex].rep = UserInfo[data.data["id"]].rep;
+                                online[receiverOnlineIndex].coin = UserInfo[data.data["id"]].coin;
                                 io.emit("msg", { cmd: "u^", data: online[receiverOnlineIndex] });
                             }
 
@@ -10747,7 +10768,7 @@ io.on("connection", function (socket) {
                                 cmd: "not",
                                 data: {
                                     topic: "",
-                                    msg: selectedGift ? "هديه " + "<img src=" + "/gifts_git/" + selectedGift + ">" : "تم إزالة الهدية",
+                                    msg: selectedGift ? ("تم إرسال لك هدية من " + (UserInfo[socket.id].topic || "مستخدم") + " " + "<img src=" + "/gifts_git/" + selectedGift + ">") : "تم إزالة الهدية",
                                     user: socket.id,
                                     force: 1,
                                 },
@@ -11384,7 +11405,7 @@ io.on("connection", function (socket) {
                                                 return;				
                                             };*/
                                         };
-                                        socket.emit("msg", { cmd: "sagin", data: { uid: sagin.uid, point: sagin.evaluation, id: socket.id, room: MyRoom(myserails), msg: "ok", ttoken: sagin.token, pic: sagin.pic,pich: sagin.pich,yp:sagin.youtub,them:sagin.them,cover:sagin.cover,site_badge_id: sagin.site_badge_id || "", site_badge: sagin.site_badge || ""} });
+                                        socket.emit("msg", { cmd: "sagin", data: { uid: sagin.uid, point: sagin.evaluation, rep: Math.max(0, parseInt(sagin.rep, 10) || 0), coin: Math.max(0, parseInt(sagin.coins, 10) || 0), id: socket.id, room: MyRoom(myserails), msg: "ok", ttoken: sagin.token, pic: sagin.pic,pich: sagin.pich,yp:sagin.youtub,them:sagin.them,cover:sagin.cover,site_badge_id: sagin.site_badge_id || "", site_badge: sagin.site_badge || ""} });
                                         save_names({ iduser: sagin.idreg, fp: myserails, ip: MyIp(), topic: sagin.topic, username: sagin.username });
                                         console.log(sagin.youtub);
 
@@ -11399,7 +11420,8 @@ io.on("connection", function (socket) {
                                             ucol: sagin.ucol,
                                             mcol: sagin.mcol,
                                             bg: sagin.bg,
-                                            rep: sagin.rep,
+                                            rep: Math.max(0, parseInt(sagin.rep, 10) || 0),
+                                            coin: Math.max(0, parseInt(sagin.coins, 10) || 0),
                                             ico: sagin.ico || "",
                                             islike: [],
                                             idreg: "#" + sagin.idreg,
@@ -11794,6 +11816,7 @@ io.on("connection", function (socket) {
                                     mcol: "#000000",
                                     bg: "#ffffff",
                                     rep: 0,
+                                    coin: 0,
                                     ico: "",
                                     islike: [],
                                     idreg: "#" + getRandomInt(300, 900),

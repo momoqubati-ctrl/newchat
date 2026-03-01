@@ -240,7 +240,7 @@
     width: 100%;
     position: sticky;
     top: 0 !important;
-    z-index: 4;
+    z-index: 0;
     padding: 0 !important;
 }
 
@@ -290,7 +290,7 @@
     top: 0 !important;
     margin-top: 0 !important;
     padding-top: 6px !important;
-    z-index: 5;
+    z-index: 0;
 }
 
 .xqv-rh-p2 {
@@ -5281,7 +5281,7 @@ body > div.center-block.bg.dad > div > div.break.fl > img {
         /* Side panels must stay above room header + mic bar */
         #dpnl,
         .dpnl {
-            z-index: 10050 !important;
+            z-index: 0  !important;
         }
 
         /* Keep royal login entrance above room header and mic bar */
@@ -5289,7 +5289,7 @@ body > div.center-block.bg.dad > div > div.break.fl > img {
         .loginItmsS,
         .loginItmsS1 {
             position: fixed !important;
-            z-index: 100120 !important;
+            z-index: 0 !important;
             pointer-events: none !important;
         }
 
@@ -5761,7 +5761,6 @@ body > div.center-block.bg.dad > div > div.break.fl > img {
                         class="fr fa fa-share-alt sndfilebc fl btn btn-primary"></button>
                     <img tabindex="0" role="button" data-toggle="popover" data-trigger="focus" class="fl emobc"
                         style="padding: 5px; width: 34px;" src="imgs/emoii.gif" />
-                    <iconify-icon icon="mdi:gift-outline" tabindex="0" role="button" data-toggle="popover" data-trigger="focus" class="fl giftbc" style="padding: 5px; width: 34px; color:#6f6f6f;"></iconify-icon>
                     <textarea placeholder="اكتب رسالتك هنا" class="fl tbox corner tboxbc filw"
                         style="width: 49px; direction: rtl; text-align: left;"></textarea>
                     <button onclick="sendbc();" style="margin-top: 2px; margin-left: 2px;"
@@ -6129,6 +6128,12 @@ data-toggle="tab" data-target="#topWall3" class="border btn fl" aria-expanded="t
                 }
                 });
                 </script>
+                <label style="background-color: ghostwhite;color: black;margin:4px; padding:8px;width:98%;"
+                    class="label tc border btn label-info fl">
+                    <span>النقاط: </span><span class="ispoint">0</span>
+                    <span style="margin:0 6px;">|</span>
+                    <span>coin: </span><span class="iscoin">0</span>
+                </label>
                 <label id="tnbehseo" title="الإشعارات" onclick="$('.pnhead').text($(this).attr('title'));$('.dpnl').show();" style="margin: 4px; padding: 8px; width: 98%; display: block; background-color: #7c2f9b !important;color:#fff;" data-toggle="tab" data-target="#notf" class="label tc border  btn  label-info fl"><span class="fl fa fa-bell"></span>الإشعارات</label>
                     <label onclick=" sendpic();"
                         style="background-color: ghostwhite;color: black;margin:4px; padding:8px;width:98%;"

@@ -42,6 +42,7 @@ class GetUsers {
       pich VARCHAR(255) DEFAULT "pich.png",
       power VARCHAR(255) DEFAULT "",
       rep BIGINT DEFAULT 0,
+      coins BIGINT DEFAULT 0,
       topic VARCHAR(255) NOT NULL,
       username VARCHAR(50) NOT NULL UNIQUE,
       password VARCHAR(255) NOT NULL,
@@ -58,9 +59,13 @@ class GetUsers {
             return this.ensureColumnExists("site_badge_id", "VARCHAR(255) DEFAULT ''").then(() => {
                 return this.ensureColumnExists("site_badge", "TEXT");
             }).then(() => {
+                return this.ensureColumnExists("coins", "BIGINT DEFAULT 0");
+            }).then(() => {
                 return this.dao.run("UPDATE users SET site_badge_id = '' WHERE site_badge_id IS NULL");
             }).then(() => {
                 return this.dao.run("UPDATE users SET site_badge = '' WHERE site_badge IS NULL");
+            }).then(() => {
+                return this.dao.run("UPDATE users SET coins = 0 WHERE coins IS NULL");
             });
         }).catch((err) => {
             this._createTablePromise = null;
@@ -132,6 +137,16 @@ class GetUsers {
 	updatelikeI(data) {
         if (data) {
             return this.dao.run(`UPDATE users SET rep = ? WHERE idreg = ?`, [data.rep, data.idreg]);
+        }
+    }
+    updateCoins(data) {
+        if (data) {
+            return this.dao.run(`UPDATE users SET coins = ? WHERE uid = ?`, [data.coins, data.uid]);
+        }
+    }
+    updateCoinsI(data) {
+        if (data) {
+            return this.dao.run(`UPDATE users SET coins = ? WHERE idreg = ?`, [data.coins, data.idreg]);
         }
     }
 	
