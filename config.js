@@ -22,6 +22,7 @@ var Config = {
 	UserDB:'root',
 	PassDB:'',
 	DBDB:'safarihost',
+	SecretCoinsKey:'q8R2mN7vL5xT1kH9zP4cW6eF3yU0aD',
 	DailyRoomUrl:'https://s99i.daily.co/czpexg0nbw',
 	JitsiMeetingUrl:'https://meet.jit.si/czpexg0nbw',
 	LiveKitWsUrl:'wss://group-z3b4iud3.livekit.cloud',
