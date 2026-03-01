@@ -19,6 +19,22 @@ class GetUsers {
             });
         });
     }
+    ensureIndexExists(indexName, columnName, unique) {
+        const checkSql = "SELECT COUNT(*) AS c FROM INFORMATION_SCHEMA.STATISTICS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'users' AND INDEX_NAME = ?";
+        return this.dao.get(checkSql, [indexName]).then((row) => {
+            const exists = row && Number(row.c) > 0;
+            if (exists) {
+                return true;
+            }
+            const uniqueSql = unique ? "UNIQUE " : "";
+            return this.dao.run("ALTER TABLE users ADD " + uniqueSql + "INDEX " + indexName + " (" + columnName + ")").catch((err) => {
+                if (err && (err.code === "ER_DUP_KEYNAME" || Number(err.errno) === 1061)) {
+                    return true;
+                }
+                throw err;
+            });
+        });
+    }
 
     createTable() {
         if (this._createTablePromise) {
@@ -66,6 +82,16 @@ class GetUsers {
                 return this.dao.run("UPDATE users SET site_badge = '' WHERE site_badge IS NULL");
             }).then(() => {
                 return this.dao.run("UPDATE users SET coins = 0 WHERE coins IS NULL");
+            }).then(() => {
+                return this.ensureIndexExists("idx_users_uid", "uid", false);
+            }).then(() => {
+                return this.ensureIndexExists("idx_users_lid", "lid", false);
+            }).then(() => {
+                return this.ensureIndexExists("idx_users_token", "token", false);
+            }).then(() => {
+                return this.ensureIndexExists("idx_users_ip", "ip", false);
+            }).then(() => {
+                return this.ensureIndexExists("idx_users_fp", "fp", false);
             });
         }).catch((err) => {
             this._createTablePromise = null;

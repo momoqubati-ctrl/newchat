@@ -1338,7 +1338,7 @@ function pickGiftTarget(file, coin) {
         var row = $('<div class="borderg hand" style="display:flex;align-items:center;gap:8px;padding:6px;margin:4px 0;border-radius:6px;"></div>');
         row.append('<img src="' + removegifpic(u.pic || "pic.png") + '" style="width:32px;height:32px;border-radius:50%;">');
         row.append('<span class="dots" style="flex:1;">' + (u.topic || u.username || u.idreg || "عضو") + '</span>');
-        row.append('<span class="label label-primary">' + coin + " coin</span>");
+        row.append('<span class="label label-primary">' + coin + " كوين</span>");
         row.on("click", function () {
             gift(u.id, file, coin);
             $(this).closest(".pop").pop("hide");
@@ -1765,7 +1765,7 @@ function giftpop(eid, targetBox) {
             var giftWrap = $("<div style='max-width:340px;' class='break corner'></div>");
             var me = getuser(myid) || {};
             var myCoin = Math.max(0, parseInt(me.coin, 10) || 0);
-            giftWrap.append('<div class="label label-info" style="display:block;margin-bottom:6px;">رصيدك: ' + formatCoinNumber(myCoin) + ' coin</div>');
+            giftWrap.append('<div class="label label-info" style="display:block;margin-bottom:6px;">رصيدك: ' + formatCoinNumber(myCoin) + ' كوين</div>');
             giftWrap.append('<div style="border-top:1px solid #ddd;margin:4px 0 6px 0;"></div>');
             $.each(giftsGit, function (i, g) {
                 if (!g || !g.file) return;
@@ -1779,6 +1779,39 @@ function giftpop(eid, targetBox) {
             });
             if (!giftWrap.children().length) {
                 giftWrap.append("<span class='label label-default'>لا توجد هدايا</span>");
+            }
+            return giftWrap[0].outerHTML;
+        },
+        title: "",
+    });
+}
+function pmgiftpop(eid, targetId) {
+    var giftBtn = $(eid);
+    if (!giftBtn.length) return;
+    try {
+        giftBtn.popover("destroy");
+    } catch (e) {}
+    giftBtn.popover({
+        placement: "top",
+        html: true,
+        content: function () {
+            var giftWrap = $("<div style='max-width:340px;max-height:220px;overflow-y:auto;overflow-x:hidden;' class='break corner'></div>");
+            var me = getuser(myid) || {};
+            var myCoin = Math.max(0, parseInt(me.coin, 10) || 0);
+            giftWrap.append('<div class="label label-info" style="display:block;margin-bottom:6px;">' + "\u0631\u0635\u064a\u062f\u0643" + ': ' + formatCoinNumber(myCoin) + ' \u0643\u0648\u064a\u0646</div>');
+            giftWrap.append('<div style="border-top:1px solid #ddd;margin:4px 0 6px 0;"></div>');
+            $.each(giftsGit, function (i, g) {
+                if (!g || !g.file) return;
+                var coin = Math.max(1, parseInt(g.coin, 10) || 1);
+                giftWrap.append(
+                    '<span style="display:inline-block;margin:2px;padding:2px;border:1px solid #ddd;border-radius:6px;">' +
+                    '<img style="width:32px;height:32px;object-fit:cover;cursor:pointer;" src="gifts_git/' + g.file + '" onmousedown="gift(\'' + targetId + '\',\'' + g.file + '\',\'' + coin + '\');$(\'' + eid + '\').popover(\'hide\');return false;">' +
+                    '<small style="display:block;text-align:center;color:#444;">' + coin + '</small>' +
+                    '</span>'
+                );
+            });
+            if (!giftWrap.children().length) {
+                giftWrap.append("<span class='label label-default'>" + "\u0644\u0627 \u062a\u0648\u062c\u062f \u0647\u062f\u0627\u064a\u0627" + "</span>");
             }
             return giftWrap[0].outerHTML;
         },
@@ -4421,11 +4454,13 @@ function AddMsg(wid, data) {
 }
 var isclose = false;
 function gift(id, dr3, coin) {
+    var rid = "g" + new Date().getTime() + "_" + stringGen(6);
     send("action", {
         cmd: "gift",
         id: id,
         gift: dr3,
-        coin: Math.max(1, parseInt(coin || 1, 10) || 1)
+        coin: Math.max(1, parseInt(coin || 1, 10) || 1),
+        request_id: rid
     });
 }
 function resolveWallGiftTargetId(targetLid, fallbackId) {
@@ -4461,7 +4496,7 @@ function wallGiftPop(trigger, targetLid, fallbackId, ev) {
             var me = getuser(myid) || {};
             var myCoin = Math.max(0, parseInt(me.coin, 10) || 0);
             var dd = $("<div class='break corner' style='max-width:340px;max-height:110px;overflow-y:auto;overflow-x:hidden;'></div>");
-            dd.append('<div class="label label-info" style="display:block;margin-bottom:6px;">رصيدك: ' + formatCoinNumber(myCoin) + ' coin</div>');
+            dd.append('<div class="label label-info" style="display:block;margin-bottom:6px;">رصيدك: ' + formatCoinNumber(myCoin) + ' كوين</div>');
             dd.append('<div style="border-top:1px solid #ddd;margin:4px 0 6px 0;"></div>');
             $.each(giftsGit, function (i, g) {
                 if (!g || !g.file) return;
@@ -4967,7 +5002,7 @@ function upro(id) {
             id: id
         });
     }).text(abbreviateNumber(u.rep || 0) + "");
-    ht.find(".pointtop").text((u.evaluation || 0) + " : النقاط | " + (u.rep || 0) + " : اللايكات | " + (u.coin || 0) + " : coin");
+    ht.find(".pointtop").text((u.evaluation || 0) + " : النقاط | " + (u.rep || 0) + " : اللايكات | " + formatCoinNumber(u.coin || 0) + " : كوين");
     ht.find(".ureport").css("background-color", "").off().click(function () {
         $(this).css("background-color", "indianred");
         send("action", {
@@ -5742,6 +5777,7 @@ function openw(id, open) {
         var dod = $($("#cw").html());
         $(dod).addClass("w" + id);
         $(dod).find(".emo").addClass("emo" + id);
+        $(dod).find(".giftpm").addClass("giftpm" + id);
         dod.find(".fa-user").click(function () {
             upro(id);
             $("#upro").css("z-index", "2002");
@@ -5808,6 +5844,7 @@ function openw(id, open) {
         dod.find(".u-ico").attr("src", ico);
         $(".dad").append(dod);
         emopop(".emo" + id);
+        pmgiftpop(".giftpm" + id, id);
         $(dod).find(".head .u-pic").css("background-image", "url('" + removegifpic(u.pic) + "')").css("width", "20px").css("height", "20px").parent().click(function () {
             upro(id);
             $("#upro").css("z-index", "2002");
