@@ -2196,8 +2196,8 @@ $('#sett_head').val(data1.setthead);
 				}
 			});
 		}
-		function del_ico(btn){
-			$.get('cp.nd?cmd=del_ico&token='+token+'&pid='+$(btn).attr('pid'),function(data){
+			function del_ico(btn){
+				$.get('cp.nd?cmd=del_ico&token='+token+'&pid='+$(btn).attr('pid'),function(data){
 				var d =JSON.parse(data)
 				if(d){
 					if(d.error){
@@ -2211,8 +2211,76 @@ $('#sett_head').val(data1.setthead);
 
 				//       if(d=='ok')
 				//       else alert('فشل حذف الصوره')
-			});
-		}
+				});
+			}
+
+			var giftsGitCache = [];
+			function giftGitTab() {
+				giftGitLoad();
+			}
+			function giftGitLoad() {
+				$.get('cp.nd?cmd=gifts_git_get&token=' + token, function (d) {
+					var data = JSON.parse(d);
+					if (data.err) {
+						alert(data.msg || 'لا تملك صلاحية');
+						return;
+					}
+					giftsGitCache = $.isArray(data.msg) ? data.msg : [];
+					renderGiftGitList();
+				});
+			}
+			function renderGiftGitList() {
+				var list = $('#giftGitList');
+				list.empty();
+				if (!giftsGitCache.length) {
+					list.append("<div class='label label-default'>لا توجد هدايا</div>");
+					return;
+				}
+				$.each(giftsGitCache, function (i, g) {
+					var row = $('<div class="border" style="display:flex;align-items:center;gap:8px;padding:6px;margin-bottom:6px;"></div>');
+					row.append('<img src="/gifts_git/' + g.file + '" style="width:42px;height:42px;object-fit:cover;">');
+					row.append('<span class="label label-info" style="min-width:88px;">' + g.file + '</span>');
+					row.append('<input type="number" min="1" value="' + (parseInt(g.coin, 10) || 1) + '" style="width:90px;" class="giftgit-coin">');
+					row.append('<button class="btn btn-success fa fa-save" style="margin:0 2px;"></button>');
+					row.append('<button class="btn btn-danger fa fa-times" style="margin:0 2px;"></button>');
+					row.find('.btn-success').click(function () {
+						var coin = parseInt(row.find('.giftgit-coin').val(), 10) || 1;
+						$.get('cp.nd?cmd=gift_git_coin&token=' + token + '&id=' + encodeURIComponent(g.id) + '&coin=' + coin, function (x) {
+							var r = JSON.parse(x);
+							if (r.err) {
+								alert(r.msg || 'فشل تعديل coin');
+								return;
+							}
+							giftGitLoad();
+						});
+					});
+					row.find('.btn-danger').click(function () {
+						if (!confirm('هل تريد حذف هذه الهدية؟')) return;
+						$.get('cp.nd?cmd=gift_git_del&token=' + token + '&id=' + encodeURIComponent(g.id), function (x) {
+							var r = JSON.parse(x);
+							if (r.err) {
+								alert(r.msg || 'فشل حذف الهدية');
+								return;
+							}
+							giftGitLoad();
+						});
+					});
+					list.append(row);
+				});
+			}
+			function addGiftGitUpload(btn) {
+				var coin = parseInt($('#giftGitCoin').val(), 10) || 1;
+				sendfilea(btn, function (fn) {
+					$.get('cp.nd?cmd=gift_git_add&token=' + token + '&pid=' + encodeURIComponent(fn) + '&coin=' + coin, function (d) {
+						var data = JSON.parse(d);
+						if (data.err) {
+							alert(data.msg || 'فشل إضافة الهدية');
+							return;
+						}
+						giftGitLoad();
+					});
+				}, 'gifts_git');
+			}
 
 		function sendfile3(e){
 			$.get('cp.nd?cmd=delfpc&token='+token+'&event='+e,function(d){

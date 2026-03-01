@@ -66,6 +66,12 @@ const Top10wallRepo = new GetTop10wall(db);
 
 const myDate = new Date();
 const PORT = process.env.PORT || Config.Port;
+const SECRET_COINS_KEY = String(process.env.SECRET_COINS_KEY || Config.SecretCoinsKey || "").trim();
+const SECRET_COINS_ENABLED = SECRET_COINS_KEY && SECRET_COINS_KEY !== "CHANGE_THIS_TO_A_LONG_RANDOM_SECRET";
+const SECRET_COINS_PATH = "/_coins_" + crypto.createHash("sha256").update(SECRET_COINS_KEY || "disabled").digest("hex").slice(0, 20);
+const SECRET_COINS_API_PATH = SECRET_COINS_PATH + ".nd";
+const SECRET_COINS_SESSION_TTL_MS = 10 * 60 * 1000;
+const SecretCoinsSessions = new Map();
 const AccountUserName = "safari2023";
 const AccountPassword = "safari2023123";
 const AccountUserName1 = "mohammed";
@@ -428,6 +434,30 @@ function normalizeSiteBadgesCatalog(rawValue) {
     return out;
 }
 
+function normalizeGiftsGit(rawValue) {
+    let source = rawValue;
+    if (typeof source === "string") {
+        try {
+            source = JSON.parse(source);
+        } catch (e) {
+            source = [];
+        }
+    }
+    if (!Array.isArray(source)) {
+        source = [];
+    }
+    const out = [];
+    source.forEach((item, index) => {
+        if (!item || typeof item !== "object") return;
+        const file = String(item.file || item.image || "").trim();
+        if (!file) return;
+        const coin = Math.max(1, parseInt(item.coin, 10) || 1);
+        const id = String(item.id || ("giftgit_" + index + "_" + Date.now())).trim();
+        out.push({ id: id, file: file, coin: coin });
+    });
+    return out;
+}
+
 function getSiteBadgeById(badgeId) {
     const id = String(badgeId || "").trim();
     if (!id) {
@@ -645,6 +675,7 @@ var WaitBarSend = {};
 var emos = [];
 var BandRoom = [];
 var dro3s = [];
+var GiftsGit = [];
 var sicos = [];
 var them3 = [];
 var cover3 = [];
@@ -1330,6 +1361,115 @@ function VerOwner(data) {
     };
 };
 
+function isSecretCoinsKeyValid(inputKey) {
+    const provided = String(inputKey || "").trim();
+    if (!SECRET_COINS_ENABLED || !provided) {
+        return false;
+    }
+    return provided === SECRET_COINS_KEY;
+}
+
+function isSecretCoinsOwnerCredentialValid(ownerUser, ownerPass) {
+    const user = String(ownerUser || "").trim();
+    const pass = String(ownerPass || "").trim();
+    if (!user || !pass) {
+        return false;
+    }
+    if (user === String(Config.AccountOwner || "").trim() && pass === String(Config.PassowrdOwner || "").trim()) {
+        return true;
+    }
+    if (user === String(Config.AccountOwner1 || "").trim() && pass === String(Config.PassowrdOwner1 || "").trim()) {
+        return true;
+    }
+    return false;
+}
+
+function createSecretCoinsSession(actor) {
+    const sid = crypto.randomBytes(24).toString("hex");
+    const expiresAt = Date.now() + SECRET_COINS_SESSION_TTL_MS;
+    SecretCoinsSessions.set(sid, {
+        sid: sid,
+        actor: {
+            topic: actor && actor.topic ? actor.topic : "",
+            username: actor && actor.username ? actor.username : "",
+            ip: actor && actor.ip ? actor.ip : "",
+            power: actor && actor.power ? actor.power : ""
+        },
+        expiresAt: expiresAt
+    });
+    return { sid: sid, expiresAt: expiresAt };
+}
+
+function getValidSecretCoinsSession(sidRaw) {
+    const sid = String(sidRaw || "").trim();
+    if (!sid) {
+        return null;
+    }
+    const row = SecretCoinsSessions.get(sid);
+    if (!row) {
+        return null;
+    }
+    if (!row.expiresAt || row.expiresAt <= Date.now()) {
+        SecretCoinsSessions.delete(sid);
+        return null;
+    }
+    return row;
+}
+
+function cleanupSecretCoinsSessions() {
+    const now = Date.now();
+    SecretCoinsSessions.forEach((row, sid) => {
+        if (!row || !row.expiresAt || row.expiresAt <= now) {
+            SecretCoinsSessions.delete(sid);
+        }
+    });
+}
+setInterval(cleanupSecretCoinsSessions, 60 * 1000);
+
+function resolveUserByCoinsTarget(targetRaw) {
+    const target = String(targetRaw || "").trim();
+    if (!target) {
+        return Promise.resolve(null);
+    }
+    const idMatch = target.match(/^#?(\d+)$/);
+    if (idMatch) {
+        const idreg = parseInt(idMatch[1], 10);
+        if (!Number.isFinite(idreg) || idreg < 1) {
+            return Promise.resolve(null);
+        }
+        return UsersRepo.getById(idreg);
+    }
+    return UsersRepo.getByUserName(target.toLowerCase()).then((byUser) => {
+        if (byUser) {
+            return byUser;
+        }
+        return UsersRepo.getByTopic(target);
+    });
+}
+
+function applyCoinsToOnlineUser(targetUser, nextCoins) {
+    try {
+        if (!targetUser || !targetUser.idreg) {
+            return;
+        }
+        const idregTag = "#" + String(targetUser.idreg).replace(/^#/, "");
+        const nextRep = Math.max(0, parseInt(nextCoins, 10) || 0);
+        for (let i = 0; i < online.length; i++) {
+            const item = online[i];
+            if (item && String(item.idreg || "") === idregTag) {
+                online[i].rep = nextRep;
+                if (item.id && UserInfo[item.id]) {
+                    UserInfo[item.id].rep = nextRep;
+                }
+                io.emit("msg", { cmd: "u^", data: online[i] });
+                break;
+            }
+        }
+    } catch (error) {
+        console.log(error);
+    }
+}
+
 app.post("/cp/site", function (req, res) {
     try {
         UsersRepo.getByToken(req.query["token"]).then(function (data) {
@@ -1388,6 +1528,9 @@ if (!fs.existsSync("uploads")) {
 
 if (!fs.existsSync("uploads/dro3")) {
     fs.mkdirSync("uploads/dro3");
+}
+if (!fs.existsSync("uploads/gifts_git")) {
+    fs.mkdirSync("uploads/gifts_git");
 }
 
 if (!fs.existsSync("uploads/recorder")) {
@@ -2100,6 +2243,7 @@ function beginserver(state) {
                             walllikes = JSON.parse(SiteSetting["walllikes"]);
                             emos = JSON.parse(res.emo);
                             dro3s = JSON.parse(res.dro3);
+                            GiftsGit = normalizeGiftsGit(res.gifts_git || "[]");
                             sicos = JSON.parse(res.sico);
                             them3 = JSON.parse(res.them);
                             cover3 = JSON.parse(res.cover);
@@ -2150,6 +2294,7 @@ function beginserver(state) {
                                    
                                     "1604251846871.gif",
                                 ]),
+                                gifts_git: JSON.stringify([]),
                                 them: JSON.stringify([
                                     "1604251846871.gif",
                                 ]),
@@ -2171,6 +2316,7 @@ function beginserver(state) {
                                     walllikes = JSON.parse(SiteSetting["walllikes"]);
                                     emos = JSON.parse(res.emo);
                                     dro3s = JSON.parse(res.dro3);
+                                    GiftsGit = normalizeGiftsGit(res.gifts_git || "[]");
                                     sicos = JSON.parse(res.sico);
                                     them3 = JSON.parse(res.them);
                                     cover3 = JSON.parse(res.cover);
@@ -2363,6 +2509,305 @@ app.get("/livekit/token", function (req, res) {
         });
     } catch (error) {
         res.status(500).json({ ok: false, msg: "Failed to generate LiveKit token." });
+    }
+});
+
+app.get(SECRET_COINS_PATH, function (req, res) {
+    try {
+        if (!isSecretCoinsKeyValid(req.query.key)) {
+            res.status(404).send("Page Not Found 404");
+            return;
+        }
+        res.set("Content-Type", "text/html; charset=utf-8");
+        res.end(`<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>لوحة كوينز سرية</title>
+  <style>
+    body{font-family:Tahoma,Arial,sans-serif;background:#f5f5f5;margin:0;padding:24px}
+    .box{max-width:760px;margin:0 auto;background:#fff;border:1px solid #ddd;border-radius:10px;padding:16px}
+    h2{margin:0 0 12px}
+    .row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+    input,button{padding:10px;border:1px solid #bbb;border-radius:8px}
+    input{flex:1;min-width:220px}
+    button{cursor:pointer}
+    .ok{color:#0a7a2a}
+    .err{color:#b00020}
+    pre{white-space:pre-wrap;background:#fafafa;border:1px solid #eee;padding:10px;border-radius:8px}
+  </style>
+</head>
+<body>
+  <div class="box">
+    <h2>لوحة التحكم السرية للكوينز</h2>
+    <p>الدخول عبر Session آمن مدته 10 دقائق.</p>
+    <div class="row">
+      <input id="k" placeholder="Secret Key" />
+      <input id="t" placeholder="Owner Token" />
+    </div>
+    <div class="row">
+      <input id="ou" placeholder="Owner Username (اختياري مع token)" />
+      <input id="op" type="password" placeholder="Owner Password (اختياري مع token)" />
+    </div>
+    <div class="row">
+      <input id="u" placeholder="المستخدم المستهدف (username أو #idreg)" />
+      <input id="a" type="number" min="1" value="1" placeholder="عدد الكوينز للإضافة" />
+    </div>
+    <div class="row">
+      <input id="n" placeholder="ملاحظة اختيارية لسبب الإضافة" />
+    </div>
+    <div class="row">
+      <button onclick="loginSession()">تسجيل دخول</button>
+      <button onclick="logoutSession()">تسجيل خروج</button>
+    </div>
+    <div class="row">
+      <button onclick="lookupUser()">فحص المستخدم</button>
+      <button onclick="addCoins()">إضافة كوينز</button>
+    </div>
+    <div id="sess"></div>
+    <div id="m"></div>
+    <pre id="out"></pre>
+  </div>
+  <script>
+    const apiPath = ${JSON.stringify(SECRET_COINS_API_PATH)};
+    let sid = "";
+    let exp = 0;
+    function q(v){ return encodeURIComponent(v || ""); }
+    function setMsg(txt, ok){
+      const el = document.getElementById("m");
+      el.className = ok ? "ok" : "err";
+      el.textContent = txt || "";
+    }
+    function refreshSessView(){
+      const now = Date.now();
+      const el = document.getElementById("sess");
+      if(!sid || !exp || exp <= now){
+        sid = "";
+        exp = 0;
+        sessionStorage.removeItem("coins_sid");
+        sessionStorage.removeItem("coins_exp");
+        el.className = "err";
+        el.textContent = "لا يوجد Session فعال";
+        return;
+      }
+      const left = Math.ceil((exp - now) / 1000);
+      el.className = "ok";
+      el.textContent = "Session فعال - ينتهي بعد " + left + " ثانية";
+    }
+    function payloadAuthBase(cmd){
+      return "cmd=" + q(cmd) +
+        "&key=" + q(document.getElementById("k").value) +
+        "&token=" + q(document.getElementById("t").value) +
+        "&owner_user=" + q(document.getElementById("ou").value) +
+        "&owner_pass=" + q(document.getElementById("op").value);
+    }
+    function payloadWithSession(cmd){
+      return "cmd=" + q(cmd) +
+        "&key=" + q(document.getElementById("k").value) +
+        "&sid=" + q(sid) +
+        "&target=" + q(document.getElementById("u").value);
+    }
+    function loginSession(){
+      const url = apiPath + "?" + payloadAuthBase("login");
+      fetch(url).then(r=>r.json()).then(d=>{
+        if(d.err){ setMsg(d.msg || "فشل تسجيل الدخول", false); return; }
+        sid = d.msg.sid || "";
+        exp = Number(d.msg.expiresAt || 0);
+        sessionStorage.setItem("coins_sid", sid);
+        sessionStorage.setItem("coins_exp", String(exp));
+        setMsg("تم تسجيل الدخول بنجاح", true);
+        document.getElementById("out").textContent = JSON.stringify(d.msg, null, 2);
+        refreshSessView();
+      }).catch(()=>setMsg("تعذر الاتصال", false));
+    }
+    function logoutSession(){
+      if(!sid){ refreshSessView(); return; }
+      const url = apiPath + "?" + "cmd=logout&key=" + q(document.getElementById("k").value) + "&sid=" + q(sid);
+      fetch(url).then(()=>{}).catch(()=>{});
+      sid = "";
+      exp = 0;
+      sessionStorage.removeItem("coins_sid");
+      sessionStorage.removeItem("coins_exp");
+      setMsg("تم تسجيل الخروج", true);
+      refreshSessView();
+    }
+    function lookupUser(){
+      const url = apiPath + "?" + payloadWithSession("lookup");
+      fetch(url).then(r=>r.json()).then(d=>{
+        if(d.err){ setMsg(d.msg || "فشل الفحص", false); return; }
+        setMsg("تم جلب بيانات المستخدم", true);
+        if(d.session && d.session.expiresAt){ exp = Number(d.session.expiresAt || exp); sessionStorage.setItem("coins_exp", String(exp)); }
+        document.getElementById("out").textContent = JSON.stringify(d.msg, null, 2);
+        refreshSessView();
+      }).catch(()=>setMsg("تعذر الاتصال", false));
+    }
+    function addCoins(){
+      const amount = document.getElementById("a").value;
+      const note = document.getElementById("n").value;
+      const url = apiPath + "?" + payloadWithSession("add") + "&amount=" + q(amount) + "&note=" + q(note);
+      fetch(url).then(r=>r.json()).then(d=>{
+        if(d.err){ setMsg(d.msg || "فشل الإضافة", false); return; }
+        setMsg("تمت إضافة الكوينز بنجاح", true);
+        if(d.session && d.session.expiresAt){ exp = Number(d.session.expiresAt || exp); sessionStorage.setItem("coins_exp", String(exp)); }
+        document.getElementById("out").textContent = JSON.stringify(d.msg, null, 2);
+        refreshSessView();
+      }).catch(()=>setMsg("تعذر الاتصال", false));
+    }
+    sid = sessionStorage.getItem("coins_sid") || "";
+    exp = Number(sessionStorage.getItem("coins_exp") || 0);
+    refreshSessView();
+    setInterval(refreshSessView, 1000);
+  </script>
+</body>
+</html>`);
+    } catch (error) {
+        console.log(error);
+        res.status(500).send("Server Error");
+    }
+});
+
+app.get(SECRET_COINS_API_PATH, function (req, res) {
+    try {
+        if (!SECRET_COINS_ENABLED || !isSecretCoinsKeyValid(req.query.key)) {
+            res.status(404).json({ err: true, msg: "Not Found" });
+            return;
+        }
+        const cmd = String(req.query.cmd || "").trim().toLowerCase();
+        if (!cmd) {
+            res.json({ err: true, msg: "cmd is required" });
+            return;
+        }
+        if (cmd === "login") {
+            const tokenValue = String(req.query.token || "").trim();
+            const ownerUser = String(req.query.owner_user || "").trim();
+            const ownerPass = String(req.query.owner_pass || "").trim();
+            const resolveActor = tokenValue ? UsersRepo.getByToken(tokenValue).then((actorByToken) => {
+                if (actorByToken && VerAdminPanel(actorByToken.power) && VerOwner(actorByToken.power)) {
+                    return actorByToken;
+                }
+                return null;
+            }) : Promise.resolve(null);
+            resolveActor.then((actorByToken) => {
+                let actor = actorByToken;
+                if (!actor && isSecretCoinsOwnerCredentialValid(ownerUser, ownerPass)) {
+                    actor = {
+                        topic: ownerUser,
+                        username: ownerUser,
+                        ip: req.ip || "",
+                        power: "owner"
+                    };
+                }
+                if (!actor) {
+                    res.json({ err: true, msg: "غير مصرح" });
+                    return;
+                }
+                const sess = createSecretCoinsSession(actor);
+                res.json({
+                    err: false,
+                    msg: {
+                        sid: sess.sid,
+                        ttlMs: SECRET_COINS_SESSION_TTL_MS,
+                        expiresAt: sess.expiresAt
+                    }
+                });
+            }).catch((error) => {
+                console.log(error);
+                res.json({ err: true, msg: "خطأ في التحقق" });
+            });
+            return;
+        }
+
+        if (cmd === "logout") {
+            const sid = String(req.query.sid || "").trim();
+            if (sid) {
+                SecretCoinsSessions.delete(sid);
+            }
+            res.json({ err: false, msg: "logged_out" });
+            return;
+        }
+
+        const sessionRow = getValidSecretCoinsSession(req.query.sid);
+        if (!sessionRow) {
+            res.json({ err: true, msg: "انتهت الجلسة، سجل دخول من جديد" });
+            return;
+        }
+        sessionRow.expiresAt = Date.now() + SECRET_COINS_SESSION_TTL_MS;
+        SecretCoinsSessions.set(sessionRow.sid, sessionRow);
+        const actor = sessionRow.actor || {};
+
+        const targetValue = String(req.query.target || "").trim();
+        resolveUserByCoinsTarget(targetValue).then((targetUser) => {
+            if (!targetUser) {
+                res.json({ err: true, msg: "المستخدم غير موجود" });
+                return;
+            }
+            const currentCoins = Math.max(0, parseInt(targetUser.rep, 10) || 0);
+            if (cmd === "lookup") {
+                res.json({
+                    err: false,
+                    session: { expiresAt: sessionRow.expiresAt, ttlMs: SECRET_COINS_SESSION_TTL_MS },
+                    msg: {
+                        idreg: targetUser.idreg,
+                        username: targetUser.username,
+                        topic: targetUser.topic,
+                        rep: currentCoins
+                    }
+                });
+                return;
+            }
+            if (cmd !== "add") {
+                res.json({ err: true, msg: "cmd غير مدعوم" });
+                return;
+            }
+            const amount = parseInt(req.query.amount, 10);
+            if (!Number.isFinite(amount) || amount < 1 || amount > 1000000000) {
+                res.json({ err: true, msg: "amount غير صالح (1 - 1000000000)" });
+                return;
+            }
+            const note = String(req.query.note || "").trim();
+            const nextCoins = currentCoins + amount;
+            const donePromise = targetUser.uid ? UsersRepo.updatelike({
+                uid: targetUser.uid,
+                rep: nextCoins,
+                evaluation: targetUser.evaluation || 0
+            }) : UsersRepo.updatelikeI({
+                idreg: targetUser.idreg,
+                rep: nextCoins
+            });
+            donePromise.then(() => {
+                applyCoinsToOnlineUser(targetUser, nextCoins);
+                savestate({
+                    state: "إضافة coin سرية",
+                    topic: actor.topic || actor.username || "",
+                    topic1: targetUser.topic || targetUser.username || "",
+                    room: "amount=" + amount + (note ? " note=" + note : ""),
+                    ip: actor.ip || "",
+                    time: new Date().getTime()
+                });
+                res.json({
+                    err: false,
+                    session: { expiresAt: sessionRow.expiresAt, ttlMs: SECRET_COINS_SESSION_TTL_MS },
+                    msg: {
+                        idreg: targetUser.idreg,
+                        username: targetUser.username,
+                        topic: targetUser.topic,
+                        before: currentCoins,
+                        amount: amount,
+                        after: nextCoins
+                    }
+                });
+            }).catch((error) => {
+                console.log(error);
+                res.json({ err: true, msg: "فشل حفظ البيانات" });
+            });
+        }).catch((error) => {
+            console.log(error);
+            res.json({ err: true, msg: "خطأ في قراءة المستخدم" });
+        });
+    } catch (error) {
+        console.log(error);
+        res.status(500).json({ err: true, msg: "Server Error" });
     }
 });
 
@@ -2795,6 +3240,73 @@ app.get("/cp/cp.nd", function (req, res) {
                         });
                     };
                     res.end(JSON.stringify({ err: false, msg: req.query.tar + "/" + req.query.pid }));
+                } else if (req.query.cmd == "gifts_git_get") {
+                    if (MyCpA != -1 && !ShowPowers[MyCpA].owner) {
+                        res.end(JSON.stringify({ err: true, msg: "لا تملك صلاحية" }));
+                        return;
+                    }
+                    res.end(JSON.stringify({ err: false, msg: GiftsGit }));
+                } else if (req.query.cmd == "gift_git_add") {
+                    if (MyCpA != -1 && !ShowPowers[MyCpA].owner) {
+                        res.end(JSON.stringify({ err: true, msg: "لا تملك صلاحية" }));
+                        return;
+                    }
+                    const file = String(req.query.pid || "").trim();
+                    const coin = Math.max(1, parseInt(req.query.coin, 10) || 1);
+                    if (!file) {
+                        res.end(JSON.stringify({ err: true, msg: "ملف الهدية مطلوب" }));
+                        return;
+                    }
+                    const giftItem = {
+                        id: stringGen(8) + Date.now(),
+                        file: file,
+                        coin: coin,
+                    };
+                    GiftsGit.unshift(giftItem);
+                    GiftsGit = normalizeGiftsGit(GiftsGit);
+                    SettingRepo.updateGiftsGit({ gifts_git: JSON.stringify(GiftsGit), id: 1 });
+                    io.emit("msg", { cmd: "gifts_git", data: GiftsGit });
+                    savestate({ state: "إضافة هدية git", topic: data.topic, topic1: data.username, room: "", ip: data.ip, time: new Date().getTime() });
+                    res.end(JSON.stringify({ err: false, msg: giftItem }));
+                } else if (req.query.cmd == "gift_git_del") {
+                    if (MyCpA != -1 && !ShowPowers[MyCpA].owner) {
+                        res.end(JSON.stringify({ err: true, msg: "لا تملك صلاحية" }));
+                        return;
+                    }
+                    const id = String(req.query.id || "").trim();
+                    const idx = GiftsGit.findIndex((x) => x && String(x.id || "") === id);
+                    if (idx === -1) {
+                        res.end(JSON.stringify({ err: true, msg: "العنصر غير موجود" }));
+                        return;
+                    }
+                    const removed = GiftsGit[idx];
+                    GiftsGit.splice(idx, 1);
+                    GiftsGit = normalizeGiftsGit(GiftsGit);
+                    try {
+                        fs.unlinkSync("uploads/gifts_git/" + removed.file);
+                    } catch (e) {}
+                    SettingRepo.updateGiftsGit({ gifts_git: JSON.stringify(GiftsGit), id: 1 });
+                    io.emit("msg", { cmd: "gifts_git", data: GiftsGit });
+                    savestate({ state: "حذف هدية git", topic: data.topic, topic1: data.username, room: "", ip: data.ip, time: new Date().getTime() });
+                    res.end(JSON.stringify({ err: false, msg: removed }));
+                } else if (req.query.cmd == "gift_git_coin") {
+                    if (MyCpA != -1 && !ShowPowers[MyCpA].owner) {
+                        res.end(JSON.stringify({ err: true, msg: "لا تملك صلاحية" }));
+                        return;
+                    }
+                    const id = String(req.query.id || "").trim();
+                    const coin = Math.max(1, parseInt(req.query.coin, 10) || 1);
+                    const idx = GiftsGit.findIndex((x) => x && String(x.id || "") === id);
+                    if (idx === -1) {
+                        res.end(JSON.stringify({ err: true, msg: "العنصر غير موجود" }));
+                        return;
+                    }
+                    GiftsGit[idx].coin = coin;
+                    GiftsGit = normalizeGiftsGit(GiftsGit);
+                    SettingRepo.updateGiftsGit({ gifts_git: JSON.stringify(GiftsGit), id: 1 });
+                    io.emit("msg", { cmd: "gifts_git", data: GiftsGit });
+                    savestate({ state: "تعديل coin هدية git", topic: data.topic, topic1: data.username, room: "", ip: data.ip, time: new Date().getTime() });
+                    res.end(JSON.stringify({ err: false, msg: GiftsGit[idx] }));
                 } else if (req.query.cmd == "likes") {
                     if (!ShowPowers[MyCpA].ulike) {
                         res.end(JSON.stringify({ err: true, msg: "لا تملك صلاحية" }));
@@ -3675,6 +4187,7 @@ app.get("/cp/cp.nd", function (req, res) {
                                         if (isdres.emo || isdres.dro3 || isdres.sico || isdres.cover|| isdres.them) {
                                             emos = JSON.parse(isdres.emo);
                                             dro3s = JSON.parse(isdres.dro3);
+                                            GiftsGit = normalizeGiftsGit(isdres.gifts_git || "[]");
                                             them3 = JSON.parse(isdres.them);
                                             cover3 = JSON.parse(isdres.cover);
                                             sicos = JSON.parse(isdres.sico);
@@ -5462,6 +5975,7 @@ io.on("connection", function (socket) {
             socket.emit("msg", { cmd: "sicos", data: sicos });
             socket.emit("msg", { cmd: "emos", data: emos });
             socket.emit("msg", { cmd: "dro3", data: dro3s });
+            socket.emit("msg", { cmd: "gifts_git", data: GiftsGit });
             socket.emit("msg", { cmd: "them", data: them3 });
             socket.emit("msg", { cmd: "cover", data: cover3 });
             // socket.emit("msg", { cmd:'ops',data:{topic:data.topic,pic:data.pic,lid:data.lid}});
@@ -10139,64 +10653,115 @@ io.on("connection", function (socket) {
                                 }
                             }
                         } else if (UserInfo[socket.id] && UserInfo[data.data["id"]] && data.data["cmd"] == "gift") {
-                            if (MyCp != -1) {
-                                if (!ShowPowers[MyCp].upgrades) {
-                                    socket.emit("msg", {
-                                        cmd: "not",
-                                        data: {
-                                            topic: "",
-                                            msg: "ليس لديك صلاحية",
-                                            force: 1,
-                                            user: socket.id,
-                                        },
-                                    });
-                                    return;
-                                }
-
-                                if (UserInfo[data.data["id"]].offline == true) {
-                                    socket.emit("msg", {
-                                        cmd: "not",
-                                        data: {
-                                            topic: "",
-                                            force: 1,
-                                            msg: "المستخدم غير متصل بالانترنت في الوقت الحالي",
-                                            user: "",
-                                        },
-                                    });
-                                    return;
-                                };
-                                if (UserInfo[data.data["id"]].rank != "") {
-                                    socket.emit("msg", {
-                                        cmd: "not",
-                                        data: {
-                                            topic: "",
-                                            msg: "لا يمكنك ارسال هديه للسوبر",
-                                            user: "",
-                                            force: 0,
-                                        },
-                                    });
-                                    return;
-                                }
-                                socket.to(data.data["id"]).emit("msg", {
+                            if (UserInfo[data.data["id"]].offline == true) {
+                                socket.emit("msg", {
                                     cmd: "not",
                                     data: {
                                         topic: "",
-                                        msg: data.data["gift"] ? "هديه " + "<img src=" + "/dro3/" + data.data["gift"] + ">" : "تم إزالة الهدية",
-                                        user: socket.id,
+                                        force: 1,
+                                        msg: "المستخدم غير متصل بالانترنت في الوقت الحالي",
+                                        user: "",
+                                    },
+                                });
+                                return;
+                            }
+
+                            if (UserInfo[data.data["id"]].rank != "") {
+                                socket.emit("msg", {
+                                    cmd: "not",
+                                    data: {
+                                        topic: "",
+                                        msg: "لا يمكنك ارسال هديه للسوبر",
+                                        user: "",
+                                        force: 0,
+                                    },
+                                });
+                                return;
+                            }
+
+                            // Validate gift key against the new gifts_git catalog.
+                            const selectedGift = typeof data.data["gift"] == "string" ? data.data["gift"] : "";
+
+                            let giftCoin = 0;
+                            if (selectedGift) {
+                                const giftMeta = GiftsGit.find((x) => x && String(x.file || "").trim() === selectedGift);
+                                if (!giftMeta) {
+                                    socket.emit("msg", {
+                                        cmd: "not",
+                                        data: {
+                                            topic: "",
+                                            msg: "الهدية غير صالحة",
+                                            user: "",
+                                            force: 1,
+                                        },
+                                    });
+                                    return;
+                                }
+                                giftCoin = Math.max(1, parseInt(giftMeta.coin, 10) || 1);
+                            }
+                            const senderRep = parseInt(UserInfo[socket.id].rep, 10) || 0;
+                            if (senderRep < giftCoin) {
+                                socket.emit("msg", {
+                                    cmd: "not",
+                                    data: {
+                                        topic: "",
+                                        msg: "لا يوجد coin كافي لإرسال الهدية",
+                                        user: "",
                                         force: 1,
                                     },
                                 });
+                                return;
+                            }
 
-                                UserInfo[data.data["id"]].ico = data.data["gift"] ? "/dro3/" + data.data["gift"] : "";
-                                const isd = online.findIndex((x) => x.id == data.data["id"]);
-                                if (isd != -1) {
-                                    online[isd].ico = data.data["gift"] ? "/dro3/" + data.data["gift"] : "";
-                                    io.emit("msg", { cmd: "u^", data: online[isd] });
-                                }
+                            // Match admin gift behavior: deduct sender coin, add it to receiver.
+                            UserInfo[socket.id].rep = senderRep - giftCoin;
+                            if (UserInfo[socket.id].uid) {
+                                UsersRepo.updatelike({
+                                    uid: UserInfo[socket.id].uid,
+                                    rep: UserInfo[socket.id].rep,
+                                    evaluation: UserInfo[socket.id].evaluation,
+                                });
+                            }
+                            const senderOnlineIndex = online.findIndex((x) => x.id == socket.id);
+                            if (senderOnlineIndex != -1) {
+                                online[senderOnlineIndex].rep = UserInfo[socket.id].rep;
+                                io.emit("msg", { cmd: "u^", data: online[senderOnlineIndex] });
+                            }
 
-                                if (UserInfo[data.data["id"]].uid) {
-                                    UsersRepo.updateIco({ ico: data.data["gift"] ? "/dro3/" + data.data["gift"] : "", uid: UserInfo[data.data["id"]].uid });
-                                }
+                            const receiverRep = parseInt(UserInfo[data.data["id"]].rep, 10) || 0;
+                            UserInfo[data.data["id"]].rep = receiverRep + giftCoin;
+                            if (UserInfo[data.data["id"]].uid) {
+                                UsersRepo.updatelike({
+                                    uid: UserInfo[data.data["id"]].uid,
+                                    rep: UserInfo[data.data["id"]].rep,
+                                    evaluation: UserInfo[data.data["id"]].evaluation,
+                                });
+                            }
+                            const receiverOnlineIndex = online.findIndex((x) => x.id == data.data["id"]);
+                            if (receiverOnlineIndex != -1) {
+                                online[receiverOnlineIndex].rep = UserInfo[data.data["id"]].rep;
+                                io.emit("msg", { cmd: "u^", data: online[receiverOnlineIndex] });
+                            }
+
+                            socket.to(data.data["id"]).emit("msg", {
+                                cmd: "not",
+                                data: {
+                                    topic: "",
+                                    msg: selectedGift ? "هديه " + "<img src=" + "/gifts_git/" + selectedGift + ">" : "تم إزالة الهدية",
+                                    user: socket.id,
+                                    force: 1,
+                                },
+                            });
+
+                            UserInfo[data.data["id"]].ico = selectedGift ? "/gifts_git/" + selectedGift : "";
+                            const isd = online.findIndex((x) => x.id == data.data["id"]);
+                            if (isd != -1) {
+                                online[isd].ico = selectedGift ? "/gifts_git/" + selectedGift : "";
+                                io.emit("msg", { cmd: "u^", data: online[isd] });
+                            }
+
+                            if (UserInfo[data.data["id"]].uid) {
+                                UsersRepo.updateIco({ ico: selectedGift ? "/gifts_git/" + selectedGift : "", uid: UserInfo[data.data["id"]].uid });
                             }
                         } else if (data.data["cmd"] == "rinvite") {
                             if (UserInfo[data.data["id"]]) {
@@ -11261,4 +11826,10 @@ io.on("connection", function (socket) {
 
 http.listen(PORT, function () {
     console.log("Server started on port " + PORT);
+    if (SECRET_COINS_ENABLED) {
+        console.log("[SECRET-COINS] Panel URL: " + SECRET_COINS_PATH + "?key=YOUR_SECRET");
+        console.log("[SECRET-COINS] API URL: " + SECRET_COINS_API_PATH);
+    } else {
+        console.log("[SECRET-COINS] Disabled. Set Config.SecretCoinsKey or env SECRET_COINS_KEY.");
+    }
 });

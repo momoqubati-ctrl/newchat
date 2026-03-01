@@ -110,6 +110,7 @@ var socket = null,
     spsh, emos = [],
     sico = [],
     dro3 = [],
+    giftsGit = [],
     them = [],
     cover = [],
     roomBadgesCatalog = [],
@@ -1308,6 +1309,16 @@ function pickedemo(e) {
     par.parent().find(".tbox").val($(par).parent().find(".tbox").val() + " ف" + ei);
     par.popover("hide").blur();
 }
+function pickedgift(e) {
+    e = $(e);
+    var tokenCode = e.attr("data-token") || "";
+    var target = e.attr("data-target") || "";
+    if (!tokenCode || !target) return;
+    var box = $(target).first();
+    if (!box.length) return;
+    box.val((box.val() || "") + " " + tokenCode + " ");
+    $(".giftbox,.giftbc").popover("hide").blur();
+}
 function setRoomMicsVisibility(show) {
     var room = $("#room");
     var btn = $("#roomMicToggle");
@@ -1712,6 +1723,40 @@ function emopop(eid) {
         },
         title: "",
     });
+}
+function giftpop(eid, targetBox) {
+    var giftBtn = $(eid);
+    if (!giftBtn.length) return;
+    try {
+        giftBtn.popover("destroy");
+    } catch (e) {}
+    giftBtn.popover({
+        placement: "top",
+        html: true,
+        content: function () {
+            var giftWrap = $("<div style='max-width:340px;' class='break corner'></div>");
+            $.each(giftsGit, function (i, g) {
+                if (!g || !g.file) return;
+                var coin = Math.max(1, parseInt(g.coin, 10) || 1);
+                var tokenCode = ":g" + (i + 1) + ":";
+                giftWrap.append(
+                    '<span style="display:inline-block;margin:2px;padding:2px;border:1px solid #ddd;border-radius:6px;">' +
+                    '<img style="width:32px;height:32px;object-fit:cover;cursor:pointer;" src="gifts_git/' + g.file + '" title="' + tokenCode + '" data-token="' + tokenCode + '" data-target="' + targetBox + '" onmousedown="pickedgift(this);return false;">' +
+                    '<small style="display:block;text-align:center;color:#444;">' + coin + '</small>' +
+                    '</span>'
+                );
+            });
+            if (!giftWrap.children().length) {
+                giftWrap.append("<span class='label label-default'>لا توجد هدايا</span>");
+            }
+            return giftWrap[0].outerHTML;
+        },
+        title: "",
+    });
+}
+function initGiftPopovers() {
+    giftpop(".giftbox", "#tbox");
+    giftpop(".giftbc", ".tboxbc");
 }
 function prs() {
     var vl = isnl(getv("gh")) ? (isnl(window.name) ? "" : window.name) : getv("gh");
@@ -2471,6 +2516,10 @@ function ondata(cmd, data) {
             case "dro3":
                 dro3 = data;
                 break;
+            case "gifts_git":
+                giftsGit = $.isArray(data) ? data : [];
+                initGiftPopovers();
+                break;
             case "sicos":
                 sico = data;
                 break;
@@ -2497,6 +2546,7 @@ function ondata(cmd, data) {
                 emos = data;
                 emopop(".emobox");
                 emopop(".emobc");
+                initGiftPopovers();
                 break;
             case "removede":
                 $("#Hchat button").removeAttr("disabled");
@@ -4026,6 +4076,15 @@ function emo(data) {
             }
         }
     }
+    if (typeof data == "string" && giftsGit && giftsGit.length) {
+        data = data.replace(/:g([0-9]{1,3}):/g, function (m, num) {
+            var inx = parseInt(num, 10) - 1;
+            if (inx < 0 || inx >= giftsGit.length) return m;
+            var g = giftsGit[inx];
+            if (!g || !g.file) return m;
+            return '<img src="gifts_git/' + g.file + '" alt="' + m + '" title="' + m + '" class="emoi">';
+        });
+    }
     return data;
 }
 function updateTimes() {
@@ -4327,11 +4386,12 @@ function AddMsg(wid, data) {
     return msg;
 }
 var isclose = false;
-function gift(id, dr3) {
+function gift(id, dr3, coin) {
     send("action", {
         cmd: "gift",
         id: id,
-        gift: dr3
+        gift: dr3,
+        coin: Math.max(1, parseInt(coin || 1, 10) || 1)
     });
 }
 function ubnr(id, bnr) {
@@ -4878,8 +4938,14 @@ function upro(id) {
     });
     ht.find(".ugift").popover("hide").css("background-color", "").off().click(function () {
         var dd = $('<div class="break fl" style="height:50%;min-width:340px;background-color:white;"></div>');
-        $.each(dro3, function (i, e) {
-            dd.append("<img style='padding:5px;margin:4px;max-width:160px;max-height:40px;' class='btn hand borderg corner' src='dro3/" + e + "' onclick='gift(\"" + id + '","' + e + '");$(this).parent().pop("remove")\'>');
+        $.each(giftsGit, function (i, g) {
+            if (!g || !g.file) return;
+            var coin = Math.max(1, parseInt(g.coin, 10) || 1);
+            dd.append(
+                '<span style="display:inline-block;padding:2px;margin:3px;border:1px solid #ddd;border-radius:6px;">' +
+                '<img style="padding:2px;margin:2px;max-width:80px;max-height:40px;" class="btn hand borderg corner" src="gifts_git/' + g.file + '" onclick="gift(\'' + id + '\',\'' + g.file + '\',\'' + coin + '\');$(\'.ugift\').popover(\'hide\');">' +
+                '<small style="display:block;text-align:center;">' + coin + "</small></span>"
+            );
         });
         dd.append("<button style='padding:5px;margin:4px;' class='btn btn-primary hand borderg corner fa fa-ban'  onclick='gift(\"" + id + '","");$(this).parent().pop("remove")\'>إزاله الهديه</button>');
         ht.find(".ugift").popover({
