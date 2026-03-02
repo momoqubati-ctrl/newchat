@@ -861,11 +861,19 @@ function broadcastUserUpdateAllMembers(userPayload) {
 
 function buildRoomCountsSnapshot() {
     const counts = Object.create(null);
-    (Array.isArray(online) ? online : []).forEach((u) => {
-        if (!u || u.s != null || !u.roomid) return;
-        const roomId = String(u.roomid);
-        counts[roomId] = (counts[roomId] || 0) + 1;
-    });
+    const validRooms = new Set((Array.isArray(roomslists) ? roomslists : []).map((r) => String(r && r.id || "")));
+    const seenUsers = new Set();
+    const rows = Array.isArray(online) ? online : [];
+    for (let i = rows.length - 1; i >= 0; i -= 1) {
+        const u = rows[i];
+        if (!u || u.s != null || !u.id) continue;
+        const uid = String(u.id);
+        if (!uid || seenUsers.has(uid)) continue;
+        seenUsers.add(uid);
+        const liveRoomId = UserInfo[uid] && UserInfo[uid].idroom ? String(UserInfo[uid].idroom) : String(u.roomid || "");
+        if (!liveRoomId || !validRooms.has(liveRoomId)) continue;
+        counts[liveRoomId] = (counts[liveRoomId] || 0) + 1;
+    }
     return counts;
 }
 
