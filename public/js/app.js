@@ -3293,23 +3293,10 @@ function ondata(cmd, data) {
                                 }
                             }
                         }
-                        if (r != null) {
+                        // Room counters are now updated from server-side rooms_counts snapshot
+                        // to avoid race conditions when ur events arrive out of order.
+                        if (r != null || oroom != null) {
                             needSort = true;
-                            var ht = $("#rooms .r" + r.id);
-                            var ru = $.grep(rusers(r.id), function (e) {
-                                return e.s == null;
-                            });
-                            ht.find(".uc").text(ru.length + "/" + r.max).attr("v", ru.length);
-                            ht.attr("v", ru.length);
-                        }
-                        if (oroom != null) {
-                            needSort = true;
-                            var ht = $("#rooms .r" + orid);
-                            var ru = $.grep(rusers(orid), function (e) {
-                                return e.s == null;
-                            });
-                            ht.find(".uc").text(ru.length + "/" + oroom.max).attr("v", ru.length);
-                            ht.attr("v", ru.length);
                         }
                         updateRoomHeader();
                     }

@@ -6558,6 +6558,7 @@ io.on("connection", function (socket) {
                 socket.emit("msg", { cmd: "power", data: Config.PowerNon });
             }
             socket.emit("msg", { cmd: "rlist", data: roomsliste });
+            socket.emit("msg", { cmd: "rooms_counts", data: buildRoomCountsSnapshot() });
 
 
             ListIP.push(data.ip);
