@@ -8586,69 +8586,71 @@ io.on("connection", function (socket) {
                                     }
                                 };
                             };
-                            if (data.data["id"] != UserInfo[socket.id].idroom && UserInfo[socket.id].username != AccountUserName.toLowerCase().trim()) {
-                                if (VerStealthPanel(UserInfo[socket.id].rank) && UserInfo[socket.id].stealth) {
-                                } else {
-                                    // io.to(UserInfo[socket.id].idroom).emit("tyoff", { id: socket.id });
-                                    socket.to(UserInfo[socket.id].idroom).emit("msg", {
-                                        cmd: "msg",
-                                        data: {
-                                            bg: "none",
-                                            class: "hmsg",
-                                            id: UserInfo[socket.id].id,
-                                            topic: UserInfo[socket.id].topic.split("<").join("&#x3C;"),
-                                            msg:
-                                                "هذا المستخدم انتقل الى" +
-                                                '<div class="fl fa fa-sign-in btn btn-primary dots roomh border corner" style="padding:4px;max-width:180px;min-width:60px;" onclick="rjoin(\'' +
-                                                roomslists[isroom].id +
-                                                "')\">" +
-                                                roomslists[isroom].topic +
-                                                "</div>",
-                                            roomid: data.data["id"],
-                                            pic: UserInfo[socket.id].pic,
-                                            uid: socket.id,
-                                        },
-                                    });
+                            if (data.data["id"] != UserInfo[socket.id].idroom) {
+                                if (UserInfo[socket.id].username != AccountUserName.toLowerCase().trim()) {
+                                    if (VerStealthPanel(UserInfo[socket.id].rank) && UserInfo[socket.id].stealth) {
+                                    } else {
+                                        // io.to(UserInfo[socket.id].idroom).emit("tyoff", { id: socket.id });
+                                        socket.to(UserInfo[socket.id].idroom).emit("msg", {
+                                            cmd: "msg",
+                                            data: {
+                                                bg: "none",
+                                                class: "hmsg",
+                                                id: UserInfo[socket.id].id,
+                                                topic: UserInfo[socket.id].topic.split("<").join("&#x3C;"),
+                                                msg:
+                                                    "هذا المستخدم انتقل الى" +
+                                                    '<div class="fl fa fa-sign-in btn btn-primary dots roomh border corner" style="padding:4px;max-width:180px;min-width:60px;" onclick="rjoin(\'' +
+                                                    roomslists[isroom].id +
+                                                    "')\">" +
+                                                    roomslists[isroom].topic +
+                                                    "</div>",
+                                                roomid: data.data["id"],
+                                                pic: UserInfo[socket.id].pic,
+                                                uid: socket.id,
+                                            },
+                                        });
 
-                                    socket.emit("msg", {
-                                        cmd: "msg",
-                                        data: {
-                                            bg: "none",
-                                            class: "hmsg",
-                                            id: UserInfo[socket.id].id,
-                                            topic: UserInfo[socket.id].topic.split("<").join("&#x3C;"),
-                                            msg:
-                                                "هذا المستخدم انتقل الى" +
-                                                '<div class="fl fa fa-sign-in btn btn-primary dots roomh border corner" style="padding:4px;max-width:180px;min-width:60px;" onclick="rjoin(\'' +
-                                                roomslists[isroom].id +
-                                                "')\">" +
-                                                roomslists[isroom].topic +
-                                                "</div>",
-                                            roomid: data.data["id"],
-                                            pic: UserInfo[socket.id].pic,
-                                            uid: socket.id,
-                                        },
-                                    });
+                                        socket.emit("msg", {
+                                            cmd: "msg",
+                                            data: {
+                                                bg: "none",
+                                                class: "hmsg",
+                                                id: UserInfo[socket.id].id,
+                                                topic: UserInfo[socket.id].topic.split("<").join("&#x3C;"),
+                                                msg:
+                                                    "هذا المستخدم انتقل الى" +
+                                                    '<div class="fl fa fa-sign-in btn btn-primary dots roomh border corner" style="padding:4px;max-width:180px;min-width:60px;" onclick="rjoin(\'' +
+                                                    roomslists[isroom].id +
+                                                    "')\">" +
+                                                    roomslists[isroom].topic +
+                                                    "</div>",
+                                                roomid: data.data["id"],
+                                                pic: UserInfo[socket.id].pic,
+                                                uid: socket.id,
+                                            },
+                                        });
 
-                                    io.to(data.data["id"]).emit("msg", {
-                                        cmd: "msg",
-                                        data: {
-                                            bg: "none",
-                                            class: "hmsg",
-                                            id: UserInfo[socket.id].id,
-                                            topic: UserInfo[socket.id].topic.split("<").join("&#x3C;"),
-                                            msg:
-                                                " هذا المستخدم قد دخل الغرفة" +
-                                                '<div class="fl fa fa-sign-in btn btn-primary dots roomh border corner" style="padding:4px;max-width:180px;min-width:60px;" onclick="rjoin(\'' +
-                                                roomslists[isroom].id +
-                                                "')\">" +
-                                                roomslists[isroom].topic +
-                                                "</div>",
-                                            roomid: data.data["id"],
-                                            pic: UserInfo[socket.id].pic,
-                                            uid: socket.id,
-                                        },
-                                    });
+                                        io.to(data.data["id"]).emit("msg", {
+                                            cmd: "msg",
+                                            data: {
+                                                bg: "none",
+                                                class: "hmsg",
+                                                id: UserInfo[socket.id].id,
+                                                topic: UserInfo[socket.id].topic.split("<").join("&#x3C;"),
+                                                msg:
+                                                    " هذا المستخدم قد دخل الغرفة" +
+                                                    '<div class="fl fa fa-sign-in btn btn-primary dots roomh border corner" style="padding:4px;max-width:180px;min-width:60px;" onclick="rjoin(\'' +
+                                                    roomslists[isroom].id +
+                                                    "')\">" +
+                                                    roomslists[isroom].topic +
+                                                    "</div>",
+                                                roomid: data.data["id"],
+                                                pic: UserInfo[socket.id].pic,
+                                                uid: socket.id,
+                                            },
+                                        });
+                                    }
                                 }
                                 if (roomslists[isroom].welcome) {
                                     socket.emit("msg", {
