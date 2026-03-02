@@ -620,7 +620,7 @@ function retry() {
             $(document.body).append(`<div class="ovr" style="width:100%;height:100%;z-index:999999;position: fixed;left: 0px;top: 0px;background-color: rgba(0, 0, 0, 0.6);"><div style="margin: 25%;margin-top:5%;border-radius: 4px;padding: 8px;width: 220px;" class=" label-warning"><button class="btn btn-danger fr" style="
             margin-top: -6px;
             margin-right: -6px;
-        " onclick="$(this).hide();window.close(100);">[ x ]</button><div>.. ظٹطھظ… ط¥ط¹ط§ط¯ظ‡ ط§ظ„ط§طھطµط§ظ„</div></div></div>`);
+        " onclick="$(this).hide();window.close(100);">[ x ]</button><div>.. يتم إعاده الاتصال</div></div></div>`);
         }
         setTimeout(function () {
             newsock();
@@ -829,11 +829,11 @@ function checkTopWall() {
                             <span class="corner dots topic"></span>
                             <div class="fr">
                              
-                                <span title="ط§ط¬ظ…ط§ظ„ظٹ ط¹ط¯ط¯ ظ…ظ†ط´ظˆط±ط§طھظƒ" class="fr " style="   margin-top: -11px;width: 19%;    color: #099c0c;border-radius: 4px;  ">`+ i.top + `</span>
-                                <span title="ط§ط¬ظ…ط§ظ„ظٹ ط¹ط¯ط¯ ظ…ظ†ط´ظˆط±ط§طھظƒ" class="fr"  style=" margin-top: -11px;width:15%; ">= </span>
-                                <span title="ط§ط¬ظ…ط§ظ„ظٹ ط¹ط¯ط¯ ظ…ظ†ط´ظˆط±ط§طھظƒ" class="fr fa fa-pencil-square-o"></span>
-                                <span title="ط§ط¬ظ…ط§ظ„ظٹ ط¹ط¯ط¯ ط§ظ„طھط¹ظ„ظٹظ‚ط§طھ ط§ظ„طھظٹ ط­طµظ„طھ ط¹ظ„ظٹظ‡ط§ ظ…ظ†ط´ظˆط±ط§طھظƒ" class="fr fa fa-commenting-o" style="margin: -6px 4px 0;width: 20%;"></span>
-                                <span title="ط§ط¬ظ…ط§ظ„ظٹ ط¹ط¯ط¯ ط§ظ„ط§ظٹظƒط§طھ ط§ظ„طھظٹ ط­طµظ„طھ ط¹ظ„ظٹظ‡ط§ ظ…ظ†ط´ظˆط±ط§طھظƒ" class="fr fa fa-thumbs-up"></span>
+                                <span title="اجمالي عدد منشوراتك" class="fr " style="   margin-top: -11px;width: 19%;    color: #099c0c;border-radius: 4px;  ">`+ i.top + `</span>
+                                <span title="اجمالي عدد منشوراتك" class="fr"  style=" margin-top: -11px;width:15%; ">= </span>
+                                <span title="اجمالي عدد منشوراتك" class="fr fa fa-pencil-square-o"></span>
+                                <span title="اجمالي عدد التعليقات التي حصلت عليها منشوراتك" class="fr fa fa-commenting-o" style="margin: -6px 4px 0;width: 20%;"></span>
+                                <span title="اجمالي عدد الايكات التي حصلت عليها منشوراتك" class="fr fa fa-thumbs-up"></span>
                                
                             </div>
                         </div>
@@ -873,7 +873,7 @@ function remstor(x,a){
     
     })
     stories.remove(x);
-    ondata("not", { force: true, msg:"" + " : " + "طھظ… ط­ط°ظپ ط§ظ„ظ‚طµط© ط¨ظ†ط¬ط§ط­ " + '\n' });
+    ondata("not", { force: true, msg: "" + " : " + "تم حذف القصة بنجاح " + '\n' });
     $(".storiesWrapper2").css("display", "none");
 }
 function checkstories() {
@@ -921,7 +921,7 @@ function checkstories() {
                     <div class="fr delsto" onclick="remstor('`+ i.sid+ `','`+ i.id + `')" style="margin: 22px;margin-right: 92px;">
                      
     
-                        <span title="ظ‚طµطµظƒ" style="color:red" class="fr fa fa-trash-o"></span>
+                        <span title="قصصك" style="color:red" class="fr fa fa-trash-o"></span>
                        
                     </div>
                 </div>
@@ -945,7 +945,7 @@ function checkstories() {
                     <div class="fr delsto" onclick="remstor('`+ i.sid+ `','`+ i.id + `')" style="margin: 22px;margin-right: 92px;">
                      
     
-                        <span title="ظ‚طµطµظƒ" style="color:red" class="fr fa fa fa-trash-o"></span>
+                        <span title="قصصك" style="color:red" class="fr fa fa fa-trash-o"></span>
                        
                     </div>
                 </div>
@@ -1045,11 +1045,11 @@ function checkstories() {
 //                         <span class="corner dots topic"></span>
 //                         <div class="fr">
                          
-//                             <span title="ط§ط¬ظ…ط§ظ„ظٹ ط¹ط¯ط¯ ظ…ظ†ط´ظˆط±ط§طھظƒ" class="fr " style="   margin-top: -11px;width: 19%;    color: #099c0c;border-radius: 4px;  ">`+ tot + `</span>
-//                             <span title="ط§ط¬ظ…ط§ظ„ظٹ ط¹ط¯ط¯ ظ…ظ†ط´ظˆط±ط§طھظƒ" class="fr"  style=" margin-top: -11px;width:15%; ">= </span>
-//                             <span title="ط§ط¬ظ…ط§ظ„ظٹ ط¹ط¯ط¯ ظ…ظ†ط´ظˆط±ط§طھظƒ" class="fr fa fa-pencil-square-o">`+ pc + `</span>
-//                             <span title="ط§ط¬ظ…ط§ظ„ظٹ ط¹ط¯ط¯ ط§ظ„طھط¹ظ„ظٹظ‚ط§طھ ط§ظ„طھظٹ ط­طµظ„طھ ط¹ظ„ظٹظ‡ط§ ظ…ظ†ط´ظˆط±ط§طھظƒ" class="fr fa fa-commenting-o" style="margin: -6px 4px 0;width: 20%;">`+ com + `</span>
-//                             <span title="ط§ط¬ظ…ط§ظ„ظٹ ط¹ط¯ط¯ ط§ظ„ط§ظٹظƒط§طھ ط§ظ„طھظٹ ط­طµظ„طھ ط¹ظ„ظٹظ‡ط§ ظ…ظ†ط´ظˆط±ط§طھظƒ" class="fr fa fa-thumbs-up">`+ like + `</span>
+//                             <span title="اجمالي عدد منشوراتك" class="fr " style="   margin-top: -11px;width: 19%;    color: #099c0c;border-radius: 4px;  ">`+ tot + `</span>
+//                             <span title="اجمالي عدد منشوراتك" class="fr"  style=" margin-top: -11px;width:15%; ">= </span>
+//                             <span title="اجمالي عدد منشوراتك" class="fr fa fa-pencil-square-o">`+ pc + `</span>
+//                             <span title="اجمالي عدد التعليقات التي حصلت عليها منشوراتك" class="fr fa fa-commenting-o" style="margin: -6px 4px 0;width: 20%;">`+ com + `</span>
+//                             <span title="اجمالي عدد الايكات التي حصلت عليها منشوراتك" class="fr fa fa-thumbs-up">`+ like + `</span>
                            
 //                         </div>
 //                     </div>
@@ -1323,14 +1323,14 @@ function getOnlineGiftTargets() {
         if (!u) return false;
         if (!u.id || u.id == myid) return false;
         if (u.s || u.offline) return false;
-        if ((u.islogin || "") !== "ط¹ط¶ظˆ") return false;
+        if ((u.islogin || "") !== "عضو") return false;
         return true;
     });
 }
 function pickGiftTarget(file, coin) {
     var targets = getOnlineGiftTargets();
     if (!targets.length) {
-        ondata("not", { force: true, msg: "ظ„ط§ ظٹظˆط¬ط¯ ط£ط¹ط¶ط§ط، ظ…طھظˆط§ط¬ط¯ظٹظ† ظ„ط¥ط±ط³ط§ظ„ ط§ظ„ظ‡ط¯ظٹط©" });
+        ondata("not", { force: true, msg: "لا يوجد أعضاء متواجدين لإرسال الهدية" });
         return;
     }
     var body = $('<div class="break light" style="min-width:320px;max-width:420px;max-height:350px;overflow:auto;"></div>');
@@ -1338,15 +1338,15 @@ function pickGiftTarget(file, coin) {
     $.each(targets, function (i, u) {
         var row = $('<div class="borderg hand" style="display:flex;align-items:center;gap:8px;padding:6px;margin:4px 0;border-radius:6px;"></div>');
         row.append('<img src="' + removegifpic(u.pic || "pic.png") + '" style="width:32px;height:32px;border-radius:50%;">');
-        row.append('<span class="dots" style="flex:1;">' + (u.topic || u.username || u.idreg || "ط¹ط¶ظˆ") + '</span>');
-        row.append('<span class="label label-primary">' + coin + " ظƒظˆظٹظ†</span>");
+        row.append('<span class="dots" style="flex:1;">' + (u.topic || u.username || u.idreg || "عضو") + '</span>');
+        row.append('<span class="label label-primary">' + coin + " كوين</span>");
         row.on("click", function () {
             gift(u.id, file, coin);
             $(this).closest(".pop").pop("hide");
         });
         body.append(row);
     });
-    newpop("ط¥ط±ط³ط§ظ„ ظ‡ط¯ظٹط©", body);
+    newpop("إرسال هدية", body);
 }
 function setRoomMicsVisibility(show) {
     var room = $("#room");
@@ -1359,9 +1359,9 @@ function setRoomMicsVisibility(show) {
     }
     room.toggleClass("xqv-mh-1", !show);
     btn.toggleClass("is-off", !show);
-    btn.attr("title", show ? "ط¥ط®ظپط§ط، ط§ظ„ظ…ط§ظٹظƒط§طھ" : "ط¥ط¸ظ‡ط§ط± ط§ظ„ظ…ط§ظٹظƒط§طھ");
+    btn.attr("title", show ? "إخفاء المايكات" : "إظهار المايكات");
     btn.find("iconify-icon").attr("icon", show ? "mdi:microphone" : "mdi:microphone-off");
-    btn.find(".xqv-mt-t1").text(show ? "ط¥ط®ظپط§ط، ط§ظ„ظ…ط§ظٹظƒط§طھ" : "ط¥ط¸ظ‡ط§ط± ط§ظ„ظ…ط§ظٹظƒط§طھ");
+    btn.find(".xqv-mt-t1").text(show ? "إخفاء المايكات" : "إظهار المايكات");
     try {
         localStorage.setItem("room_mics_hidden", show ? "0" : "1");
     } catch (e) {}
@@ -1408,14 +1408,14 @@ function updateRoomHeader() {
         countText = roomCountLive + "/" + max + " عضو";
     }
     var pic = (r.pic && ("" + r.pic).trim() !== "") ? removegifpic(r.pic) : "room.png";
-    var about = "ظ„ط§ ظٹظˆط¬ط¯ طھط¹ط±ظٹظپ ظ„ظ„ط؛ط±ظپط©";
+    var about = "لا يوجد تعريف للغرفة";
     if (r.about && ("" + r.about).trim() !== "") {
         about = r.about;
     } else if (r.welcome && ("" + r.welcome).trim() !== "") {
         about = r.welcome;
     }
     $("#roomHeaderPic").attr("src", pic);
-    $("#roomHeaderName").text(r.topic || "ط¨ط¯ظˆظ† ط§ط³ظ…");
+    $("#roomHeaderName").text(r.topic || "بدون اسم");
     $("#roomHeaderCount").text(countText);
     $("#roomHeaderAbout").text(about);
     $("#roomHeaderOwnerWrap").hide();
@@ -1777,13 +1777,13 @@ function giftpop(eid, targetBox) {
                 var coin = Math.max(1, parseInt(g.coin, 10) || 1);
                 giftWrap.append(
                     '<span style="display:inline-block;margin:2px;padding:2px;border:1px solid #ddd;border-radius:6px;">' +
-                    '<img style="width:32px;height:32px;object-fit:cover;cursor:pointer;" src="gifts_git/' + g.file + '" title="ط¥ط±ط³ط§ظ„ ظ‡ط¯ظٹط©" data-file="' + g.file + '" data-coin="' + coin + '" data-target="' + targetBox + '" onmousedown="pickedgift(this);return false;">' +
+                    '<img style="width:32px;height:32px;object-fit:cover;cursor:pointer;" src="gifts_git/' + g.file + '" title="إرسال هدية" data-file="' + g.file + '" data-coin="' + coin + '" data-target="' + targetBox + '" onmousedown="pickedgift(this);return false;">' +
                     '<small style="display:block;text-align:center;color:#444;">' + coin + '</small>' +
                     '</span>'
                 );
             });
             if (!giftWrap.children().length) {
-                giftWrap.append("<span class='label label-default'>ظ„ط§ طھظˆط¬ط¯ ظ‡ط¯ط§ظٹط§</span>");
+                giftWrap.append("<span class='label label-default'>لا توجد هدايا</span>");
             }
             return giftWrap[0].outerHTML;
         },
@@ -8155,6 +8155,7 @@ function __setLiveKitTrackEnabled(track, enabled) {
         __applyAllLocalMutes();
     }, 2000);
 })();
+
 
 
 
