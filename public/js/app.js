@@ -87,6 +87,7 @@ var Zuck = function (t) { var e = {}; function n(a) { if (e[a]) return e[a].expo
 var socket = null,
     users = [],
     rooms = [],
+    roomCountsCache = {},
    sd,
     myid = null,
     myroom = null,
@@ -3338,7 +3339,8 @@ function ondata(cmd, data) {
                 break;
             case "rooms_counts":
                 if (myid && data && typeof data === "object") {
-                    var roomCounts = data;
+                    roomCountsCache = data || {};
+                    var roomCounts = roomCountsCache;
                     $.each(rooms, function (i, room) {
                         if (!room || !room.id) {
                             return;
@@ -5619,11 +5621,9 @@ function updaterooms() {
         if (e.owner == (u.lid || "") || e.owner == (u.idreg || "")) {
             ht.css("background-color", "snow");
         }
-        var ru = $.grep(rusers(e.id), function (e) {
-            return e.s == null;
-        });
-        ht.find(".uc").html(ru.length + "/" + e.max).attr("v", ru.length);
-        ht.attr("v", ru.length);
+        var count = parseInt(roomCountsCache[e.id], 10) || 0;
+        ht.find(".uc").html(count + "/" + e.max).attr("v", count);
+        ht.attr("v", count);
     });
     updateRoomHeader();
 }
@@ -5659,11 +5659,9 @@ function addroom(r) {
     var ht = $(rhtml);
     ht.addClass("r" + r.id);
     ht.attr("onclick", "rjoin('" + r.id + "');");
-    var ru = $.grep(rusers(r.id), function (e) {
-        return e.s == null;
-    });
-    ht.find(".uc").text(ru.length + "/" + r.max).attr("v", ru.length);
-    ht.attr("v", ru.length);
+    var count = parseInt(roomCountsCache[r.id], 10) || 0;
+    ht.find(".uc").text(count + "/" + r.max).attr("v", count);
+    ht.attr("v", count);
     $("#rooms").append(ht);
     updater(r);
 }
