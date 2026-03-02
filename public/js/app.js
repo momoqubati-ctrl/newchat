@@ -654,8 +654,8 @@ function newsock() {
         socket.emit("gh", {
             gh: gh
         });
-        $(".ovr div").attr("class", "label-info").find("div").text("ظ…طھطµظ„ .. ظٹطھظ… طھط³ط¬ظٹظ„ ط§ظ„ط¯ط®ظˆظ„");
-        lstat("success", "ظ…طھطµظ„");
+        $(".ovr div").attr("class", "label-info").find("div").text("متصل .. يتم تسجيل الدخول");
+        lstat("success", "متصل");
         $("#Hchat button").removeAttr("disabled");
         if (myid != null && lk != null && cpend) {
             socket.emit("rc", {
@@ -714,28 +714,28 @@ function newsock() {
     });
     socket.on("disconnect", function (data) {
         clearInterval(itv);
-        lstat("danger", "ط؛ظٹط± ظ…طھطµظ„");
+        lstat("danger", "غير متصل");
         retry();
     });
     socket.on("connect_error", function (data) {
         clearInterval(itv);
-        $(".ovr div").attr("class", "label-danger").find("div").text("ظپط´ظ„ ط§ظ„ط§طھطµط§ظ„ ..");
+        $(".ovr div").attr("class", "label-danger").find("div").text("فشل الاتصال ..");
         console.log("connect_error");
-        lstat("danger", "ط؛ظٹط± ظ…طھطµظ„");
+        lstat("danger", "غير متصل");
         retry();
     });
     socket.on("connect_timeout", function (data) {
         clearInterval(itv);
-        $(".ovr div").attr("class", "label-danger").find("div").text("ظپط´ظ„ ط§ظ„ط§طھطµط§ظ„ ..");
+        $(".ovr div").attr("class", "label-danger").find("div").text("فشل الاتصال ..");
         console.log("connect_timeout");
-        lstat("danger", "ط؛ظٹط± ظ…طھطµظ„");
+        lstat("danger", "غير متصل");
         retry();
     });
     socket.on("error", function (data) {
         clearInterval(itv);
-        $(".ovr div").attr("class", "label-danger").find("div").text("ظپط´ظ„ ط§ظ„ط§طھطµط§ظ„ ..");
+        $(".ovr div").attr("class", "label-danger").find("div").text("فشل الاتصال ..");
         console.log("error");
-        lstat("danger", "ط؛ظٹط± ظ…طھطµظ„");
+        lstat("danger", "غير متصل");
         retry();
     });
   
@@ -2645,7 +2645,7 @@ function ondata(cmd, data) {
                 };
                 break;
             case "ok":
-                $(".ovr div").attr("class", "label-success").find("div").text("ظ…طھطµظ„ ..");
+                $(".ovr div").attr("class", "label-success").find("div").text("متصل ..");
                 tried = 0;
                 setTimeout(function () {
                     $(".ovr").remove();
@@ -4730,7 +4730,7 @@ function upro(id) {
     }
   
     if (u.time != null) {
-        ht.find(".timetoday").text(new Date(new Date().getTime() - u.time).getTime().time() + " : ظ…طھطµظ„ ظ…ظ†ط°");
+        ht.find("timetoday").text(new Date(new Date().getTime() - u.time).getTime().time() + " : متصل منذ");
     }
     ht.find(".user-name").text(u.topic);
     ht.find(".user-pow").text(u.power);
