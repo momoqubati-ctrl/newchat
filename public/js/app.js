@@ -2482,10 +2482,9 @@ function ondata(cmd, data) {
                 break;
             case "typing":
                 if (myid) {
-                    var v = $(".w" + data).css("display");
-                    var l = $("#c" + data).length;
-                    if (v === "block" && l > 0) {
-                        $('<div class="typing" style="width: 40%;text-align: center;position: absolute;top: 30px;height: 27px;background-color: white;padding: 0px;right: 30px;"><img style="height: 57px;margin-top: -2px;margin-left: 18px;" src="imgs/icon.gif"><span style="">يكتب الان</span></div>').insertAfter(".w" + data + " .head");
+                    var pmWinTyping = $(".w" + data);
+                    if (pmWinTyping.length) {
+                        pmWinTyping.find(".typ").show();
                     }
                 };
                 break;
@@ -2532,10 +2531,9 @@ function ondata(cmd, data) {
                 break;
             case "stopTyping":
                 if (myid) {
-                    var v = $(".w" + data).css("display");
-                    var l = $("#c" + data).length;
-                    if (v && l > 0) {
-                        $(".w" + data + " .typing").remove();
+                    var pmWinStopTyping = $(".w" + data);
+                    if (pmWinStopTyping.length) {
+                        pmWinStopTyping.find(".typ").hide();
                     }
                 };
                 break;
@@ -2994,6 +2992,7 @@ function ondata(cmd, data) {
                     }
                     openw(data.pm, false);
                     AddMsg("#d2" + data.pm, data);
+                    $(".w" + data.pm).find(".typ").hide();
                     if ((data.msg.includes("gif") || data.msg.includes("jpg") || data.msg.includes("jpeg") || data.msg.includes("tiff") || data.msg.includes("tif") || data.msg.includes("png") || data.msg.includes("webp") || data.msg.includes("bmp") || data.msg.includes("svg")) && data.msg.includes("emo/") == false) {
                         $("#c" + data.pm).find(".u-msg").html($("<div><i class='fa fa-picture-o'></i> " + "صورة" + "</div>"));
                     } else if (data.msg.includes("wav")) {
