@@ -1308,7 +1308,7 @@ function pickedemo(e) {
     e = $(e);
     var ei = e.attr("title");
     var par = $(e.attr("eid"));
-    par.parent().find(".tbox").val($(par).parent().find(".tbox").val() + " ظپ" + ei);
+    par.parent().find(".tbox").val($(par).parent().find(".tbox").val() + " \u0641" + ei);
     par.popover("hide").blur();
 }
 function pickedgift(e) {
@@ -4143,13 +4143,13 @@ function rjoinAdmin(rid, pass) {
 var umsg = "*";
 function emo(data) {
     for (i = 0; i < 5; i++) {
-        var emov = "ظپ";
+        var emov = "(?:\\u0641|ظپ)";
         var rg = new RegExp("(^| )" + emov + "([0-9][0-9][0-9]|[0-9][0-9]|[0-9])( |$|\n)");
         var match = rg.exec(data);
         if (match != null) {
             var inx = parseInt(match[2]) - 1;
             if (inx < emos.length && inx > -1) {
-                data = data.replace(rg, '$1<img src="emo/' + emos[inx] + '" alt="ظپ$2" title="ظپ$2" class="emoi">$3');
+                data = data.replace(rg, '$1<img src="emo/' + emos[inx] + '" alt="\u0641$2" title="\u0641$2" class="emoi">$3');
             }
         }
     }
