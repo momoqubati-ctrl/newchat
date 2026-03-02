@@ -1447,10 +1447,10 @@ setInterval(function () {
             if (isof.length > 0) {
                 for (var i = 0; i < isof.length; i++) {
                     io.emit("msg", { cmd: "ur", data: [isof[i].id, null] });
-                    queueRoomCountsBroadcast();
                     io.emit("msg", { cmd: "u-", data: isof[i].id });
                     online.splice(online.findIndex((v) => v.id == isof[i].id), 1);
                     delete UserInfo[isof[i].id];
+                    queueRoomCountsBroadcast();
                 };
             };
         };
@@ -3452,11 +3452,13 @@ function UserDisconnect(data) {
                         userData.idroom = null;
                         userData.offline = true;
                         broadcastUserUpdateAllMembers(online[isoffonline]);
+                        queueRoomCountsBroadcast();
                     }
                 } else {
                     online.splice(online.findIndex((v) => v.id == data.id), 1);
                     io.emit("msg", { cmd: "u-", data: data.id });
                     delete UserInfo[data.id];
+                    queueRoomCountsBroadcast();
                 };
             }, 200);
         };
