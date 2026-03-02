@@ -172,13 +172,14 @@ function logout() {
     close(500);
 }
 function toEnglishDigits(str) {
-    var e = "غ°".charCodeAt(0);
-    str = str.replace(/[غ°-غ¹]/g, function (t) {
-        return t.charCodeAt(0) - e;
+    str = String(str || "");
+    var eastArabicZero = "\u06F0".charCodeAt(0); // ۰
+    str = str.replace(/[\u06F0-\u06F9]/g, function (t) {
+        return String(t.charCodeAt(0) - eastArabicZero);
     });
-    e = "ظ ".charCodeAt(0);
-    str = str.replace(/[ظ -ظ©]/g, function (t) {
-        return t.charCodeAt(0) - e;
+    var arabicIndicZero = "\u0660".charCodeAt(0); // ٠
+    str = str.replace(/[\u0660-\u0669]/g, function (t) {
+        return String(t.charCodeAt(0) - arabicIndicZero);
     });
     return str;
 }
@@ -4202,7 +4203,7 @@ function agoo(d) {
         return parseInt(v) + "ي";
     }
     v = v / 30;
-    return parseInt(v) + "ط´";
+    return parseInt(v) + "\u0634";
 }
 function ytVidId(url) {
     var p = /(?:\s+)?(?:^)?(?:https?:\/\/)?(?:http?:\/\/)?(?:www\.)?(?:youtu\.be\/|youtube\.com\/(?:embed\/|v\/|watch\?v=|watch\?.+&v=))((\w|-){11})(\s+|$)/;

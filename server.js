@@ -2767,14 +2767,14 @@ function stringGen(len) {
 }
 
 function toEnglishDigits(str) {
-    var e = "۰".charCodeAt(0);
-    str = str.replace(/[۰-۹]/g, function (t) {
-        return t.charCodeAt(0) - e;
+    str = String(str || "");
+    var eastArabicZero = "\u06F0".charCodeAt(0); // ۰
+    str = str.replace(/[\u06F0-\u06F9]/g, function (t) {
+        return String(t.charCodeAt(0) - eastArabicZero);
     });
-
-    e = "٠".charCodeAt(0);
-    str = str.replace(/[٠-٩]/g, function (t) {
-        return t.charCodeAt(0) - e;
+    var arabicIndicZero = "\u0660".charCodeAt(0); // ٠
+    str = str.replace(/[\u0660-\u0669]/g, function (t) {
+        return String(t.charCodeAt(0) - arabicIndicZero);
     });
     return str;
 }
