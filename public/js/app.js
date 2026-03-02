@@ -3349,6 +3349,24 @@ function ondata(cmd, data) {
                 }
 
                 break;
+            case "rooms_counts":
+                if (myid && data && typeof data === "object") {
+                    var roomCounts = data;
+                    $.each(rooms, function (i, room) {
+                        if (!room || !room.id) {
+                            return;
+                        }
+                        var count = parseInt(roomCounts[room.id], 10) || 0;
+                        var ht = $("#rooms .r" + room.id);
+                        if (ht.length) {
+                            ht.find(".uc").text(count + "/" + room.max).attr("v", count);
+                            ht.attr("v", count);
+                        }
+                    });
+                    updateRoomHeader();
+                    needSort = true;
+                }
+                break;
             case "u^":
                 if (myid) {
                     if (users == null) {
