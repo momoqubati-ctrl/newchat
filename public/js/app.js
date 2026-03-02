@@ -4490,7 +4490,7 @@ function wallGiftPop(trigger, targetLid, fallbackId, ev) {
     if (!btn.length) return false;
     var targetId = resolveWallGiftTargetId(targetLid, fallbackId);
     if (!targetId) {
-        ondata("not", { force: true, msg: "طµط§ط­ط¨ ط§ظ„ظ…ظ†ط´ظˆط± ط؛ظٹط± ظ…طھطµظ„ ط§ظ„ط¢ظ†" });
+        ondata("not", { force: true, msg: "صاحب المنشور غير متصل الآن" });
         return false;
     }
     try {
@@ -4730,16 +4730,16 @@ function upro(id) {
     }
   
     if (u.time != null) {
-        ht.find("timetoday").text(new Date(new Date().getTime() - u.time).getTime().time() + " : متصل منذ");
+        ht.find(".timetoday").text(new Date(new Date().getTime() - u.time).getTime().time() + " : متصل منذ");
     }
     ht.find(".user-name").text(u.topic);
     ht.find(".user-pow").text(u.power);
     if(u.stat==0){
-        ht.find(".user-st").text("ظ…طھطµظ„");
+        ht.find(".user-st").text("متصل");
         ht.find(".stat-s").css("color","green");
         
     }else if(u.stat==1){
-        ht.find(".user-st").text("ط¨ط¹ظٹط¯ ط¹ظ† ط§ظ„ط¬ظ‡ط§ط²");
+        ht.find(".user-st").text("بعيد عن الجهاز");
         ht.find(".stat-s").css("color","#f0ad4e");
     }
     ht.find(".user-pow").text(u.power);
