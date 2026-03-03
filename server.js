@@ -110,6 +110,9 @@ var ListIPAll = [];
 var hostname = "";
 var ListIP = [];
 var isUserEntred = []
+const HOME_PAGE_CACHE_TTL_MS = Math.max(3000, parseInt(process.env.HOME_PAGE_CACHE_TTL_MS || "15000", 10) || 15000);
+const HomePageRenderCache = new Map();
+let EntrySlidesCache = { expiresAt: 0, data: [] };
 
 function cleanupGiftRateBuckets() {
     const now = Date.now();
@@ -2821,19 +2824,27 @@ function filteredArray(arr, key, value) {
 };
 
 function getEntrySlides() {
+    const now = Date.now();
+    if (EntrySlidesCache.expiresAt > now && Array.isArray(EntrySlidesCache.data)) {
+        return EntrySlidesCache.data;
+    }
     const slidesDir = path.join(__dirname, "uploads", "entry_slides");
     const allowed = new Set([".jpg", ".jpeg", ".png", ".gif", ".webp", ".bmp"]);
     try {
         if (!fs.existsSync(slidesDir)) {
+            EntrySlidesCache = { expiresAt: now + HOME_PAGE_CACHE_TTL_MS, data: [] };
             return [];
         }
-        return fs
+        const slides = fs
             .readdirSync(slidesDir)
             .filter((fileName) => allowed.has(path.extname(fileName).toLowerCase()))
             .slice(0, 12)
             .map((fileName) => "/entry_slides/" + fileName);
+        EntrySlidesCache = { expiresAt: now + HOME_PAGE_CACHE_TTL_MS, data: slides };
+        return slides;
     } catch (error) {
         console.log("entry slides read failed:", error.message);
+        EntrySlidesCache = { expiresAt: now + 5000, data: [] };
         return [];
     }
 }
@@ -3245,6 +3256,31 @@ app.get(SECRET_COINS_API_PATH, function (req, res) {
 app.get("/health", function (req, res) {
     res.status(200).send("ok");
 });
+app.get("/ping", function (req, res) {
+    res.status(200).send("ok");
+});
+
+function getHomeRenderCache(cacheKey) {
+    const row = HomePageRenderCache.get(cacheKey);
+    if (!row) {
+        return null;
+    }
+    if (row.expiresAt <= Date.now()) {
+        HomePageRenderCache.delete(cacheKey);
+        return null;
+    }
+    return row.data || null;
+}
+
+function setHomeRenderCache(cacheKey, data) {
+    if (!cacheKey || !data) {
+        return;
+    }
+    HomePageRenderCache.set(cacheKey, {
+        data: data,
+        expiresAt: Date.now() + HOME_PAGE_CACHE_TTL_MS
+    });
+}
 
 app.get("/", function (req, res) {
     try {
@@ -3286,7 +3322,17 @@ app.get("/", function (req, res) {
 
         const isdmoin = ListHost.findIndex((x) => x && x.hostname && x.hostname.includes(req.hostname));
         if (isdmoin != -1) {
-            SettingRepo.getById(ListHost[isdmoin].setting).then((isdres) => {
+            const settingId = ListHost[isdmoin].setting;
+            const cacheKey = String(settingId || 1);
+            const cachedRenderBase = getHomeRenderCache(cacheKey);
+            if (cachedRenderBase) {
+                const renderData = Object.assign({}, cachedRenderBase, {
+                    entrySlides: getEntrySlides(),
+                    online: filteredArray(online, "s", false).length
+                });
+                return res.render("index", renderData);
+            }
+            SettingRepo.getById(settingId).then((isdres) => {
                 if (isdres) {
                     var SiteSettings;
                     try {
@@ -3315,22 +3361,20 @@ app.get("/", function (req, res) {
                             if (!own) {
                                 return res.status(500).send("Owner settings missing");
                             }
-                            SiteRepo.getById(ListHost[isdmoin].setting).then((issi) => {
+                            SiteRepo.getById(settingId).then((issi) => {
                                 if (!issi) {
                                     return res.status(500).send("Site record missing");
                                 }
-                                res.render("index", {
+                                const renderBase = {
                                     title: array["title"] || "",
                                     logo: '/site/' + issi.logo,
                                     banner: '/site/' + issi.banner,
-                                    entrySlides: getEntrySlides(),
                                     dailyRoomUrl: Config.DailyRoomUrl || "",
                                     jitsiMeetingUrl: Config.JitsiMeetingUrl || "",
                                     liveKitWsUrl: Config.LiveKitWsUrl || "wss://group-z3b4iud3.livekit.cloud",
                                     liveKitToken: isLikelyJwt(Config.LiveKitToken) ? Config.LiveKitToken : "",
                                     liveKitRoomName: Config.LiveKitRoomName || "",
                                     rtcIceServers: Array.isArray(Config.RtcIceServers) ? Config.RtcIceServers : [],
-                                    online: filteredArray(online, "s", false).length,
                                     namehost: '',
                                     colors: {
                                         hicolor: SiteSettings["background"],
@@ -3343,7 +3387,13 @@ app.get("/", function (req, res) {
                                     description: array["settdescription"] || "",
                                     keywords: array["settkeywords"] || "",
                                     istite: array["name"] || "",
+                                };
+                                setHomeRenderCache(cacheKey, renderBase);
+                                const renderData = Object.assign({}, renderBase, {
+                                    entrySlides: getEntrySlides(),
+                                    online: filteredArray(online, "s", false).length
                                 });
+                                res.render("index", renderData);
                             }).catch((e) => {
                                 console.log("SiteRepo.getById error:", e);
                                 return res.status(500).send("Site repo error");
