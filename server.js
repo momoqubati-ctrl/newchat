@@ -9272,50 +9272,39 @@ io.on("connection", function (socket) {
                         };
                         });*/
 
-                        if (ektisara(data.data.msg) == '') {
-                            socket.emit("msg", {
-                                cmd: "pm",
-                                data: {
-                                    bg: UserInfo[socket.id].bg,
-                                    mcol: UserInfo[socket.id].mcol,
-                                    ucol: UserInfo[socket.id].ucol,
-                                    topic: UserInfo[socket.id].topic.split("<").join("&#x3C;"),
-                                    msg: data.data.msg.slice(0, pmMsgLimit) || " <a href=" + data.data.link + ' target="_blank"  class="uplink">' + data.data.link + "</a>",
-                                    pm: data.data["id"],
-                                    pic: UserInfo[socket.id].pic,
-                                    uid: socket.id,
-                                },
-                            });
-                        } else {
-                            io.to(data.data["id"]).emit("msg", {
-                                cmd: "pm",
-                                data: {
-                                    bg: UserInfo[socket.id].bg,
-                                    mcol: UserInfo[socket.id].mcol,
-                                    ucol: UserInfo[socket.id].ucol,
-                                    topic: UserInfo[socket.id].topic.split("<").join("&#x3C;"),
-                                    msg: ektisara(data.data.msg.slice(0, pmMsgLimit)) || " <a href=" + data.data.link + ' target="_blank"  class="uplink">' + data.data.link + "</a>",
-                                    pm: socket.id,
-                                    force: MyOptionpm(UserInfo[socket.id].rank),
-                                    pic: UserInfo[socket.id].pic,
-                                    uid: socket.id,
-                                },
-                            });
-
-                            socket.emit("msg", {
-                                cmd: "pm",
-                                data: {
-                                    bg: UserInfo[socket.id].bg,
-                                    mcol: UserInfo[socket.id].mcol,
-                                    ucol: UserInfo[socket.id].ucol,
-                                    topic: UserInfo[socket.id].topic.split("<").join("&#x3C;"),
-                                    msg: ektisara(data.data.msg.slice(0, pmMsgLimit)) || " <a href=" + data.data.link + ' target="_blank"  class="uplink">' + data.data.link + "</a>",
-                                    pm: data.data["id"],
-                                    pic: UserInfo[socket.id].pic,
-                                    uid: socket.id,
-                                },
-                            });
-                        };
+                        const pmSafeMsg = ektisara(data.data.msg.slice(0, pmMsgLimit));
+                        const pmLinkMsg = data.data.link ? (" <a href=" + data.data.link + ' target="_blank"  class="uplink">' + data.data.link + "</a>") : "";
+                        const pmFinalMsg = pmSafeMsg || pmLinkMsg;
+                        if (!pmFinalMsg || !pmFinalMsg.trim()) {
+                            return;
+                        }
+                        io.to(data.data["id"]).emit("msg", {
+                            cmd: "pm",
+                            data: {
+                                bg: UserInfo[socket.id].bg,
+                                mcol: UserInfo[socket.id].mcol,
+                                ucol: UserInfo[socket.id].ucol,
+                                topic: UserInfo[socket.id].topic.split("<").join("&#x3C;"),
+                                msg: pmFinalMsg,
+                                pm: socket.id,
+                                force: MyOptionpm(UserInfo[socket.id].rank),
+                                pic: UserInfo[socket.id].pic,
+                                uid: socket.id,
+                            },
+                        });
+                        socket.emit("msg", {
+                            cmd: "pm",
+                            data: {
+                                bg: UserInfo[socket.id].bg,
+                                mcol: UserInfo[socket.id].mcol,
+                                ucol: UserInfo[socket.id].ucol,
+                                topic: UserInfo[socket.id].topic.split("<").join("&#x3C;"),
+                                msg: pmFinalMsg,
+                                pm: data.data["id"],
+                                pic: UserInfo[socket.id].pic,
+                                uid: socket.id,
+                            },
+                        });
                     };
                 } else {
                     socket.emit("msg", {
