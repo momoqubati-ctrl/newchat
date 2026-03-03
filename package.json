@@ -6,7 +6,11 @@
   "scripts": {
     "start": "node server.js",
     "stop": "node -e \"process.exit(0)\"",
-    "restart": "node server.js"
+    "restart": "node server.js",
+    "perf:load": "autocannon -c 40 -d 20 http://127.0.0.1:3002/",
+    "perf:load:high": "autocannon -c 80 -d 30 http://127.0.0.1:3002/",
+    "perf:clinic:doctor": "clinic doctor -- node server.js",
+    "perf:clinic:flame": "clinic flame -- node server.js"
   },
   "dependencies": {
     "@citoyasha/yt-search": "^1.0.1",
@@ -14,6 +18,7 @@
     "bluebird": "^3.7.2",
     "child_process": "^1.0.2",
     "cors": "^2.8.6",
+    "compression": "^1.8.1",
     "ejs": "^4.0.1",
     "express": "^5.2.1",
     "g": "^2.0.1",
@@ -31,6 +36,8 @@
     "minimatch": "^10.2.2"
   },
   "devDependencies": {
+    "autocannon": "^8.0.0",
+    "clinic": "^13.0.0",
     "gulp": "^5.0.1",
     "peer": "^1.0.2"
   }
