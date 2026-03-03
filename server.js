@@ -111,8 +111,11 @@ var hostname = "";
 var ListIP = [];
 var isUserEntred = []
 const HOME_PAGE_CACHE_TTL_MS = Math.max(3000, parseInt(process.env.HOME_PAGE_CACHE_TTL_MS || "15000", 10) || 15000);
+const HOME_HTML_CACHE_TTL_MS = Math.max(1000, parseInt(process.env.HOME_HTML_CACHE_TTL_MS || "5000", 10) || 5000);
 const HomePageRenderCache = new Map();
+const HomePageHtmlCache = new Map();
 let EntrySlidesCache = { expiresAt: 0, data: [] };
+let HostEnsureState = { lastRunAt: 0, pending: false };
 
 function cleanupGiftRateBuckets() {
     const now = Date.now();
@@ -3282,6 +3285,74 @@ function setHomeRenderCache(cacheKey, data) {
     });
 }
 
+function getHomeHtmlCache(cacheKey) {
+    const row = HomePageHtmlCache.get(cacheKey);
+    if (!row) {
+        return null;
+    }
+    if (row.expiresAt <= Date.now()) {
+        HomePageHtmlCache.delete(cacheKey);
+        return null;
+    }
+    return row.html || null;
+}
+
+function setHomeHtmlCache(cacheKey, html) {
+    if (!cacheKey || typeof html !== "string" || !html) {
+        return;
+    }
+    HomePageHtmlCache.set(cacheKey, {
+        html: html,
+        expiresAt: Date.now() + HOME_HTML_CACHE_TTL_MS
+    });
+}
+
+function ensureDefaultHostRecord(hostnameValue) {
+    const now = Date.now();
+    if (HostEnsureState.pending) {
+        return;
+    }
+    if ((now - HostEnsureState.lastRunAt) < 60 * 1000) {
+        return;
+    }
+    HostEnsureState.lastRunAt = now;
+    HostEnsureState.pending = true;
+    HostRepo.getById(1).then((hostRow) => {
+        if (!hostRow) {
+            return HostRepo.create({ hostname: hostnameValue, setting: 1 }).then(() => {
+                return SiteRepo.create({ host: hostnameValue, ids: 1 }).then(() => {
+                    RefreshHostList();
+                });
+            });
+        }
+        return null;
+    }).catch((error) => {
+        console.log("HostRepo.getById failed:", error);
+    }).finally(() => {
+        HostEnsureState.pending = false;
+    });
+}
+
+function renderHomeWithCache(res, cacheKey, renderData) {
+    const cachedHtml = getHomeHtmlCache(cacheKey);
+    if (cachedHtml) {
+        return res.status(200).send(cachedHtml);
+    }
+    return res.render("index", renderData, function (err, html) {
+        if (err) {
+            console.log("index render failed:", err);
+            if (!res.headersSent) {
+                return res.status(500).send("Render error");
+            }
+            return;
+        }
+        setHomeHtmlCache(cacheKey, html);
+        if (!res.headersSent) {
+            res.status(200).send(html);
+        }
+    });
+}
+
 app.get("/", function (req, res) {
     try {
         function sendPageNotFound() {
@@ -3305,16 +3376,7 @@ app.get("/", function (req, res) {
         }
 
         hostname = req.hostname;
-        HostRepo.getById(1).then((hostRow) => {
-            if (hostRow) {
-            } else {
-                HostRepo.create({ hostname: hostname, setting: 1 });
-                SiteRepo.create({ host: hostname, ids: 1 });
-                RefreshHostList();
-            }
-        }).catch((error) => {
-            console.log("HostRepo.getById failed:", error);
-        });
+        ensureDefaultHostRecord(hostname);
     
         if (!Array.isArray(ListHost)) {
             return sendPageNotFound();
@@ -3330,7 +3392,8 @@ app.get("/", function (req, res) {
                     entrySlides: getEntrySlides(),
                     online: filteredArray(online, "s", false).length
                 });
-                return res.render("index", renderData);
+                const htmlCacheKey = req.hostname + "|" + cacheKey;
+                return renderHomeWithCache(res, htmlCacheKey, renderData);
             }
             SettingRepo.getById(settingId).then((isdres) => {
                 if (isdres) {
@@ -3393,7 +3456,8 @@ app.get("/", function (req, res) {
                                     entrySlides: getEntrySlides(),
                                     online: filteredArray(online, "s", false).length
                                 });
-                                res.render("index", renderData);
+                                const htmlCacheKey = req.hostname + "|" + cacheKey;
+                                renderHomeWithCache(res, htmlCacheKey, renderData);
                             }).catch((e) => {
                                 console.log("SiteRepo.getById error:", e);
                                 return res.status(500).send("Site repo error");
