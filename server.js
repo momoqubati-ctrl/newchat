@@ -826,6 +826,8 @@ var islink = "";
 var PendingGlobalUserUpdates = new Map();
 var PendingGlobalUserUpdatesTimer = null;
 var PendingRoomCountsTimer = null;
+const USER_UPDATE_BATCH_MS = Math.max(0, parseInt(process.env.USER_UPDATE_BATCH_MS || "35", 10) || 35);
+const ROOM_COUNTS_BATCH_MS = Math.max(0, parseInt(process.env.ROOM_COUNTS_BATCH_MS || "60", 10) || 60);
 var OnlineLookupCache = {
     at: 0,
     bySocketId: new Map(),
@@ -897,7 +899,7 @@ function broadcastUserUpdateAllMembers(userPayload) {
     if (!userPayload || !userPayload.id) return;
     PendingGlobalUserUpdates.set(String(userPayload.id), Object.assign({}, userPayload));
     if (PendingGlobalUserUpdatesTimer) return;
-    PendingGlobalUserUpdatesTimer = setTimeout(flushPendingGlobalUserUpdates, 90);
+    PendingGlobalUserUpdatesTimer = setTimeout(flushPendingGlobalUserUpdates, USER_UPDATE_BATCH_MS);
 }
 
 function buildRoomCountsSnapshot() {
@@ -930,7 +932,7 @@ function flushPendingRoomCounts() {
 
 function queueRoomCountsBroadcast() {
     if (PendingRoomCountsTimer) return;
-    PendingRoomCountsTimer = setTimeout(flushPendingRoomCounts, 120);
+    PendingRoomCountsTimer = setTimeout(flushPendingRoomCounts, ROOM_COUNTS_BATCH_MS);
 }
 const storage = multer.diskStorage({
     destination: (req, file, callback) => {

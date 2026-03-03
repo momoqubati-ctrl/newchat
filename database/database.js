@@ -3,13 +3,18 @@ const Promise = require('bluebird');
 const fs = require('fs');
 const path = require('path');
 const Config = require("../config");
+const ENABLE_SLOW_QUERY_LOG = /^(1|true|yes)$/i.test(String(process.env.ENABLE_SLOW_QUERY_LOG || ""));
 const SLOW_QUERY_MS = Math.max(50, parseInt(process.env.SLOW_QUERY_MS || Config.SlowQueryMs || 350, 10) || 350);
+const DB_POOL_LIMIT = Math.max(10, parseInt(process.env.DB_POOL_LIMIT || Config.DBPoolLimit || 20, 10) || 20);
 
 function compactSql(sql) {
     return String(sql || "").replace(/\s+/g, " ").trim().slice(0, 400);
 }
 
 function logSlowQuery(kind, sql, startedAt, params) {
+    if (!ENABLE_SLOW_QUERY_LOG) {
+        return;
+    }
     const ms = Date.now() - startedAt;
     if (ms < SLOW_QUERY_MS) {
         return;
@@ -23,7 +28,11 @@ function logSlowQuery(kind, sql, startedAt, params) {
 }
 
 const pool = mysql.createPool({
-    connectionLimit: 20,
+    connectionLimit: DB_POOL_LIMIT,
+    waitForConnections: true,
+    queueLimit: 0,
+    connectTimeout: 10000,
+    acquireTimeout: 10000,
     host: Config.HostDB,
     user: Config.UserDB,
     password: Config.PassDB,
