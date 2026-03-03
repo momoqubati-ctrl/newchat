@@ -4474,6 +4474,13 @@ function gift(id, dr3, coin) {
         request_id: rid
     });
 }
+function giftIcon(id, dr3) {
+    send("action", {
+        cmd: "gift_icon",
+        id: id,
+        gift: dr3 || ""
+    });
+}
 function resolveWallGiftTargetId(targetLid, fallbackId) {
     var lid = String(targetLid || "");
     if (lid) {
@@ -4953,8 +4960,10 @@ function upro(id) {
     }
     if (power.upgrades < 1) {
         ht.find(".ugift").hide();
+        ht.find(".ugiftico").hide();
     } else {
         ht.find(".ugift").show();
+        ht.find(".ugiftico").show();
     }
     if (!power.meiut) {
         ht.find(".meiut").hide();
@@ -5094,6 +5103,30 @@ function upro(id) {
             content: dd[0].outerHTML + "",
             trigger: "focus",
             title: "أرسل هديه !",
+            html: true
+        }).popover("show");
+        $(".popover-content").html(dd[0].outerHTML);
+    });
+    ht.find(".ugiftico").popover("hide").css("background-color", "").off().click(function () {
+        var dd = $('<div class="break fl" style="height:50%;min-width:340px;background-color:white;"></div>');
+        $.each(dro3, function (i, e) {
+            if (!e) return;
+            dd.append(
+                "<img style='padding:5px;margin:4px;max-width:80px;max-height:40px;' class='btn hand borderg corner' src='dro3/" +
+                e +
+                "' onclick='giftIcon(\"" +
+                id +
+                "\",\"" +
+                e +
+                "\");$(\".ugiftico\").popover(\"hide\");'>"
+            );
+        });
+        dd.append("<button style='padding:5px;margin:4px;' class='btn btn-primary hand borderg corner fa fa-ban' onclick='giftIcon(\"" + id + "\",\"\");$(this).parent().pop(\"remove\")'>إزاله الهدية</button>");
+        ht.find(".ugiftico").popover({
+            placment: "bottom",
+            content: dd[0].outerHTML + "",
+            trigger: "focus",
+            title: "إهداء أيقونة",
             html: true
         }).popover("show");
         $(".popover-content").html(dd[0].outerHTML);

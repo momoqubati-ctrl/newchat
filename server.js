@@ -11169,6 +11169,70 @@ io.on("connection", function (socket) {
                                     });
                                 }
                             }
+                        } else if (UserInfo[socket.id] && UserInfo[data.data["id"]] && data.data["cmd"] == "gift_icon") {
+                            const sender = UserInfo[socket.id];
+                            const receiver = UserInfo[data.data["id"]];
+                            if (!sender || !receiver) {
+                                return;
+                            }
+                            if (receiver.offline == true) {
+                                socket.emit("msg", {
+                                    cmd: "not",
+                                    data: {
+                                        topic: "",
+                                        force: 1,
+                                        msg: "المستخدم غير متصل بالانترنت في الوقت الحالي",
+                                        user: "",
+                                    },
+                                });
+                                return;
+                            }
+
+                            const selectedIcon = typeof data.data["gift"] == "string" ? String(data.data["gift"]).trim() : "";
+                            if (selectedIcon && dro3s.findIndex((x) => String(x) === selectedIcon) === -1) {
+                                socket.emit("msg", {
+                                    cmd: "not",
+                                    data: {
+                                        topic: "",
+                                        force: 1,
+                                        msg: "أيقونة الهدية غير صالحة",
+                                        user: "",
+                                    },
+                                });
+                                return;
+                            }
+
+                            receiver.ico = selectedIcon ? "/dro3/" + selectedIcon : "";
+                            const receiverOnlineIndex = getOnlineIndexBySocketIdCached(data.data["id"], true);
+                            if (receiverOnlineIndex != -1) {
+                                online[receiverOnlineIndex].ico = receiver.ico;
+                                broadcastUserUpdateAllMembers(online[receiverOnlineIndex]);
+                            }
+                            if (receiver.uid) {
+                                UsersRepo.updateIco({ ico: receiver.ico, uid: receiver.uid }).catch((err) => console.log(err));
+                            }
+
+                            socket.emit("msg", {
+                                cmd: "not",
+                                data: {
+                                    topic: "",
+                                    msg: selectedIcon ? "تم إهداء الأيقونة بنجاح" : "تم إزالة أيقونة الهدية",
+                                    user: "",
+                                    force: 1,
+                                },
+                            });
+
+                            socket.to(data.data["id"]).emit("msg", {
+                                cmd: "not",
+                                data: {
+                                    topic: "",
+                                    msg: selectedIcon
+                                        ? "تم إهداءك أيقونة هدية من " + (sender.topic || "مستخدم")
+                                        : "تم إزالة أيقونة الهدية الخاصة بك",
+                                    user: socket.id,
+                                    force: 1,
+                                },
+                            });
                         } else if (UserInfo[socket.id] && UserInfo[data.data["id"]] && data.data["cmd"] == "gift") {
                             const sender = UserInfo[socket.id];
                             const receiver = UserInfo[data.data["id"]];
