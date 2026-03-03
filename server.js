@@ -3477,18 +3477,47 @@ function UserDisconnect(data) {
 };
 
 function ektisara(data) {
-    if (data) {
-        if (data.includes('/:')) {
-            return;
-        };
-        const isdone = noletter.findIndex((x) => data.includes(x.v) && x.path == "amsgs");
-        const noletter2 = noletter.findIndex((x) => data.search(x.v) != -1 && x.path == "bmsgs");
-        if (noletter2 != -1 && isdone == -1) {
-            return '';
-        }
-        return replaceEktisar(data);
+    if (data === undefined || data === null) {
+        return "";
+    }
+    data = String(data);
+    if (data.includes('/:')) {
+        return "";
+    }
+    const isdone = noletter.findIndex((x) => data.includes(x.v) && x.path == "amsgs");
+    const noletter2 = noletter.findIndex((x) => data.search(x.v) != -1 && x.path == "bmsgs");
+    if (noletter2 != -1 && isdone == -1) {
+        return "";
+    }
+    return replaceEktisar(data);
+}
+
+function getWallLikeNumber(key, fallback) {
+    const raw = walllikes && walllikes[key] != null ? walllikes[key] : fallback;
+    const parsed = parseInt(raw, 10);
+    if (!Number.isFinite(parsed)) {
+        return fallback;
+    }
+    return parsed;
+}
+
+function emitLengthLimitNotice(socket, key) {
+    const labels = {
+        lengthMsgRoom: "عدد احرف الرسالة المسموح بها في العام",
+        lengthMsgPm: "عدد احرف الرسالة المسموح بها في الخاص",
+        lengthMsgBc: "عدد احرف الرسالة المسموح بها في الحائط",
     };
-};
+    const limit = getWallLikeNumber(key, 0);
+    socket.emit("msg", {
+        cmd: "not",
+        data: {
+            topic: "",
+            force: 1,
+            msg: (labels[key] || "عدد الاحرف المسموح بها") + " " + limit,
+            user: "",
+        },
+    });
+}
 
 app.get("/cp.nd", function (req, res) {
     try {
@@ -7974,6 +8003,11 @@ io.on("connection", function (socket) {
                         });
                     } else {
                         if (data.data.msg) {
+                            const msgRoomLimit = getWallLikeNumber("lengthMsgRoom", 250);
+                            if (msgRoomLimit <= 0) {
+                                emitLengthLimitNotice(socket, "lengthMsgRoom");
+                                return;
+                            }
                             const idmsg = stringGen(10);
                             FilterChat(data.data.msg);
                             if (UserInfo[socket.id]) {
@@ -8041,7 +8075,7 @@ io.on("connection", function (socket) {
                                         mi: idmsg,
                                         mcol: UserInfo[socket.id].mcol,
                                         uid: UserInfo[socket.id].id,
-                                        msg: data.data.msg.slice(0, walllikes.lengthMsgRoom),
+                                        msg: data.data.msg.slice(0, msgRoomLimit),
                                         pic: UserInfo[socket.id].pic,
                                         topic: UserInfo[socket.id].topic.split("<").join("&#x3C;"),
                                         ucol: UserInfo[socket.id].ucol,
@@ -8056,7 +8090,7 @@ io.on("connection", function (socket) {
                                         reply: Config.Reply ? data.data.reply : null,
                                         mcol: UserInfo[socket.id].mcol,
                                         uid: UserInfo[socket.id].id,
-                                        msg: ektisara(data.data.msg.slice(0, walllikes.lengthMsgRoom)),
+                                        msg: ektisara(data.data.msg.slice(0, msgRoomLimit)),
                                         pic: UserInfo[socket.id].pic,
                                         topic: UserInfo[socket.id].topic.split("<").join("&#x3C;"),
                                         ucol: UserInfo[socket.id].ucol,
@@ -8181,6 +8215,11 @@ io.on("connection", function (socket) {
                         };
                     }, 60000 * SiteSetting["wallminutes"]);
 
+                    const bcMsgLimit = getWallLikeNumber("lengthMsgBc", 250);
+                    if (bcMsgLimit <= 0) {
+                        emitLengthLimitNotice(socket, "lengthMsgBc");
+                        return;
+                    }
                     if (ektisara(data.data.msg) || data.data.link) {
                         if (UserInfo[socket.id]) {
                             UserInfo[socket.id].tikmsg += 1;
@@ -8232,7 +8271,7 @@ io.on("connection", function (socket) {
                                     uid: socket.id,
                                     mcol: UserInfo[socket.id].mcol,
                                     pic: UserInfo[socket.id].pic,
-                                    msg: ektisara(data.data.msg.slice(0, walllikes.lengthMsgBc)) || " <a href=" + data.data.link + ' target="_blank"  class="uplink">' + data.data.link + "</a>",
+                                    msg: ektisara(data.data.msg.slice(0, bcMsgLimit)) || " <a href=" + data.data.link + ' target="_blank"  class="uplink">' + data.data.link + "</a>",
                                     topic: UserInfo[socket.id].topic,
                                     ucol: UserInfo[socket.id].ucol,
                                 });
@@ -8253,7 +8292,7 @@ io.on("connection", function (socket) {
                                     lid: UserInfo[socket.id].lid,
                                     uid: socket.id,
                                     mcol: UserInfo[socket.id].mcol,
-                                    msg: ektisara(data.data.msg.slice(0, walllikes.lengthMsgBc)) || " <a href=" + data.data.link + ' target="_blank"  class="uplink">' + data.data.link + "</a>",
+                                    msg: ektisara(data.data.msg.slice(0, bcMsgLimit)) || " <a href=" + data.data.link + ' target="_blank"  class="uplink">' + data.data.link + "</a>",
                                     pic: UserInfo[socket.id].pic,
                                     topic: UserInfo[socket.id].topic.split("<").join("&#x3C;"),
                                     ucol: UserInfo[socket.id].ucol,
@@ -8378,6 +8417,11 @@ io.on("connection", function (socket) {
                         };
                     }, 60000 * SiteSetting["wallminutes"]);
 
+                    const bc2MsgLimit = getWallLikeNumber("lengthMsgBc", 250);
+                    if (bc2MsgLimit <= 0) {
+                        emitLengthLimitNotice(socket, "lengthMsgBc");
+                        return;
+                    }
                     if (ektisara(data.data.msg) || data.data.link) {
                         if (UserInfo[socket.id]) {
                             UserInfo[socket.id].tikmsg += 1;
@@ -8425,7 +8469,7 @@ io.on("connection", function (socket) {
                                 mcol: UserInfo[socket.id].mcol,
                                 pic: UserInfo[socket.id].pic,
                                // msg: " <a href=" + data.data.link + ' target="_blank"  class="uplink">' + data.data.link + "</a>"  + "<br/>"+ ektisara(data.data.msg.slice(0, walllikes.lengthMsgBc)),
-                               msg:  "<div class'ssss' style='padding: 0px;width: 100%;color: rgb(0, 0, 0);border: 1px solid #ddd !important;border-radius: 19px !important;background: #f3f3f3 !important;padding: 10px !important;text-align: center;'>"+ "<a href=" + data.data.link + ' target="_blank"  class="uplink">' + data.data.link + "</a>"+"<br/>"+ektisara(data.data.msg.slice(0, walllikes.lengthMsgBc))+ "</div>",
+                               msg:  "<div class'ssss' style='padding: 0px;width: 100%;color: rgb(0, 0, 0);border: 1px solid #ddd !important;border-radius: 19px !important;background: #f3f3f3 !important;padding: 10px !important;text-align: center;'>"+ "<a href=" + data.data.link + ' target="_blank"  class="uplink">' + data.data.link + "</a>"+"<br/>"+ektisara(data.data.msg.slice(0, bc2MsgLimit))+ "</div>",
                                 topic: UserInfo[socket.id].topic,
                                 ucol: UserInfo[socket.id].ucol,
                             });
@@ -8443,7 +8487,7 @@ io.on("connection", function (socket) {
                                 lid: UserInfo[socket.id].lid,
                                 uid: socket.id,
                                 mcol: UserInfo[socket.id].mcol,
-                                msg:  "<div class'ssss' style='padding: 0px;width: 100%;color: rgb(0, 0, 0);border: 1px solid #ddd !important;border-radius: 19px !important;background: #f3f3f3 !important;padding: 10px !important;text-align: center;'>"+ "<a href=" + data.data.link + ' target="_blank"  class="uplink">' + data.data.link + "</a>"+"<br/>"+ektisara(data.data.msg.slice(0, walllikes.lengthMsgBc))+ "</div>",
+                                msg:  "<div class'ssss' style='padding: 0px;width: 100%;color: rgb(0, 0, 0);border: 1px solid #ddd !important;border-radius: 19px !important;background: #f3f3f3 !important;padding: 10px !important;text-align: center;'>"+ "<a href=" + data.data.link + ' target="_blank"  class="uplink">' + data.data.link + "</a>"+"<br/>"+ektisara(data.data.msg.slice(0, bc2MsgLimit))+ "</div>",
                                 pic: UserInfo[socket.id].pic,
                                 topic: UserInfo[socket.id].topic.split("<").join("&#x3C;"),
                                 ucol: UserInfo[socket.id].ucol,
@@ -9178,6 +9222,11 @@ io.on("connection", function (socket) {
                 if (UserInfo[socket.id].rep >= SiteSetting["pmlikes"]) {
                     FilterChat(data.data.msg);
                     if (data.data.msg || data.data.link) {
+                        const pmMsgLimit = getWallLikeNumber("lengthMsgPm", 250);
+                        if (pmMsgLimit <= 0) {
+                            emitLengthLimitNotice(socket, "lengthMsgPm");
+                            return;
+                        }
                         UserInfo[socket.id].tikmsg += 1;
                         clearTimeout(istime);
                         if (UserInfo[socket.id].tikmsg >= MaxRep) {
@@ -9223,7 +9272,7 @@ io.on("connection", function (socket) {
                                     mcol: UserInfo[socket.id].mcol,
                                     ucol: UserInfo[socket.id].ucol,
                                     topic: UserInfo[socket.id].topic.split("<").join("&#x3C;"),
-                                    msg: data.data.msg.slice(0, walllikes.lengthMsgPm) || " <a href=" + data.data.link + ' target="_blank"  class="uplink">' + data.data.link + "</a>",
+                                    msg: data.data.msg.slice(0, pmMsgLimit) || " <a href=" + data.data.link + ' target="_blank"  class="uplink">' + data.data.link + "</a>",
                                     pm: data.data["id"],
                                     pic: UserInfo[socket.id].pic,
                                     uid: socket.id,
@@ -9237,7 +9286,7 @@ io.on("connection", function (socket) {
                                     mcol: UserInfo[socket.id].mcol,
                                     ucol: UserInfo[socket.id].ucol,
                                     topic: UserInfo[socket.id].topic.split("<").join("&#x3C;"),
-                                    msg: ektisara(data.data.msg.slice(0, walllikes.lengthMsgPm)) || " <a href=" + data.data.link + ' target="_blank"  class="uplink">' + data.data.link + "</a>",
+                                    msg: ektisara(data.data.msg.slice(0, pmMsgLimit)) || " <a href=" + data.data.link + ' target="_blank"  class="uplink">' + data.data.link + "</a>",
                                     pm: socket.id,
                                     force: MyOptionpm(UserInfo[socket.id].rank),
                                     pic: UserInfo[socket.id].pic,
@@ -9252,7 +9301,7 @@ io.on("connection", function (socket) {
                                     mcol: UserInfo[socket.id].mcol,
                                     ucol: UserInfo[socket.id].ucol,
                                     topic: UserInfo[socket.id].topic.split("<").join("&#x3C;"),
-                                    msg: ektisara(data.data.msg.slice(0, walllikes.lengthMsgPm)) || " <a href=" + data.data.link + ' target="_blank"  class="uplink">' + data.data.link + "</a>",
+                                    msg: ektisara(data.data.msg.slice(0, pmMsgLimit)) || " <a href=" + data.data.link + ' target="_blank"  class="uplink">' + data.data.link + "</a>",
                                     pm: data.data["id"],
                                     pic: UserInfo[socket.id].pic,
                                     uid: socket.id,
