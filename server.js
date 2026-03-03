@@ -17,6 +17,7 @@ const isPowers = require("./powers");
 const NoNames = require("./names");
 const Config = require("./config");
 const cors = require("cors");
+const compression = require("compression");
 const AppDataBase = require("./database/database");
 const GetBots = require("./router/bots_list");
 const GetBand = require("./router/ban_list");
@@ -2789,7 +2790,19 @@ var bodyParser = require('body-parser');
 app.set("views", path.join(__dirname, "public"));
 app.set("view engine", "ejs");
 
-app.use(express.static(__dirname + "/public"));
+app.use(
+    compression({
+        threshold: 1024,
+        level: 6
+    })
+);
+app.use(
+    express.static(path.join(__dirname, "public"), {
+        etag: true,
+        lastModified: true,
+        maxAge: "1h"
+    })
+);
 app.use(
     cors({
         credentials: true,
@@ -5499,7 +5512,13 @@ app.get("/cp/token=:token", function (req, res, next) {
 
 });
 
-app.use(express.static("uploads"));
+app.use(
+    express.static("uploads", {
+        etag: true,
+        lastModified: true,
+        maxAge: "10m"
+    })
+);
 
 function savelogin(data) {
     try {
