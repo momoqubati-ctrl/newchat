@@ -6459,8 +6459,6 @@ io.on("connection", function (socket) {
                     if (roomslists[isrooma].broadcast) {
                         io.to(UserInfo[socket.id].idroom).emit("broadcasting", { cmd: "rjoin", user: socket.id });
                         emitRoomMicStateToSocket(socket, UserInfo[socket.id].idroom);
-                        console.log("broadcasting");
-                        console.log(PeerRoom[UserInfo[socket.id].idroom]);
                     };
                 };
             };
@@ -6471,7 +6469,6 @@ io.on("connection", function (socket) {
   
 
     socket.on("remstorv",function(data){
-        console.log("remstorv");
         StorieRep.delete({sid:data.sid,id:data.id});
        
         io.emit("msg", { cmd: "rremstori", data:data.sid });
@@ -6899,9 +6896,6 @@ io.on("connection", function (socket) {
                             if (roomslists[index].broadcast) {
                                 io.to(data.idroom).emit("broadcasting", { cmd: "rjoin", user: socket.id });
                                 emitRoomMicStateToSocket(socket, data.idroom);
-                                console.log("broadcasting");
-                                console.log("this");
-                                console.log(PeerRoom[data.idroom]);
                             }
                         }
                     }
@@ -8995,10 +8989,7 @@ io.on("connection", function (socket) {
                                     io.to(data.data["id"]).emit("broadcasting", { cmd: "rjoin", user: socket.id });
                                     emitRoomMicStateToSocket(socket, data.data["id"]);
                                    
-                                    console.log("broadcasting");
-                                    console.log("mohammed");
                                     
-                                    console.log(PeerRoom[data.idroom]);
                                 }
                                 io.to(data.data["mr"]).emit("broadcasting", { cmd: "rleaves", user: socket.id });
                                 socket.join(data.data["id"]);
@@ -9858,7 +9849,6 @@ io.on("connection", function (socket) {
                     if (UserInfo[socket.id].uid) {
                         UsersRepo.updatePich({ uid: UserInfo[socket.id].uid, pich: data.data["pic2"] }).then((uruser) => {
                             if (uruser) {
-                                console.log("updatepich");
                                 socket.emit("msg", { cmd: "savepic2", data: data.data["pic2"] });
                             }
                         });
@@ -10076,8 +10066,6 @@ io.on("connection", function (socket) {
                                     if (isro.broadcast) {
                                         io.to(data.data["id"]).emit("broadcasting", { cmd: "rjoin", user: data.data["id"] });
                                         emitRoomMicStateToRoom(data.data["id"]);
-                                        console.log("broadcasting");
-                                        console.log(PeerRoom[data.idroom]);
                                     } else {
 
                                     };
@@ -10712,8 +10700,6 @@ io.on("connection", function (socket) {
                                     if (clearUserMicSlots(UserInfo[socket.id].idroom, socket.id)) {
                                         io.to(UserInfo[socket.id].idroom).emit("broadcasting", { cmd: "rleave", user: socket.id });
                                         emitRoomMicStateToRoom(UserInfo[socket.id].idroom);
-                                        console.log("broadcasting");
-                                        console.log(PeerRoom[UserInfo[socket.id].idroom]);
                                     }
                                 }
                             }
