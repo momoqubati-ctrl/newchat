@@ -1590,6 +1590,7 @@ function applyOwnerBadgeInline(msgEl, userObj) {
         return;
     }
     msgEl.find(".room-owner-badge-inline").remove();
+    applyGiftIconToTopicWrap(msgEl, userObj);
     var badge = getRoomOwnerBadgeForUser(userObj);
     if (!badge) {
         return;
@@ -1669,6 +1670,7 @@ function applySiteBadgeInline(msgEl, userObj) {
         return;
     }
     msgEl.find(".site-badge-inline").remove();
+    applyGiftIconToTopicWrap(msgEl, userObj);
     var badge = getSiteBadgeForUser(userObj);
     if (!badge) {
         return;
@@ -1690,6 +1692,7 @@ function applySiteBadgeToTopicWrap(wrapEl, userObj) {
         return;
     }
     wrapEl.find(".site-badge-inline").remove();
+    applyGiftIconToTopicWrap(wrapEl, userObj);
     var badge = getSiteBadgeForUser(userObj);
     if (!badge) {
         return;
@@ -1705,6 +1708,33 @@ function applySiteBadgeToTopicWrap(wrapEl, userObj) {
     nameEl.text(badge.name);
     badgeEl.append(nameEl);
     wrapEl.find(".u-topic").after(badgeEl);
+}
+function getGiftIco(u) {
+    if (!u) return "";
+    var gi = (u.gift_ico || u.giftIco || "").toString().trim();
+    if (gi && gi.indexOf("dro3/") !== -1) return gi;
+    return "";
+}
+function applyGiftIconToTopicWrap(wrapEl, userObj) {
+    if (!wrapEl || !wrapEl.length) {
+        return;
+    }
+    wrapEl.find(".u-gico").remove();
+    var gi = getGiftIco(userObj);
+    if (!gi) {
+        return;
+    }
+    var gEl = $("<img class='u-gico fl' style='max-height:18px;margin:0 2px 0 0;object-fit:contain;' alt='' />");
+    gEl.attr("src", gi);
+    var anchor = wrapEl.find(".u-ico").first();
+    if (anchor.length) {
+        anchor.before(gEl);
+        return;
+    }
+    anchor = wrapEl.find(".u-topic").first();
+    if (anchor.length) {
+        anchor.before(gEl);
+    }
 }
 function roomChanged(isme) {
     $("#users").find(".inroom").removeClass("inroom");
@@ -5180,8 +5210,12 @@ function upro(id) {
         backdrop: "static"
     });
     var uico = "";
+    var giftIco = getGiftIco(u);
+    if (giftIco != "") {
+        uico += '<img class="fl u-gico" alt="" src="' + giftIco + '" style="max-height:18px;margin-right:2px;">';
+    }
     if (ico != "") {
-        uico = '<img class="fl u-ico"  alt="" src="' + ico + '">';
+        uico += '<img class="fl u-ico"  alt="" src="' + ico + '">';
     }
     ht.find(".modal-title").html("<img style='width:18px;height:18px;' src='" + u.pic + "'>" + uico + u.topic);
     ht.find(".upm").off().click(function () {

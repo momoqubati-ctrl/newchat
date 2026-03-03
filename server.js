@@ -5619,6 +5619,7 @@ function EnterBoot(data) {
             rep: data.rep,
             coin: Math.max(0, parseInt(data.coin, 10) || 0),
             ico: data.ico,
+            gift_ico: data.gift_ico || "",
             evaluation: data.eva,
             username: data.username,
             islike: data.islike,
@@ -5661,6 +5662,7 @@ function EnterBoot(data) {
                 co: data.code,
                 evaluation: data.eva,
                 ico: data.ico,
+                gift_ico: data.gift_ico || "",
                 id: data.id,
                  //username: data.username.split("<").join("&#x3C;"),
                 idreg: data.idreg,
@@ -5694,6 +5696,7 @@ function EnterBoot(data) {
                     // username: data.username.split("<").join("&#x3C;"),
                     evaluation: data.eva,
                     ico: data.ico || "",
+                    gift_ico: data.gift_ico || "",
                     id: data.id,
                     istolk: false,
                     idreg: data.idreg,
@@ -6368,6 +6371,7 @@ io.on("connection", function (socket) {
                 rep: data.rep,
                 coin: Math.max(0, parseInt(data.coin, 10) || 0),
                 ico: data.ico,
+                gift_ico: data.gift_ico || "",
                 evaluation: data.eva,
                 username: data.username,
                 islike: data.islike,
@@ -6452,6 +6456,7 @@ io.on("connection", function (socket) {
                         co: data.code,
                         evaluation: data.eva,
                         ico: data.ico,
+                        gift_ico: data.gift_ico || "",
                         id: socket.id,
                         idreg: data.idreg,
                         lid: data.lid,
@@ -6485,6 +6490,7 @@ io.on("connection", function (socket) {
                             co: data.code,
                             evaluation: data.eva,
                             ico: data.ico || "",
+                            gift_ico: data.gift_ico || "",
                             id: socket.id,
                             // username: data.username.split("<").join("&#x3C;"),
                             idreg: data.idreg,
@@ -6517,6 +6523,7 @@ io.on("connection", function (socket) {
                         co: data.code,
                         evaluation: data.eva,
                         ico: data.ico,
+                        gift_ico: data.gift_ico || "",
                         id: socket.id,
                      //username: data.username.split("<").join("&#x3C;"),
                         idreg: data.idreg,
@@ -6551,6 +6558,7 @@ io.on("connection", function (socket) {
                             // username: data.username.split("<").join("&#x3C;"),
                             evaluation: data.eva,
                             ico: data.ico || "",
+                            gift_ico: data.gift_ico || "",
                             id: socket.id,
                             istolk: false,
                             idreg: data.idreg,
@@ -11202,14 +11210,14 @@ io.on("connection", function (socket) {
                                 return;
                             }
 
-                            receiver.ico = selectedIcon ? "/dro3/" + selectedIcon : "";
+                            receiver.gift_ico = selectedIcon ? "/dro3/" + selectedIcon : "";
                             const receiverOnlineIndex = getOnlineIndexBySocketIdCached(data.data["id"], true);
                             if (receiverOnlineIndex != -1) {
-                                online[receiverOnlineIndex].ico = receiver.ico;
+                                online[receiverOnlineIndex].gift_ico = receiver.gift_ico;
                                 broadcastUserUpdateAllMembers(online[receiverOnlineIndex]);
                             }
                             if (receiver.uid) {
-                                UsersRepo.updateIco({ ico: receiver.ico, uid: receiver.uid }).catch((err) => console.log(err));
+                                UsersRepo.updateGiftIco({ gift_ico: receiver.gift_ico, uid: receiver.uid }).catch((err) => console.log(err));
                             }
 
                             socket.emit("msg", {

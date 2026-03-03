@@ -77,11 +77,15 @@ class GetUsers {
             }).then(() => {
                 return this.ensureColumnExists("coins", "BIGINT DEFAULT 0");
             }).then(() => {
+                return this.ensureColumnExists("gift_ico", "VARCHAR(255) DEFAULT ''");
+            }).then(() => {
                 return this.dao.run("UPDATE users SET site_badge_id = '' WHERE site_badge_id IS NULL");
             }).then(() => {
                 return this.dao.run("UPDATE users SET site_badge = '' WHERE site_badge IS NULL");
             }).then(() => {
                 return this.dao.run("UPDATE users SET coins = 0 WHERE coins IS NULL");
+            }).then(() => {
+                return this.dao.run("UPDATE users SET gift_ico = '' WHERE gift_ico IS NULL");
             }).then(() => {
                 return this.ensureIndexExists("idx_users_uid", "uid", false);
             }).then(() => {
@@ -136,6 +140,11 @@ class GetUsers {
 	 updateIco(data) {
         if (data) {
             return this.dao.run(`UPDATE users SET ico = ? WHERE uid = ?`, [data.ico, data.uid]);
+        }
+    }
+    updateGiftIco(data) {
+        if (data) {
+            return this.dao.run(`UPDATE users SET gift_ico = ? WHERE uid = ?`, [data.gift_ico, data.uid]);
         }
     }
     updatethem(data) {
