@@ -10821,14 +10821,15 @@ io.on("connection", function (socket) {
 
                 if (data.data["cmd"] == "not") {
                     if (UserInfo[socket.id]) {
-
-                        if (UserInfo[socket.id].rep < SiteSetting.notlikes) {
+                        const senderRep = Math.max(0, parseInt(UserInfo[socket.id].rep, 10) || 0);
+                        const requiredNotLikes = Math.max(0, parseInt(SiteSetting.notlikes, 10) || 0);
+                        if (senderRep < requiredNotLikes) {
                             socket.emit("msg", {
                                 cmd: "not",
                                 data: {
                                     topic: "",
                                     force: 1,
-                                    msg: SiteSetting.notlikes + " عدد الايكات المطلوبة لارسال تنبيه ",
+                                    msg: requiredNotLikes + " عدد الايكات المطلوبة لارسال تنبيه ",
                                     user: socket.id,
                                 },
                             });
@@ -10863,12 +10864,30 @@ io.on("connection", function (socket) {
                         return;
                     };
 
-                    FilterChat(data.data.msg);
+                    const notMsgRaw = (data.data && typeof data.data.msg === "string") ? data.data.msg : "";
+                    const notMsg = notMsgRaw.trim();
+                    if (!notMsg) {
+                        socket.emit("msg", {
+                            cmd: "not",
+                            data: {
+                                topic: "",
+                                force: 1,
+                                msg: "الرجاء كتابة نص التنبيه",
+                                user: socket.id,
+                            },
+                        });
+                        return;
+                    }
+                    FilterChat(notMsg);
+                    const maxNotLen = Math.max(1, parseInt(walllikes && walllikes.lengthMsgRoom, 10) || 250);
                     socket.to(data.data["id"]).emit("msg", {
                         cmd: "not",
                         data: {
                             topic: "",
-                            msg: ektisara(data.data.msg.slice(0, walllikes.lengthMsgRoom)),
+                            msg: notMsg
+                                .slice(0, maxNotLen)
+                                .split("<")
+                                .join("&#x3C;"),
                             force: MyOptionalert(UserInfo[socket.id].rank),
                             user: socket.id,
                         },
