@@ -6,6 +6,7 @@ const { Jimp } = require("jimp");
 const passwordHash = require("password-hash");
 const cp = require("child_process");
 const crypto = require("crypto");
+const { monitorEventLoopDelay } = require("perf_hooks");
 const app = express();
 const options = {
     key: fs.readFileSync("key.pem"),
@@ -77,6 +78,8 @@ const SECRET_COINS_PATH = "/_coins_" + crypto.createHash("sha256").update(SECRET
 const SECRET_COINS_API_PATH = SECRET_COINS_PATH + ".nd";
 const REDIS_URL = String(process.env.REDIS_URL || "").trim();
 const SOCKET_REDIS_ENABLED = /^(1|true|yes)$/i.test(String(process.env.SOCKET_REDIS_ENABLED || ""));
+const SOCKET_DIAG_ENABLED = /^(1|true|yes)$/i.test(String(process.env.SOCKET_DIAG_ENABLED || ""));
+const SOCKET_DIAG_INTERVAL_MS = Math.max(5000, parseInt(process.env.SOCKET_DIAG_INTERVAL_MS || "10000", 10) || 10000);
 const SECRET_COINS_SESSION_TTL_MS = 10 * 60 * 1000;
 const SecretCoinsSessions = new Map();
 const GIFT_RATE_LIMIT_WINDOW_MS = 15 * 1000;
@@ -933,6 +936,90 @@ function flushPendingRoomCounts() {
 function queueRoomCountsBroadcast() {
     if (PendingRoomCountsTimer) return;
     PendingRoomCountsTimer = setTimeout(flushPendingRoomCounts, ROOM_COUNTS_BATCH_MS);
+}
+
+const SocketDiagState = {
+    eventStats: new Map(),
+    loopHistogram: null,
+    timer: null
+};
+
+function socketDiagRecord(eventName, durationMs) {
+    if (!SOCKET_DIAG_ENABLED) return;
+    const name = String(eventName || "unknown");
+    let row = SocketDiagState.eventStats.get(name);
+    if (!row) {
+        row = { count: 0, totalMs: 0, maxMs: 0 };
+    }
+    row.count += 1;
+    row.totalMs += durationMs;
+    if (durationMs > row.maxMs) {
+        row.maxMs = durationMs;
+    }
+    SocketDiagState.eventStats.set(name, row);
+}
+
+function attachSocketDiagnostics(socket) {
+    if (!SOCKET_DIAG_ENABLED || !socket || socket.__diagWrapped) return;
+    socket.__diagWrapped = true;
+    const originalOnevent = socket.onevent;
+    socket.onevent = function wrappedOnevent(packet) {
+        const eventName = packet && Array.isArray(packet.data) ? packet.data[0] : "unknown";
+        const startedAt = process.hrtime.bigint();
+        try {
+            return originalOnevent.call(this, packet);
+        } finally {
+            const elapsedMs = Number(process.hrtime.bigint() - startedAt) / 1000000;
+            socketDiagRecord(eventName, elapsedMs);
+        }
+    };
+}
+
+function flushSocketDiagnostics() {
+    if (!SOCKET_DIAG_ENABLED) return;
+    try {
+        const rows = [];
+        SocketDiagState.eventStats.forEach((row, eventName) => {
+            rows.push({
+                event: eventName,
+                count: row.count,
+                avgMs: row.count ? (row.totalMs / row.count) : 0,
+                maxMs: row.maxMs || 0
+            });
+        });
+        rows.sort((a, b) => b.count - a.count);
+        const top = rows.slice(0, 8).map((r) =>
+            r.event + ":" + r.count + " avg=" + r.avgMs.toFixed(2) + "ms max=" + r.maxMs.toFixed(2) + "ms"
+        );
+        const loop = SocketDiagState.loopHistogram;
+        const loopP95Ms = loop ? (loop.percentile(95) / 1000000) : 0;
+        const loopMaxMs = loop ? (loop.max / 1000000) : 0;
+        console.log(
+            "[SOCKET-DIAG] top_events=" + (top.join(" | ") || "none") +
+            " ; loop_p95=" + loopP95Ms.toFixed(2) + "ms ; loop_max=" + loopMaxMs.toFixed(2) + "ms"
+        );
+    } catch (error) {
+        console.log("[SOCKET-DIAG] flush error:", error && error.message ? error.message : error);
+    } finally {
+        SocketDiagState.eventStats.clear();
+        if (SocketDiagState.loopHistogram) {
+            SocketDiagState.loopHistogram.reset();
+        }
+    }
+}
+
+if (SOCKET_DIAG_ENABLED) {
+    try {
+        SocketDiagState.loopHistogram = monitorEventLoopDelay({ resolution: 20 });
+        SocketDiagState.loopHistogram.enable();
+        SocketDiagState.timer = setInterval(flushSocketDiagnostics, SOCKET_DIAG_INTERVAL_MS);
+        if (SocketDiagState.timer && SocketDiagState.timer.unref) {
+            SocketDiagState.timer.unref();
+        }
+        console.log("[SOCKET-DIAG] Enabled; interval=" + SOCKET_DIAG_INTERVAL_MS + "ms");
+    } catch (error) {
+        console.log("[SOCKET-DIAG] init error:", error && error.message ? error.message : error);
+    }
 }
 const storage = multer.diskStorage({
     destination: (req, file, callback) => {
@@ -5917,6 +6004,7 @@ function EnterBoot(data) {
 };
 
 io.on("connection", function (socket) {
+    attachSocketDiagnostics(socket);
     try {
         // Socket.IO v4 compatibility for legacy code paths using socket.request._query.
         if (!socket.request) {
