@@ -6310,7 +6310,7 @@ body > div.center-block.bg.dad > div > div.break.fl > img {
         <ul>
             <% splitSlides.forEach(function(slideUrl, idx){ %>
             <li class="<%= idx === 0 ? 'active' : '' %>">
-                <img src="<%= slideUrl %>" alt="entry-split-<%= idx + 1 %>">
+                <img src="<%= slideUrl %>" alt="entry-split-<%= idx + 1 %>" loading="<%= idx === 0 ? 'eager' : 'lazy' %>" decoding="async">
             </li>
             <% }) %>
         </ul>
@@ -8092,98 +8092,6 @@ crossorigin="anonymous"></script> -->
 <link rel="stylesheet" href="js/zuck/dist/skins/vemdezap.css">
 <link rel="stylesheet" href="js/zuck/dist/skins/facesnap.css">
 <link rel="stylesheet" href="js/zuck/dist/skins/snapssenger.css"> -->
-<script>
-
-</script>
-
-<script>
-
-    // var stor = [
-    //     Zuck.buildTimelineItem(
-    //       "ramon2", 
-    //       "https://raw.githubusercontent.com/ramon82/assets/master/zuck.js/users/1.jpg",
-    //       "Ramon",
-    //       "https://ramon.codes",
-    //       timestamp(),
-    //       [
-    //         ["ramon-1", "photo", 3, "https://raw.githubusercontent.com/ramon82/assets/master/zuck.js/stories/1.jpg", "https://raw.githubusercontent.com/ramon82/assets/master/zuck.js/stories/1.jpg", '', false, false, timestamp()],
-    //         ["ramon-2", "video", 0, "https://raw.githubusercontent.com/ramon82/assets/master/zuck.js/stories/2.mp4", "https://raw.githubusercontent.com/ramon82/assets/master/zuck.js/stories/2.jpg", '', false, false, timestamp()],
-    //         ["ramon-3", "photo", 3, "https://raw.githubusercontent.com/ramon82/assets/master/zuck.js/stories/3.png", "https://raw.githubusercontent.com/ramon82/assets/master/zuck.js/stories/3.png", '#', 'مرحبا بكم منورين ', false, timestamp()],
-    //         ["ramon-4", "photo", 3, "https://raw.githubusercontent.com/ramon82/assets/master/zuck.js/stories/3.png", "https://raw.githubusercontent.com/ramon82/assets/master/zuck.js/stories/3.png", '#', 'مرحبا بكم منورين ', false, timestamp()]
-    //       ]
-    //     ),
-    //     Zuck.buildTimelineItem(
-    //       "gorillaz2",
-    //       "https://raw.githubusercontent.com/ramon82/assets/master/zuck.js/users/2.jpg",
-    //       "Gorillaz",
-    //       "",
-    //       timestamp(),
-    //       [
-    //         ["gorillaz-1", "video", 0, "https://raw.githubusercontent.com/ramon82/assets/master/zuck.js/stories/4.mp4", "https://raw.githubusercontent.com/ramon82/assets/master/zuck.js/stories/4.jpg", '', false, false, timestamp()],
-    //         ["gorillaz-2", "photo", 3, "https://raw.githubusercontent.com/ramon82/assets/master/zuck.js/stories/5.jpg", "https://raw.githubusercontent.com/ramon82/assets/master/zuck.js/stories/5.jpg", '', false, false, timestamp()],
-    //       ]
-    //     ),
-    //     Zuck.buildTimelineItem(
-    //       "ladygaga2",
-    //       "https://raw.githubusercontent.com/ramon82/assets/master/zuck.js/users/3.jpg",
-    //       "Lady Gaga",
-    //       "",
-    //       timestamp(),
-    //       [
-    //         ["ladygaga-1", "photo", 5, "https://raw.githubusercontent.com/ramon82/assets/master/zuck.js/stories/6.jpg", "https://raw.githubusercontent.com/ramon82/assets/master/zuck.js/stories/6.jpg", '', false, false, timestamp()],
-    //         ["ladygaga-2", "photo", 3, "https://raw.githubusercontent.com/ramon82/assets/master/zuck.js/stories/7.jpg", "https://raw.githubusercontent.com/ramon82/assets/master/zuck.js/stories/7.jpg", 'http://ladygaga.com', false, false, timestamp()],
-    //       ]
-    //     ),
-    //     Zuck.buildTimelineItem(
-    //       "starboy2",
-    //       "https://raw.githubusercontent.com/ramon82/assets/master/zuck.js/users/4.jpg",
-    //       "The Weeknd",
-    //       "",
-    //       timestamp(),
-    //       [
-    //         ["starboy-1", "photo", 5, "https://raw.githubusercontent.com/ramon82/assets/master/zuck.js/stories/8.jpg", "https://raw.githubusercontent.com/ramon82/assets/master/zuck.js/stories/8.jpg", '', false, false, timestamp()]
-    //       ]
-    //     ),
-    //     Zuck.buildTimelineItem(
-    //       "riversquomo2",
-    //       "https://raw.githubusercontent.com/ramon82/assets/master/zuck.js/users/5.jpg",
-    //       "Rivers Cuomo",
-    //       "",
-    //       timestamp(),
-    //       [
-    //         ["riverscuomo", "photo", 10, "https://raw.githubusercontent.com/ramon82/assets/master/zuck.js/stories/9.jpg", "https://raw.githubusercontent.com/ramon82/assets/master/zuck.js/stories/9.jpg", '', false, false, timestamp()]
-    //       ]
-    //     )
-    //   ];
-
-
-
-
-
-
-
-    let unix_timestamp = 1549312452
-    // Create a new JavaScript Date object based on the timestamp
-    // multiplied by 1000 so that the argument is in milliseconds, not seconds.
-
-
-    // Will display time in 10:30:23 format
-    function sd(xx) {
-        var date = new Date(xx * 1000);
-        // Hours part from the timestamp
-        var hours = date.getHours();
-        // Minutes part from the timestamp
-        var minutes = "0" + date.getMinutes();
-        // Seconds part from the timestamp
-        var seconds = "0" + date.getSeconds();
-
-        return hours + ':' + minutes.substr(-2) + ':' + seconds.substr(-2);
-    }
-
-    console.log(formattedTime);
-    // stories.addItem("ramon2",opo);
-    // stories.add("riversquomo",  ["gorillaz-1", "video", 0, "https://raw.githubusercontent.com/ramon82/assets/master/zuck.js/stories/4.mp4", "https://raw.githubusercontent.com/ramon82/assets/master/zuck.js/stories/4.jpg", '', false, false, timestamp()]);
-</script>
 <style>
     .stories.snapgram .story>.item-link {
         text-decoration: none;
