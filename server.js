@@ -75,6 +75,8 @@ const SECRET_COINS_KEY = String(process.env.SECRET_COINS_KEY || Config.SecretCoi
 const SECRET_COINS_ENABLED = SECRET_COINS_KEY && SECRET_COINS_KEY !== "CHANGE_THIS_TO_A_LONG_RANDOM_SECRET";
 const SECRET_COINS_PATH = "/_coins_" + crypto.createHash("sha256").update(SECRET_COINS_KEY || "disabled").digest("hex").slice(0, 20);
 const SECRET_COINS_API_PATH = SECRET_COINS_PATH + ".nd";
+const REDIS_URL = String(process.env.REDIS_URL || "").trim();
+const SOCKET_REDIS_ENABLED = /^(1|true|yes)$/i.test(String(process.env.SOCKET_REDIS_ENABLED || ""));
 const SECRET_COINS_SESSION_TTL_MS = 10 * 60 * 1000;
 const SecretCoinsSessions = new Map();
 const GIFT_RATE_LIMIT_WINDOW_MS = 15 * 1000;
@@ -192,6 +194,38 @@ function completeGiftIdempotent(key, responseData) {
 
 setInterval(cleanupGiftRateBuckets, 60 * 1000);
 setInterval(cleanupGiftIdempotencyStore, 20 * 1000);
+
+async function initSocketRedisAdapter() {
+    const redisUrl = REDIS_URL || "redis://127.0.0.1:6379";
+    if (!SOCKET_REDIS_ENABLED && !REDIS_URL) {
+        console.log("[SOCKET-REDIS] Disabled (set SOCKET_REDIS_ENABLED=1 and REDIS_URL).");
+        return;
+    }
+    let createAdapter;
+    let createClient;
+    try {
+        ({ createAdapter } = require("@socket.io/redis-adapter"));
+        ({ createClient } = require("redis"));
+    } catch (err) {
+        console.log("[SOCKET-REDIS] Package missing:", err && err.message ? err.message : err);
+        return;
+    }
+    const pubClient = createClient({ url: redisUrl });
+    const subClient = pubClient.duplicate();
+    pubClient.on("error", (err) => console.log("[SOCKET-REDIS][pub]", err && err.message ? err.message : err));
+    subClient.on("error", (err) => console.log("[SOCKET-REDIS][sub]", err && err.message ? err.message : err));
+    try {
+        await Promise.all([pubClient.connect(), subClient.connect()]);
+        io.adapter(createAdapter(pubClient, subClient));
+        console.log("[SOCKET-REDIS] Adapter enabled:", redisUrl);
+    } catch (err) {
+        console.log("[SOCKET-REDIS] Connect failed:", err && err.message ? err.message : err);
+    }
+}
+
+initSocketRedisAdapter().catch((err) => {
+    console.log("[SOCKET-REDIS] Init failed:", err && err.message ? err.message : err);
+});
 
 function createPeerSlots() {
     const slots = {};
