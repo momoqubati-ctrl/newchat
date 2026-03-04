@@ -6178,6 +6178,26 @@ io.on("connection", function (socket) {
     } catch (error) {
        console.log(error) ;
     }
+
+    try {
+        socket.on("sync_presence", function () {
+            if (!socket || !socket.connected) {
+                return;
+            }
+            socket.emit("msg", { cmd: "ulist", data: online });
+            socket.emit("msg", { cmd: "rooms_counts", data: buildRoomCountsSnapshot() });
+            socket.emit("msg", {
+                cmd: "presence_sync",
+                data: {
+                    ver: PresenceSyncVersion,
+                    ts: Date.now(),
+                    users: buildPresenceSyncSnapshot()
+                }
+            });
+        });
+    } catch (error) {
+       console.log(error) ;
+    }
    
 
     try {

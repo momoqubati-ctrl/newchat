@@ -91,6 +91,7 @@ var socket = null,
     roomMoveEventTs = {},
     lastPresenceSyncTs = 0,
     lastPresenceSyncVer = 0,
+    lastPresenceResyncPullAt = 0,
    sd,
     myid = null,
     myroom = null,
@@ -248,7 +249,23 @@ function refr() {
     }
     return r;
 }
+
+function requestPresenceResync(force) {
+    if (!myid || !socket || !socket.connected) {
+        return;
+    }
+    var now = Date.now();
+    if (!force && (now - lastPresenceResyncPullAt) < 10000) {
+        return;
+    }
+    lastPresenceResyncPullAt = now;
+    try {
+        socket.emit("sync_presence", 1);
+    } catch (e) {}
+}
+
 function checkupdate() {
+    requestPresenceResync(false);
     if (needUpdate && $("#dpnl:visible").find("#users.active,#rooms.active").length > 0) {
         updateusers();
         updaterooms();
@@ -2831,6 +2848,7 @@ function ondata(cmd, data) {
                     $(".ovr").remove();
                 }, 1500);
                 cpend = false;
+                requestPresenceResync(true);
                 break;
             case "sagin":
               
