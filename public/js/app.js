@@ -264,6 +264,15 @@ function requestPresenceResync(force) {
     } catch (e) {}
 }
 
+function forceGlobalPresenceRefresh() {
+    if (!myid || !socket || !socket.connected) {
+        return;
+    }
+    try {
+        socket.emit("sync_presence_all", 1);
+    } catch (e) {}
+}
+
 function renderProfileRoomSection(profileModal, targetUserId) {
     if (!profileModal || !profileModal.length) {
         return;
@@ -461,6 +470,13 @@ function load() {
     $(window).on("resize pushclose pushopen", fixSize);
     $('*[data-toggle="tab"]').on("shown.bs.tab", function (e) {
         fixSize();
+        var target = ($(e.target).attr("data-target") || $(e.target).attr("href") || "").trim();
+        if (target == "#users") {
+            requestPresenceResync(true);
+            forceGlobalPresenceRefresh();
+            needUpdate = true;
+            flushPresencePanelsNow(true);
+        }
     });
     $("#tbox").keyup(function (e) {
         if (e.keyCode == 13) {
