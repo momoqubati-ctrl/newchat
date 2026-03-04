@@ -292,9 +292,6 @@ function refreshOpenProfileRoomInfo(changedUserId) {
     if (!profileUserId && !profileUserLid) {
         return;
     }
-    if (changedUserId && profileUserId && String(changedUserId) !== profileUserId) {
-        return;
-    }
     var profileUser = profileUserId ? getuser(profileUserId) : null;
     if (!profileUser && profileUserLid) {
         profileUser = getuserbylid(profileUserLid) || null;
@@ -302,6 +299,9 @@ function refreshOpenProfileRoomInfo(changedUserId) {
             profileUserId = String(profileUser.id);
             profileModal.attr("data-profile-user-id", profileUserId);
         }
+    }
+    if (changedUserId && profileUserId && String(changedUserId) !== profileUserId) {
+        return;
     }
     if (!profileUserId) {
         return;
@@ -3431,6 +3431,7 @@ function ondata(cmd, data) {
                     // console.log(data);
                     var dedupUsers = [];
                     var seenByIdentity = {};
+                    var incomingById = {};
                     $.each(data || [], function (i, e) {
                         if (!e || !e.id) {
                             return;
@@ -3449,8 +3450,26 @@ function ondata(cmd, data) {
                             return;
                         }
                         seenByIdentity[identityKey] = true;
+                        incomingById[String(e.id)] = true;
                         dedupUsers.push(e);
                     });
+                    // Authoritative reconcile: remove stale users that are not present in snapshot.
+                    $.each(users || [], function (i, existingUser) {
+                        if (!existingUser || !existingUser.id) {
+                            return;
+                        }
+                        var existingId = String(existingUser.id);
+                        if (incomingById[existingId]) {
+                            return;
+                        }
+                        if (ux[existingId]) {
+                            ux[existingId].remove();
+                        }
+                        delete ux[existingId];
+                        delete ucach[existingId];
+                        wclose(existingId);
+                    });
+
                     users = dedupUsers;
                     $(".busers").text($.grep(users, function (e) {
                         return e.s == null;
