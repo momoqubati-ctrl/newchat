@@ -1267,12 +1267,6 @@ function savestor(data) {
     ////console.log("data.msg");
     if (data) {
 
-        console.log(data.lid);
-        console.log(data.pic);
-        console.log(data.topic);
-   
-
-        
         StorieRep.create({ sid: data.lid,photo: data.pic,name: data.topic,link: " ",lastup: "",item:  
         JSON.stringify([{ 
             itid: data.id,
@@ -6553,7 +6547,6 @@ io.on("connection", function (socket) {
             });
             Top10wallRepo.create({lid: data.lid,pic: data.pic,topic: data.topic,otype:"msg"}).then((res) => {
                 if (res) {
-                   console.log("done bcc")
                 }
             });
         }
@@ -6730,7 +6723,6 @@ io.on("connection", function (socket) {
                         if (datavb.ss >0) {
                          
                            
-                            console.log(datavb);
                         }else{
                             GetStorieViewRepo.create({ sid: data.lid,photo: data.pic,topic: data.topic,item: data.item,time: data.time,
                
@@ -7505,7 +7497,6 @@ io.on("connection", function (socket) {
         if (UserInfo[socket.id] != undefined) {
         } else if (data.cmd == 'g' || data.cmd == 'reg' || data.cmd == 'sagin') {
         } else {
-            console.log('not');
             return;
         };
 
@@ -9884,9 +9875,8 @@ io.on("connection", function (socket) {
                                          var t =data.data["topic"].split("<").join("&#x3C;");
                                          var p =data.data["pic"];
                                          var l =UserInfo[socket.id].lid;
-                                         Top10wallRepo.updateTop10wall({topic:t,pic:p,lid:l }).then((res) => {
+                                        Top10wallRepo.updateTop10wall({topic:t,pic:p,lid:l }).then((res) => {
                                             if (res) {
-                                               console.log("update done")
                                             }
                                         });
                                         const indexa = online.findIndex((x) => x.id == socket.id);
@@ -10336,7 +10326,6 @@ io.on("connection", function (socket) {
                                         }
                                         Top10wallRepo.create({lid: uid.lid,pic: uid.pic,topic: uid.topic,otype:"comment"}).then((res) => {
                                             if (res) {
-                                               console.log("done bcc")
                                             }
                                         });
                                     }
@@ -10409,7 +10398,6 @@ io.on("connection", function (socket) {
                                             }
                                             Top10wallRepo.create({lid: uid.lid,pic: uid.pic,topic: uid.topic,otype:"like"}).then((res) => {
                                                 if (res) {
-                                                   console.log("done bcc")
                                                 }
                                             });
                                         }
@@ -12303,7 +12291,6 @@ io.on("connection", function (socket) {
                     
                     getCountryMetaForLogin("https://api.geoapify.com/v1/ipinfo?&ip=" + MyIp() + "&apiKey=54e6aec5208745c0970ce93a0a736660").then(function (mycountry) {
                         if (mycountry) {
-                            console.log(mycountry.country.iso_code);
                             if (passwordHash.verify(data.data["password"], sagin.password)) {
                                 if (StopVPN(mycountry.country.iso_code) && !sagin.documentationc && isVPN) {
                                     savelogin({
@@ -12454,9 +12441,6 @@ io.on("connection", function (socket) {
                                         socket.emit("msg", { cmd: "sagin", data: { uid: sagin.uid, point: sagin.evaluation, rep: Math.max(0, parseInt(sagin.rep, 10) || 0), coin: Math.max(0, parseInt(sagin.coins, 10) || 0), id: socket.id, room: MyRoom(myserails), msg: "ok", ttoken: sagin.token, pic: sagin.pic,pich: sagin.pich,yp:sagin.youtub,them:sagin.them,cover:sagin.cover,site_badge_id: sagin.site_badge_id || "", site_badge: sagin.site_badge || ""} });
                                         emitUnreadGiftNotifications(socket, sagin);
                                         save_names({ iduser: sagin.idreg, fp: myserails, ip: MyIp(), topic: sagin.topic, username: sagin.username });
-                                        console.log(sagin.youtub);
-
-
                                         EnterUserGust({
                                             rank: sagin.power,
                                             eva: sagin.evaluation,
@@ -12536,9 +12520,6 @@ io.on("connection", function (socket) {
             };
 
             if (typeof myserail.plt == "string" && typeof myserail.wk == "string" && typeof myserail.version == "string" && typeof myserail.browser == "string" && typeof myserail.c == "string") {
-                console.log(myserail.browser);
-                console.log(myserail.plt);
-
                 const BrowserOn = Config.BrowserList.findIndex((x) => x.toLowerCase() == myserail.browser.replace("Mobile ", "").toLowerCase());
                 const PlatformOn = Config.PlatformList.findIndex((x) => x.toLowerCase() == myserail.plt.toLowerCase());
                 if (BrowserOn == -1) {

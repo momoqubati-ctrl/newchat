@@ -820,21 +820,18 @@ function newsock() {
     socket.on("connect_error", function (data) {
         clearInterval(itv);
         $(".ovr div").attr("class", "label-danger").find("div").text("فشل الاتصال ..");
-        console.log("connect_error");
         lstat("danger", "غير متصل");
         retry();
     });
     socket.on("connect_timeout", function (data) {
         clearInterval(itv);
         $(".ovr div").attr("class", "label-danger").find("div").text("فشل الاتصال ..");
-        console.log("connect_timeout");
         lstat("danger", "غير متصل");
         retry();
     });
     socket.on("error", function (data) {
         clearInterval(itv);
         $(".ovr div").attr("class", "label-danger").find("div").text("فشل الاتصال ..");
-        console.log("error");
         lstat("danger", "غير متصل");
         retry();
     });
@@ -915,7 +912,6 @@ function checkTopWall() {
             it.removeClass("toptop")
 
             it.css("backgroundImage", "url('" + i.pic + "')")
-            console.log(it.css("backgroundImage"), i.pic)
             it.find("span").text(i.topic)
             it2.find("p").text(i.top);
         } else {
@@ -1002,7 +998,6 @@ function checkstories() {
            
             var xx= JSON.parse(i.item);
        
-            console.log(xx[0].src);
             if(xx[0].type=="video")
             {
                 var it = $(`<div class="fl top" >
@@ -2302,13 +2297,11 @@ function fmute(e) {
         {
             if (isMicOn) {
                 setStageLocalAudioEnabled(false);
-                console.log("ï؟½ï؟½ ï؟½ï؟½ï؟½ï؟½ï؟½ï؟½ï؟½");
                 t.attr("data-mic-on", "0");
                 t.text("Unmute");
                 scope.find(".ismute").show();
             } else {
                 setStageLocalAudioEnabled(true);
-                console.log("ï؟½ï؟½ ï؟½ï؟½ï؟½ï؟½ï؟½ï؟½ï؟½");
                 t.attr("data-mic-on", "1");
                 t.text("Mute");
                 scope.find(".ismute").hide();
@@ -2373,7 +2366,6 @@ function fp() {
                 //     if(e.find("id")[nn]==myid)
                 //     break
                 // }
-                console.log(t);
             if (o && o.ev) {
                 var n = e.find("audio")[0];
                 if (o.id === myid) {
@@ -2477,7 +2469,6 @@ function fx(e) {
 
                 ib = e.it;
                 for (var t, n = 0; n < users.length; n++)(t = users[n]), t.id !== myid && t.roomid === myroom && fn(t.id, ib);
-                console.log("new");
                
             }
             break;
@@ -2491,7 +2482,6 @@ function fx(e) {
             fo(e.msgString);
             break;
         case "rleave":
-            console.log("leave");
            
             ft(e.user);
             if (e.user) { delete micMutedUsers[e.user]; setSpeakingGlow(""); }
@@ -2512,7 +2502,6 @@ function fx(e) {
             //ie && fn(e.user, ib);
             break;
         case "all":
-            console.log("//////////////");
             var url = window.JITSI_MEETING_URL || "https://meet.jit.si/czpexg0nbw";
             if(   flagsound==0)
             {
@@ -2947,7 +2936,6 @@ function ondata(cmd, data) {
 
 
                         async function run() {
-                            console.log('timer has begun');
                             while (true) {
                                 if (timerValue <= 0) break;
                                 timerValue--;
@@ -2955,7 +2943,6 @@ function ondata(cmd, data) {
                                 await wait(1000);
                             }
 
-                            console.log('timer has ended');
                             localStorage.setItem('timer', null);
                         }
                         break;
@@ -7362,8 +7349,6 @@ async function leaveRoom() {
     }
 }
 function handleActiveSpeakerChange(evt) {
-    console.log("[ACTIVE SPEAKER CHANGE]", evt);
-    console.log(evt);
     var speakerId = "";
     if (evt && evt.activeSpeaker) {
         speakerId = evt.activeSpeaker.peerId || evt.activeSpeaker.identity || evt.activeSpeaker.id || "";
@@ -7379,10 +7364,6 @@ function handleActiveSpeakerChange(evt) {
 // ----
 
 function playTrack(evt) {
-    console.log(
-        "[TRACK STARTED]",
-        evt.participant && evt.participant.session_id
-    );
     sessid = evt.participant.session_id;
     evt.participant.user_name = "mohammed";
     // sanity check to make sure this is an audio track
@@ -7390,9 +7371,6 @@ function playTrack(evt) {
         console.error("!!! playTrack called without an audio track !!!", evt);
         return;
     }
-    console.log("-------------evt-----------");
-    console.log(evt);
-    console.log("-------------evt-----------");
     socket.emit('micmicdata', {
 
     });
@@ -7408,7 +7386,6 @@ function playTrack(evt) {
 }
 
 function updateParticipants(evt) {
-    console.log("[PARTICIPANT(S) UPDATED]", evt);
     let el = document.getElementById("participants");
     let eln = document.getElementById("participantsn");
 
@@ -7428,11 +7405,6 @@ function updateParticipants(evt) {
 }
 
 function destroyTrack(evt) {
-    console.log(
-        "[TRACK STOPPED]",
-        (evt.participant && evt.participant.session_id) || "[left meeting]"
-    );
-
     let els = Array.from(document.getElementsByTagName("video")).concat(
         Array.from(document.getElementsByTagName("audio"))
     );
@@ -7939,7 +7911,7 @@ function __setLiveKitTrackEnabled(track, enabled) {
 
 /* VOICE TRACE (console diagnostics) */
 (function () {
-    window.VOICE_TRACE = true;
+    window.VOICE_TRACE = false;
 
     function __voiceTrace(label, data) {
         if (!window.VOICE_TRACE) {
