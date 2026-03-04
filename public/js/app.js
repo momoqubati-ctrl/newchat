@@ -3418,7 +3418,20 @@ function ondata(cmd, data) {
             case "ulist":
                 if (myid) {
                     // console.log(data);
-                    users = data;
+                    var dedupUsers = [];
+                    var seenById = {};
+                    $.each(data || [], function (i, e) {
+                        if (!e || !e.id) {
+                            return;
+                        }
+                        var uid = String(e.id);
+                        if (seenById[uid]) {
+                            return;
+                        }
+                        seenById[uid] = true;
+                        dedupUsers.push(e);
+                    });
+                    users = dedupUsers;
                     $(".busers").text($.grep(users, function (e) {
                         return e.s == null;
                     }).length);

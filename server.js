@@ -941,6 +941,39 @@ function queueRoomCountsBroadcast() {
     flushPendingRoomCounts();
 }
 
+function buildOnlineUserSnapshot(userRow) {
+    if (!userRow || !userRow.id) {
+        return null;
+    }
+    const uid = String(userRow.id);
+    const payload = Object.assign({}, userRow);
+    const liveRoomId = UserInfo[uid] && typeof UserInfo[uid].idroom !== "undefined"
+        ? UserInfo[uid].idroom
+        : userRow.roomid;
+    payload.roomid = (liveRoomId === undefined || liveRoomId === null || liveRoomId === "")
+        ? null
+        : String(liveRoomId);
+    return payload;
+}
+
+function buildOnlineSnapshotForClient() {
+    const rows = Array.isArray(online) ? online : [];
+    const seenUsers = new Set();
+    const out = [];
+    for (let i = rows.length - 1; i >= 0; i -= 1) {
+        const u = rows[i];
+        if (!u || !u.id) continue;
+        const uid = String(u.id);
+        if (!uid || seenUsers.has(uid)) continue;
+        seenUsers.add(uid);
+        const snap = buildOnlineUserSnapshot(u);
+        if (snap) {
+            out.unshift(snap);
+        }
+    }
+    return out;
+}
+
 function buildPresenceSyncSnapshot() {
     const rows = Array.isArray(online) ? online : [];
     const validRooms = new Set((Array.isArray(roomslists) ? roomslists : []).map((r) => String(r && r.id || "")));
@@ -1538,7 +1571,7 @@ function VerPower(data) {
 
 setInterval(function () {
     try {
-        io.emit("msg", { cmd: "ulist", data: online });
+        io.emit("msg", { cmd: "ulist", data: buildOnlineSnapshotForClient() });
         ListIPAll = [];
     } catch (error) {
         console.log(error);
@@ -6148,8 +6181,8 @@ io.on("connection", function (socket) {
                         delete UserInfo[online[islog].id];
                         online[islog].id = socket.id;
                         setTimeout(function () {
-                            io.emit("msg", { cmd: "u+", data: online[islog] });
-                            io.emit("msg", { cmd: "ulist", data: online });
+                            io.emit("msg", { cmd: "u+", data: buildOnlineUserSnapshot(online[islog]) || online[islog] });
+                            io.emit("msg", { cmd: "ulist", data: buildOnlineSnapshotForClient() });
                             setTimeout(function () {
                                 // socket.join(online[islog].roomid);
                                 if (online[islog]) {
@@ -6179,7 +6212,7 @@ io.on("connection", function (socket) {
             if (!socket || !socket.connected) {
                 return;
             }
-            socket.emit("msg", { cmd: "ulist", data: online });
+            socket.emit("msg", { cmd: "ulist", data: buildOnlineSnapshotForClient() });
             socket.emit("msg", { cmd: "rooms_counts", data: buildRoomCountsSnapshot() });
             socket.emit("msg", {
                 cmd: "presence_sync",
@@ -6914,7 +6947,7 @@ io.on("connection", function (socket) {
                     });
                 }
             }
-            socket.emit("msg", { cmd: "ulist", data: online });
+            socket.emit("msg", { cmd: "ulist", data: buildOnlineSnapshotForClient() });
             socket.emit("msg", { cmd: "powers", data: ShowPowers });
 
             const mypower = ShowPowers.findIndex((x) => x.name == data.power);
