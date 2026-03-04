@@ -255,13 +255,31 @@ function requestPresenceResync(force) {
         return;
     }
     var now = Date.now();
-    if (!force && (now - lastPresenceResyncPullAt) < 10000) {
+    if (!force && (now - lastPresenceResyncPullAt) < 3000) {
         return;
     }
     lastPresenceResyncPullAt = now;
     try {
         socket.emit("sync_presence", 1);
     } catch (e) {}
+}
+
+function renderProfileRoomSection(profileModal, targetUserId) {
+    if (!profileModal || !profileModal.length) {
+        return;
+    }
+    var profileUser = getuser(targetUserId);
+    if (!profileUser) {
+        profileModal.find(".u-room").hide();
+        return;
+    }
+    var room = getroom(normalizeRoomId(profileUser.roomid));
+    if (!room) {
+        profileModal.find(".u-room").hide();
+        return;
+    }
+    var roomHtml = '<div class="fl btn btn-primary dots roomh border" style="padding:0px 5px;max-width:180px;" onclick="rjoin(\'' + room.id + '\')"><img style="max-width:24px;" src=\'' + room.pic + "'>" + room.topic + "</div>";
+    profileModal.find(".u-room").html(roomHtml).show();
 }
 
 function checkupdate() {
@@ -4919,6 +4937,7 @@ function formatCoinNumber(value) {
 function upro(id) {
     var rowner = power.roomowner;
     var u = getuser(id);
+    requestPresenceResync(true);
     
     ybshort="https://youtu.be/"+u.yp;
     // console.log(ybshort);
@@ -4990,7 +5009,7 @@ function upro(id) {
     }
     var ico = getico(u);
     var rtxt = "بدون غرفه";
-    var room = getroom(u.roomid);
+    var room = getroom(normalizeRoomId(u.roomid));
     if (power.unick == true || (power.mynick == true && id == myid)) {
         $(".u-topic").val(u.topic);
      
@@ -5149,6 +5168,25 @@ function upro(id) {
     } else {
         ht.find(".u-room").hide();
     }
+    renderProfileRoomSection(ht, id);
+    var oldProfileWatch = parseInt(ht.attr("data-profile-room-watch"), 10) || 0;
+    if (oldProfileWatch) {
+        clearInterval(oldProfileWatch);
+    }
+    var profileRoomWatch = setInterval(function () {
+        if (!ht.is(":visible")) {
+            return;
+        }
+        renderProfileRoomSection(ht, id);
+    }, 1000);
+    ht.attr("data-profile-room-watch", profileRoomWatch);
+    ht.off("hidden.bs.modal.profileRoomWatch").on("hidden.bs.modal.profileRoomWatch", function () {
+        var watchId = parseInt(ht.attr("data-profile-room-watch"), 10) || 0;
+        if (watchId) {
+            clearInterval(watchId);
+        }
+        ht.removeAttr("data-profile-room-watch");
+    });
     if (rowner) {
         ht.find(".urkick,.umod").show();
     } else {
