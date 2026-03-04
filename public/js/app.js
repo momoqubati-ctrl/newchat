@@ -397,7 +397,7 @@ function st() {
    
 }
 function load() {
-    lstat('success', ' ');
+    lstat("info", "جاري الاتصال...");
     isIphone = /ipad|iphone|ipod/i.test(navigator.userAgent.toLowerCase());
     if (typeof $ == "undefined" || typeof io == "undefined") {
         close(5000);
@@ -553,7 +553,7 @@ function load() {
         $.ajaxSetup({
             cache: false
         });
-    }, 200);
+    }, 0);
     fixSize();
     setTimeout(function () {
         updateTimes();
