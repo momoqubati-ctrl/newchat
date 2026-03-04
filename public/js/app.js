@@ -1411,7 +1411,7 @@ function updateRoomHeader() {
     if (!header.length) {
         return;
     }
-    var r = getroom(myroom);
+    var r = getroom(normalizeRoomId(myroom));
     if (r == null) {
         header.hide();
         return;
@@ -1756,6 +1756,32 @@ function syncRoomCountLocal(roomId) {
     }
 }
 
+function normalizeRoomId(roomId) {
+    if (roomId === undefined || roomId === null) {
+        return null;
+    }
+    var rid = String(roomId).trim();
+    return rid === "" ? null : rid;
+}
+
+function refreshInRoomMarkers() {
+    var currentRoomId = normalizeRoomId(myroom);
+    $("#users").find(".inroom").removeClass("inroom");
+    $("#rooms").find(".inroom").removeClass("inroom");
+    if (!currentRoomId) {
+        return;
+    }
+    $.each(users || [], function (i, u) {
+        if (!u || !u.id || u.s != null) {
+            return;
+        }
+        if (normalizeRoomId(u.roomid) === currentRoomId && ux[u.id] != null) {
+            ux[u.id].addClass("inroom");
+        }
+    });
+    $("#rooms").find(".r" + currentRoomId).addClass("inroom");
+}
+
 function applyPresenceSync(payload) {
     if (!payload || typeof payload !== "object") {
         return;
@@ -1780,7 +1806,7 @@ function applyPresenceSync(payload) {
     var syncUsers = payload.users || {};
     var changed = false;
     var affectsMyRoom = false;
-    var currentMyRoom = myroom == null ? null : String(myroom);
+    var currentMyRoom = normalizeRoomId(myroom);
 
     $.each(users || [], function (i, u) {
         if (!u || !u.id || u.s != null) {
@@ -1791,12 +1817,8 @@ function applyPresenceSync(payload) {
             return;
         }
         var nextRoom = syncUsers[uid];
-        if (nextRoom === undefined || nextRoom === "") {
-            nextRoom = null;
-        } else {
-            nextRoom = String(nextRoom);
-        }
-        var prevRoom = u.roomid == null || u.roomid === "" ? null : String(u.roomid);
+        nextRoom = normalizeRoomId(nextRoom);
+        var prevRoom = normalizeRoomId(u.roomid);
         if (prevRoom === nextRoom) {
             return;
         }
@@ -1811,7 +1833,7 @@ function applyPresenceSync(payload) {
         }
         if (uid === String(myid || "")) {
             myroom = nextRoom;
-            currentMyRoom = myroom == null ? null : String(myroom);
+            currentMyRoom = normalizeRoomId(myroom);
             affectsMyRoom = true;
         } else if ((prevRoom && prevRoom === currentMyRoom) || (nextRoom && nextRoom === currentMyRoom)) {
             affectsMyRoom = true;
@@ -1865,9 +1887,8 @@ function applyGiftIconToTopicWrap(wrapEl, userObj) {
     }
 }
 function roomChanged(isme) {
-    $("#users").find(".inroom").removeClass("inroom");
-    $("#rooms").find(".inroom").removeClass("inroom");
-    var r = getroom(myroom);
+    refreshInRoomMarkers();
+    var r = getroom(normalizeRoomId(myroom));
     $(".bord").removeClass("bord");
     if (r != null) {
         $(".ninr,.rout").show();
@@ -3355,6 +3376,8 @@ function ondata(cmd, data) {
                         AddUser(e.id, e);
                         updateu(e.id, e);
                     });
+                    needUpdate = true;
+                    flushPresencePanelsNow(true);
                 };
                 break;
             case "u-":
@@ -3404,6 +3427,7 @@ function ondata(cmd, data) {
                 if (myid) {
                     var uid = data[0],
                         roomid = data[1];
+                    roomid = normalizeRoomId(roomid);
                     var urTs = parseInt(data[2], 10);
                     if (isNaN(urTs)) {
                         urTs = Date.now();
@@ -3419,14 +3443,14 @@ function ondata(cmd, data) {
                         console.error("ur", data);
                         return;
                     }
-                    var orid = u.roomid;
+                    var orid = normalizeRoomId(u.roomid);
                     var oroom = getroom(orid);
-                    var changed = uid == myid || roomid == myroom || orid == myroom;
+                    var changed = uid == myid || roomid == normalizeRoomId(myroom) || orid == normalizeRoomId(myroom);
                     if (uid == myid) {
                         myroom = roomid;
                     }
                     if (u != null) {
-                        if (myroom == roomid && (!r || !r.broadcast)) {
+                        if (normalizeRoomId(myroom) == roomid && (!r || !r.broadcast)) {
                             getMicBarRoot().html("");
                             istalkromm = false;
                             getMicBarRoot().css("padding", "0px");
@@ -3470,7 +3494,7 @@ function ondata(cmd, data) {
                             if (changed) {
                                 needUpdate = true;
                                 if (ux[uid] != null) {
-                                    if (roomid == myroom && myroom != null) {
+                                    if (roomid == normalizeRoomId(myroom) && normalizeRoomId(myroom) != null) {
                                         ux[uid].addClass("inroom");
                                     } else {
                                         ux[uid].removeClass("inroom");
@@ -3767,7 +3791,6 @@ function AddUser(id, user) {
     ux[id] = $(".uid" + id);
 }
 function updateu(id, uuu) {
-    console.log(uuu);
     var u = uuu || getuser(id);
     if (u == null) {
         return;
@@ -4015,6 +4038,7 @@ function updateusers() {
     if (needUpdate == false) {
         return;
     }
+    refreshInRoomMarkers();
     $("#users").find(".uzr").sort(function (a, b) {
         var av = parseInt($(a).attr("v") || 0);
         var bv = parseInt($(b).attr("v") || 0);
@@ -5398,12 +5422,13 @@ function newpop(title, body) {
     return p;
 }
 function rusers(rid) {
-    var r = getroom(rid);
+    var targetRoomId = normalizeRoomId(rid);
+    var r = getroom(targetRoomId);
     if (r == null) {
         return [];
     }
     return $.grep(users, function (e) {
-        return e.roomid == rid;
+        return normalizeRoomId(e.roomid) === targetRoomId;
     });
 }
 function getUrlParameter(sParam) {
