@@ -7202,9 +7202,61 @@ function stors(stor) {
 }
 var jitsiApi = null;
 var jitsiAudioMuted = true;
+var __jitsiApiLoaderPromise = null;
+
+function ensureJitsiApiLoaded() {
+    if (typeof window.JitsiMeetExternalAPI !== "undefined") {
+        return Promise.resolve(window.JitsiMeetExternalAPI);
+    }
+    if (__jitsiApiLoaderPromise) {
+        return __jitsiApiLoaderPromise;
+    }
+    __jitsiApiLoaderPromise = new Promise(function (resolve, reject) {
+        var existing = document.querySelector('script[data-jitsi-loader="1"]');
+        if (existing) {
+            existing.addEventListener("load", function () {
+                if (typeof window.JitsiMeetExternalAPI !== "undefined") {
+                    resolve(window.JitsiMeetExternalAPI);
+                } else {
+                    reject(new Error("Jitsi script loaded but API is missing"));
+                }
+            }, { once: true });
+            existing.addEventListener("error", function () {
+                reject(new Error("Failed to load Jitsi API script"));
+            }, { once: true });
+            return;
+        }
+        var script = document.createElement("script");
+        script.src = "https://meet.jit.si/external_api.js";
+        script.async = true;
+        script.defer = true;
+        script.setAttribute("data-jitsi-loader", "1");
+        script.onload = function () {
+            if (typeof window.JitsiMeetExternalAPI !== "undefined") {
+                resolve(window.JitsiMeetExternalAPI);
+            } else {
+                reject(new Error("Jitsi script loaded but API is missing"));
+            }
+        };
+        script.onerror = function () {
+            reject(new Error("Failed to load Jitsi API script"));
+        };
+        document.head.appendChild(script);
+    }).catch(function (err) {
+        __jitsiApiLoaderPromise = null;
+        throw err;
+    });
+    return __jitsiApiLoaderPromise;
+}
 
 async function main(xxx) {
     if (jitsiApi) {
+        return;
+    }
+    try {
+        await ensureJitsiApiLoaded();
+    } catch (loadErr) {
+        console.error("Jitsi loader error:", loadErr);
         return;
     }
     if (typeof JitsiMeetExternalAPI === "undefined") {

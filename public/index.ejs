@@ -38,43 +38,6 @@
     <script src="js/client.min.js?z126" type="text/javascript"></script>
     <script src="js/socket.js?z200" type="text/javascript"></script>
     <script type="text/javascript" src="jscolor/jscolor.js?z200"></script>
-    <script src="https://meet.jit.si/external_api.js"></script>
-    <script>
-        (function () {
-            if (!window.JitsiMeetExternalAPI) {
-                return;
-            }
-            var OriginalJitsiApi = window.JitsiMeetExternalAPI;
-            function WrappedJitsiApi(domain, options) {
-                options = options || {};
-                options.configOverwrite = Object.assign(
-                    {
-                        startWithAudioMuted: false,
-                        prejoinPageEnabled: false
-                    },
-                    options.configOverwrite || {}
-                );
-                var api = new OriginalJitsiApi(domain, options);
-                try {
-                    api.addEventListener("videoConferenceJoined", function () {
-                        if (typeof api.isAudioMuted === "function") {
-                            api.isAudioMuted().then(function (muted) {
-                                if (muted === true && typeof api.executeCommand === "function") {
-                                    api.executeCommand("toggleAudio");
-                                }
-                            }).catch(function () {});
-                        }
-                    });
-                } catch (e) {}
-                return api;
-            }
-            WrappedJitsiApi.prototype = OriginalJitsiApi.prototype;
-            Object.keys(OriginalJitsiApi).forEach(function (key) {
-                WrappedJitsiApi[key] = OriginalJitsiApi[key];
-            });
-            window.JitsiMeetExternalAPI = WrappedJitsiApi;
-        })();
-    </script>
     <script>
         window.DAILY_ROOM_URL = <%- JSON.stringify(typeof dailyRoomUrl !== "undefined" ? dailyRoomUrl : "") %>;
         window.JITSI_MEETING_URL = <%- JSON.stringify(typeof jitsiMeetingUrl !== "undefined" ? jitsiMeetingUrl : "") %>;
@@ -8076,12 +8039,9 @@ data-toggle="tab" data-target="#topWall3" class="border btn fl" aria-expanded="t
 <!-- <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6033174950216645"
 crossorigin="anonymous"></script> -->
 
-<script src="https://unpkg.com/@daily-co/daily-js"></script>
-
 <!-- <script type="text/javascript" src="js/main.js"></script> -->
 <!-- <script type="text/javascript" src="js/RoomClient.js"></script> -->
 <script src="zuck/dist/zuck.min.js"></script>
-<script src="zuck/demo/script.js"></script>
 
 <!-- <link rel="stylesheet" href="js/zuck/demo/style.css">
 
