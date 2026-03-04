@@ -722,7 +722,7 @@ function retry() {
         }
         setTimeout(function () {
             newsock();
-        }, 2000);
+        }, 500);
         return;
     }
     close();
