@@ -282,8 +282,22 @@ function renderProfileRoomSection(profileModal, targetUserId) {
     profileModal.find(".u-room").html(roomHtml).show();
 }
 
+function refreshOpenProfileRoomInfo(changedUserId) {
+    var profileModal = $("#upro");
+    if (!profileModal.length || !profileModal.is(":visible")) {
+        return;
+    }
+    var profileUserId = String(profileModal.attr("data-profile-user-id") || "").trim();
+    if (!profileUserId) {
+        return;
+    }
+    if (changedUserId && String(changedUserId) !== profileUserId) {
+        return;
+    }
+    renderProfileRoomSection(profileModal, profileUserId);
+}
+
 function checkupdate() {
-    requestPresenceResync(false);
     if (needUpdate && $("#dpnl:visible").find("#users.active,#rooms.active").length > 0) {
         updateusers();
         updaterooms();
@@ -1886,6 +1900,7 @@ function applyPresenceSync(payload) {
     if (!changed) {
         return;
     }
+    refreshOpenProfileRoomInfo();
     needUpdate = true;
     needSort = true;
     if (affectsMyRoom) {
@@ -3493,6 +3508,7 @@ function ondata(cmd, data) {
                             $("#d2").css("padding-top", "0px");
                         }
                         u.roomid = roomid;
+                        refreshOpenProfileRoomInfo(uid);
                         if (orid && String(orid) !== String(roomid)) {
                             syncRoomCountLocal(orid);
                         }
@@ -4950,6 +4966,7 @@ function upro(id) {
         return;
     }
     var ht = $("#upro");
+    ht.attr("data-profile-user-id", id);
     var upic = u.pic.split(".");
     if (u.pic.split("/").pop().split(".").length > 2) {
         upic.splice(upic.length - 1, 1);
@@ -5169,23 +5186,8 @@ function upro(id) {
         ht.find(".u-room").hide();
     }
     renderProfileRoomSection(ht, id);
-    var oldProfileWatch = parseInt(ht.attr("data-profile-room-watch"), 10) || 0;
-    if (oldProfileWatch) {
-        clearInterval(oldProfileWatch);
-    }
-    var profileRoomWatch = setInterval(function () {
-        if (!ht.is(":visible")) {
-            return;
-        }
-        renderProfileRoomSection(ht, id);
-    }, 1000);
-    ht.attr("data-profile-room-watch", profileRoomWatch);
     ht.off("hidden.bs.modal.profileRoomWatch").on("hidden.bs.modal.profileRoomWatch", function () {
-        var watchId = parseInt(ht.attr("data-profile-room-watch"), 10) || 0;
-        if (watchId) {
-            clearInterval(watchId);
-        }
-        ht.removeAttr("data-profile-room-watch");
+        ht.removeAttr("data-profile-user-id");
     });
     if (rowner) {
         ht.find(".urkick,.umod").show();

@@ -938,8 +938,7 @@ function flushPendingRoomCounts() {
 }
 
 function queueRoomCountsBroadcast() {
-    if (PendingRoomCountsTimer) return;
-    PendingRoomCountsTimer = setTimeout(flushPendingRoomCounts, ROOM_COUNTS_BATCH_MS);
+    flushPendingRoomCounts();
 }
 
 function buildPresenceSyncSnapshot() {
@@ -980,13 +979,12 @@ function flushPendingPresenceSync() {
 }
 
 function queuePresenceSyncBroadcast() {
-    if (PendingPresenceSyncTimer) return;
-    PendingPresenceSyncTimer = setTimeout(flushPendingPresenceSync, PRESENCE_SYNC_BATCH_MS);
+    flushPendingPresenceSync();
 }
 
 function markPresenceDirty() {
     PresenceSyncVersion += 1;
-    queuePresenceSyncBroadcast();
+    flushPendingPresenceSync();
 }
 
 function emitUserRoomUpdate(userId, roomId) {
@@ -1078,9 +1076,6 @@ if (SOCKET_DIAG_ENABLED) {
     }
 }
 
-setInterval(function () {
-    queuePresenceSyncBroadcast();
-}, PRESENCE_SYNC_INTERVAL_MS);
 const storage = multer.diskStorage({
     destination: (req, file, callback) => {
         callback(null, "uploads" + islink);
