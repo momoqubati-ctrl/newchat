@@ -3849,6 +3849,13 @@ function hl(e, stat) {
     return e;
 }
 function lstat(stat, msg) {
+    if (typeof msg !== "string") {
+        msg = "";
+    }
+    // Keep the last visible status and ignore blank transient updates.
+    if (msg.trim().length === 0) {
+        return;
+    }
     hl(".loginstat", stat).text(msg);
 }
 function setprofile() {
