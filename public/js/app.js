@@ -741,10 +741,12 @@ function escapeHtml(str) {
 }
 
 function newsock() {
-    var trans = "WebSocket" in window || "MozWebSocket" in window ? ["websocket"] : ["polling", "websocket"];
+    var trans = ["websocket", "polling"];
     socket = io("", {
         reconnection: false,
         transports: trans,
+        rememberUpgrade: true,
+        timeout: 8000,
         query: deviceget()
     });
     socket.on("connect", function () {
@@ -774,7 +776,7 @@ function newsock() {
                 close(1);
             }
         }
-    }, 100);
+    }, 1000);
     var ok = false;
     socket.on("msg", function (data) {
         if (data.cmd == "ok") {
