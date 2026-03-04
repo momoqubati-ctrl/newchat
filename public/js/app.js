@@ -288,10 +288,22 @@ function refreshOpenProfileRoomInfo(changedUserId) {
         return;
     }
     var profileUserId = String(profileModal.attr("data-profile-user-id") || "").trim();
-    if (!profileUserId) {
+    var profileUserLid = String(profileModal.attr("data-profile-user-lid") || "").trim();
+    if (!profileUserId && !profileUserLid) {
         return;
     }
-    if (changedUserId && String(changedUserId) !== profileUserId) {
+    if (changedUserId && profileUserId && String(changedUserId) !== profileUserId) {
+        return;
+    }
+    var profileUser = profileUserId ? getuser(profileUserId) : null;
+    if (!profileUser && profileUserLid) {
+        profileUser = getuserbylid(profileUserLid) || null;
+        if (profileUser && profileUser.id) {
+            profileUserId = String(profileUser.id);
+            profileModal.attr("data-profile-user-id", profileUserId);
+        }
+    }
+    if (!profileUserId) {
         return;
     }
     renderProfileRoomSection(profileModal, profileUserId);
@@ -1873,7 +1885,6 @@ function applyPresenceSync(payload) {
         }
 
         u.roomid = nextRoom;
-        roomMoveEventTs[uid] = Math.max(parseInt(roomMoveEventTs[uid], 10) || 0, syncTs);
         if (prevRoom) {
             syncRoomCountLocal(prevRoom);
         }
@@ -3497,10 +3508,11 @@ function ondata(cmd, data) {
                         urTs = Date.now();
                     }
                     var lastUrTs = parseInt(roomMoveEventTs[uid], 10) || 0;
-                    if (urTs < lastUrTs) {
+                    // Socket events are ordered, but keep a very tolerant guard for rare out-of-order packets.
+                    if ((lastUrTs - urTs) > 5000) {
                         return;
                     }
-                    roomMoveEventTs[uid] = urTs;
+                    roomMoveEventTs[uid] = Math.max(lastUrTs, urTs);
                     var r = getroom(roomid);
                     var u = getuser(uid);
                     if (u == null) {
@@ -4980,6 +4992,7 @@ function upro(id) {
     }
     var ht = $("#upro");
     ht.attr("data-profile-user-id", id);
+    ht.attr("data-profile-user-lid", String((u && u.lid) || ""));
     var upic = u.pic.split(".");
     if (u.pic.split("/").pop().split(".").length > 2) {
         upic.splice(upic.length - 1, 1);
@@ -5201,6 +5214,7 @@ function upro(id) {
     renderProfileRoomSection(ht, id);
     ht.off("hidden.bs.modal.profileRoomWatch").on("hidden.bs.modal.profileRoomWatch", function () {
         ht.removeAttr("data-profile-user-id");
+        ht.removeAttr("data-profile-user-lid");
     });
     if (rowner) {
         ht.find(".urkick,.umod").show();
