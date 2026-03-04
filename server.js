@@ -5903,6 +5903,13 @@ app.get("/cp/token=:token", function (req, res, next) {
 
 });
 
+// Canonical frontend path: always serve assets from / (public root), not /public/*
+app.use("/public", function (req, res) {
+    const suffix = (req.originalUrl || "").replace(/^\/public/, "");
+    const target = suffix && suffix.length ? suffix : "/";
+    return res.redirect(301, target);
+});
+
 app.use(
     express.static("uploads", {
         etag: true,
