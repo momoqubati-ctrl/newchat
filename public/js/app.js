@@ -88,6 +88,7 @@ var socket = null,
     users = [],
     rooms = [],
     roomCountsCache = {},
+    roomMoveEventTs = {},
    sd,
     myid = null,
     myroom = null,
@@ -3319,6 +3320,15 @@ function ondata(cmd, data) {
                 if (myid) {
                     var uid = data[0],
                         roomid = data[1];
+                    var urTs = parseInt(data[2], 10);
+                    if (isNaN(urTs)) {
+                        urTs = Date.now();
+                    }
+                    var lastUrTs = parseInt(roomMoveEventTs[uid], 10) || 0;
+                    if (urTs < lastUrTs) {
+                        return;
+                    }
+                    roomMoveEventTs[uid] = urTs;
                     var r = getroom(roomid);
                     var u = getuser(uid);
                     if (u == null) {

@@ -938,6 +938,10 @@ function queueRoomCountsBroadcast() {
     PendingRoomCountsTimer = setTimeout(flushPendingRoomCounts, ROOM_COUNTS_BATCH_MS);
 }
 
+function emitUserRoomUpdate(userId, roomId) {
+    io.emit("msg", { cmd: "ur", data: [userId, roomId, Date.now()] });
+}
+
 const SocketDiagState = {
     eventStats: new Map(),
     loopHistogram: null,
@@ -1584,7 +1588,7 @@ setInterval(function () {
             const isof = online.filter(function (item) { return item.stat == 3 })
             if (isof.length > 0) {
                 for (var i = 0; i < isof.length; i++) {
-                    io.emit("msg", { cmd: "ur", data: [isof[i].id, null] });
+                    emitUserRoomUpdate(isof[i].id, null);
                     io.emit("msg", { cmd: "u-", data: isof[i].id });
                     online.splice(online.findIndex((v) => v.id == isof[i].id), 1);
                     delete UserInfo[isof[i].id];
@@ -3687,7 +3691,7 @@ function UserDisconnect(data) {
     
             // socket.leave(userData.idroom);
     
-            io.emit("msg", { cmd: "ur", data: [data.id, null] });
+            emitUserRoomUpdate(data.id, null);
             queueRoomCountsBroadcast();
     
             const indexue = UserEntre.findIndex((x) => x == data.id);
@@ -5998,7 +6002,7 @@ function EnterBoot(data) {
                 },
             });
         };
-        io.emit("msg", { cmd: "ur", data: [data.id, data.idroom] });
+        emitUserRoomUpdate(data.id, data.idroom);
         queueRoomCountsBroadcast();
     };
 };
@@ -6088,7 +6092,7 @@ io.on("connection", function (socket) {
                         };
                         UserInfo[socket.id] = UserInfo[online[islog].id];
                         io.emit("msg", { cmd: "u-", data: online[islog].id });
-                        io.emit("msg", { cmd: "ur", data: [online[islog].id, null] });
+                        emitUserRoomUpdate(online[islog].id, null);
                         queueRoomCountsBroadcast();
                         delete UserInfo[online[islog].id];
                         online[islog].id = socket.id;
@@ -6098,7 +6102,7 @@ io.on("connection", function (socket) {
                             setTimeout(function () {
                                 // socket.join(online[islog].roomid);
                                 if (online[islog]) {
-                                    io.emit("msg", { cmd: "ur", data: [socket.id, online[islog].roomid] });
+                                    emitUserRoomUpdate(socket.id, online[islog].roomid);
                                     queueRoomCountsBroadcast();
                                 };
                             }, 500);
@@ -6900,7 +6904,7 @@ io.on("connection", function (socket) {
                         }
                     }
                 }
-                io.emit("msg", { cmd: "ur", data: [socket.id, data.idroom] });
+                emitUserRoomUpdate(socket.id, data.idroom);
                 queueRoomCountsBroadcast();
 
                 socket.emit("msg", {
@@ -8983,7 +8987,7 @@ io.on("connection", function (socket) {
 
                                 
                                 // setTimeout(function(){
-                                io.emit("msg", { cmd: "ur", data: [socket.id, data.data["id"]] });
+                                emitUserRoomUpdate(socket.id, data.data["id"]);
                                 queueRoomCountsBroadcast();
                                 if (roomslists[isroom].broadcast) {
                                     io.to(data.data["id"]).emit("broadcasting", { cmd: "rjoin", user: socket.id });
@@ -10666,7 +10670,7 @@ io.on("connection", function (socket) {
                 }
 
                 // setTimeout(function(){
-                io.emit("msg", { cmd: "ur", data: [socket.id, null] });
+                emitUserRoomUpdate(socket.id, null);
                 queueRoomCountsBroadcast();
                 // },1000);
             }
@@ -10711,7 +10715,7 @@ io.on("connection", function (socket) {
                             if (inmed != -1) {
                                 online[inmed].roomid = null;
                             }
-                            io.emit("msg", { cmd: "ur", data: [socket.id, null] });
+                            emitUserRoomUpdate(socket.id, null);
                             queueRoomCountsBroadcast();
                         }
                     }
