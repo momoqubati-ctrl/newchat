@@ -3322,12 +3322,19 @@ function ondata(cmd, data) {
                         } else {
                             if (changed) {
                                 needUpdate = true;
-                                if (roomid == myroom && myroom != null) {
-                                    ux[uid].addClass("inroom");
-                                } else {
-                                    ux[uid].removeClass("inroom");
+                                if (ux[uid] != null) {
+                                    if (roomid == myroom && myroom != null) {
+                                        ux[uid].addClass("inroom");
+                                    } else {
+                                        ux[uid].removeClass("inroom");
+                                    }
                                 }
                             }
+                        }
+                        // Keep room members list authoritative after every room move.
+                        // This avoids stale "inroom" flags when ur events arrive close together.
+                        if (changed) {
+                            roomChanged(uid == myid);
                         }
                         // Room counters are now updated from server-side rooms_counts snapshot
                         // to avoid race conditions when ur events arrive out of order.
@@ -3338,10 +3345,8 @@ function ondata(cmd, data) {
                     }
                 }
 
-
-
-                var roomStageCountLegacy = (typeof r.stage_count !== "undefined") ? r.stage_count : r.mic;
-                if (myroom == roomid && (roomStageCountLegacy)) {
+                var roomStageCountLegacy = (r && typeof r.stage_count !== "undefined") ? r.stage_count : (r ? r.mic : null);
+                if (myroom == roomid && roomStageCountLegacy) {
 
 
                     if (roomStageCountLegacy == "4") {
