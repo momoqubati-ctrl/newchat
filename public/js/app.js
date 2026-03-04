@@ -89,6 +89,8 @@ var socket = null,
     rooms = [],
     roomCountsCache = {},
     roomMoveEventTs = {},
+    lastPresenceSyncTs = 0,
+    lastPresenceSyncVer = 0,
    sd,
     myid = null,
     myroom = null,
@@ -1752,6 +1754,88 @@ function syncRoomCountLocal(roomId) {
         ht.find(".uc").text(count + "/" + max).attr("v", count);
         ht.attr("v", count);
     }
+}
+
+function applyPresenceSync(payload) {
+    if (!payload || typeof payload !== "object") {
+        return;
+    }
+    var syncTs = parseInt(payload.ts, 10);
+    if (isNaN(syncTs)) {
+        syncTs = Date.now();
+    }
+    var syncVer = parseInt(payload.ver, 10);
+    if (isNaN(syncVer)) {
+        syncVer = 0;
+    }
+    if (syncVer < lastPresenceSyncVer) {
+        return;
+    }
+    if (syncVer === lastPresenceSyncVer && syncTs < lastPresenceSyncTs) {
+        return;
+    }
+    lastPresenceSyncVer = syncVer;
+    lastPresenceSyncTs = syncTs;
+
+    var syncUsers = payload.users || {};
+    var changed = false;
+    var affectsMyRoom = false;
+    var currentMyRoom = myroom == null ? null : String(myroom);
+
+    $.each(users || [], function (i, u) {
+        if (!u || !u.id || u.s != null) {
+            return;
+        }
+        var uid = String(u.id);
+        if (!Object.prototype.hasOwnProperty.call(syncUsers, uid)) {
+            return;
+        }
+        var nextRoom = syncUsers[uid];
+        if (nextRoom === undefined || nextRoom === "") {
+            nextRoom = null;
+        } else {
+            nextRoom = String(nextRoom);
+        }
+        var prevRoom = u.roomid == null || u.roomid === "" ? null : String(u.roomid);
+        if (prevRoom === nextRoom) {
+            return;
+        }
+
+        u.roomid = nextRoom;
+        roomMoveEventTs[uid] = Math.max(parseInt(roomMoveEventTs[uid], 10) || 0, syncTs);
+        if (prevRoom) {
+            syncRoomCountLocal(prevRoom);
+        }
+        if (nextRoom) {
+            syncRoomCountLocal(nextRoom);
+        }
+        if (uid === String(myid || "")) {
+            myroom = nextRoom;
+            currentMyRoom = myroom == null ? null : String(myroom);
+            affectsMyRoom = true;
+        } else if ((prevRoom && prevRoom === currentMyRoom) || (nextRoom && nextRoom === currentMyRoom)) {
+            affectsMyRoom = true;
+        }
+        if (ux[u.id] != null) {
+            if (currentMyRoom && nextRoom === currentMyRoom) {
+                ux[u.id].addClass("inroom");
+            } else {
+                ux[u.id].removeClass("inroom");
+            }
+        }
+        changed = true;
+    });
+
+    if (!changed) {
+        return;
+    }
+    needUpdate = true;
+    needSort = true;
+    if (affectsMyRoom) {
+        roomChanged(false);
+    }
+    flushPresencePanelsNow(true);
+    updateRoomHeader();
 }
 function getGiftIco(u) {
     if (!u) return "";
@@ -3458,6 +3542,11 @@ function ondata(cmd, data) {
                     });
                     updateRoomHeader();
                     needSort = true;
+                }
+                break;
+            case "presence_sync":
+                if (myid && data && typeof data === "object") {
+                    applyPresenceSync(data);
                 }
                 break;
             case "u^":

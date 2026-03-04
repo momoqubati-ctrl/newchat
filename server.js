@@ -829,8 +829,12 @@ var islink = "";
 var PendingGlobalUserUpdates = new Map();
 var PendingGlobalUserUpdatesTimer = null;
 var PendingRoomCountsTimer = null;
+var PendingPresenceSyncTimer = null;
 const USER_UPDATE_BATCH_MS = Math.max(0, parseInt(process.env.USER_UPDATE_BATCH_MS || "35", 10) || 35);
 const ROOM_COUNTS_BATCH_MS = Math.max(0, parseInt(process.env.ROOM_COUNTS_BATCH_MS || "60", 10) || 60);
+const PRESENCE_SYNC_BATCH_MS = Math.max(0, parseInt(process.env.PRESENCE_SYNC_BATCH_MS || "90", 10) || 90);
+const PRESENCE_SYNC_INTERVAL_MS = Math.max(5000, parseInt(process.env.PRESENCE_SYNC_INTERVAL_MS || "12000", 10) || 12000);
+var PresenceSyncVersion = 0;
 var OnlineLookupCache = {
     at: 0,
     bySocketId: new Map(),
@@ -938,8 +942,56 @@ function queueRoomCountsBroadcast() {
     PendingRoomCountsTimer = setTimeout(flushPendingRoomCounts, ROOM_COUNTS_BATCH_MS);
 }
 
+function buildPresenceSyncSnapshot() {
+    const rows = Array.isArray(online) ? online : [];
+    const validRooms = new Set((Array.isArray(roomslists) ? roomslists : []).map((r) => String(r && r.id || "")));
+    const seenUsers = new Set();
+    const usersMap = Object.create(null);
+    for (let i = rows.length - 1; i >= 0; i -= 1) {
+        const u = rows[i];
+        if (!u || u.s != null || !u.id) continue;
+        const uid = String(u.id);
+        if (!uid || seenUsers.has(uid)) continue;
+        seenUsers.add(uid);
+        const liveRoomId = UserInfo[uid] && typeof UserInfo[uid].idroom !== "undefined"
+            ? UserInfo[uid].idroom
+            : u.roomid;
+        const rid = liveRoomId == null ? null : String(liveRoomId);
+        usersMap[uid] = rid && validRooms.has(rid) ? rid : null;
+    }
+    return usersMap;
+}
+
+function flushPendingPresenceSync() {
+    try {
+        io.emit("msg", {
+            cmd: "presence_sync",
+            data: {
+                ver: PresenceSyncVersion,
+                ts: Date.now(),
+                users: buildPresenceSyncSnapshot()
+            }
+        });
+    } catch (error) {
+        console.log(error);
+    } finally {
+        PendingPresenceSyncTimer = null;
+    }
+}
+
+function queuePresenceSyncBroadcast() {
+    if (PendingPresenceSyncTimer) return;
+    PendingPresenceSyncTimer = setTimeout(flushPendingPresenceSync, PRESENCE_SYNC_BATCH_MS);
+}
+
+function markPresenceDirty() {
+    PresenceSyncVersion += 1;
+    queuePresenceSyncBroadcast();
+}
+
 function emitUserRoomUpdate(userId, roomId) {
     io.emit("msg", { cmd: "ur", data: [userId, roomId, Date.now()] });
+    markPresenceDirty();
 }
 
 const SocketDiagState = {
@@ -1025,6 +1077,10 @@ if (SOCKET_DIAG_ENABLED) {
         console.log("[SOCKET-DIAG] init error:", error && error.message ? error.message : error);
     }
 }
+
+setInterval(function () {
+    queuePresenceSyncBroadcast();
+}, PRESENCE_SYNC_INTERVAL_MS);
 const storage = multer.diskStorage({
     destination: (req, file, callback) => {
         callback(null, "uploads" + islink);
@@ -6854,6 +6910,14 @@ io.on("connection", function (socket) {
             }
             socket.emit("msg", { cmd: "rlist", data: roomsliste });
             socket.emit("msg", { cmd: "rooms_counts", data: buildRoomCountsSnapshot() });
+            socket.emit("msg", {
+                cmd: "presence_sync",
+                data: {
+                    ver: PresenceSyncVersion,
+                    ts: Date.now(),
+                    users: buildPresenceSyncSnapshot()
+                }
+            });
 
 
             ListIP.push(data.ip);
