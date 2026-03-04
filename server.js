@@ -6242,27 +6242,6 @@ io.on("connection", function (socket) {
     }
 
     try {
-        socket.on("sync_presence_all", function () {
-            if (!socket || !socket.connected) {
-                return;
-            }
-            io.emit("msg", { cmd: "ulist", data: buildOnlineSnapshotForClient() });
-            io.emit("msg", { cmd: "rooms_counts", data: buildRoomCountsSnapshot() });
-            io.emit("msg", {
-                cmd: "presence_sync",
-                data: {
-                    ver: PresenceSyncVersion,
-                    ts: Date.now(),
-                    users: buildPresenceSyncSnapshot()
-                }
-            });
-        });
-    } catch (error) {
-       console.log(error) ;
-    }
-   
-
-    try {
         function NoTikrar() {
             if (UserInfo[socket.id]) {
                 UserInfo[socket.id].tiktok += 1;
