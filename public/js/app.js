@@ -3430,16 +3430,25 @@ function ondata(cmd, data) {
                 if (myid) {
                     // console.log(data);
                     var dedupUsers = [];
-                    var seenById = {};
+                    var seenByIdentity = {};
                     $.each(data || [], function (i, e) {
                         if (!e || !e.id) {
                             return;
                         }
-                        var uid = String(e.id);
-                        if (seenById[uid]) {
+                        var identityKey = "";
+                        if (e.lid) {
+                            identityKey = "lid:" + String(e.lid);
+                        } else if (e.uid) {
+                            identityKey = "uid:" + String(e.uid);
+                        } else if (e.idreg) {
+                            identityKey = "idreg:" + String(e.idreg);
+                        } else {
+                            identityKey = "id:" + String(e.id);
+                        }
+                        if (seenByIdentity[identityKey]) {
                             return;
                         }
-                        seenById[uid] = true;
+                        seenByIdentity[identityKey] = true;
                         dedupUsers.push(e);
                     });
                     users = dedupUsers;

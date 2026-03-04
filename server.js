@@ -909,6 +909,18 @@ function broadcastUserUpdateAllMembers(userPayload) {
     PendingGlobalUserUpdatesTimer = setTimeout(flushPendingGlobalUserUpdates, USER_UPDATE_BATCH_MS);
 }
 
+function getPresenceIdentityKey(u) {
+    if (!u) return "";
+    const lid = String(u.lid || "").trim();
+    if (lid) return "lid:" + lid;
+    const uid = String(u.uid || "").trim();
+    if (uid) return "uid:" + uid;
+    const idreg = String(u.idreg || "").trim();
+    if (idreg) return "idreg:" + idreg;
+    const sid = String(u.id || "").trim();
+    return sid ? ("id:" + sid) : "";
+}
+
 function buildRoomCountsSnapshot() {
     const counts = Object.create(null);
     const validRooms = new Set((Array.isArray(roomslists) ? roomslists : []).map((r) => String(r && r.id || "")));
@@ -917,9 +929,10 @@ function buildRoomCountsSnapshot() {
     for (let i = rows.length - 1; i >= 0; i -= 1) {
         const u = rows[i];
         if (!u || u.s != null || !u.id) continue;
+        const ident = getPresenceIdentityKey(u);
+        if (!ident || seenUsers.has(ident)) continue;
+        seenUsers.add(ident);
         const uid = String(u.id);
-        if (!uid || seenUsers.has(uid)) continue;
-        seenUsers.add(uid);
         const liveRoomId = UserInfo[uid] && UserInfo[uid].idroom ? String(UserInfo[uid].idroom) : String(u.roomid || "");
         if (!liveRoomId || !validRooms.has(liveRoomId)) continue;
         counts[liveRoomId] = (counts[liveRoomId] || 0) + 1;
@@ -963,9 +976,9 @@ function buildOnlineSnapshotForClient() {
     for (let i = rows.length - 1; i >= 0; i -= 1) {
         const u = rows[i];
         if (!u || !u.id) continue;
-        const uid = String(u.id);
-        if (!uid || seenUsers.has(uid)) continue;
-        seenUsers.add(uid);
+        const ident = getPresenceIdentityKey(u);
+        if (!ident || seenUsers.has(ident)) continue;
+        seenUsers.add(ident);
         const snap = buildOnlineUserSnapshot(u);
         if (snap) {
             out.unshift(snap);
@@ -982,9 +995,10 @@ function buildPresenceSyncSnapshot() {
     for (let i = rows.length - 1; i >= 0; i -= 1) {
         const u = rows[i];
         if (!u || u.s != null || !u.id) continue;
+        const ident = getPresenceIdentityKey(u);
+        if (!ident || seenUsers.has(ident)) continue;
+        seenUsers.add(ident);
         const uid = String(u.id);
-        if (!uid || seenUsers.has(uid)) continue;
-        seenUsers.add(uid);
         const liveRoomId = UserInfo[uid] && typeof UserInfo[uid].idroom !== "undefined"
             ? UserInfo[uid].idroom
             : u.roomid;
