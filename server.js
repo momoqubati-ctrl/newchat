@@ -3021,17 +3021,61 @@ var bodyParser = require('body-parser');
 app.set("views", path.join(__dirname, "public"));
 app.set("view engine", "ejs");
 
+function setPublicStaticHeaders(res, filePath) {
+    const ext = path.extname(filePath).toLowerCase();
+    const weekSeconds = 7 * 24 * 60 * 60;
+    const daySeconds = 24 * 60 * 60;
+
+    if ([
+        ".js", ".css", ".woff", ".woff2", ".ttf", ".otf", ".eot", ".svg", ".ico"
+    ].includes(ext)) {
+        res.setHeader("Cache-Control", `public, max-age=${weekSeconds}, immutable`);
+        return;
+    }
+
+    if ([
+        ".png", ".jpg", ".jpeg", ".gif", ".webp", ".avif", ".bmp"
+    ].includes(ext)) {
+        res.setHeader("Cache-Control", `public, max-age=${daySeconds}`);
+        return;
+    }
+
+    if ([
+        ".mp3", ".wav", ".ogg", ".mp4", ".webm"
+    ].includes(ext)) {
+        res.setHeader("Cache-Control", `public, max-age=${daySeconds}`);
+    }
+}
+
+function setUploadStaticHeaders(res, filePath) {
+    const ext = path.extname(filePath).toLowerCase();
+    const hourSeconds = 60 * 60;
+    const daySeconds = 24 * 60 * 60;
+
+    if ([
+        ".jpg", ".jpeg", ".png", ".gif", ".webp", ".avif", ".bmp", ".svg",
+        ".mp3", ".wav", ".ogg", ".mp4", ".webm"
+    ].includes(ext)) {
+        res.setHeader("Cache-Control", `public, max-age=${hourSeconds}`);
+        return;
+    }
+
+    res.setHeader("Cache-Control", `public, max-age=${daySeconds}`);
+}
+
 app.use(
     compression({
         threshold: 1024,
-        level: 6
+        level: 6,
+        brotli: { enabled: true }
     })
 );
 app.use(
     express.static(path.join(__dirname, "public"), {
         etag: true,
         lastModified: true,
-        maxAge: "1h"
+        maxAge: "1h",
+        setHeaders: setPublicStaticHeaders
     })
 );
 app.use(
@@ -5855,7 +5899,8 @@ app.use(
     express.static("uploads", {
         etag: true,
         lastModified: true,
-        maxAge: "10m"
+        maxAge: "10m",
+        setHeaders: setUploadStaticHeaders
     })
 );
 
