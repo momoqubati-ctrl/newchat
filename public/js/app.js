@@ -1417,6 +1417,9 @@ function updateRoomHeader() {
     var roomCountLive = parseInt(roomCountsCache[r.id], 10);
     if (isNaN(roomCountLive)) {
         roomCountLive = ru.length;
+    } else {
+        // Keep header consistent with current local room members immediately.
+        roomCountLive = Math.max(roomCountLive, ru.length);
     }
     var max = parseInt(r.max, 10);
     var countText = roomCountLive + " عضو";
@@ -1723,6 +1726,29 @@ function applySiteBadgeToTopicWrap(wrapEl, userObj) {
     nameEl.text(badge.name);
     badgeEl.append(nameEl);
     wrapEl.find(".u-topic").after(badgeEl);
+}
+
+function syncRoomCountLocal(roomId) {
+    if (!roomId) {
+        return;
+    }
+    var count = 0;
+    $.each(users || [], function (i, e) {
+        if (!e || e.s != null) {
+            return;
+        }
+        if (String(e.roomid || "") === String(roomId)) {
+            count++;
+        }
+    });
+    roomCountsCache[roomId] = count;
+    var room = getroom(roomId);
+    var ht = $("#rooms .r" + roomId);
+    if (ht.length) {
+        var max = room ? room.max : "";
+        ht.find(".uc").text(count + "/" + max).attr("v", count);
+        ht.attr("v", count);
+    }
 }
 function getGiftIco(u) {
     if (!u) return "";
@@ -3246,6 +3272,8 @@ function ondata(cmd, data) {
                 break;
             case "u-":
                 if (myid) {
+                    var removedUser = getuser(data);
+                    var removedRoomId = removedUser ? removedUser.roomid : null;
                     if (ux[data]) {
                         ux[data].remove();
                     }
@@ -3261,6 +3289,7 @@ function ondata(cmd, data) {
                     $(".busers").text($.grep(users, function (e) {
                         return e.s == null;
                     }).length);
+                    syncRoomCountLocal(removedRoomId);
                     updateRoomHeader();
                     flushPresencePanelsNow();
                 }
@@ -3279,6 +3308,7 @@ function ondata(cmd, data) {
                     $(".busers").text($.grep(users, function (e) {
                         return e.s == null;
                     }).length);
+                    syncRoomCountLocal(data.roomid);
                     updateRoomHeader();
                     flushPresencePanelsNow();
                 }
@@ -3307,6 +3337,10 @@ function ondata(cmd, data) {
                             $("#d2").css("padding-top", "0px");
                         }
                         u.roomid = roomid;
+                        if (orid && String(orid) !== String(roomid)) {
+                            syncRoomCountLocal(orid);
+                        }
+                        syncRoomCountLocal(roomid);
                         if (uid == myid) {
                             needUpdate = true;
                             setTimeout(function () {
