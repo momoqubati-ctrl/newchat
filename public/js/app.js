@@ -277,7 +277,22 @@ function checkupdate() {
             return av < bv ? 1 : -1;
         });
     }
-    setTimeout(checkupdate, 2000);
+    setTimeout(checkupdate, 250);
+}
+
+function flushPresencePanelsNow() {
+    if (!myid) {
+        return;
+    }
+    var panelVisible = $("#dpnl:visible").find("#users.active,#rooms.active").length > 0;
+    if (!panelVisible) {
+        return;
+    }
+    updateusers();
+    updaterooms();
+    updateRoomHeader();
+    needUpdate = false;
+    needSort = true;
 }
 function deviceget() {
     var clientb = new ClientJS();
@@ -3247,6 +3262,7 @@ function ondata(cmd, data) {
                         return e.s == null;
                     }).length);
                     updateRoomHeader();
+                    flushPresencePanelsNow();
                 }
                 break;
             case "u+":
@@ -3264,6 +3280,7 @@ function ondata(cmd, data) {
                         return e.s == null;
                     }).length);
                     updateRoomHeader();
+                    flushPresencePanelsNow();
                 }
                 break;
             case "ur":
@@ -3335,6 +3352,7 @@ function ondata(cmd, data) {
                         // This avoids stale "inroom" flags when ur events arrive close together.
                         if (changed) {
                             roomChanged(uid == myid);
+                            flushPresencePanelsNow();
                         }
                         // Room counters are now updated from server-side rooms_counts snapshot
                         // to avoid race conditions when ur events arrive out of order.
