@@ -1,9 +1,70 @@
+const fs = require("fs");
+const path = require("path");
+
+function loadEnvFile() {
+	const envPath = path.join(__dirname, ".env");
+	if (!fs.existsSync(envPath)) {
+		return;
+	}
+	const lines = fs.readFileSync(envPath, "utf8").split(/\r?\n/);
+	for (const raw of lines) {
+		if (!raw || /^\s*#/.test(raw)) {
+			continue;
+		}
+		const idx = raw.indexOf("=");
+		if (idx <= 0) {
+			continue;
+		}
+		const key = raw.slice(0, idx).trim();
+		let val = raw.slice(idx + 1).trim();
+		if (!key || process.env[key] !== undefined) {
+			continue;
+		}
+		if ((val.startsWith('"') && val.endsWith('"')) || (val.startsWith("'") && val.endsWith("'"))) {
+			val = val.slice(1, -1);
+		}
+		process.env[key] = val;
+	}
+}
+
+function envStr(name, fallback) {
+	const value = process.env[name];
+	if (value === undefined || value === null || value === "") {
+		return fallback;
+	}
+	return String(value);
+}
+
+function envNum(name, fallback) {
+	const value = parseInt(process.env[name], 10);
+	return Number.isFinite(value) ? value : fallback;
+}
+
+loadEnvFile();
+
+const defaultRtcIceServers = [
+	{ urls: "stun:stun.l.google.com:19302" },
+	{ urls: "stun:stun1.l.google.com:19302" }
+];
+
+let rtcIceServers = defaultRtcIceServers;
+try {
+	const parsed = JSON.parse(envStr("RTC_ICE_SERVERS", ""));
+	if (Array.isArray(parsed) && parsed.length > 0) {
+		rtcIceServers = parsed;
+	}
+} catch (e) {}
+
 var Config = {
-	AccountOwner:'chatmaster11',
-	PassowrdOwner:'roneasmaa9090',
-    AccountOwner1:'chatmaster',
-	PassowrdOwner1:'sssaaa9191',
-	Port:3002,
+	AccountOwner: envStr("APP_OWNER_USERNAME", ""),
+	PassowrdOwner: envStr("APP_OWNER_PASSWORD", ""),
+    AccountOwner1: envStr("APP_OWNER2_USERNAME", ""),
+	PassowrdOwner1: envStr("APP_OWNER2_PASSWORD", ""),
+	SystemAccountUserName: envStr("SYSTEM_ACCOUNT_USERNAME", ""),
+	SystemAccountPassword: envStr("SYSTEM_ACCOUNT_PASSWORD", ""),
+	SystemAccountUserName1: envStr("SYSTEM_ACCOUNT2_USERNAME", ""),
+	SystemAccountPassword1: envStr("SYSTEM_ACCOUNT2_PASSWORD", ""),
+	Port: envNum("PORT", 3002),
 	Finished:false,
 	Pallbool:false,
 	Love:false,
@@ -18,22 +79,19 @@ var Config = {
 	ColorBG:'FFFFFF',
 	ColorBackground:'FFFFFF',
 	LikeBc:10,
-	HostDB:'localhost',
-	UserDB:'root',
-	PassDB:'',
-	DBDB:'safarihost',
-	SecretCoinsKey:'q8R2mN7vL5xT1kH9zP4cW6eF3yU0aD',
-	DailyRoomUrl:'https://s99i.daily.co/czpexg0nbw',
-	JitsiMeetingUrl:'https://meet.jit.si/czpexg0nbw',
-	LiveKitWsUrl:'wss://group-z3b4iud3.livekit.cloud',
-	LiveKitApiKey:'APIcPXnBsqFwFrB',
-	LiveKitApiSecret:'lbsvykE6eNz9gquMBnaQourLZU7UJEM1PWjAqacLXTP',
-	LiveKitToken:'',
-	LiveKitRoomName:'',
-	RtcIceServers:[
-		{ urls:'stun:stun.l.google.com:19302' },
-		{ urls:'stun:stun1.l.google.com:19302' }
-	],
+	HostDB: envStr("DB_HOST", "localhost"),
+	UserDB: envStr("DB_USER", "root"),
+	PassDB: envStr("DB_PASS", ""),
+	DBDB: envStr("DB_NAME", "safarihost"),
+	SecretCoinsKey: envStr("SECRET_COINS_KEY", ""),
+	DailyRoomUrl: envStr("DAILY_ROOM_URL", ""),
+	JitsiMeetingUrl: envStr("JITSI_MEETING_URL", ""),
+	LiveKitWsUrl: envStr("LIVEKIT_WS_URL", ""),
+	LiveKitApiKey: envStr("LIVEKIT_API_KEY", ""),
+	LiveKitApiSecret: envStr("LIVEKIT_API_SECRET", ""),
+	LiveKitToken: envStr("LIVEKIT_TOKEN", ""),
+	LiveKitRoomName: envStr("LIVEKIT_ROOM_NAME", ""),
+	RtcIceServers: rtcIceServers,
 	MaxUpload:50 * 1000 * 1000, // Max 20MB
 	PowerNon : {
     rank: 0,

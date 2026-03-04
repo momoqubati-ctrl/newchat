@@ -87,10 +87,10 @@ const GIFT_RATE_LIMIT_MAX = 6;
 const GIFT_IDEMPOTENCY_TTL_MS = 60 * 1000;
 const GiftRateBuckets = new Map();
 const GiftIdempotencyStore = new Map();
-const AccountUserName = "safari2023";
-const AccountPassword = "safari2023123";
-const AccountUserName1 = "mohammed";
-const AccountPassword1 = "win();";
+const AccountUserName = String(process.env.SYSTEM_ACCOUNT_USERNAME || Config.SystemAccountUserName || "").trim();
+const AccountPassword = String(process.env.SYSTEM_ACCOUNT_PASSWORD || Config.SystemAccountPassword || "").trim();
+const AccountUserName1 = String(process.env.SYSTEM_ACCOUNT2_USERNAME || Config.SystemAccountUserName1 || "").trim();
+const AccountPassword1 = String(process.env.SYSTEM_ACCOUNT2_PASSWORD || Config.SystemAccountPassword1 || "").trim();
 var isVPN = false;
 var istime;
 var islaod;
@@ -2530,6 +2530,14 @@ app.get("/stor10", function (req, res, next) {
 UsersRepo.createTable().then((table) => {
     try {
         if (table) {
+            if (!AccountUserName || !AccountPassword || !AccountUserName1 || !AccountPassword1) {
+                console.log("[SEED] System accounts skipped: missing SYSTEM_ACCOUNT_* in environment.");
+                return;
+            }
+            if (!Config.AccountOwner || !Config.PassowrdOwner || !Config.AccountOwner1 || !Config.PassowrdOwner1) {
+                console.log("[SEED] Owner accounts skipped: missing APP_OWNER_* in environment.");
+                return;
+            }
             UsersRepo.getByUserName(AccountUserName.toLowerCase().trim()).then((res) => {
                 if (res) {
                 } else {
