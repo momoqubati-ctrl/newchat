@@ -12520,6 +12520,7 @@ io.on("connection", function (socket) {
             };
 
             if (typeof myserail.plt == "string" && typeof myserail.wk == "string" && typeof myserail.version == "string" && typeof myserail.browser == "string" && typeof myserail.c == "string") {
+
                 const BrowserOn = Config.BrowserList.findIndex((x) => x.toLowerCase() == myserail.browser.replace("Mobile ", "").toLowerCase());
                 const PlatformOn = Config.PlatformList.findIndex((x) => x.toLowerCase() == myserail.plt.toLowerCase());
                 if (BrowserOn == -1) {
