@@ -118,11 +118,35 @@ var isUserEntred = []
 const HOME_PAGE_CACHE_TTL_MS = Math.max(3000, parseInt(process.env.HOME_PAGE_CACHE_TTL_MS || "30000", 10) || 30000);
 const HOME_HTML_CACHE_TTL_MS = Math.max(1000, parseInt(process.env.HOME_HTML_CACHE_TTL_MS || "10000", 10) || 10000);
 const SITE_SCRIPT_CACHE_TTL_MS = Math.max(5000, parseInt(process.env.SITE_SCRIPT_CACHE_TTL_MS || "60000", 10) || 60000);
+const API_SHORT_CACHE_TTL_MS = Math.max(1000, parseInt(process.env.API_SHORT_CACHE_TTL_MS || "8000", 10) || 8000);
 const HomePageRenderCache = new Map();
 const HomePageHtmlCache = new Map();
 const SiteScriptCache = new Map();
+const ApiResponseCache = new Map();
 let EntrySlidesCache = { expiresAt: 0, data: [] };
 let HostEnsureState = { lastRunAt: 0, pending: false };
+
+function getApiResponseCache(cacheKey) {
+    const row = ApiResponseCache.get(cacheKey);
+    if (!row) {
+        return null;
+    }
+    if (row.expiresAt <= Date.now()) {
+        ApiResponseCache.delete(cacheKey);
+        return null;
+    }
+    return row.payload || null;
+}
+
+function setApiResponseCache(cacheKey, payload) {
+    if (!cacheKey) {
+        return;
+    }
+    ApiResponseCache.set(cacheKey, {
+        payload: payload,
+        expiresAt: Date.now() + API_SHORT_CACHE_TTL_MS
+    });
+}
 
 function cleanupGiftRateBuckets() {
     const now = Date.now();
@@ -2450,8 +2474,15 @@ OwnerRepo.createTable().then((table) => {
 
 app.get("/getonline", function (req, res, next) {
     try {
+        const cacheKey = "api:getonline";
+        const cached = getApiResponseCache(cacheKey);
+        if (cached) {
+            return res.end(cached);
+        }
         if (ShowPowers && online) {
-            res.end(JSON.stringify({ powers: ShowPowers, online: filteredArray(online, "s", false) }));
+            const payload = JSON.stringify({ powers: ShowPowers, online: filteredArray(online, "s", false) });
+            setApiResponseCache(cacheKey, payload);
+            res.end(payload);
         };  
     } catch (error) {
        console.log(error) ;
@@ -2463,8 +2494,15 @@ app.get("/getonline", function (req, res, next) {
 
 app.get("/top10", function (req, res, next) {
     try {
+        const cacheKey = "api:top10";
+        const cached = getApiResponseCache(cacheKey);
+        if (cached) {
+            return res.end(cached);
+        }
         UsersRepo.getTop().then((data) => {
-            res.end(JSON.stringify(data));
+            const payload = JSON.stringify(data);
+            setApiResponseCache(cacheKey, payload);
+            res.end(payload);
         });
     } catch (error) {
        console.log(error) ;
@@ -2473,8 +2511,15 @@ app.get("/top10", function (req, res, next) {
 });
 app.get("/top10wall", function (req, res, next) {
     try {
+        const cacheKey = "api:top10wall";
+        const cached = getApiResponseCache(cacheKey);
+        if (cached) {
+            return res.end(cached);
+        }
         Top10wallRepo.getop10wall().then((data) => {
-            res.end(JSON.stringify(data));
+            const payload = JSON.stringify(data);
+            setApiResponseCache(cacheKey, payload);
+            res.end(payload);
         });
     } catch (error) {
        console.log(error) ;
@@ -2485,10 +2530,15 @@ app.get("/top10wall", function (req, res, next) {
 
 app.get("/storieswall", function (req, res, next) {
     try {
-       
-    
+        const cacheKey = "api:storieswall";
+        const cached = getApiResponseCache(cacheKey);
+        if (cached) {
+            return res.end(cached);
+        }
         StorieRep.getAll().then((data) => {
-            res.end(JSON.stringify(data));
+            const payload = JSON.stringify(data);
+            setApiResponseCache(cacheKey, payload);
+            res.end(payload);
         });
     } catch (error) {
        console.log(error) ;
@@ -2513,8 +2563,15 @@ app.get("/top10walld", function (req, res, next) {
 
 app.get("/stor10", function (req, res, next) {
     try {
+        const cacheKey = "api:stor10";
+        const cached = getApiResponseCache(cacheKey);
+        if (cached) {
+            return res.end(cached);
+        }
         GetStorieViewRepo.getAll().then((data) => {
-            res.end(JSON.stringify(data));
+            const payload = JSON.stringify(data);
+            setApiResponseCache(cacheKey, payload);
+            res.end(payload);
         });
     } catch (error) {
        console.log(error) ;
