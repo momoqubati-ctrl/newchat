@@ -115,10 +115,12 @@ var ListIPAll = [];
 var hostname = "";
 var ListIP = [];
 var isUserEntred = []
-const HOME_PAGE_CACHE_TTL_MS = Math.max(3000, parseInt(process.env.HOME_PAGE_CACHE_TTL_MS || "15000", 10) || 15000);
-const HOME_HTML_CACHE_TTL_MS = Math.max(1000, parseInt(process.env.HOME_HTML_CACHE_TTL_MS || "5000", 10) || 5000);
+const HOME_PAGE_CACHE_TTL_MS = Math.max(3000, parseInt(process.env.HOME_PAGE_CACHE_TTL_MS || "30000", 10) || 30000);
+const HOME_HTML_CACHE_TTL_MS = Math.max(1000, parseInt(process.env.HOME_HTML_CACHE_TTL_MS || "10000", 10) || 10000);
+const SITE_SCRIPT_CACHE_TTL_MS = Math.max(5000, parseInt(process.env.SITE_SCRIPT_CACHE_TTL_MS || "60000", 10) || 60000);
 const HomePageRenderCache = new Map();
 const HomePageHtmlCache = new Map();
+const SiteScriptCache = new Map();
 let EntrySlidesCache = { expiresAt: 0, data: [] };
 let HostEnsureState = { lastRunAt: 0, pending: false };
 
@@ -3123,6 +3125,41 @@ function getEntrySlides() {
     }
 }
 
+function getSiteScriptJson(siteScriptName, callback) {
+    try {
+        const key = String(siteScriptName || "").trim();
+        if (!key) {
+            return callback(new Error("siteScript setting missing"));
+        }
+        const now = Date.now();
+        const cached = SiteScriptCache.get(key);
+        if (cached && cached.expiresAt > now && cached.data) {
+            return callback(null, cached.data);
+        }
+
+        fs.readFile(path.join(__dirname, "uploads", key), function (err, f) {
+            if (err || !f) {
+                return callback(err || new Error("siteScript file missing"));
+            }
+
+            let parsed;
+            try {
+                parsed = JSON.parse(f.toString());
+            } catch (e) {
+                return callback(e);
+            }
+
+            SiteScriptCache.set(key, {
+                data: parsed,
+                expiresAt: Date.now() + SITE_SCRIPT_CACHE_TTL_MS
+            });
+            callback(null, parsed);
+        });
+    } catch (error) {
+        callback(error);
+    }
+}
+
 function toBase64Url(value) {
     return Buffer.from(value)
         .toString("base64")
@@ -3677,18 +3714,10 @@ app.get("/", function (req, res) {
                     if (!SiteSettings || !SiteSettings["siteScript"]) {
                         return sendServerError("Site script setting missing");
                     }
-                    fs.readFile("uploads/" + SiteSettings["siteScript"], function (err, f) {
-                        if (err || !f) {
-                            console.log("siteScript read error:", err && err.message, SiteSettings["siteScript"]);
+                    getSiteScriptJson(SiteSettings["siteScript"], function (scriptErr, array) {
+                        if (scriptErr || !array) {
+                            console.log("siteScript read error:", scriptErr && scriptErr.message, SiteSettings["siteScript"]);
                             return res.status(500).send("Site script file missing");
-                        }
-
-                        var array;
-                        try {
-                            array = JSON.parse(f.toString());
-                        } catch (e) {
-                            console.log("siteScript JSON parse error:", e.message);
-                            return res.status(500).send("Invalid site script JSON");
                         }
 
                         OwnerRepo.getById(1).then(function (own) {
