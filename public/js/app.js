@@ -369,6 +369,23 @@ function flushPresencePanelsNow(force) {
     needUpdate = false;
     needSort = true;
 }
+var presenceRafId = 0;
+var presenceForcePending = false;
+function schedulePresencePanelsRefresh(force) {
+    if (force) {
+        presenceForcePending = true;
+    }
+    if (presenceRafId) {
+        return;
+    }
+    var scheduleFn = window.requestAnimationFrame || function (cb) { return setTimeout(cb, 16); };
+    presenceRafId = scheduleFn(function () {
+        var forceNow = presenceForcePending;
+        presenceRafId = 0;
+        presenceForcePending = false;
+        flushPresencePanelsNow(forceNow);
+    });
+}
 function deviceget() {
     var clientb = new ClientJS();
     if (!getv("token01")) {
@@ -475,7 +492,7 @@ function load() {
             requestPresenceResync(true);
             forceGlobalPresenceRefresh();
             needUpdate = true;
-            flushPresencePanelsNow(true);
+            schedulePresencePanelsRefresh(true);
         }
     });
     $("#tbox").keyup(function (e) {
@@ -1929,7 +1946,7 @@ function applyPresenceSync(payload) {
     if (affectsMyRoom) {
         roomChanged(false);
     }
-    flushPresencePanelsNow(true);
+    schedulePresencePanelsRefresh(true);
     updateRoomHeader();
 }
 function getGiftIco(u) {
@@ -3484,7 +3501,7 @@ function ondata(cmd, data) {
                         updateu(e.id, e);
                     });
                     needUpdate = true;
-                    flushPresencePanelsNow(true);
+                    schedulePresencePanelsRefresh(true);
                 };
                 break;
             case "u-":
@@ -3508,7 +3525,7 @@ function ondata(cmd, data) {
                     }).length);
                     syncRoomCountLocal(removedRoomId);
                     updateRoomHeader();
-                    flushPresencePanelsNow(true);
+                    schedulePresencePanelsRefresh(true);
                 }
                 break;
             case "u+":
@@ -3527,7 +3544,7 @@ function ondata(cmd, data) {
                     }).length);
                     syncRoomCountLocal(data.roomid);
                     updateRoomHeader();
-                    flushPresencePanelsNow(true);
+                    schedulePresencePanelsRefresh(true);
                 }
                 break;
             case "ur":
@@ -3615,7 +3632,7 @@ function ondata(cmd, data) {
                         // This avoids stale "inroom" flags when ur events arrive close together.
                         if (changed) {
                             roomChanged(uid == myid);
-                            flushPresencePanelsNow(true);
+                            schedulePresencePanelsRefresh(true);
                         }
                         // Room counters are now updated from server-side rooms_counts snapshot
                         // to avoid race conditions when ur events arrive out of order.
