@@ -2718,12 +2718,52 @@ function hangUpCall(e) {
 }
 async function fn(e, t) {
     if (e === myid) return void fs("لايمكنك طلب الاتصال مع نفسك");
+    if (!ie || typeof ie.getTracks !== "function") {
+        return;
+    }
     var o = ic.get(e, t);
     o || (o = await fr(e, t));
     try {
-        ie.getTracks().forEach((id[e] = (e) => o.addTransceiver(e, {
-            streams: [ie]
-        })));
+        ie.getTracks().forEach(function (track) {
+            if (!track || track.readyState === "ended") {
+                return;
+            }
+            var alreadyAdded = false;
+            try {
+                if (typeof o.getSenders === "function") {
+                    var senders = o.getSenders() || [];
+                    for (var si = 0; si < senders.length; si++) {
+                        var st = senders[si] && senders[si].track;
+                        if (st && st.id && track.id && st.id === track.id) {
+                            alreadyAdded = true;
+                            break;
+                        }
+                    }
+                }
+            } catch (senderErr) { }
+            if (alreadyAdded) {
+                return;
+            }
+            try {
+                if (typeof o.addTrack === "function") {
+                    o.addTrack(track, ie);
+                } else if (typeof o.addTransceiver === "function") {
+                    o.addTransceiver(track, {
+                        streams: [ie]
+                    });
+                }
+            } catch (addErr) {
+                try {
+                    if (typeof o.addTransceiver === "function") {
+                        o.addTransceiver(track, {
+                            streams: [ie]
+                        });
+                    }
+                } catch (fallbackErr) {
+                    fl(fallbackErr || addErr);
+                }
+            }
+        });
     } catch (o) {
         fk(o, t, e);
     }
