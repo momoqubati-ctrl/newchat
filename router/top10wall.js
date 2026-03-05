@@ -19,7 +19,10 @@ class GetTop10wall {
 
     create(data) {
         if (data) {
-            return this.dao.run("INSERT INTO Top10wall (uid,otype,pic,topic) VALUES('"+data.lid+"','"+data.otype+"','"+data.pic+"','"+data.topic+"')");
+            return this.dao.run(
+                "INSERT INTO Top10wall (uid,otype,pic,topic) VALUES (?,?,?,?)",
+                [data.lid, data.otype, data.pic, data.topic]
+            );
         }
     }
 	
@@ -45,12 +48,17 @@ class GetTop10wall {
     }
 
     getop10wall() {
-        
-        return this.dao.all("SELECT * , count(*) as top FROM `top10wall` GROUP BY uid LIMIT 10 ");
-        
+        return this.dao.all(
+            "SELECT uid, MAX(pic) AS pic, MAX(topic) AS topic, COUNT(*) AS top " +
+            "FROM Top10wall GROUP BY uid ORDER BY top DESC LIMIT 10"
+        );
     }
     getop10walldet(data){
-        return this.dao.all("SELECT * ,count(*) as top FROM `top10wall` WHERE uid='"+data.lid+"' GROUP BY otype ");
+        return this.dao.all(
+            "SELECT uid, otype, MAX(pic) AS pic, MAX(topic) AS topic, COUNT(*) AS top " +
+            "FROM Top10wall WHERE uid = ? GROUP BY uid, otype ORDER BY top DESC",
+            [data.lid]
+        );
     }
 }
 
