@@ -7529,13 +7529,14 @@ async function initLiveKitAudio() {
         return false;
     }
 
-    livekitRoom = new livekitSdk.Room({
+    var roomRef = new livekitSdk.Room({
         adaptiveStream: true,
         dynacast: true
     });
+    livekitRoom = roomRef;
 
     var roomEvent = livekitSdk.RoomEvent || {};
-    livekitRoom.on(roomEvent.TrackSubscribed || "trackSubscribed", function (track, publication, participant) {
+    roomRef.on(roomEvent.TrackSubscribed || "trackSubscribed", function (track, publication, participant) {
         playTrack({
             participant: participant,
             publication: publication,
@@ -7544,7 +7545,7 @@ async function initLiveKitAudio() {
         });
     });
 
-    livekitRoom.on(roomEvent.TrackUnsubscribed || "trackUnsubscribed", function (track, publication, participant) {
+    roomRef.on(roomEvent.TrackUnsubscribed || "trackUnsubscribed", function (track, publication, participant) {
         destroyTrack({
             participant: participant,
             publication: publication,
@@ -7553,15 +7554,15 @@ async function initLiveKitAudio() {
         });
     });
 
-    livekitRoom.on(roomEvent.ParticipantConnected || "participantConnected", function () {
+    roomRef.on(roomEvent.ParticipantConnected || "participantConnected", function () {
         updateParticipants();
     });
 
-    livekitRoom.on(roomEvent.ParticipantDisconnected || "participantDisconnected", function () {
+    roomRef.on(roomEvent.ParticipantDisconnected || "participantDisconnected", function () {
         updateParticipants();
     });
 
-    livekitRoom.on(roomEvent.ActiveSpeakersChanged || "activeSpeakersChanged", function (speakers) {
+    roomRef.on(roomEvent.ActiveSpeakersChanged || "activeSpeakersChanged", function (speakers) {
         var firstSpeaker = Array.isArray(speakers) && speakers.length ? speakers[0] : null;
         handleActiveSpeakerChange({
             activeSpeaker: {
@@ -7572,16 +7573,23 @@ async function initLiveKitAudio() {
         });
     });
 
-    livekitRoom.on(roomEvent.Disconnected || "disconnected", function () {
-        livekitLocalTrack = null;
-        livekitRoom = null;
+    roomRef.on(roomEvent.Disconnected || "disconnected", function () {
+        if (livekitRoom === roomRef) {
+            livekitRoom = null;
+        }
+        if (livekitLocalTrack) {
+            livekitLocalTrack = null;
+        }
         livekitParticipantCount = 0;
         setParticipantCountText(0);
     });
 
-    await livekitRoom.connect(livekitWsUrl, livekitToken, {
+    await roomRef.connect(livekitWsUrl, livekitToken, {
         autoSubscribe: true
     });
+    if (livekitRoom !== roomRef) {
+        throw new Error("LiveKit disconnected during init");
+    }
 
     if (typeof livekitSdk.createLocalAudioTrack === "function") {
         livekitLocalTrack = await livekitSdk.createLocalAudioTrack({
@@ -7589,7 +7597,10 @@ async function initLiveKitAudio() {
             noiseSuppression: true,
             autoGainControl: true
         });
-        await livekitRoom.localParticipant.publishTrack(livekitLocalTrack);
+        if (!roomRef.localParticipant) {
+            throw new Error("LiveKit localParticipant is unavailable");
+        }
+        await roomRef.localParticipant.publishTrack(livekitLocalTrack);
         __setLiveKitTrackEnabled(livekitLocalTrack, false);
     }
 
@@ -7823,13 +7834,16 @@ main = async function (xxx) {
     try {
         var started = await initLiveKitAudio(resolvedRoomName || xxx);
         if (!started) {
-            console.error("LiveKit is required as default, but initialization did not start (check LIVEKIT_WS_URL / LIVEKIT_TOKEN).");
+            console.error("LiveKit did not start; fallback to legacy audio.");
             flagsound = 0;
+            if (typeof __legacyMain === "function") {
+                return __legacyMain(xxx);
+            }
             return;
         }
         __livekitConnectedRoomName = window.LIVEKIT_ROOM_NAME || resolvedRoomName || "";
     } catch (err) {
-        console.error("LiveKit init failed (Jitsi fallback disabled):", err);
+        console.error("LiveKit init failed; fallback to legacy audio:", err);
         try {
             if (livekitRoom) {
                 livekitRoom.disconnect();
@@ -7841,6 +7855,9 @@ main = async function (xxx) {
             livekitLocalTrack = null;
         }
         flagsound = 0;
+        if (typeof __legacyMain === "function") {
+            return __legacyMain(xxx);
+        }
     }
 };
 
