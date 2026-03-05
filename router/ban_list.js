@@ -43,7 +43,19 @@ class GetBand {
 	
 	getByDIp(data) {
 		  if(data){
-        return this.dao.get(`SELECT * FROM band WHERE device_band = ? OR ip_band = ? OR country_band = ? OR decoderDans = ?`, [data.device_band,data.ip_band,data.country_band,data.decoderDans]);
+        return this.dao.get(
+            `SELECT * FROM (
+                SELECT * FROM band WHERE device_band = ?
+                UNION ALL
+                SELECT * FROM band WHERE ip_band = ?
+                UNION ALL
+                SELECT * FROM band WHERE country_band = ?
+                UNION ALL
+                SELECT * FROM band WHERE decoderDans = ?
+            ) AS b
+            LIMIT 1`,
+            [data.device_band, data.ip_band, data.country_band, data.decoderDans]
+        );
 		  };
     }
 	
