@@ -2475,6 +2475,16 @@ function fx(e) {
                 if (e.user === myid) {
                     var isMutedByStateNew = !!(micMutedUsers && micMutedUsers[String(myid)]);
                     setStageLocalAudioEnabled(!isMutedByStateNew);
+                    if (shouldUseLegacyStageRtc()) {
+                        ib = e.it;
+                        for (var uix = 0; uix < users.length; uix++) {
+                            var uu = users[uix];
+                            if (!uu || uu.id === myid || uu.roomid !== myroom) {
+                                continue;
+                            }
+                            fn(uu.id, ib);
+                        }
+                    }
                     if (window.__voiceTrace) {
                         window.__voiceTrace("stage:autoAudioState", { slot: e.it, user: e.user, enabled: !isMutedByStateNew });
                     }
@@ -2509,13 +2519,12 @@ function fx(e) {
             if (e.user) { delete micMutedUsers[e.user]; setSpeakingGlow(""); }
                 break;
         case "rjoin":
-            // console.log(ie);
-            // console.log(e.user);
-            // console.log(ib);
-           
-          
-      
-            //ie && fn(e.user, ib);
+            if (shouldUseLegacyStageRtc() && e.user && e.user !== myid && ie) {
+                var mySlot = getMyStageSlot();
+                if (mySlot) {
+                    fn(e.user, mySlot);
+                }
+            }
             break;
         case "all":
             var url = window.JITSI_MEETING_URL || "https://meet.jit.si/czpexg0nbw";
@@ -3862,6 +3871,21 @@ function lstat(stat, msg) {
         return;
     }
     hl(".loginstat", stat).text(msg);
+}
+function shouldUseLegacyStageRtc() {
+    return !(typeof livekitLocalTrack !== "undefined" && livekitLocalTrack);
+}
+function getMyStageSlot() {
+    if (!ia || typeof ia !== "object") {
+        return "";
+    }
+    for (var i = 1; i <= 5; i++) {
+        var k = String(i);
+        if (ia[k] && ia[k].ev && ia[k].id === myid) {
+            return k;
+        }
+    }
+    return "";
 }
 function setprofile() {
     var d = {};
@@ -6829,7 +6853,7 @@ async function fg(e) {
             it: e.it,
             target: e.user,
             type: "video-answer",
-            sdp: ""
+            sdp: t.localDescription
         });
     } catch (e) {
         fl(e);
