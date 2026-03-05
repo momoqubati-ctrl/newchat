@@ -2500,7 +2500,6 @@ app.get("/storieswall", function (req, res, next) {
 app.get("/top10walld", function (req, res, next) {
     try {
         var lid=req.query["lid"];
-        console.log(lid);
         Top10wallRepo.getop10walldet({lid:lid}).then((data) => {
             res.end(JSON.stringify(data));
         });
