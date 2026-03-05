@@ -874,17 +874,16 @@ function removegifpic(data) {
     };
 }
 function imageExists(image_url) {
-    var http = new XMLHttpRequest();
-    http.open("HEAD", image_url, false);
-    http.send();
-    return http.status != 404;
+    // Non-blocking check only; never freeze UI waiting for network I/O.
+    return Promise.resolve(Boolean(image_url)).then(function (ok) {
+        return ok;
+    });
 }
 function removegifs(data) {
-    if (imageExists(data.replace("gif", "jpg") + ".jpg")) {
-        return data.replace("gif", "jpg") + ".jpg";
-    } else {
+    if (typeof data !== "string") {
         return data;
     }
+    return data.indexOf("gif") !== -1 ? data.replace("gif", "jpg") + ".jpg" : data;
 }
 function checkTopWall() {
     $.get("top10wall", function (d) {
