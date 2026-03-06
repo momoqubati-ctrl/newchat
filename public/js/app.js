@@ -4770,45 +4770,6 @@ function Tsend() {
         msg: toEnglishDigits(m),
         reply: isreplydone
     });
-    (function scheduleSelfEchoFallback(rawMsg, rawReply) {
-        var msgNorm = normalizeRoomMsgText(toEnglishDigits(rawMsg));
-        if (!msgNorm || !myid) {
-            return;
-        }
-        var qItem = {
-            msgNorm: msgNorm,
-            acked: false,
-            renderedLocal: false,
-            ts: Date.now()
-        };
-        selfRoomMsgEchoQueue.push(qItem);
-        if (selfRoomMsgEchoQueue.length > 25) {
-            selfRoomMsgEchoQueue.shift();
-        }
-        setTimeout(function () {
-            if (qItem.acked || qItem.renderedLocal) {
-                return;
-            }
-            var me = getuser(myid);
-            if (!me) {
-                return;
-            }
-            qItem.renderedLocal = true;
-            AddMsg("#d2", {
-                uid: myid,
-                id: myid,
-                topic: me.topic || "",
-                pic: me.pic || "",
-                idreg: me.idreg || "",
-                bg: me.bg || "",
-                ucol: me.ucol || "",
-                mcol: me.mcol || "",
-                msg: toEnglishDigits(rawMsg),
-                reply: rawReply || null,
-                __localEcho: 1
-            });
-        }, 60);
-    })(m, isreplydone);
     norpl();
 }
 function getpower(n) {

@@ -3672,6 +3672,22 @@ div.uzr.d-flex.Welcome_user .u-ico {
     color: #fff;
 }
 
+.brb-bot-head-top {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.brb-bot-head-pic {
+    width: 54px;
+    height: 54px;
+    border-radius: 16px;
+    background: rgba(255, 255, 255, 0.14);
+    padding: 6px;
+    object-fit: contain;
+    box-shadow: 0 10px 20px rgba(0, 0, 0, 0.14);
+}
+
 .brb-bot-title {
     font-size: 24px;
     font-weight: 800;
@@ -8048,8 +8064,13 @@ data-toggle="tab" data-target="#topWall3" class="border btn fl" aria-expanded="t
         <div class="modal-dialog">
             <div class="modal-content brb-bot-shell">
                 <div class="brb-bot-head">
-                    <div class="brb-bot-title">بوت برب</div>
-                    <div class="brb-bot-subtitle">ابدأ اللعبة أو أعدها أو أوقفها من هذا الحوار</div>
+                    <div class="brb-bot-head-top">
+                        <img class="brb-bot-head-pic" src="/imgs/brb-bot.svg" alt="بوت برب">
+                        <div>
+                            <div class="brb-bot-title">بوت برب</div>
+                            <div class="brb-bot-subtitle">ابدأ اللعبة أو أعدها أو أوقفها من هذا الحوار</div>
+                        </div>
+                    </div>
                 </div>
                 <div class="brb-bot-body">
                     <div class="brb-bot-grid">
