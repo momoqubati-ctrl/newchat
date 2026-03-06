@@ -3682,6 +3682,55 @@ div.uzr.d-flex.Welcome_user .u-ico {
     color: #fff;
 }
 
+.brb-bot-panel {
+    padding: 14px;
+}
+
+.brb-bot-panel-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px;
+    margin-bottom: 12px;
+    border-radius: 18px;
+    background: linear-gradient(135deg, #125a72, #1b9aaa);
+    color: #fff;
+}
+
+.brb-bot-panel-pic {
+    width: 52px;
+    height: 52px;
+    border-radius: 14px;
+    background: rgba(255,255,255,0.14);
+    padding: 6px;
+    object-fit: contain;
+}
+
+.brb-bot-panel-title {
+    font-size: 20px;
+    font-weight: 800;
+}
+
+.brb-bot-panel-subtitle {
+    font-size: 12px;
+    opacity: 0.92;
+}
+
+.brb-bot-panel-btn {
+    width: 100%;
+    border: 0;
+    border-radius: 16px;
+    padding: 14px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    background: linear-gradient(135deg, #f0ad4e, #df8d17) !important;
+    font-size: 16px !important;
+    font-weight: 800;
+    box-shadow: 0 12px 24px rgba(223, 141, 23, 0.24);
+}
+
 .brb-bot-head-top {
     display: flex;
     align-items: center;
@@ -6835,7 +6884,7 @@ body > div.center-block.bg.dad > div > div.break.fl > img {
                 </label>
                 <!-- <label style="display: none;" id="pools" title="" href="#" onclick="ShowPool(0);" data-toggle="tab" data-target="#poll" class="ae fa label label-primary fa-bullseye"></label> -->
                 <label style="display: none;" id="tvis" title="البوتات" href="#"
-                    onclick="openBrbBotPrompt();$('.pnhead').text($(this).attr('title'));hl($(this),'primary');$('.dpnl').show(); return false;"
+                    onclick="$('.pnhead').text($(this).attr('title'));hl($(this),'primary');setTimeout(function(){$('#mic').scrollTop(0);},100);$('.dpnl').show();"
                     data-toggle="tab" data-target="#mic" class="ae label label-primary brb-bot-trigger">
                     <text><iconify-icon icon="mdi:robot-outline" style="
                         font-size: 20px !important;
@@ -6859,7 +6908,22 @@ body > div.center-block.bg.dad > div > div.break.fl > img {
                     style="margin: 0px !important; width: 100%; margin: 0px; border: none; padding: 4px; border-radius: 0px; display: none;"
                     class="chroo ninr fl uzr label label-primary">المتواجدين في الدردشه</label>
             </div>
-            <div id="mic" style="height: 100%; width: 100%;" class="break light tab-pane border"></div>
+            <div id="mic" style="height: 100%; width: 100%;" class="break light tab-pane border">
+                <div class="brb-bot-panel">
+                    <div class="brb-bot-panel-head">
+                        <img class="brb-bot-panel-pic" src="/imgs/brb-bot.svg" alt="بوت برب">
+                        <div class="brb-bot-panel-copy">
+                            <div class="brb-bot-panel-title">قائمة البوتات</div>
+                            <div class="brb-bot-panel-subtitle">تحكم في البوتات المتاحة من هنا</div>
+                        </div>
+                    </div>
+                    <button type="button" id="brb-bot-panel-btn" class="btn btn-primary brb-bot-panel-btn brb-bot-trigger"
+                        onclick="openBrbBotPrompt();" style="display:none;">
+                        <iconify-icon icon="mdi:robot-outline" style="font-size: 22px !important;"></iconify-icon>
+                        <span>بوت برب</span>
+                    </button>
+                </div>
+            </div>
             <div id="chats" style="height: 100%; width: 100%;" class="break light tab-pane border"></div>
             <div id="wall" style="height: 100%; width: 100%;" class="break tab-pane border">
                 <div style="position: relative;float: right;width: 100%;top: 0;">
