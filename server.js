@@ -8786,7 +8786,12 @@ io.on("connection", function (socket) {
                                 brbGame.scores[playerKey].topic = UserInfo[socket.id].topic;
                                 brbGame.scores[playerKey].points += 1;
 
-                                emitBrbWinnerMessage(brbGame.roomId, UserInfo[socket.id], brbGame, false);
+                                emitBrbRoomMessage(
+                                    brbGame.roomId,
+                                    "فاز " + UserInfo[socket.id].topic + " بهذه الجولة. النقاط: " +
+                                    brbGame.scores[playerKey].points + "/" + brbGame.targetPoints,
+                                    "pmsgc"
+                                );
                                 emitBrbRoomMessage(
                                     brbGame.roomId,
                                     "الترتيب الحالي: " + buildBrbScoreboardText(brbGame),
