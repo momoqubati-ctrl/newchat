@@ -725,24 +725,42 @@ function StopRecorder(state) {
     }
 }
 var tried = 0;
+var reconnectTimer = null;
+var reconnecting = false;
+var reconnectDelayMs = 500;
+var reconnectDelayMaxMs = 8000;
+function resetReconnectState() {
+    tried = 0;
+    reconnecting = false;
+    reconnectDelayMs = 500;
+    if (reconnectTimer != null) {
+        clearTimeout(reconnectTimer);
+        reconnectTimer = null;
+    }
+}
 function retry() {
     fixSize(1);
+    if (myid == null) {
+        return;
+    }
+    if (reconnecting || reconnectTimer != null) {
+        return;
+    }
+    cpend = true;
     tried++;
-    if (myid != null && lk != null && tried <= 6) {
-        cpend = true;
-        $(".ovr").remove();
-        if ($(".ovr").length == 0) {
-            $(document.body).append(`<div class="ovr" style="width:100%;height:100%;z-index:999999;position: fixed;left: 0px;top: 0px;background-color: rgba(0, 0, 0, 0.6);"><div style="margin: 25%;margin-top:5%;border-radius: 4px;padding: 8px;width: 220px;" class=" label-warning"><button class="btn btn-danger fr" style="
+    $(".ovr").remove();
+    if ($(".ovr").length == 0) {
+        $(document.body).append(`<div class="ovr" style="width:100%;height:100%;z-index:999999;position: fixed;left: 0px;top: 0px;background-color: rgba(0, 0, 0, 0.6);"><div style="margin: 25%;margin-top:5%;border-radius: 4px;padding: 8px;width: 220px;" class=" label-warning"><button class="btn btn-danger fr" style="
             margin-top: -6px;
             margin-right: -6px;
         " onclick="$(this).hide();window.close(100);">[ x ]</button><div>.. يتم إعاده الاتصال</div></div></div>`);
-        }
-        setTimeout(function () {
-            newsock();
-        }, 500);
-        return;
     }
-    close();
+    reconnectTimer = setTimeout(function () {
+        reconnectTimer = null;
+        reconnecting = true;
+        newsock();
+    }, reconnectDelayMs);
+    reconnectDelayMs = Math.min(reconnectDelayMs * 2, reconnectDelayMaxMs);
 }
 function escapeHtml(str) {
     var map = {
@@ -759,6 +777,12 @@ function escapeHtml(str) {
 
 function newsock() {
     var trans = ["websocket", "polling"];
+    if (socket != null) {
+        try {
+            socket.removeAllListeners();
+            socket.disconnect();
+        } catch (e) { }
+    }
     socket = io("", {
         reconnection: false,
         transports: trans,
@@ -767,6 +791,7 @@ function newsock() {
         query: deviceget()
     });
     socket.on("connect", function () {
+        resetReconnectState();
         fixSize();
         socket.emit("gh", {
             gh: gh
@@ -832,24 +857,31 @@ function newsock() {
     socket.on("disconnect", function (data) {
         clearInterval(itv);
         lstat("danger", "غير متصل");
+        reconnecting = false;
+        if (data === "io client disconnect") {
+            return;
+        }
         retry();
     });
     socket.on("connect_error", function (data) {
         clearInterval(itv);
         $(".ovr div").attr("class", "label-danger").find("div").text("فشل الاتصال ..");
         lstat("danger", "غير متصل");
+        reconnecting = false;
         retry();
     });
     socket.on("connect_timeout", function (data) {
         clearInterval(itv);
         $(".ovr div").attr("class", "label-danger").find("div").text("فشل الاتصال ..");
         lstat("danger", "غير متصل");
+        reconnecting = false;
         retry();
     });
     socket.on("error", function (data) {
         clearInterval(itv);
         $(".ovr div").attr("class", "label-danger").find("div").text("فشل الاتصال ..");
         lstat("danger", "غير متصل");
+        reconnecting = false;
         retry();
     });
   
@@ -2396,9 +2428,7 @@ function fp() {
                 alert("ï؟½ï؟½ï؟½ ï؟½ï؟½ï؟½ï؟½ï؟½ï؟½ ï؟½ï؟½ï؟½ ï؟½ï؟½ï؟½ï؟½ ï؟½ï؟½ ï؟½ï؟½ï؟½ ï؟½ï؟½ï؟½ï؟½ï؟½ï؟½");
                 return;
             }
-            return getuser(myid).rep >= istalkmicro ? void ( navigator.mediaDevices.getUserMedia({
-                audio: !0
-            }).then(function (n) {
+            return getuser(myid).rep >= istalkmicro ? void ( navigator.mediaDevices.getUserMedia(getStageAudioConstraints()).then(function (n) {
                 (ie = n), fq(e, !0, n), socket.emit("broadcasting", {
                     cmd: "new",
                     it: t
@@ -2628,6 +2658,19 @@ var ic = {
         delete o[e];
     },
 };
+function getStageAudioConstraints() {
+    return {
+        audio: {
+            channelCount: 1,
+            sampleRate: 16000,
+            sampleSize: 16,
+            echoCancellation: true,
+            noiseSuppression: true,
+            autoGainControl: true
+        }
+    };
+}
+var iceDisconnectTimers = {};
 async function fr(e, t) {
     var iceServers = Array.isArray(window.RTC_ICE_SERVERS) && window.RTC_ICE_SERVERS.length
         ? window.RTC_ICE_SERVERS
@@ -2650,13 +2693,48 @@ function fa(e) {
 }
 function fb(e) {
     var t = ic.get(e.currentTarget.socketId, e.currentTarget.it);
+    if (!t) {
+        return;
+    }
+    var timerKey = String(t.it || "") + ":" + String(t.socketId || "");
+    if (iceDisconnectTimers[timerKey]) {
+        clearTimeout(iceDisconnectTimers[timerKey]);
+        delete iceDisconnectTimers[timerKey];
+    }
     switch (t.iceConnectionState) {
+        case "connected":
+        case "completed":
+            return;
         case "failed":
-            t.restartIce();
+            if (typeof t.restartIce === "function") {
+                t.restartIce();
+            } else {
+                fj(e.currentTarget.socketId, t.it);
+            }
             break;
         case "closed":
-        case "disconnected":
             fj(e.currentTarget.socketId, t.it);
+            break;
+        case "disconnected":
+            // Weak mobile networks can flap into disconnected briefly.
+            // Give ICE a chance to recover before force-closing.
+            iceDisconnectTimers[timerKey] = setTimeout(function () {
+                var p = ic.get(e.currentTarget.socketId, e.currentTarget.it);
+                if (!p) {
+                    return;
+                }
+                if (p.iceConnectionState === "disconnected") {
+                    if (typeof p.restartIce === "function") {
+                        p.restartIce();
+                    }
+                    setTimeout(function () {
+                        var p2 = ic.get(e.currentTarget.socketId, e.currentTarget.it);
+                        if (p2 && p2.iceConnectionState === "disconnected") {
+                            fj(e.currentTarget.socketId, p2.it);
+                        }
+                    }, 4000);
+                }
+            }, 5000);
     }
 }
 function fc(e) {
@@ -7593,6 +7671,8 @@ async function initLiveKitAudio() {
 
     if (typeof livekitSdk.createLocalAudioTrack === "function") {
         livekitLocalTrack = await livekitSdk.createLocalAudioTrack({
+            channelCount: 1,
+            sampleRate: 16000,
             echoCancellation: true,
             noiseSuppression: true,
             autoGainControl: true
