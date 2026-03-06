@@ -640,6 +640,7 @@ function touchPresenceOnSend() {
 function toggleBrbBotButton() {
     var canUseBrbBot = !!(power && power.brbbot);
     $("#tvis").toggle(canUseBrbBot);
+    $("#brb-bot-panel-btn").toggle(canUseBrbBot);
     $("#brb-bot-btn").toggle(false);
 }
 
@@ -3130,10 +3131,7 @@ function ondata(cmd, data) {
             case "IsTv":
                 if (myid) {
                     if (data.tv) {
-                        $("#tvis").css("display", "block");
                         IsMyTV = data.tv;
-                    } else {
-                        $("#tvis").css("display", "none");
                     }
                     if (data.pool) {
                         $("#pools").css("display", "block");
@@ -3401,8 +3399,8 @@ function ondata(cmd, data) {
                         } else {
                             $(".pmsghide").hide();
                         }
-                        toggleBrbBotButton();
                     }
+                    toggleBrbBotButton();
                     for (var i = 0; i < users.length; i++) {
                         var e = users[i];
                         updateu(e.id, e);
