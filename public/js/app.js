@@ -664,6 +664,56 @@ function openBrbBotPrompt() {
 window.toggleBrbBotButton = toggleBrbBotButton;
 window.openBrbBotPrompt = openBrbBotPrompt;
 
+function brbEscapeHtml(value) {
+    return $("<div>").text(value == null ? "" : String(value)).html();
+}
+
+function brbAssetPath(path) {
+    var value = String(path || "").trim();
+    if (!value) {
+        return "";
+    }
+    if (/^(https?:)?\/\//i.test(value) || value.indexOf("data:") === 0 || value.charAt(0) === "/") {
+        return value;
+    }
+    return "/" + value.replace(/^\/+/, "");
+}
+
+function renderBrbWinnerMarkup(winner, titleText) {
+    if (!winner || typeof winner !== "object") {
+        return "";
+    }
+    var avatar = brbAssetPath(winner.pic || "pic.png");
+    var badge = brbAssetPath(winner.ico || "");
+    var cover = brbAssetPath(winner.cover || "");
+    var theme = brbAssetPath(winner.them || "");
+    var cardClass = "brb-winner-card" + (winner.final ? " brb-winner-card-final" : "");
+    var cardStyle = theme ? ' style="background-image:url(\'' + theme.replace(/'/g, "%27") + '\')"' : "";
+    var badgeHtml = badge ? '<img class="brb-winner-badge" src="' + badge + '" alt="banner">' : "";
+    var coverHtml = cover ? '<img class="brb-winner-cover" src="' + cover + '" alt="cover">' : "";
+    var crownHtml = '<div class="brb-winner-crown">' + (winner.final ? "👑" : "🏆") + '</div>';
+    var chipText = winner.final ? "بطل اللعبة" : "بطل الجولة";
+    return '' +
+        '<div class="' + cardClass + '"' + cardStyle + '>' +
+            '<div class="brb-winner-overlay"></div>' +
+            '<div class="brb-winner-header">' + brbEscapeHtml(titleText || "فائز بوت برب") + '</div>' +
+            '<div class="brb-winner-body">' +
+                '<div class="brb-winner-avatar-wrap">' +
+                    crownHtml +
+                    '<img class="brb-winner-avatar" src="' + avatar + '" alt="' + brbEscapeHtml(winner.topic || "") + '">' +
+                    badgeHtml +
+                    coverHtml +
+                '</div>' +
+                '<div class="brb-winner-meta">' +
+                    '<div class="brb-winner-chip">' + brbEscapeHtml(chipText) + '</div>' +
+                    '<div class="brb-winner-name">' + brbEscapeHtml(winner.topic || "فائز") + '</div>' +
+                    '<div class="brb-winner-subtitle">' + brbEscapeHtml(winner.final ? "حسم اللعبة بالكامل" : ("الجولة " + (parseInt(winner.roundNumber, 10) || 1))) + '</div>' +
+                    '<div class="brb-winner-points">النقاط: ' + brbEscapeHtml((winner.points || 0) + " / " + (winner.targetPoints || 0)) + '</div>' +
+                '</div>' +
+            '</div>' +
+        '</div>';
+}
+
 function markSelfRoomMsgAck(msgText) {
     var n = normalizeRoomMsgText(msgText);
     if (!n) {
@@ -5000,6 +5050,9 @@ function AddMsg(wid, data) {
             "\",this);' style='font-size:40px!important;width:100%;max-width:200px;' class='btn fa fa-youtube'><img style='width:80px;' alt='[YouTube]' onerror='$(this).parent().remove();' src='https://img.youtube.com/vi/" +
             yt[0] +
             "/0.jpg' ></button>");
+    }
+    if (data.brbWinner) {
+        data.msg = renderBrbWinnerMarkup(data.brbWinner, data.msg || "فائز بوت برب");
     }
     msg.find(".u-msg").html(data.msg).css("color", data.mcol);
     if (data.class != null) {

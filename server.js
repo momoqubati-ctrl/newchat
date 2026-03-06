@@ -173,6 +173,39 @@ function emitBrbRoomMessage(roomId, message, className) {
     });
 }
 
+function emitBrbWinnerMessage(roomId, winnerUser, game, isFinal) {
+    if (!roomId || !winnerUser || !game) {
+        return;
+    }
+    const playerKey = String(winnerUser.lid || winnerUser.id || "");
+    const scoreRow = (game.scores && game.scores[playerKey]) ? game.scores[playerKey] : { points: 0 };
+    io.to(roomId).emit("msg", {
+        cmd: "msg",
+        data: {
+            bg: "",
+            class: isFinal ? "brb-winner-msg brb-winner-final" : "brb-winner-msg",
+            mcol: "#000000",
+            uid: "",
+            msg: isFinal ? "الفائز النهائي في بوت برب" : "الفائز في هذه الجولة",
+            pic: "room.png",
+            topic: "بوت برب",
+            ucol: "#a94442",
+            brbWinner: {
+                id: String(winnerUser.id || ""),
+                topic: String(winnerUser.topic || ""),
+                pic: String(winnerUser.pic || "pic.png"),
+                ico: String(winnerUser.ico || ""),
+                them: String(winnerUser.them || ""),
+                cover: String(winnerUser.cover || ""),
+                points: Math.max(0, parseInt(scoreRow.points, 10) || 0),
+                targetPoints: Math.max(1, parseInt(game.targetPoints, 10) || 1),
+                roundNumber: Math.max(1, parseInt(game.roundNumber, 10) || 1),
+                final: !!isFinal
+            }
+        }
+    });
+}
+
 function stopBrbGame(roomId, stopMessage) {
     const game = BrbGames[roomId];
     if (!game) {
@@ -8753,12 +8786,7 @@ io.on("connection", function (socket) {
                                 brbGame.scores[playerKey].topic = UserInfo[socket.id].topic;
                                 brbGame.scores[playerKey].points += 1;
 
-                                emitBrbRoomMessage(
-                                    brbGame.roomId,
-                                    "فاز " + UserInfo[socket.id].topic + " بهذه الجولة. النقاط: " +
-                                    brbGame.scores[playerKey].points + "/" + brbGame.targetPoints,
-                                    "pmsgc"
-                                );
+                                emitBrbWinnerMessage(brbGame.roomId, UserInfo[socket.id], brbGame, false);
                                 emitBrbRoomMessage(
                                     brbGame.roomId,
                                     "الترتيب الحالي: " + buildBrbScoreboardText(brbGame),
@@ -8766,6 +8794,7 @@ io.on("connection", function (socket) {
                                 );
 
                                 if (brbGame.scores[playerKey].points >= brbGame.targetPoints) {
+                                    emitBrbWinnerMessage(brbGame.roomId, UserInfo[socket.id], brbGame, true);
                                     stopBrbGame(
                                         brbGame.roomId,
                                         "انتهت اللعبة. الفائز هو " + UserInfo[socket.id].topic + " بعدد " + brbGame.targetPoints + " نقاط."
