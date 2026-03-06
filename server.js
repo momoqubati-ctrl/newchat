@@ -198,6 +198,24 @@ function emitBrbWallMessage(message, className, extraData) {
     });
 }
 
+function emitBrbGlobalAnnouncement(message, className, extraData) {
+    const payload = Object.assign({
+        bg: "",
+        class: className || "pmsgc",
+        mcol: "#000000",
+        uid: "",
+        lid: "",
+        msg: String(message || ""),
+        pic: BRB_BOT_PIC,
+        topic: "بوت برب",
+        ucol: "#a94442"
+    }, extraData || {});
+    io.emit("msg", {
+        cmd: "pmsg",
+        data: payload
+    });
+}
+
 function emitBrbTargetMessage(targetType, targetId, message, className, extraData) {
     if (String(targetType || "room") === "wall") {
         emitBrbWallMessage(message, className, extraData);
@@ -228,7 +246,7 @@ function emitBrbWinnerMessage(targetType, targetId, winnerUser, game, isFinal) {
         }
     };
     if (isFinal) {
-        emitBrbWallMessage("الفائز النهائي في بوت برب", winnerPayload.class, winnerPayload);
+        emitBrbGlobalAnnouncement("الفائز النهائي في بوت برب", winnerPayload.class, winnerPayload);
         return;
     }
     emitBrbTargetMessage(targetType, targetId, "الفائز في هذه الجولة", winnerPayload.class, winnerPayload);
