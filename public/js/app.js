@@ -638,9 +638,12 @@ function touchPresenceOnSend() {
 })();
 
 function toggleBrbBotButton() {
-    var canUseBrbBot = !!(power && power.brbbot);
-    $("#tvis").toggle(canUseBrbBot);
-    $("#brb-bot-panel-btn").toggle(canUseBrbBot);
+    var canUseBrbBot = false;
+    if (power) {
+        canUseBrbBot = Number(power.brbbot || 0) > 0 || Number(power.bootedit || 0) > 0 || power.brbbot === true || power.bootedit === true;
+    }
+    $("#tvis").css("display", canUseBrbBot ? "inline-block" : "none");
+    $("#brb-bot-panel-btn").css("display", canUseBrbBot ? "inline-flex" : "none");
     $("#brb-bot-btn").toggle(false);
 }
 
@@ -751,6 +754,15 @@ window.toggleBrbBotButton = toggleBrbBotButton;
 window.openBrbBotPrompt = openBrbBotPrompt;
 window.setBrbBotDialogAction = setBrbBotDialogAction;
 window.submitBrbBotDialog = submitBrbBotDialog;
+
+(function keepBrbBotButtonSynced() {
+    if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", toggleBrbBotButton);
+    } else {
+        toggleBrbBotButton();
+    }
+    setInterval(toggleBrbBotButton, 1500);
+})();
 
 function brbEscapeHtml(value) {
     return $("<div>").text(value == null ? "" : String(value)).html();
