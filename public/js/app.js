@@ -637,6 +637,31 @@ function touchPresenceOnSend() {
     }
 })();
 
+var __zuckStylesReady = false;
+function ensureZuckStylesLoaded() {
+    if (__zuckStylesReady) {
+        return;
+    }
+    var hrefs = [
+        "/js/zuck.js/demo/style.css",
+        "/js/zuck.js/dist/zuck.min.css",
+        "/js/zuck.js/dist/skins/snapgram.css",
+        "/js/zuck.js/dist/skins/vemdezap.css",
+        "/js/zuck.js/dist/skins/facesnap.css",
+        "/js/zuck.js/dist/skins/snapssenger.css"
+    ];
+    for (var i = 0; i < hrefs.length; i++) {
+        if (document.querySelector('link[href="' + hrefs[i] + '"]')) {
+            continue;
+        }
+        var link = document.createElement("link");
+        link.rel = "stylesheet";
+        link.href = hrefs[i];
+        document.head.appendChild(link);
+    }
+    __zuckStylesReady = true;
+}
+
 function toggleBrbBotButton() {
     var canUseBrbBot = false;
     if (power) {
@@ -7523,6 +7548,7 @@ mime = {
     "3gp2": "video/3gpp2",
 };
 function stors(stor) {
+    ensureZuckStylesLoaded();
     var currentSkin = getCurrentSkin();
     stories = new Zuck('stories', {
         skin: 'snapgram',      // container class
