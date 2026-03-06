@@ -169,7 +169,7 @@ function requestPresenceResync(force) {
         return;
     }
     var now = Date.now();
-    if (!force && (now - lastPresenceResyncPullAt) < 4000) {
+    if (!force && (now - lastPresenceResyncPullAt) < 5000) {
         return;
     }
     lastPresenceResyncPullAt = now;
