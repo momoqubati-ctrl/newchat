@@ -6490,8 +6490,8 @@ body > div.center-block.bg.dad > div > div.break.fl > img {
                     class="fl btn btn-primary"><iconify-icon icon="material-symbols:send"style="
                     font-size: 24px !important;
                 "></iconify-icon></button>
-                <button id="brb-bot-btn" onclick="openBrbBotPrompt();" style="display:none;margin-left:2px;width:41px;height:35px;margin-top:2px;background-color:#f0ad4e !important;border-color:#f0ad4e;border-radius:10px;"
-                    class="fl btn btn-primary" title="بوت برب">
+                <button id="brb-bot-btn" class="fl btn btn-primary brb-bot-trigger" onclick="openBrbBotPrompt();" style="display:none;margin-left:2px;width:41px;height:35px;margin-top:2px;background-color:#f0ad4e !important;border-color:#f0ad4e;border-radius:10px;"
+                    title="بوت برب">
                     <iconify-icon icon="mdi:robot-outline" style="font-size: 22px !important;"></iconify-icon>
                 </button>
             </div>
@@ -6530,6 +6530,11 @@ body > div.center-block.bg.dad > div > div.break.fl > img {
                 <label title="الإعدادات" href="#" onclick="$('.pnhead').text($(this).attr('title'));$('.dpnl').show();"
                     data-toggle="tab" data-target="#settings" class="ae label label-primary bx bx-cog">
                     <text> <iconify-icon icon="bx:cog" style="
+                        font-size: 20px !important;
+                    "></iconify-icon></text>
+                </label>
+                <label id="brb-bot-counter-btn" title="بوت برب" onclick="openBrbBotPrompt();" class="ae label label-primary brb-bot-trigger" style="display:none;">
+                    <text><iconify-icon icon="mdi:robot-outline" style="
                         font-size: 20px !important;
                     "></iconify-icon></text>
                 </label>

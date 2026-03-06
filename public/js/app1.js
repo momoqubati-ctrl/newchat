@@ -400,6 +400,7 @@ $('#btnSystem').click(function(){
 									['shrt','الاختصارات'], 
 									['msgs','رسائل الدردشة'],
                                     ['bootedit','فلتر المراقبة'],
+									['brbbot','بوت برب'],
 									['setpower','تعديل الصلاحيات'], 
 									['upgrades','الهدايا'],
 									['history','كشف النكات'],
@@ -442,6 +443,7 @@ $('#btnSystem').click(function(){
 				"owner":Boolean(j.owner),
 				"msgs":Boolean(j.msgs),
                 "bootedit":Boolean(j.bootedit),
+				"brbbot":Boolean(j.brbbot),
 				"shrt":Boolean(j.shrt),
 				"subs":Boolean(j.subs),
 				"flter":Boolean(j.flter),
@@ -977,7 +979,7 @@ $('#btnSystem').click(function(){
 				if(data.err === true){
 					$('#powers').text('لا تملك صلاحيات');return;
 				}
-                var us = {rank: 999,name: "تلقائي",ico: "",kick: 9999,delbc: false,alert: false,mynick: false,unick: false,ban: false,publicmsg: 9999,forcepm: false,loveu: false,roomowner: false,createroom: false,rooms: 9999,edituser: false,meiut: false,ulike: false,flter: false,subs: false,shrt: false,msgs: false,bootedit: false,setpower: false,upgrades: 9999,history: false,cp: false,stealth: false,owner: false,grupes: false,delpic: false,delmsg: false}
+                var us = {rank: 999,name: "تلقائي",ico: "",kick: 9999,delbc: false,alert: false,mynick: false,unick: false,ban: false,publicmsg: 9999,forcepm: false,loveu: false,roomowner: false,createroom: false,rooms: 9999,edituser: false,meiut: false,ulike: false,flter: false,subs: false,shrt: false,msgs: false,bootedit: false,brbbot: false,setpower: false,upgrades: 9999,history: false,cp: false,stealth: false,owner: false,grupes: false,delpic: false,delmsg: false}
                 if(data.length<=0)
 				data.push(us)
 				powersarr = data;

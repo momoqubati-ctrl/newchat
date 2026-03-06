@@ -8575,7 +8575,7 @@ io.on("connection", function (socket) {
                 return;
             }
             const powerIndex = ShowPowers.findIndex((x) => x.name == UserInfo[socket.id].rank);
-            if (powerIndex == -1 || !ShowPowers[powerIndex].bootedit) {
+            if (powerIndex == -1 || !ShowPowers[powerIndex].brbbot) {
                 socket.emit("msg", {
                     cmd: "not",
                     data: {
