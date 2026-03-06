@@ -729,6 +729,7 @@ var reconnectTimer = null;
 var reconnecting = false;
 var reconnectDelayMs = 120000;
 var reconnectDelayMaxMs = 120000;
+var pendingReconnectRoomSync = false;
 function resetReconnectState() {
     tried = 0;
     reconnecting = false;
@@ -804,10 +805,11 @@ function newsock() {
             lstat("success", "متصل");
         }
         $("#Hchat button").removeAttr("disabled");
-        if (myid != null && lk != null && cpend) {
+        if (myid != null && cpend) {
+            pendingReconnectRoomSync = true;
             socket.emit("rc", {
                 token: token,
-                n: lk
+                n: lk || ""
             });
         }
         if (getUrlParameter("enter") != null && cpend == false) {
@@ -833,7 +835,7 @@ function newsock() {
             ok = false;
             lk = null;
         }
-        if (!cpend && ok && data.cmd == 'ok') {
+        if (ok && data.cmd == 'ok' && typeof data.k !== "undefined" && data.k !== null) {
             lk = data.k;
         }
         if (data.cmd == "power") {
@@ -3048,6 +3050,19 @@ function ondata(cmd, data) {
                 }, 1500);
                 cpend = false;
                 requestPresenceResync(true);
+                if (pendingReconnectRoomSync) {
+                    pendingReconnectRoomSync = false;
+                    var targetRoomId = normalizeRoomId(myroom);
+                    if (targetRoomId) {
+                        setTimeout(function () {
+                            send("rjoin", {
+                                id: targetRoomId,
+                                pwd: "",
+                                mr: targetRoomId
+                            });
+                        }, 150);
+                    }
+                }
                 break;
             case "sagin":
               
