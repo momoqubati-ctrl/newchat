@@ -227,7 +227,11 @@ function emitBrbWinnerMessage(targetType, targetId, winnerUser, game, isFinal) {
             final: !!isFinal
         }
     };
-    emitBrbTargetMessage(targetType, targetId, isFinal ? "الفائز النهائي في بوت برب" : "الفائز في هذه الجولة", winnerPayload.class, winnerPayload);
+    if (isFinal) {
+        emitBrbWallMessage("الفائز النهائي في بوت برب", winnerPayload.class, winnerPayload);
+        return;
+    }
+    emitBrbTargetMessage(targetType, targetId, "الفائز في هذه الجولة", winnerPayload.class, winnerPayload);
 }
 
 function stopBrbGame(gameKey, stopMessage) {
