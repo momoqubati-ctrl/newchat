@@ -30,13 +30,13 @@
     <link rel="stylesheet" href="/css/bootstrap.min.css?z153" />
     <link rel="stylesheet" href="/css/bootstrap-theme.min.css?z200" />
     <script src="/js/bootstrap.min.js?z200" type="text/javascript" defer></script>
-    <script src="/socket.io/socket.io.js" type="text/javascript"></script>
-    <script src="https://cdn.jsdelivr.net/npm/livekit-client/dist/livekit-client.umd.min.js"></script>
+    <script src="/socket.io/socket.io.js" type="text/javascript" defer></script>
+    <script src="https://cdn.jsdelivr.net/npm/livekit-client/dist/livekit-client.umd.min.js" defer></script>
     <link rel="stylesheet" href="/css/seobaqer.css?z203" />
     <link rel="stylesheet" href="/css/font-awesome.min.css?z200" />
     <script src="/js/client.min.js?z126" type="text/javascript" defer></script>
     <script src="/js/socket.js?z200" type="text/javascript" defer></script>
-    <script type="text/javascript" src="/jscolor/jscolor.js?z200"></script>
+    <script type="text/javascript" src="/jscolor/jscolor.js?z200" defer></script>
     <script>
         window.DAILY_ROOM_URL = <%- JSON.stringify(typeof dailyRoomUrl !== "undefined" ? dailyRoomUrl : "") %>;
         window.JITSI_MEETING_URL = <%- JSON.stringify(typeof jitsiMeetingUrl !== "undefined" ? jitsiMeetingUrl : "") %>;
@@ -6622,7 +6622,7 @@ body > div.center-block.bg.dad > div > div.break.fl > img {
         <ul>
             <% splitSlides.forEach(function(slideUrl, idx){ %>
             <li class="<%= idx === 0 ? 'active' : '' %>">
-                <img src="<%= slideUrl %>" alt="entry-split-<%= idx + 1 %>" loading="<%= idx === 0 ? 'eager' : 'lazy' %>" decoding="async">
+                <img src="<%= slideUrl %>" alt="entry-split-<%= idx + 1 %>" width="1280" height="720" loading="<%= idx === 0 ? 'eager' : 'lazy' %>" decoding="async">
             </li>
             <% }) %>
         </ul>
@@ -6695,10 +6695,10 @@ body > div.center-block.bg.dad > div > div.break.fl > img {
                     style="width: 100%; padding: 6px; border-radius: 0px; text-align: left;"
                    
                 >
-                    <img src="<%= logo %>" class="fl" style="margin-right: 2px; width: 28px;" /><%= istite %><button class="btn fr btn-success fa fa-refresh" style="margin: 0px; margin-top: -2px;"></button>
+                    <img src="<%= logo %>" width="28" height="28" class="fl" style="margin-right: 2px; width: 28px;" /><%= istite %><button class="btn fr btn-success fa fa-refresh" style="margin: 0px; margin-top: -2px;"></button>
                 </a>
                
-                <img src='<%=banner%>' class="isbnr fr" style="width: 100%; height: auto;">
+                <img src='<%=banner%>' width="1200" height="300" class="isbnr fr" style="width: 100%; height: auto;">
     
                    
                 <div class="fr">
@@ -6768,7 +6768,7 @@ body > div.center-block.bg.dad > div > div.break.fl > img {
         </div>
         <div id="room" style="height: 100%; width: 100%;" class="break fr">
             <div id="roomHeader" class="xqv-rh-a93">
-                <img id="roomHeaderPic" class="xqv-rh-p2" src="room.png" alt="room">
+                    <img id="roomHeaderPic" width="84" height="84" class="xqv-rh-p2" src="room.png" alt="room">
                 <div class="xqv-rh-m7">
                     <div id="roomHeaderName" class="xqv-rh-n3">اسم الغرفة</div>
                     <div id="roomHeaderCount" class="xqv-rh-c6">0 عضو</div>
@@ -6910,7 +6910,7 @@ body > div.center-block.bg.dad > div > div.break.fl > img {
             <div id="mic" style="height: 100%; width: 100%;" class="break light tab-pane border">
                 <div class="brb-bot-panel">
                     <div class="brb-bot-panel-head">
-                        <img class="brb-bot-panel-pic" src="/imgs/brb-bot.svg" alt="بوت برب">
+                        <img class="brb-bot-panel-pic" src="/imgs/brb-bot.svg" alt="بوت برب" width="52" height="52">
                         <div class="brb-bot-panel-copy">
                             <div class="brb-bot-panel-title">قائمة البوتات</div>
                             <div class="brb-bot-panel-subtitle">تحكم في البوتات المتاحة من هنا</div>
@@ -8132,7 +8132,7 @@ data-toggle="tab" data-target="#topWall3" class="border btn fl" aria-expanded="t
             <div class="modal-content brb-bot-shell">
                 <div class="brb-bot-head">
                     <div class="brb-bot-head-top">
-                        <img class="brb-bot-head-pic" src="/imgs/brb-bot.svg" alt="بوت برب">
+                        <img class="brb-bot-head-pic" src="/imgs/brb-bot.svg" alt="بوت برب" width="54" height="54">
                         <div>
                             <div class="brb-bot-title">بوت برب</div>
                             <div class="brb-bot-subtitle">ابدأ اللعبة أو أعدها أو أوقفها من هذا الحوار</div>

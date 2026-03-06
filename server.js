@@ -3371,6 +3371,21 @@ app.use(
         setHeaders: setPublicStaticHeaders
     })
 );
+app.use("/zuck", express.static(path.join(__dirname, "public", "zuck.js"), {
+    etag: true,
+    lastModified: true,
+    maxAge: "1h",
+    setHeaders: setPublicStaticHeaders
+}));
+app.use("/js/zuck", express.static(path.join(__dirname, "public", "js", "zuck.js"), {
+    etag: true,
+    lastModified: true,
+    maxAge: "1h",
+    setHeaders: setPublicStaticHeaders
+}));
+app.get("/fonts/fontawesome-webfont.woff2", function (req, res) {
+    res.sendFile(path.join(__dirname, "public", "fonts", "fontawesome-webfont3295.woff2"));
+});
 app.use(
     cors({
         credentials: true,
