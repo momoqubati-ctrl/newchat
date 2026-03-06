@@ -8806,6 +8806,7 @@ io.on("connection", function (socket) {
                             const idmsg = stringGen(10);
                             const brbGame = BrbGames[getBrbGameKey("room", UserInfo[socket.id].idroom)];
                             const normalizedBrbMsg = normalizeBrbText(data.data.msg);
+                            var brbRoundWinner = null;
                             if (brbGame && brbGame.enabled && brbGame.roundOpen && normalizedBrbMsg === "برب") {
                                 brbGame.roundOpen = false;
                                 const playerKey = String(UserInfo[socket.id].lid || socket.id);
@@ -8818,29 +8819,10 @@ io.on("connection", function (socket) {
                                 }
                                 brbGame.scores[playerKey].topic = UserInfo[socket.id].topic;
                                 brbGame.scores[playerKey].points += 1;
-
-                                emitBrbRoomMessage(
-                                    brbGame.targetId,
-                                    "فاز " + UserInfo[socket.id].topic + " بهذه الجولة. النقاط: " +
-                                    brbGame.scores[playerKey].points + "/" + brbGame.targetPoints,
-                                    "pmsgc"
-                                );
-                                emitBrbTargetMessage(
-                                    brbGame.targetType,
-                                    brbGame.targetId,
-                                    "الترتيب الحالي: " + buildBrbScoreboardText(brbGame),
-                                    "hmsg"
-                                );
-
-                                if (brbGame.scores[playerKey].points >= brbGame.targetPoints) {
-                                    emitBrbWinnerMessage(brbGame.targetType, brbGame.targetId, UserInfo[socket.id], brbGame, true);
-                                    stopBrbGame(
-                                        brbGame.key,
-                                        "انتهت اللعبة. الفائز هو " + UserInfo[socket.id].topic + " بعدد " + brbGame.targetPoints + " نقاط."
-                                    );
-                                } else {
-                                    scheduleBrbRound(brbGame.key, 3000);
-                                }
+                                brbRoundWinner = {
+                                    game: brbGame,
+                                    points: brbGame.scores[playerKey].points
+                                };
                             }
                             FilterChat(data.data.msg);
                             if (UserInfo[socket.id]) {
@@ -8917,6 +8899,30 @@ io.on("connection", function (socket) {
                                     ucol: UserInfo[socket.id].ucol,
                                 },
                             });
+                            if (brbRoundWinner) {
+                                emitBrbRoomMessage(
+                                    brbRoundWinner.game.targetId,
+                                    "فاز " + UserInfo[socket.id].topic + " بهذه الجولة. النقاط: " +
+                                    brbRoundWinner.points + "/" + brbRoundWinner.game.targetPoints,
+                                    "pmsgc"
+                                );
+                                emitBrbTargetMessage(
+                                    brbRoundWinner.game.targetType,
+                                    brbRoundWinner.game.targetId,
+                                    "الترتيب الحالي: " + buildBrbScoreboardText(brbRoundWinner.game),
+                                    "hmsg"
+                                );
+
+                                if (brbRoundWinner.points >= brbRoundWinner.game.targetPoints) {
+                                    emitBrbWinnerMessage(brbRoundWinner.game.targetType, brbRoundWinner.game.targetId, UserInfo[socket.id], brbRoundWinner.game, true);
+                                    stopBrbGame(
+                                        brbRoundWinner.game.key,
+                                        "انتهت اللعبة. الفائز هو " + UserInfo[socket.id].topic + " بعدد " + brbRoundWinner.game.targetPoints + " نقاط."
+                                    );
+                                } else {
+                                    scheduleBrbRound(brbRoundWinner.game.key, 3000);
+                                }
+                            }
                         };
                     };
                 };
@@ -9041,6 +9047,7 @@ io.on("connection", function (socket) {
                     if (ektisara(data.data.msg) || data.data.link) {
                         const wallBrbGame = BrbGames[getBrbGameKey("wall", "wall")];
                         const normalizedWallBrbMsg = normalizeBrbText(data.data.msg || "");
+                        var wallBrbRoundWinner = null;
                         if (wallBrbGame && wallBrbGame.enabled && wallBrbGame.roundOpen && normalizedWallBrbMsg === "برب") {
                             wallBrbGame.roundOpen = false;
                             const playerKey = String(UserInfo[socket.id].lid || socket.id);
@@ -9053,27 +9060,10 @@ io.on("connection", function (socket) {
                             }
                             wallBrbGame.scores[playerKey].topic = UserInfo[socket.id].topic;
                             wallBrbGame.scores[playerKey].points += 1;
-                            emitBrbTargetMessage(
-                                "wall",
-                                "wall",
-                                "فاز " + UserInfo[socket.id].topic + " بهذه الجولة. النقاط: " + wallBrbGame.scores[playerKey].points + "/" + wallBrbGame.targetPoints,
-                                "pmsgc"
-                            );
-                            emitBrbTargetMessage(
-                                "wall",
-                                "wall",
-                                "الترتيب الحالي: " + buildBrbScoreboardText(wallBrbGame),
-                                "hmsg"
-                            );
-                            if (wallBrbGame.scores[playerKey].points >= wallBrbGame.targetPoints) {
-                                emitBrbWinnerMessage("wall", "wall", UserInfo[socket.id], wallBrbGame, true);
-                                stopBrbGame(
-                                    wallBrbGame.key,
-                                    "انتهت اللعبة. الفائز هو " + UserInfo[socket.id].topic + " بعدد " + wallBrbGame.targetPoints + " نقاط."
-                                );
-                            } else {
-                                scheduleBrbRound(wallBrbGame.key, 3000);
-                            }
+                            wallBrbRoundWinner = {
+                                game: wallBrbGame,
+                                points: wallBrbGame.scores[playerKey].points
+                            };
                         }
                         if (UserInfo[socket.id]) {
                             UserInfo[socket.id].tikmsg += 1;
@@ -9155,6 +9145,29 @@ io.on("connection", function (socket) {
     
                         } catch (error) {
                            console.log(error) ;
+                        }
+                        if (wallBrbRoundWinner) {
+                            emitBrbTargetMessage(
+                                "wall",
+                                "wall",
+                                "فاز " + UserInfo[socket.id].topic + " بهذه الجولة. النقاط: " + wallBrbRoundWinner.points + "/" + wallBrbRoundWinner.game.targetPoints,
+                                "pmsgc"
+                            );
+                            emitBrbTargetMessage(
+                                "wall",
+                                "wall",
+                                "الترتيب الحالي: " + buildBrbScoreboardText(wallBrbRoundWinner.game),
+                                "hmsg"
+                            );
+                            if (wallBrbRoundWinner.points >= wallBrbRoundWinner.game.targetPoints) {
+                                emitBrbWinnerMessage("wall", "wall", UserInfo[socket.id], wallBrbRoundWinner.game, true);
+                                stopBrbGame(
+                                    wallBrbRoundWinner.game.key,
+                                    "انتهت اللعبة. الفائز هو " + UserInfo[socket.id].topic + " بعدد " + wallBrbRoundWinner.game.targetPoints + " نقاط."
+                                );
+                            } else {
+                                scheduleBrbRound(wallBrbRoundWinner.game.key, 3000);
+                            }
                         }
                        
 
