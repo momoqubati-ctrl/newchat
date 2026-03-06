@@ -791,13 +791,18 @@ function newsock() {
         query: deviceget()
     });
     socket.on("connect", function () {
+        var wasReconnecting = (tried > 0 || cpend === true);
         resetReconnectState();
         fixSize();
         socket.emit("gh", {
             gh: gh
         });
         $(".ovr div").attr("class", "label-info").find("div").text("متصل .. يتم تسجيل الدخول");
-        lstat("success", "متصل");
+        if (wasReconnecting) {
+            lstat("success", "تم اعادة الاتصال بنجاح");
+        } else {
+            lstat("success", "متصل");
+        }
         $("#Hchat button").removeAttr("disabled");
         if (myid != null && lk != null && cpend) {
             socket.emit("rc", {
