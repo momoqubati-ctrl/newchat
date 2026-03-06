@@ -600,9 +600,7 @@ function send(cmd, data) {
         }
         return;
     }
-    onlines();
-    clearTimeout(isbust);
-    puys();
+    touchPresenceOnSend();
     socket.emit("msg", {
         cmd: cmd,
         data: data
@@ -610,6 +608,16 @@ function send(cmd, data) {
 }
 
 var selfRoomMsgEchoQueue = [];
+var lastSendPresenceAt = 0;
+function touchPresenceOnSend() {
+    var now = Date.now();
+    if ((now - lastSendPresenceAt) > 5000) {
+        onlines();
+        lastSendPresenceAt = now;
+    }
+    clearTimeout(isbust);
+    puys();
+}
 function normalizeRoomMsgText(v) {
     if (typeof v !== "string") {
         return "";
@@ -641,9 +649,7 @@ function flushOutboundMsgQueue() {
     var q = window.__outboundMsgQueue.slice(0);
     window.__outboundMsgQueue = [];
     for (var i = 0; i < q.length; i++) {
-        onlines();
-        clearTimeout(isbust);
-        puys();
+        touchPresenceOnSend();
         socket.emit("msg", {
             cmd: q[i].cmd,
             data: q[i].data
@@ -4615,7 +4621,7 @@ function Tsend() {
             selfRoomMsgEchoQueue.shift();
         }
         setTimeout(function () {
-            if (qItem.acked || qItem.renderedLocal || cpend) {
+            if (qItem.acked || qItem.renderedLocal) {
                 return;
             }
             var me = getuser(myid);
@@ -4636,7 +4642,7 @@ function Tsend() {
                 reply: rawReply || null,
                 __localEcho: 1
             });
-        }, 1200);
+        }, 60);
     })(m, isreplydone);
     norpl();
 }
