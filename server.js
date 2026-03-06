@@ -170,7 +170,7 @@ function emitBrbRoomMessage(roomId, message, className) {
             mcol: "#000000",
             uid: "",
             msg: String(message || ""),
-            pic: "room.png",
+            pic: BRB_BOT_PIC,
             topic: "بوت برب",
             ucol: "#a94442"
         }
@@ -188,7 +188,7 @@ function emitBrbWallMessage(message, className, extraData) {
         uid: "",
         lid: "",
         msg: String(message || ""),
-        pic: "room.png",
+        pic: BRB_BOT_PIC,
         topic: "بوت برب",
         ucol: "#a94442"
     }, extraData || {});
@@ -977,6 +977,7 @@ const System = {
     system6: false,
     system7: true,
 };
+const BRB_BOT_PIC = "/imgs/brb-bot.svg";
 
 const Browser = {
     browser1: false,
