@@ -414,6 +414,10 @@ function st() {
    
 }
 function load() {
+    if (window.__appLoadStarted) {
+        return;
+    }
+    window.__appLoadStarted = true;
     lstat("info", "جاري الاتصال...");
     isIphone = /ipad|iphone|ipod/i.test(navigator.userAgent.toLowerCase());
     if (typeof $ == "undefined" || typeof io == "undefined") {
@@ -428,6 +432,7 @@ function load() {
         $('img[data-toggle="popover"]').removeClass("chroo");
         fxi();
     }
+    newsock();
     checkupdate();
     puys();
     $("#rhtml .utopic").css("margin-left", "6px");
@@ -507,14 +512,10 @@ function load() {
             sendbc();
         }
     });
-    setTimeout(function () {
-        newsock();
-        socket.emit('stor', {
-
-            data:stor
-        
-        })
-        socket.on("stori", function (data) {
+    socket.emit('stor', {
+        data:stor
+    });
+    socket.on("stori", function (data) {
             // console.log("stori");
             // console.log(data);
             stori = data;
@@ -567,10 +568,9 @@ function load() {
             stor = xxp;
         
         });
-        $.ajaxSetup({
-            cache: false
-        });
-    }, 0);
+    $.ajaxSetup({
+        cache: false
+    });
     fixSize();
     setTimeout(function () {
         updateTimes();

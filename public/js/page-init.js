@@ -1,4 +1,15 @@
 (function () {
+    function tryStartApp() {
+        if (window.__appBooted) {
+            return;
+        }
+        if (typeof window.load !== "function") {
+            return;
+        }
+        window.__appBooted = true;
+        window.load();
+    }
+
     function setKeyboardState() {
         if (!window.__pageInitMobileQuery) {
             window.__pageInitMobileQuery = window.matchMedia("(max-width: 980px)");
@@ -121,6 +132,7 @@
     };
 
     function initPageEnhancements() {
+        tryStartApp();
         setKeyboardState();
         initHuebeeInputs();
         injectHeaderMarquee();
@@ -148,6 +160,10 @@
     } else {
         initPageEnhancements();
     }
+
+    window.addEventListener("load", function () {
+        setTimeout(tryStartApp, 0);
+    });
 
     setInterval(syncEntrySplitState, 700);
 })();
