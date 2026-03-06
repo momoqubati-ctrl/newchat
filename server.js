@@ -944,7 +944,7 @@ var RoomBadges = [];
 var SiteBadges = [];
 var SiteSetting;
 var walllikes;
-var ShowPowers = Array.isArray(isPowers) ? isPowers : [];
+var ShowPowers = normalizeShowPowers(Array.isArray(isPowers) ? isPowers : []);
 var online = [];
 var SystemOpen;
 var BrowserOpen;
@@ -954,6 +954,46 @@ var roomslists;
 var roomsliste;
 
 const MIME_TYPES = Config.TypeFile;
+
+function normalizePowerShape(powerEntry) {
+    const base = Object.assign({}, Config.PowerNon);
+    const source = powerEntry && typeof powerEntry === "object" ? powerEntry : {};
+    return Object.assign(base, source, {
+        bootedit: Number(source.bootedit || 0) ? 1 : 0,
+        brbbot: Number(source.brbbot || 0) ? 1 : 0,
+        delbc: Number(source.delbc || 0) ? 1 : 0,
+        alert: Number(source.alert || 0) ? 1 : 0,
+        mynick: Number(source.mynick || 0) ? 1 : 0,
+        unick: Number(source.unick || 0) ? 1 : 0,
+        ban: Number(source.ban || 0) ? 1 : 0,
+        forcepm: Number(source.forcepm || 0) ? 1 : 0,
+        roomowner: Number(source.roomowner || 0) ? 1 : 0,
+        createroom: Number(source.createroom || 0) ? 1 : 0,
+        edituser: Number(source.edituser || 0) ? 1 : 0,
+        setpower: Number(source.setpower || 0) ? 1 : 0,
+        history: Number(source.history || 0) ? 1 : 0,
+        cp: Number(source.cp || 0) ? 1 : 0,
+        stealth: Number(source.stealth || 0) ? 1 : 0,
+        owner: Number(source.owner || 0) ? 1 : 0,
+        meiut: Number(source.meiut || 0) ? 1 : 0,
+        loveu: Number(source.loveu || 0) ? 1 : 0,
+        ulike: Number(source.ulike || 0) ? 1 : 0,
+        flter: Number(source.flter || 0) ? 1 : 0,
+        subs: Number(source.subs || 0) ? 1 : 0,
+        shrt: Number(source.shrt || 0) ? 1 : 0,
+        msgs: Number(source.msgs || 0) ? 1 : 0,
+        grupes: Number(source.grupes || 0) ? 1 : 0,
+        delmsg: Number(source.delmsg || 0) ? 1 : 0,
+        delpic: Number(source.delpic || 0) ? 1 : 0
+    });
+}
+
+function normalizeShowPowers(list) {
+    if (!Array.isArray(list) || !list.length) {
+        return Array.isArray(isPowers) ? isPowers.map(normalizePowerShape) : [];
+    }
+    return list.map(normalizePowerShape);
+}
 
 var iskick = false;
 var islink = "";
@@ -2507,13 +2547,13 @@ PowersRepo.createTable().then((table) => {
                 if (res) {
                     try {
                         const parsedPowers = JSON.parse(res.powers);
-                        ShowPowers = Array.isArray(parsedPowers) ? parsedPowers : (Array.isArray(isPowers) ? isPowers : []);
+                        ShowPowers = normalizeShowPowers(parsedPowers);
                     } catch (e) {
-                        ShowPowers = Array.isArray(isPowers) ? isPowers : [];
+                        ShowPowers = normalizeShowPowers(Array.isArray(isPowers) ? isPowers : []);
                     }
                 } else {
-                    ShowPowers = Array.isArray(isPowers) ? isPowers : [];
-                    PowersRepo.create(JSON.stringify(isPowers));
+                    ShowPowers = normalizeShowPowers(Array.isArray(isPowers) ? isPowers : []);
+                    PowersRepo.create(JSON.stringify(ShowPowers));
                 };
             });
         };
@@ -4838,7 +4878,8 @@ app.get("/cp/cp.nd", function (req, res) {
                                         res.end(JSON.stringify({ err: false, msg: "لا يمكنك انشاء صلاحية اعلى منك" }));
                                         return;
                                     }
-                                    ShowPowers.push(JSON.parse(req.query["power"]));
+                                    ShowPowers.push(normalizePowerShape(JSON.parse(req.query["power"])));
+                                    ShowPowers = normalizeShowPowers(ShowPowers);
                                     io.emit("msg", { cmd: "powers", data: ShowPowers });
                                     PowersRepo.updatePower({ power: JSON.stringify(ShowPowers), id: 1 }).then((dp) => {
                                         if (dp) {
@@ -4859,7 +4900,8 @@ app.get("/cp/cp.nd", function (req, res) {
                                             return;
                                         }
                                         ShowPowers.splice(indexpd, 1);
-                                        ShowPowers.push(JSON.parse(req.query["power"]));
+                                        ShowPowers.push(normalizePowerShape(JSON.parse(req.query["power"])));
+                                        ShowPowers = normalizeShowPowers(ShowPowers);
                                         io.emit("msg", { cmd: "powers", data: ShowPowers });
                                         PowersRepo.updatePower({ power: JSON.stringify(ShowPowers), id: 1 }).then((delp) => {
                                             if (delp) {
