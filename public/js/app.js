@@ -618,6 +618,25 @@ function touchPresenceOnSend() {
     puys();
 }
 
+(function () {
+    function applyLazyImageHints() {
+        var images = document.querySelectorAll("img:not([loading])");
+        for (var i = 0; i < images.length; i++) {
+            var img = images[i];
+            if (!img || img.id === "roomHeaderPic" || img.classList.contains("brb-bot-head-pic") || img.classList.contains("brb-bot-panel-pic")) {
+                continue;
+            }
+            img.setAttribute("loading", "lazy");
+            img.setAttribute("decoding", "async");
+        }
+    }
+    if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", applyLazyImageHints);
+    } else {
+        applyLazyImageHints();
+    }
+})();
+
 function toggleBrbBotButton() {
     var canUseBrbBot = !!(power && power.brbbot);
     $("#tvis").toggle(canUseBrbBot);
@@ -7820,10 +7839,45 @@ function destroyTrack(evt) {
 var livekitRoom = null;
 var livekitLocalTrack = null;
 var livekitParticipantCount = 0;
+var __livekitSdkLoaderPromise = null;
 var __legacyMain = typeof main === "function" ? main : null;
 var __legacyPlayTrack = typeof playTrack === "function" ? playTrack : null;
 var __legacyDestroyTrack = typeof destroyTrack === "function" ? destroyTrack : null;
 var __legacyUpdateParticipants = typeof updateParticipants === "function" ? updateParticipants : null;
+
+function __normalizeLiveKitGlobal() {
+    if (!window.LivekitClient && window.LiveKitClient) {
+        window.LivekitClient = window.LiveKitClient;
+    }
+    if (!window.LivekitClient && window.livekit) {
+        window.LivekitClient = window.livekit;
+    }
+    return !!window.LivekitClient;
+}
+
+function __ensureLiveKitSdkLoaded() {
+    if (__normalizeLiveKitGlobal()) {
+        return Promise.resolve(true);
+    }
+    if (__livekitSdkLoaderPromise) {
+        return __livekitSdkLoaderPromise;
+    }
+    __livekitSdkLoaderPromise = new Promise(function (resolve) {
+        var script = document.createElement("script");
+        script.src = "https://cdn.jsdelivr.net/npm/livekit-client/dist/livekit-client.umd.min.js";
+        script.defer = true;
+        script.async = true;
+        script.onload = function () {
+            resolve(__normalizeLiveKitGlobal());
+        };
+        script.onerror = function () {
+            console.error("LiveKit SDK failed to load");
+            resolve(false);
+        };
+        document.head.appendChild(script);
+    });
+    return __livekitSdkLoaderPromise;
+}
 
 function setParticipantCountText(count) {
     var el = document.getElementById("participants");
@@ -8201,12 +8255,7 @@ joinRoom = async function () {
 
 /* LiveKit bootstrap compatibility guard */
 (function () {
-    if (!window.LivekitClient && window.LiveKitClient) {
-        window.LivekitClient = window.LiveKitClient;
-    }
-    if (!window.LivekitClient && window.livekit) {
-        window.LivekitClient = window.livekit;
-    }
+    __normalizeLiveKitGlobal();
 
     if (!window.LIVEKIT_WS_URL || String(window.LIVEKIT_WS_URL).trim() === "") {
         window.LIVEKIT_WS_URL = "wss://group-z3b4iud3.livekit.cloud";
@@ -8218,13 +8267,6 @@ joinRoom = async function () {
 
 var __initLiveKitAudioRaw = typeof initLiveKitAudio === "function" ? initLiveKitAudio : null;
 initLiveKitAudio = async function (preferredRoomId) {
-    if (!window.LivekitClient && window.LiveKitClient) {
-        window.LivekitClient = window.LiveKitClient;
-    }
-    if (!window.LivekitClient && window.livekit) {
-        window.LivekitClient = window.livekit;
-    }
-
     if (!window.LIVEKIT_WS_URL || String(window.LIVEKIT_WS_URL).trim() === "") {
         window.LIVEKIT_WS_URL = "wss://group-z3b4iud3.livekit.cloud";
     }
@@ -8290,6 +8332,11 @@ initLiveKitAudio = async function (preferredRoomId) {
     var tokenReady = await __ensureLiveKitToken(window.LIVEKIT_ROOM_NAME || roomName || "main");
     if (!tokenReady) {
         console.error("LiveKit token is not available from /livekit/token");
+        return false;
+    }
+    var sdkReady = await __ensureLiveKitSdkLoaded();
+    if (!sdkReady) {
+        console.error("LiveKit SDK is not available");
         return false;
     }
 
