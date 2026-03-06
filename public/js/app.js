@@ -3801,12 +3801,6 @@ function ondata(cmd, data) {
                     if (u != null && ismuted(u)) {
                         return;
                     }
-                    if (String(data.uid || "") === String(myid)) {
-                        var selfAck = markSelfRoomMsgAck(data.msg);
-                        if (selfAck && selfAck.renderedLocal) {
-                            return;
-                        }
-                    }
                     AddMsg("#d2", data);
                     break;
                 }

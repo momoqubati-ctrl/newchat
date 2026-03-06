@@ -8900,38 +8900,23 @@ io.on("connection", function (socket) {
                             };
                             };
                             });*/
-                            if (ektisara(data.data.msg) == '') {
-                                socket.emit("msg", {
-                                    cmd: "msg",
-                                    data: {
-                                        bg: UserInfo[socket.id].bg,
-                                        mi: idmsg,
-                                        mcol: UserInfo[socket.id].mcol,
-                                        uid: UserInfo[socket.id].id,
-                                        msg: data.data.msg.slice(0, msgRoomLimit),
-                                        pic: UserInfo[socket.id].pic,
-                                        topic: UserInfo[socket.id].topic.split("<").join("&#x3C;"),
-                                        ucol: UserInfo[socket.id].ucol,
-                                    },
-                                });
-                            } else {
-                                io.to(UserInfo[socket.id].idroom).emit("msg", {
-                                    cmd: "msg",
-                                    data: {
-                                        bg: UserInfo[socket.id].bg,
-                                        mi: idmsg,
-                                        reply: Config.Reply ? data.data.reply : null,
-                                        mcol: UserInfo[socket.id].mcol,
-                                        uid: UserInfo[socket.id].id,
-                                        msg: ektisara(data.data.msg.slice(0, msgRoomLimit)),
-                                        pic: UserInfo[socket.id].pic,
-                                        topic: UserInfo[socket.id].topic.split("<").join("&#x3C;"),
-                                        ucol: UserInfo[socket.id].ucol,
-                                    },
-                                });
-
-
-                            };
+                            const roomRawMsg = String(data.data.msg || "").slice(0, msgRoomLimit);
+                            const roomExpandedMsg = ektisara(roomRawMsg);
+                            const roomFinalMsg = roomExpandedMsg || roomRawMsg.split("<").join("&#x3C;");
+                            io.to(UserInfo[socket.id].idroom).emit("msg", {
+                                cmd: "msg",
+                                data: {
+                                    bg: UserInfo[socket.id].bg,
+                                    mi: idmsg,
+                                    reply: Config.Reply ? data.data.reply : null,
+                                    mcol: UserInfo[socket.id].mcol,
+                                    uid: UserInfo[socket.id].id,
+                                    msg: roomFinalMsg,
+                                    pic: UserInfo[socket.id].pic,
+                                    topic: UserInfo[socket.id].topic.split("<").join("&#x3C;"),
+                                    ucol: UserInfo[socket.id].ucol,
+                                },
+                            });
                         };
                     };
                 };
