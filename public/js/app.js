@@ -727,12 +727,12 @@ function StopRecorder(state) {
 var tried = 0;
 var reconnectTimer = null;
 var reconnecting = false;
-var reconnectDelayMs = 500;
-var reconnectDelayMaxMs = 8000;
+var reconnectDelayMs = 120000;
+var reconnectDelayMaxMs = 120000;
 function resetReconnectState() {
     tried = 0;
     reconnecting = false;
-    reconnectDelayMs = 500;
+    reconnectDelayMs = 120000;
     if (reconnectTimer != null) {
         clearTimeout(reconnectTimer);
         reconnectTimer = null;
