@@ -619,7 +619,9 @@ function touchPresenceOnSend() {
 }
 
 function toggleBrbBotButton() {
-    $(".brb-bot-trigger").toggle(!!(power && power.brbbot));
+    var canUseBrbBot = !!(power && power.brbbot);
+    $("#tvis").toggle(canUseBrbBot);
+    $("#brb-bot-btn").toggle(false);
 }
 
 function openBrbBotPrompt() {
@@ -844,7 +846,7 @@ $(function () {
         if (target == "#rooms") return "غرف الدردشة";
         if (target == "#wall") return "الحائط";
         if (target == "#settings") return "الإعدادات";
-        if (target == "#mic") return "المايك";
+        if (target == "#mic") return "البوتات";
         return "";
     }
     function setActiveFooterButtonLabel(btn) {

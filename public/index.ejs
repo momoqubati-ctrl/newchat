@@ -6833,19 +6833,13 @@ body > div.center-block.bg.dad > div > div.break.fl > img {
                         font-size: 20px !important;
                     "></iconify-icon></text>
                 </label>
-                <label id="brb-bot-counter-btn" title="بوت برب" onclick="openBrbBotPrompt();" class="ae label label-primary brb-bot-trigger" style="display:none;">
+                <!-- <label style="display: none;" id="pools" title="" href="#" onclick="ShowPool(0);" data-toggle="tab" data-target="#poll" class="ae fa label label-primary fa-bullseye"></label> -->
+                <label style="display: none;" id="tvis" title="البوتات" href="#"
+                    onclick="openBrbBotPrompt();$('.pnhead').text($(this).attr('title'));hl($(this),'primary');$('.dpnl').show(); return false;"
+                    data-toggle="tab" data-target="#mic" class="ae label label-primary brb-bot-trigger">
                     <text><iconify-icon icon="mdi:robot-outline" style="
                         font-size: 20px !important;
                     "></iconify-icon></text>
-                </label>
-               
-               
-
-                <!-- <label style="display: none;" id="pools" title="" href="#" onclick="ShowPool(0);" data-toggle="tab" data-target="#poll" class="ae fa label label-primary fa-bullseye"></label> -->
-                <label style="display: none;" id="tvis" title="" href="#"
-                    onclick="ShowTV();$('.pnhead').text($(this).attr('title'));hl($(this),'primary');setTimeout(function(){$('#mic').scrollTop(0);},100);$('.dpnl').show();"
-                    data-toggle="tab" data-target="#mic" class="ae fa label label-primary fa-microphone">
-                    .
                 </label>
             </div>
         </div>
