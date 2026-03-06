@@ -607,7 +607,6 @@ function send(cmd, data) {
     });
 }
 
-var selfRoomMsgEchoQueue = [];
 var lastSendPresenceAt = 0;
 function touchPresenceOnSend() {
     var now = Date.now();
@@ -617,12 +616,6 @@ function touchPresenceOnSend() {
     }
     clearTimeout(isbust);
     puys();
-}
-function normalizeRoomMsgText(v) {
-    if (typeof v !== "string") {
-        return "";
-    }
-    return v.replace(/\s+/g, " ").trim();
 }
 
 function toggleBrbBotButton() {
@@ -785,24 +778,6 @@ function renderBrbWinnerMarkup(winner, titleText) {
                 '</div>' +
             '</div>' +
         '</div>';
-}
-
-function markSelfRoomMsgAck(msgText) {
-    var n = normalizeRoomMsgText(msgText);
-    if (!n) {
-        return null;
-    }
-    for (var i = 0; i < selfRoomMsgEchoQueue.length; i++) {
-        var item = selfRoomMsgEchoQueue[i];
-        if (!item || item.acked) {
-            continue;
-        }
-        if (item.msgNorm === n) {
-            item.acked = true;
-            return item;
-        }
-    }
-    return null;
 }
 
 function flushOutboundMsgQueue() {
