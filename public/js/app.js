@@ -582,6 +582,24 @@ function load() {
   
 }
 function send(cmd, data) {
+    if (cmd === "ty" && (cpend || !socket || !socket.connected)) {
+        return;
+    }
+    if (cpend || !socket || !socket.connected) {
+        if (cmd !== "ty") {
+            if (!window.__outboundMsgQueue) {
+                window.__outboundMsgQueue = [];
+            }
+            window.__outboundMsgQueue.push({
+                cmd: cmd,
+                data: data
+            });
+            if (window.__outboundMsgQueue.length > 30) {
+                window.__outboundMsgQueue.shift();
+            }
+        }
+        return;
+    }
     onlines();
     clearTimeout(isbust);
     puys();
@@ -589,6 +607,23 @@ function send(cmd, data) {
         cmd: cmd,
         data: data
     });
+}
+
+function flushOutboundMsgQueue() {
+    if (cpend || !socket || !socket.connected || !window.__outboundMsgQueue || !window.__outboundMsgQueue.length) {
+        return;
+    }
+    var q = window.__outboundMsgQueue.slice(0);
+    window.__outboundMsgQueue = [];
+    for (var i = 0; i < q.length; i++) {
+        onlines();
+        clearTimeout(isbust);
+        puys();
+        socket.emit("msg", {
+            cmd: q[i].cmd,
+            data: q[i].data
+        });
+    }
 }
 
 
@@ -3053,16 +3088,21 @@ function ondata(cmd, data) {
                 if (pendingReconnectRoomSync) {
                     pendingReconnectRoomSync = false;
                     var targetRoomId = normalizeRoomId(myroom);
-                    if (targetRoomId) {
+                    var targetRoom = targetRoomId ? getroom(targetRoomId) : null;
+                    if (targetRoomId && (!targetRoom || !targetRoom.needpass)) {
                         setTimeout(function () {
-                            send("rjoin", {
+                            socket.emit("msg", {
+                                cmd: "rjoin",
+                                data: {
                                 id: targetRoomId,
                                 pwd: "",
                                 mr: targetRoomId
+                                }
                             });
                         }, 150);
                     }
                 }
+                flushOutboundMsgQueue();
                 break;
             case "sagin":
               
