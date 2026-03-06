@@ -637,32 +637,66 @@ function openBrbBotPrompt() {
         alert("يجب دخول غرفة أولاً");
         return;
     }
-    var action = (prompt("اكتب الأمر: start أو reset أو stop", "start") || "").trim().toLowerCase();
-    if (!action) {
+    var modal = $("#brbBotModal");
+    if (!modal.length) {
         return;
     }
-    if (["start", "reset", "stop"].indexOf(action) === -1) {
-        alert("الأمر غير معروف");
+    modal.attr("data-action", "start");
+    modal.find(".brb-bot-action").removeClass("active");
+    modal.find('.brb-bot-action[data-action="start"]').addClass("active");
+    modal.find(".brb-bot-points").val("5").prop("disabled", false);
+    modal.find(".brb-bot-status").text("اختر الإجراء ثم اضغط تنفيذ");
+    modal.modal({
+        backdrop: true,
+        keyboard: true,
+        show: true
+    });
+}
+
+function setBrbBotDialogAction(action) {
+    var modal = $("#brbBotModal");
+    if (!modal.length) {
         return;
     }
-    var targetPoints = 5;
-    if (action !== "stop") {
-        targetPoints = parseInt(prompt("عدد نقاط الفوز", "5"), 10) || 5;
-        if (targetPoints < 1) {
-            targetPoints = 1;
-        }
-        if (targetPoints > 20) {
-            targetPoints = 20;
-        }
+    var nextAction = String(action || "start").trim().toLowerCase();
+    if (["start", "reset", "stop"].indexOf(nextAction) === -1) {
+        nextAction = "start";
+    }
+    modal.attr("data-action", nextAction);
+    modal.find(".brb-bot-action").removeClass("active");
+    modal.find('.brb-bot-action[data-action="' + nextAction + '"]').addClass("active");
+    modal.find(".brb-bot-points").prop("disabled", nextAction === "stop");
+    modal.find(".brb-bot-status").text(
+        nextAction === "stop"
+            ? "سيتم إيقاف البوت مباشرة"
+            : (nextAction === "reset" ? "سيتم تصفير النقاط وبدء لعبة جديدة" : "سيتم بدء لعبة جديدة في الغرفة")
+    );
+}
+
+function submitBrbBotDialog() {
+    var modal = $("#brbBotModal");
+    if (!modal.length || !power || !power.brbbot) {
+        return;
+    }
+    var action = String(modal.attr("data-action") || "start").trim().toLowerCase();
+    var targetPoints = parseInt(modal.find(".brb-bot-points").val(), 10) || 5;
+    if (targetPoints < 1) {
+        targetPoints = 1;
+    }
+    if (targetPoints > 20) {
+        targetPoints = 20;
     }
     send("botbrb", {
         action: action,
         targetPoints: targetPoints
     });
+    modal.modal("hide");
 }
 
 window.toggleBrbBotButton = toggleBrbBotButton;
 window.openBrbBotPrompt = openBrbBotPrompt;
+window.setBrbBotDialogAction = setBrbBotDialogAction;
+window.submitBrbBotDialog = submitBrbBotDialog;
 
 function brbEscapeHtml(value) {
     return $("<div>").text(value == null ? "" : String(value)).html();

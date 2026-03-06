@@ -3650,6 +3650,129 @@ div.uzr.d-flex.Welcome_user .u-ico {
     font-weight: 700;
 }
 
+.brb-bot-modal .modal-dialog {
+    width: min(92vw, 420px);
+    margin: 40px auto;
+}
+
+.brb-bot-modal .modal-content {
+    border-radius: 22px;
+    overflow: hidden;
+    border: 0;
+    box-shadow: 0 18px 44px rgba(0, 0, 0, 0.24);
+}
+
+.brb-bot-shell {
+    background: linear-gradient(160deg, #f7f1de 0%, #ffffff 100%);
+}
+
+.brb-bot-head {
+    padding: 18px 18px 10px;
+    background: radial-gradient(circle at top right, rgba(255, 210, 91, 0.5), transparent 42%), linear-gradient(135deg, #0f6d8f, #1b9aaa);
+    color: #fff;
+}
+
+.brb-bot-title {
+    font-size: 24px;
+    font-weight: 800;
+    margin: 0;
+}
+
+.brb-bot-subtitle {
+    margin-top: 6px;
+    font-size: 13px;
+    opacity: 0.92;
+}
+
+.brb-bot-body {
+    padding: 18px;
+}
+
+.brb-bot-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-bottom: 14px;
+}
+
+.brb-bot-action {
+    border: 2px solid #d8e7eb;
+    background: #fff;
+    color: #0f5166;
+    border-radius: 16px;
+    padding: 12px 8px;
+    font-weight: 700;
+    transition: 0.18s ease;
+}
+
+.brb-bot-action.active {
+    background: linear-gradient(135deg, #0f6d8f, #19a7b8);
+    color: #fff;
+    border-color: #0f6d8f;
+    transform: translateY(-1px);
+}
+
+.brb-bot-field-label {
+    display: block;
+    margin-bottom: 7px;
+    color: #23424d;
+    font-weight: 700;
+    font-size: 13px;
+}
+
+.brb-bot-points {
+    width: 100%;
+    border: 2px solid #d8e7eb;
+    border-radius: 14px;
+    height: 46px;
+    padding: 0 14px;
+    font-size: 18px;
+    text-align: center;
+    color: #173743;
+    background: #fff;
+}
+
+.brb-bot-points:disabled {
+    background: #eef3f5;
+    color: #81939b;
+}
+
+.brb-bot-status {
+    margin-top: 12px;
+    padding: 10px 12px;
+    border-radius: 14px;
+    background: #edf7fa;
+    color: #1d5566;
+    font-size: 13px;
+}
+
+.brb-bot-footer {
+    display: flex;
+    gap: 10px;
+    justify-content: flex-end;
+    margin-top: 16px;
+}
+
+.brb-bot-cancel,
+.brb-bot-submit {
+    border: 0;
+    border-radius: 999px;
+    min-width: 110px;
+    height: 44px;
+    font-weight: 800;
+}
+
+.brb-bot-cancel {
+    background: #d8edf5;
+    color: #0f5e7a;
+}
+
+.brb-bot-submit {
+    background: linear-gradient(135deg, #0f6d8f, #0a8c6c);
+    color: #fff;
+    box-shadow: 0 10px 24px rgba(15, 109, 143, 0.22);
+}
+
 #d2 .pmsgcxx .tago, #d2 .pmsgcx2 .tago {
     font-size: 12px !important;
     color: var(--text-muted) !important;
@@ -7905,6 +8028,30 @@ data-toggle="tab" data-target="#topWall3" class="border btn fl" aria-expanded="t
                 </div>
                 <div class="modal-body bodys " style="padding: 1px;">
 
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="modal brb-bot-modal" id="brbBotModal" role="dialog" style="z-index: 100060 !important;">
+        <div class="modal-dialog">
+            <div class="modal-content brb-bot-shell">
+                <div class="brb-bot-head">
+                    <div class="brb-bot-title">بوت برب</div>
+                    <div class="brb-bot-subtitle">ابدأ اللعبة أو أعدها أو أوقفها من هذا الحوار</div>
+                </div>
+                <div class="brb-bot-body">
+                    <div class="brb-bot-grid">
+                        <button type="button" class="brb-bot-action active" data-action="start" onclick="setBrbBotDialogAction('start')">بدء</button>
+                        <button type="button" class="brb-bot-action" data-action="reset" onclick="setBrbBotDialogAction('reset')">إعادة</button>
+                        <button type="button" class="brb-bot-action" data-action="stop" onclick="setBrbBotDialogAction('stop')">إيقاف</button>
+                    </div>
+                    <label class="brb-bot-field-label" for="brbBotPoints">نقاط الفوز</label>
+                    <input id="brbBotPoints" class="brb-bot-points" type="number" min="1" max="20" value="5">
+                    <div class="brb-bot-status">اختر الإجراء ثم اضغط تنفيذ</div>
+                    <div class="brb-bot-footer">
+                        <button type="button" class="brb-bot-cancel" onclick="$('#brbBotModal').modal('hide')">إلغاء</button>
+                        <button type="button" class="brb-bot-submit" onclick="submitBrbBotDialog()">تنفيذ</button>
+                    </div>
                 </div>
             </div>
         </div>
