@@ -624,6 +624,43 @@ function normalizeRoomMsgText(v) {
     }
     return v.replace(/\s+/g, " ").trim();
 }
+
+function toggleBrbBotButton() {
+    $("#brb-bot-btn").toggle(!!(power && power.bootedit));
+}
+
+function openBrbBotPrompt() {
+    if (!power || !power.bootedit) {
+        return;
+    }
+    if (!myroom) {
+        alert("يجب دخول غرفة أولاً");
+        return;
+    }
+    var action = (prompt("اكتب الأمر: start أو reset أو stop", "start") || "").trim().toLowerCase();
+    if (!action) {
+        return;
+    }
+    if (["start", "reset", "stop"].indexOf(action) === -1) {
+        alert("الأمر غير معروف");
+        return;
+    }
+    var targetPoints = 5;
+    if (action !== "stop") {
+        targetPoints = parseInt(prompt("عدد نقاط الفوز", "5"), 10) || 5;
+        if (targetPoints < 1) {
+            targetPoints = 1;
+        }
+        if (targetPoints > 20) {
+            targetPoints = 20;
+        }
+    }
+    send("botbrb", {
+        action: action,
+        targetPoints: targetPoints
+    });
+}
+
 function markSelfRoomMsgAck(msgText) {
     var n = normalizeRoomMsgText(msgText);
     if (!n) {
@@ -3240,6 +3277,7 @@ function ondata(cmd, data) {
                         } else {
                             $(".pmsghide").hide();
                         }
+                        toggleBrbBotButton();
                     }
                     for (var i = 0; i < users.length; i++) {
                         var e = users[i];
@@ -3273,6 +3311,7 @@ function ondata(cmd, data) {
                     } else {
                         $(".pmsghide").hide();
                     }
+                    toggleBrbBotButton();
                     $.each(users, function (i, e) {
                         if (e.power == power.name || e.s != null) {
                             updateu(e.id, e);

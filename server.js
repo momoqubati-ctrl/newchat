@@ -107,6 +107,7 @@ var PeerRoom = {};
 var PeerRoomLocks = {};
 var PeerRoomMuted = {};
 const MIC_SLOT_COUNT = 5;
+const BrbGames = {};
 var IsTV = "";
 var MaxRep = 3;
 var ListBand = [];
@@ -125,6 +126,110 @@ const SiteScriptCache = new Map();
 const ApiResponseCache = new Map();
 let EntrySlidesCache = { expiresAt: 0, data: [] };
 let HostEnsureState = { lastRunAt: 0, pending: false };
+
+function normalizeBrbText(text) {
+    return String(text || "").replace(/\s+/g, " ").trim();
+}
+
+function clearBrbGameTimers(game) {
+    if (!game) {
+        return;
+    }
+    if (game.startTimer) {
+        clearTimeout(game.startTimer);
+        game.startTimer = null;
+    }
+}
+
+function buildBrbScoreboardText(game) {
+    const items = Object.keys(game.scores || {}).map((key) => game.scores[key]).sort((a, b) => {
+        if (a.points === b.points) {
+            return String(a.topic || "").localeCompare(String(b.topic || ""));
+        }
+        return b.points - a.points;
+    });
+    if (!items.length) {
+        return "لا توجد نقاط مسجلة بعد";
+    }
+    return items.map((item) => item.topic + " (" + item.points + ")").join(" - ");
+}
+
+function emitBrbRoomMessage(roomId, message, className) {
+    if (!roomId) {
+        return;
+    }
+    io.to(roomId).emit("msg", {
+        cmd: "msg",
+        data: {
+            bg: "",
+            class: className || "pmsgc",
+            mcol: "#000000",
+            uid: "",
+            msg: String(message || ""),
+            pic: "room.png",
+            topic: "بوت برب",
+            ucol: "#a94442"
+        }
+    });
+}
+
+function stopBrbGame(roomId, stopMessage) {
+    const game = BrbGames[roomId];
+    if (!game) {
+        return;
+    }
+    clearBrbGameTimers(game);
+    delete BrbGames[roomId];
+    if (stopMessage) {
+        emitBrbRoomMessage(roomId, stopMessage, "hmsg");
+    }
+}
+
+function scheduleBrbRound(roomId, delayMs) {
+    const game = BrbGames[roomId];
+    if (!game || !game.enabled) {
+        return;
+    }
+    clearBrbGameTimers(game);
+    game.roundOpen = false;
+    game.startTimer = setTimeout(function () {
+        const activeGame = BrbGames[roomId];
+        if (!activeGame || !activeGame.enabled) {
+            return;
+        }
+        activeGame.startTimer = null;
+        activeGame.roundOpen = true;
+        activeGame.roundNumber += 1;
+        emitBrbRoomMessage(roomId, "الجولة " + activeGame.roundNumber + ": أول من يرسل كلمة برب يفوز بالنقطة", "pmsgc");
+    }, delayMs);
+}
+
+function startBrbGame(roomId, targetPoints, starterTopic, isReset) {
+    const game = BrbGames[roomId] || {
+        enabled: false,
+        roomId: roomId,
+        targetPoints: 5,
+        roundNumber: 0,
+        roundOpen: false,
+        scores: {},
+        startTimer: null
+    };
+    clearBrbGameTimers(game);
+    if (isReset) {
+        game.scores = {};
+        game.roundNumber = 0;
+    }
+    game.enabled = true;
+    game.roomId = roomId;
+    game.targetPoints = Math.max(1, parseInt(targetPoints, 10) || 5);
+    BrbGames[roomId] = game;
+    emitBrbRoomMessage(
+        roomId,
+        (isReset ? "تمت إعادة " : "تم تشغيل ") + "بوت برب بواسطة " + String(starterTopic || "") + ". الفوز عند " + game.targetPoints + " نقاط.",
+        "pmsgc"
+    );
+    scheduleBrbRound(roomId, 3000);
+}
 
 function getApiResponseCache(cacheKey) {
     const row = ApiResponseCache.get(cacheKey);
@@ -8465,6 +8570,64 @@ io.on("connection", function (socket) {
                 cmd: "not",
                 data: { topic: "", force: 1, msg: "تم حفظ شارة الموقع", user: socket.id },
             });
+        } else if (data.cmd == "botbrb") {
+            if (!UserInfo[socket.id]) {
+                return;
+            }
+            const powerIndex = ShowPowers.findIndex((x) => x.name == UserInfo[socket.id].rank);
+            if (powerIndex == -1 || !ShowPowers[powerIndex].bootedit) {
+                socket.emit("msg", {
+                    cmd: "not",
+                    data: {
+                        topic: "",
+                        force: 1,
+                        msg: "لا تملك صلاحية إدارة بوت برب",
+                        user: ""
+                    }
+                });
+                return;
+            }
+
+            const roomId = UserInfo[socket.id].idroom;
+            if (!roomId) {
+                socket.emit("msg", {
+                    cmd: "not",
+                    data: {
+                        topic: "",
+                        force: 1,
+                        msg: "يجب دخول غرفة أولاً لتشغيل البوت",
+                        user: ""
+                    }
+                });
+                return;
+            }
+
+            const action = String((data.data && data.data.action) || "start").trim().toLowerCase();
+            const targetPoints = Math.max(1, Math.min(20, parseInt(data.data && data.data.targetPoints, 10) || 5));
+
+            if (action === "stop") {
+                if (!BrbGames[roomId]) {
+                    socket.emit("msg", {
+                        cmd: "not",
+                        data: {
+                            topic: "",
+                            force: 1,
+                            msg: "لا توجد لعبة برب مفعلة في هذه الغرفة",
+                            user: ""
+                        }
+                    });
+                    return;
+                }
+                stopBrbGame(roomId, "تم إيقاف بوت برب بواسطة " + UserInfo[socket.id].topic);
+                return;
+            }
+
+            if (action === "reset") {
+                startBrbGame(roomId, targetPoints, UserInfo[socket.id].topic, true);
+                return;
+            }
+
+            startBrbGame(roomId, targetPoints, UserInfo[socket.id].topic, false);
         } else if (data.cmd == "msg") {
             if (typeof data.data != "object") {
                 return;
@@ -8533,6 +8696,42 @@ io.on("connection", function (socket) {
                                 return;
                             }
                             const idmsg = stringGen(10);
+                            const brbGame = BrbGames[UserInfo[socket.id].idroom];
+                            const normalizedBrbMsg = normalizeBrbText(data.data.msg);
+                            if (brbGame && brbGame.enabled && brbGame.roundOpen && normalizedBrbMsg === "برب") {
+                                brbGame.roundOpen = false;
+                                const playerKey = String(UserInfo[socket.id].lid || socket.id);
+                                if (!brbGame.scores[playerKey]) {
+                                    brbGame.scores[playerKey] = {
+                                        id: playerKey,
+                                        topic: UserInfo[socket.id].topic,
+                                        points: 0
+                                    };
+                                }
+                                brbGame.scores[playerKey].topic = UserInfo[socket.id].topic;
+                                brbGame.scores[playerKey].points += 1;
+
+                                emitBrbRoomMessage(
+                                    brbGame.roomId,
+                                    "فاز " + UserInfo[socket.id].topic + " بهذه الجولة. النقاط: " +
+                                    brbGame.scores[playerKey].points + "/" + brbGame.targetPoints,
+                                    "pmsgc"
+                                );
+                                emitBrbRoomMessage(
+                                    brbGame.roomId,
+                                    "الترتيب الحالي: " + buildBrbScoreboardText(brbGame),
+                                    "hmsg"
+                                );
+
+                                if (brbGame.scores[playerKey].points >= brbGame.targetPoints) {
+                                    stopBrbGame(
+                                        brbGame.roomId,
+                                        "انتهت اللعبة. الفائز هو " + UserInfo[socket.id].topic + " بعدد " + brbGame.targetPoints + " نقاط."
+                                    );
+                                } else {
+                                    scheduleBrbRound(brbGame.roomId, 3000);
+                                }
+                            }
                             FilterChat(data.data.msg);
                             if (UserInfo[socket.id]) {
                                 UserInfo[socket.id].tikmsg += 1;
