@@ -1297,7 +1297,8 @@ button.close {
 }
 
 .label-primary, .btn-primary {
-    background-color: #000;
+    background-color: var(--bt-primary) !important;
+    background-image: none;
 }
 
 .bgg {
@@ -4167,12 +4168,12 @@ body > div.center-block.bg.dad > div > div.break.fl > img {
         .label-primary:hover,
         .btn-primary:hover,
         .btn-primary:focus {
-            background-color: #<%=colors.btcolor %> !important;
+            background-color: var(--bt-primary) !important;
             background-image: none;
         }
 
         .bg {
-            background-color: #<%=colors.bgcolor %> !important;
+            background-color: var(--bg-primary) !important;
         }
 
         .bgg {
@@ -4184,19 +4185,20 @@ body > div.center-block.bg.dad > div > div.break.fl > img {
         }
 
         .light {
-            background-color: #<%=colors.hicolor %> !important;
+            background-color: var(--hi-primary, var(--bg-primary)) !important;
         }
 
         .label-primary,
         .btn-primary {
-            background-color: #000000;
+            background-color: var(--bt-primary) !important;
+            background-image: none;
         }
 
         .qzbcx {
             position: relative;
             top: 0;
             width: 100%;
-            background: #<%=colors.btcolor %>;
+            background: var(--bt-primary);
             left: 0;
             box-shadow: inset 0px 1px 10px #fff;
             display: flex;
@@ -4207,7 +4209,7 @@ body > div.center-block.bg.dad > div > div.break.fl > img {
             position: absolute;
             top: 0;
             width: 100%;
-            background: #<%=colors.btcolor %>;
+            background: var(--bt-primary);
             left: 0;
             box-shadow: inset 0px 1px 10px #fff;
             display: flex;
@@ -4268,7 +4270,7 @@ body > div.center-block.bg.dad > div > div.break.fl > img {
             float: right;
             width: 50px;
             height: 52px;
-            color: #<%=colors.btcolor %>;
+            color: var(--bt-primary);
             border: 2px solid gainsboro;
             margin: 0 1px;
             text-align: center;
@@ -4279,7 +4281,7 @@ body > div.center-block.bg.dad > div > div.break.fl > img {
             float: right;
             width: 50px;
             height: 52px;
-            color: #<%=colors.btcolor %>;
+            color: var(--bt-primary);
             border: 2px solid gainsboro;
             margin: 0 1px;
             text-align: center;
@@ -4298,18 +4300,18 @@ body > div.center-block.bg.dad > div > div.break.fl > img {
         }
         .qzbc2x>div>.prod>hr {
             margin: 0;
-            border-top-color: #<%=colors.btcolor %>;
+            border-top-color: var(--bt-primary);
         }
         .qzbcx>div>.prod>hr {
             margin: 0;
-            border-top-color: #<%=colors.btcolor %>;
+            border-top-color: var(--bt-primary);
         }
 
         .qzbcx>div>.prod>.evant>i {
             position: relative;
             font-size: 16px !important;
             text-align: center;
-            color: #<%=colors.btcolor %>;
+            color: var(--bt-primary);
             top: 36px;
             height: 18px;
             border-radius: 50%;
@@ -4320,7 +4322,7 @@ body > div.center-block.bg.dad > div > div.break.fl > img {
             position: relative;
             font-size: 16px !important;
             text-align: center;
-            color: #<%=colors.btcolor %>;
+            color: var(--bt-primary);
             top: 36px;
             height: 18px;
             border-radius: 50%;

@@ -128,6 +128,13 @@
     </script>
     <script type="text/javascript" src="/js/app.js?z32-zuck-lazy" defer></script>
     <link rel="stylesheet" href="/css/app-inline-extracted.css?z3" />
+    <style>
+        :root {
+            --bt-primary: #<%= colors && colors.btcolor ? colors.btcolor : "40404f" %>;
+            --bg-primary: #<%= colors && colors.bgcolor ? colors.bgcolor : "40404f" %>;
+            --hi-primary: #<%= colors && colors.hicolor ? colors.hicolor : "f7f7f7" %>;
+        }
+    </style>
     <% if(head){ %>
     <%- head %>
     <% } %>
