@@ -992,13 +992,14 @@ function StopRecorder(state) {
 var tried = 0;
 var reconnectTimer = null;
 var reconnecting = false;
-var reconnectDelayMs = 120000;
-var reconnectDelayMaxMs = 120000;
+var reconnectDelayStartMs = 3000;
+var reconnectDelayMs = reconnectDelayStartMs;
+var reconnectDelayMaxMs = 15000;
 var pendingReconnectRoomSync = false;
 function resetReconnectState() {
     tried = 0;
     reconnecting = false;
-    reconnectDelayMs = 120000;
+    reconnectDelayMs = reconnectDelayStartMs;
     if (reconnectTimer != null) {
         clearTimeout(reconnectTimer);
         reconnectTimer = null;
@@ -1053,7 +1054,7 @@ function newsock() {
         reconnection: false,
         transports: trans,
         rememberUpgrade: true,
-        timeout: 8000,
+        timeout: 6000,
         query: deviceget()
     });
     socket.on("connect", function () {
