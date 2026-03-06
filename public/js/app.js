@@ -661,6 +661,9 @@ function openBrbBotPrompt() {
     });
 }
 
+window.toggleBrbBotButton = toggleBrbBotButton;
+window.openBrbBotPrompt = openBrbBotPrompt;
+
 function markSelfRoomMsgAck(msgText) {
     var n = normalizeRoomMsgText(msgText);
     if (!n) {
