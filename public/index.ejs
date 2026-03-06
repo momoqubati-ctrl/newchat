@@ -16,12 +16,10 @@
     <meta name="mobile-web-app-capable" content="yes" />
     <link rel="dns-prefetch" href="//cdn.jsdelivr.net" />
     <link rel="dns-prefetch" href="//meet.jit.si" />
-    <link rel="dns-prefetch" href="//code.iconify.design" />
     <link rel="dns-prefetch" href="//www.w3schools.com" />
     <link rel="dns-prefetch" href="//unpkg.com" />
     <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
     <link rel="preconnect" href="https://meet.jit.si" crossorigin />
-    <link rel="preconnect" href="https://code.iconify.design" crossorigin />
     <link rel="preload" as="image" href="44.png" />
     <title><%= title %></title>
     <meta name="description" content="<%= description %>" />
@@ -129,7 +127,6 @@
     </script>
     <script type="text/javascript" src="/js/app.js?z30-brbbot" defer></script>
     <link rel="stylesheet" href="/js/zuck.js/demo/style.css">
-    <script src="https://code.iconify.design/iconify-icon/1.0.2/iconify-icon.min.js" defer></script>
 
     <link rel="stylesheet" href="/js/zuck.js/dist/zuck.min.css">
 
@@ -288,7 +285,7 @@
     cursor: pointer;
 }
 
-.xqv-mt-k4 iconify-icon {
+.xqv-mt-k4 .fa {
     font-size: 16px !important;
 }
 
@@ -6782,7 +6779,7 @@ body > div.center-block.bg.dad > div > div.break.fl > img {
                 <div class="xqv-rh-a8">
                     <button id="roomMicToggle" class="xqv-mt-k4" type="button" title="إخفاء المايكات"
                         onclick="toggleRoomMics(); return false;">
-                        <iconify-icon icon="mdi:microphone"></iconify-icon>
+                        <i class="fa fa-microphone"></i>
                         <span class="xqv-mt-t1">إخفاء المايكات</span>
                     </button>
                 </div>
@@ -6792,20 +6789,20 @@ body > div.center-block.bg.dad > div > div.break.fl > img {
             <div class="isreply" class="fl hid" style="background: aliceblue;"></div>
             <div onclick="$('.dpnl').hide();" class="tablebox footer fl light"
                 style="border-bottom-right-radius: 1em; width: 100%; padding: 1px; background-color: #e8e8e8 !important;     height: 40px;">
-                <iconify-icon icon="majesticons:door-exit" onclick="send('rleave',{});" style="margin-left: 2px;
+                <i class="fa fa-sign-out" onclick="send('rleave',{});" style="margin-left: 2px;
                 font-size: 24px !important;
                 margin-top: 6px;
                 /* padding: 8px 5px; */
                 color: darkred;color: #777;
     margin-left: 9px;
-                float: left;"></iconify-icon>
+                float: left;"></i>
                 <!-- <button onclick="send('rleave',{});" style="margin-left: 2px; margin-top: 2px;     padding: 8px 5px;"
                     class="fa fa-sign-out fl btn btn-primary">
                     &nbsp;
                 </button> -->
                 <!-- <img tabindex="0" role="button" data-toggle="popover" data-trigger="focus" class="fl chroo emobox"
                     style="padding: 5px; width: 34px;" src="imgs/emoii.gif" /> -->
-                    <iconify-icon icon="bx:bx-smile" tabindex="0" role="button"  data-toggle="popover" data-trigger="focus" class="fl chroo emobox" style="
+                    <i class="fa fa-smile-o fl chroo emobox" tabindex="0" role="button"  data-toggle="popover" data-trigger="focus" style="
            margin-left: 15px;
     font-size: 24px !important;
     margin-top: 6px;
@@ -6814,8 +6811,8 @@ body > div.center-block.bg.dad > div > div.break.fl > img {
     margin-right: 10px;
     color: #777;    position: absolute;
     margin-left: 9px;    left: 57px;    z-index: 0;
-                "></iconify-icon>
-                <iconify-icon icon="mdi:gift-outline" tabindex="0" role="button" data-toggle="popover" data-trigger="focus" class="fl chroo giftbox" style="
+                "></i>
+                <i class="fa fa-gift fl chroo giftbox" tabindex="0" role="button" data-toggle="popover" data-trigger="focus" style="
            font-size: 24px !important;
            margin-top: 6px;
            float: left;
@@ -6823,7 +6820,7 @@ body > div.center-block.bg.dad > div > div.break.fl > img {
            position: absolute;
            left: 92px;
            z-index: 0;
-                "></iconify-icon>
+                "></i>
                 <textarea id="tbox"
                     onclick="$('.pop').pop('hide');setTimeout(function(){$('#d2').scrollTop($('#d2')[0].scrollHeight);},600);"
                     placeholder="اكتب رسالتك هنا" class="fl corner tbox filw"
@@ -6833,59 +6830,59 @@ body > div.center-block.bg.dad > div > div.break.fl > img {
                 <button onclick="Tsend();" style="margin-left: 2px;     width: 41px;
                 height: 35px; margin-top: 2px;       background-color: #4eac6d !important;
     border-color: #4eac6d;border-radius: 10px;"
-                    class="fl btn btn-primary"><iconify-icon icon="material-symbols:send"style="
+                    class="fl btn btn-primary"><i class="fa fa-send" style="
                     font-size: 24px !important;
-                "></iconify-icon></button>
+                "></i></button>
                 <button id="brb-bot-btn" class="fl btn btn-primary brb-bot-trigger" onclick="openBrbBotPrompt();" style="display:none;margin-left:2px;width:41px;height:35px;margin-top:2px;background-color:#f0ad4e !important;border-color:#f0ad4e;border-radius:10px;"
                     title="بوت برب">
-                    <iconify-icon icon="mdi:robot-outline" style="font-size: 22px !important;"></iconify-icon>
+                    <i class="fa fa-android" style="font-size: 22px !important;"></i>
                 </button>
             </div>
             <div id="d0" onclick=" " class="chroo fl bg" style="padding-left: 1px; margin-top: 1px; width: 100%;">
               
                 <label title="المتواجدين" href="#"
                     onclick="$('.pnhead').text($(this).attr('title'));setTimeout(function(){$('#users').scrollTop(0);},100);$('.dpnl').show();$('#usearch').val('');"
-                    data-toggle="tab" data-target="#users" class="ae fa label label-primary "><iconify-icon icon="mdi:users-outline" style="
+                    data-toggle="tab" data-target="#users" class="ae fa label label-primary "><i class="fa fa-users" style="
                     font-size: 20px !important;
-                "></iconify-icon>
+                "></i>
                     <span class="busers minix badge border" style="margin-top: -8px;">0</span>
                 </label>
                 <label title="المحادثات الخاصه" href="#"
                     onclick="$('.pnhead').text($(this).attr('title'));hl($(this),'primary');setTimeout(function(){$('#users').scrollTop(0);},100);$('.dpnl').show();"
-                    data-toggle="tab" data-target="#chats" class="ae fa chats label label-primary "><iconify-icon icon="bx:bx-conversation" style="
+                    data-toggle="tab" data-target="#chats" class="ae fa chats label label-primary "><i class="fa fa-comments-o" style="
                     font-size: 20px !important;
-                "></iconify-icon>
+                "></i>
                     <span class="minix badge border" style="margin-top: -8px; padding: 1px 4px;">0</span>
                 </label>
                 <label title="غرف الدردشه" href="#"
                     onclick="$('.pnhead').text($(this).attr('title'));$('.dpnl').show();" data-toggle="tab"
-                    data-target="#rooms" class="ae fa label label-primary"></span><text> <iconify-icon icon="material-symbols:nest-multi-room-outline" style="
+                    data-target="#rooms" class="ae fa label label-primary"></span><text> <i class="fa fa-home" style="
                         font-size: 20px !important;
-                    "></iconify-icon>
+                    "></i>
                     <span class="brooms minix badge border"
                         style="margin-top: -8px; padding: 1px 4px;">0</text>
                 </label>
                 <label title="الحائط" href="#"
                     onclick="$('.pnhead').text($(this).attr('title'));$('.dpnl').show();setTimeout(function(){$('#d2bc').scrollTop(0);},100);hl($(this),'primary');$(this).find('.bwall').text('0');bcc=0;"
-                    data-toggle="tab" data-target="#wall" class="ae fa label label-primary "><iconify-icon icon="material-symbols:chat" style="
+                    data-toggle="tab" data-target="#wall" class="ae fa label label-primary "><i class="fa fa-comment" style="
                     font-size: 20px !important;
-                "></iconify-icon>
+                "></i>
                     <span class="bwall minix badge border"
                         style="margin-top: -8px; padding: 1px 4px;">0</span><text></text>
                 </label>
                 <label title="الإعدادات" href="#" onclick="$('.pnhead').text($(this).attr('title'));$('.dpnl').show();"
                     data-toggle="tab" data-target="#settings" class="ae label label-primary bx bx-cog">
-                    <text> <iconify-icon icon="bx:cog" style="
+                    <text> <i class="fa fa-cog" style="
                         font-size: 20px !important;
-                    "></iconify-icon></text>
+                    "></i></text>
                 </label>
                 <!-- <label style="display: none;" id="pools" title="" href="#" onclick="ShowPool(0);" data-toggle="tab" data-target="#poll" class="ae fa label label-primary fa-bullseye"></label> -->
                 <label style="display: none;" id="tvis" title="البوتات" href="#"
                     onclick="$('.pnhead').text($(this).attr('title'));hl($(this),'primary');setTimeout(function(){$('#mic').scrollTop(0);},100);$('.dpnl').show();"
                     data-toggle="tab" data-target="#mic" class="ae label label-primary brb-bot-trigger">
-                    <text><iconify-icon icon="mdi:robot-outline" style="
+                    <text><i class="fa fa-android" style="
                         font-size: 20px !important;
-                    "></iconify-icon></text>
+                    "></i></text>
                 </label>
             </div>
         </div>
@@ -6916,7 +6913,7 @@ body > div.center-block.bg.dad > div > div.break.fl > img {
                     </div>
                     <button type="button" id="brb-bot-panel-btn" class="btn btn-primary brb-bot-panel-btn brb-bot-trigger"
                         onclick="openBrbBotPrompt();" style="display:none;">
-                        <iconify-icon icon="mdi:robot-outline" style="font-size: 22px !important;"></iconify-icon>
+                        <i class="fa fa-android" style="font-size: 22px !important;"></i>
                         <span>بوت برب</span>
                     </button>
                 </div>
@@ -7520,20 +7517,20 @@ data-toggle="tab" data-target="#topWall3" class="border btn fl" aria-expanded="t
 
                                     <div class="prf" style="display: inline-block;    cursor: pointer;color: black;margin: 2px;width: 63px;height: 62px;text-align: center;align-items: center;margin: 10px;" >
                                         <div class=" bx upm" style="position: relative;margin: auto !important;border: 1px solid #ddd;width: 42px;height: 39px;top: 4px;left: 21px;text-align: center;padding-top: 12px;padding-left: 4px;background: #f5f5f5;">
-                                            <iconify-icon icon="bxs:conversation" style="
+                                            <i class="fa fa-comments" style="
                                             font-size: 18px !important;
                                             color: #333;
-                                        "></iconify-icon>
+                                        "></i>
                                         </div>
                                         <span class=" borderg" style="display: inline-block;border: none;border: 1px sol;width: 86px !important;    right: -7px;text-align: center; bottom: -11px; position: relative;color: gray;  ">محادثة خاصة</span>
                                     </div>
 
                                     <div class="prf " style="display: inline-block;    cursor: pointer;color: black;margin: 2px;width: 63px;height: 62px;text-align: center;align-items: center;margin: 10px;" >
                                         <div class=" bx unot" style="position: relative;margin: auto !important;border: 1px solid #ddd;width: 42px;height: 39px;top: 4px;left: 13px;text-align: center;padding-top: 12px;padding-left: 4px;background: #f5f5f5;">
-                                            <iconify-icon icon="ion:notifcations" style="
+                                            <i class="fa fa-bell-o" style="
                                             font-size: 18px !important;
                                              color:  #47525d;
-                                        "></iconify-icon>
+                                        "></i>
                                         </div>
                                         <span class="unot borderg" style="display: inline-block;border: none;border: 1px sol;width: 86px !important;right: 0px;text-align: center; bottom: -11px; position: relative; color: gray; ">تنبيه</span>
                                     </div>  
