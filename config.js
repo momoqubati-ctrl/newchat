@@ -123,6 +123,7 @@ var Config = {
     shrt: 0,
     msgs: 0,
     bootedit: 0,
+    brbbot: 0,
     grupes: 0,
     delmsg: 0,
     delpic: 0
