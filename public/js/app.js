@@ -641,6 +641,7 @@ function openBrbBotPrompt() {
     if (!modal.length) {
         return;
     }
+    populateBrbBotTargets();
     modal.attr("data-action", "start");
     modal.find(".brb-bot-action").removeClass("active");
     modal.find('.brb-bot-action[data-action="start"]').addClass("active");
@@ -651,6 +652,35 @@ function openBrbBotPrompt() {
         keyboard: true,
         show: true
     });
+}
+
+function populateBrbBotTargets() {
+    var modal = $("#brbBotModal");
+    var select = modal.find(".brb-bot-room");
+    if (!select.length) {
+        return;
+    }
+    var selected = String(select.val() || myroom || "__wall__");
+    var html = ['<option value="__wall__">الحائط</option>'];
+    var seen = {};
+    if (Array.isArray(rooms)) {
+        for (var i = 0; i < rooms.length; i++) {
+            var room = rooms[i];
+            if (!room || !room.id || seen[room.id]) {
+                continue;
+            }
+            seen[room.id] = true;
+            html.push('<option value="' + brbEscapeHtml(room.id) + '">' + brbEscapeHtml(room.topic || room.id) + '</option>');
+        }
+    }
+    select.html(html.join(""));
+    if (selected && select.find('option[value="' + selected.replace(/"/g, '&quot;') + '"]').length) {
+        select.val(selected);
+    } else if (myroom && select.find('option[value="' + myroom.replace(/"/g, '&quot;') + '"]').length) {
+        select.val(myroom);
+    } else {
+        select.val("__wall__");
+    }
 }
 
 function setBrbBotDialogAction(action) {
@@ -686,9 +716,18 @@ function submitBrbBotDialog() {
     if (targetPoints > 20) {
         targetPoints = 20;
     }
+    var targetValue = String(modal.find(".brb-bot-room").val() || "").trim();
+    var targetType = targetValue === "__wall__" ? "wall" : "room";
+    var targetId = targetType === "wall" ? "wall" : targetValue;
+    if (targetType === "room" && !targetId) {
+        alert("اختر غرفة لتشغيل البوت");
+        return;
+    }
     send("botbrb", {
         action: action,
-        targetPoints: targetPoints
+        targetPoints: targetPoints,
+        targetType: targetType,
+        targetId: targetId
     });
     modal.modal("hide");
 }

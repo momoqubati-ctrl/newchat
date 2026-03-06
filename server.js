@@ -154,6 +154,10 @@ function buildBrbScoreboardText(game) {
     return items.map((item) => item.topic + " (" + item.points + ")").join(" - ");
 }
 
+function getBrbGameKey(targetType, targetId) {
+    return String(targetType || "room") === "wall" ? "wall" : ("room:" + String(targetId || ""));
+}
+
 function emitBrbRoomMessage(roomId, message, className) {
     if (!roomId) {
         return;
@@ -173,74 +177,97 @@ function emitBrbRoomMessage(roomId, message, className) {
     });
 }
 
-function emitBrbWinnerMessage(roomId, winnerUser, game, isFinal) {
-    if (!roomId || !winnerUser || !game) {
+function emitBrbWallMessage(message, className, extraData) {
+    const payload = Object.assign({
+        numb: 0,
+        bcc: JSON.stringify([]),
+        likes: JSON.stringify([]),
+        bg: "",
+        class: className || "pmsgc",
+        mcol: "#000000",
+        uid: "",
+        lid: "",
+        msg: String(message || ""),
+        pic: "room.png",
+        topic: "بوت برب",
+        ucol: "#a94442"
+    }, extraData || {});
+    io.emit("msg", {
+        cmd: "bc",
+        data: payload
+    });
+}
+
+function emitBrbTargetMessage(targetType, targetId, message, className, extraData) {
+    if (String(targetType || "room") === "wall") {
+        emitBrbWallMessage(message, className, extraData);
+        return;
+    }
+    emitBrbRoomMessage(targetId, message, className);
+}
+
+function emitBrbWinnerMessage(targetType, targetId, winnerUser, game, isFinal) {
+    if (!winnerUser || !game) {
         return;
     }
     const playerKey = String(winnerUser.lid || winnerUser.id || "");
     const scoreRow = (game.scores && game.scores[playerKey]) ? game.scores[playerKey] : { points: 0 };
-    io.to(roomId).emit("msg", {
-        cmd: "msg",
-        data: {
-            bg: "",
-            class: isFinal ? "brb-winner-msg brb-winner-final" : "brb-winner-msg",
-            mcol: "#000000",
-            uid: "",
-            msg: isFinal ? "الفائز النهائي في بوت برب" : "الفائز في هذه الجولة",
-            pic: "room.png",
-            topic: "بوت برب",
-            ucol: "#a94442",
-            brbWinner: {
-                id: String(winnerUser.id || ""),
-                topic: String(winnerUser.topic || ""),
-                pic: String(winnerUser.pic || "pic.png"),
-                ico: String(winnerUser.ico || ""),
-                them: String(winnerUser.them || ""),
-                cover: String(winnerUser.cover || ""),
-                points: Math.max(0, parseInt(scoreRow.points, 10) || 0),
-                targetPoints: Math.max(1, parseInt(game.targetPoints, 10) || 1),
-                roundNumber: Math.max(1, parseInt(game.roundNumber, 10) || 1),
-                final: !!isFinal
-            }
+    const winnerPayload = {
+        class: isFinal ? "brb-winner-msg brb-winner-final" : "brb-winner-msg",
+        brbWinner: {
+            id: String(winnerUser.id || ""),
+            topic: String(winnerUser.topic || ""),
+            pic: String(winnerUser.pic || "pic.png"),
+            ico: String(winnerUser.ico || ""),
+            them: String(winnerUser.them || ""),
+            cover: String(winnerUser.cover || ""),
+            points: Math.max(0, parseInt(scoreRow.points, 10) || 0),
+            targetPoints: Math.max(1, parseInt(game.targetPoints, 10) || 1),
+            roundNumber: Math.max(1, parseInt(game.roundNumber, 10) || 1),
+            final: !!isFinal
         }
-    });
+    };
+    emitBrbTargetMessage(targetType, targetId, isFinal ? "الفائز النهائي في بوت برب" : "الفائز في هذه الجولة", winnerPayload.class, winnerPayload);
 }
 
-function stopBrbGame(roomId, stopMessage) {
-    const game = BrbGames[roomId];
+function stopBrbGame(gameKey, stopMessage) {
+    const game = BrbGames[gameKey];
     if (!game) {
         return;
     }
     clearBrbGameTimers(game);
-    delete BrbGames[roomId];
+    delete BrbGames[gameKey];
     if (stopMessage) {
-        emitBrbRoomMessage(roomId, stopMessage, "hmsg");
+        emitBrbTargetMessage(game.targetType, game.targetId, stopMessage, "hmsg");
     }
 }
 
-function scheduleBrbRound(roomId, delayMs) {
-    const game = BrbGames[roomId];
+function scheduleBrbRound(gameKey, delayMs) {
+    const game = BrbGames[gameKey];
     if (!game || !game.enabled) {
         return;
     }
     clearBrbGameTimers(game);
     game.roundOpen = false;
     game.startTimer = setTimeout(function () {
-        const activeGame = BrbGames[roomId];
+        const activeGame = BrbGames[gameKey];
         if (!activeGame || !activeGame.enabled) {
             return;
         }
         activeGame.startTimer = null;
         activeGame.roundOpen = true;
         activeGame.roundNumber += 1;
-        emitBrbRoomMessage(roomId, "الجولة " + activeGame.roundNumber + ": أول من يرسل كلمة برب يفوز بالنقطة", "pmsgc");
+        emitBrbTargetMessage(activeGame.targetType, activeGame.targetId, "الجولة " + activeGame.roundNumber + ": أول من يرسل كلمة برب يفوز بالنقطة", "pmsgc");
     }, delayMs);
 }
 
-function startBrbGame(roomId, targetPoints, starterTopic, isReset) {
-    const game = BrbGames[roomId] || {
+function startBrbGame(targetType, targetId, targetPoints, starterTopic, isReset) {
+    const gameKey = getBrbGameKey(targetType, targetId);
+    const game = BrbGames[gameKey] || {
         enabled: false,
-        roomId: roomId,
+        key: gameKey,
+        targetType: targetType,
+        targetId: targetId,
         targetPoints: 5,
         roundNumber: 0,
         roundOpen: false,
@@ -253,15 +280,18 @@ function startBrbGame(roomId, targetPoints, starterTopic, isReset) {
         game.roundNumber = 0;
     }
     game.enabled = true;
-    game.roomId = roomId;
+    game.key = gameKey;
+    game.targetType = targetType;
+    game.targetId = targetId;
     game.targetPoints = Math.max(1, parseInt(targetPoints, 10) || 5);
-    BrbGames[roomId] = game;
-    emitBrbRoomMessage(
-        roomId,
+    BrbGames[gameKey] = game;
+    emitBrbTargetMessage(
+        game.targetType,
+        game.targetId,
         (isReset ? "تمت إعادة " : "تم تشغيل ") + "بوت برب بواسطة " + String(starterTopic || "") + ". الفوز عند " + game.targetPoints + " نقاط.",
         "pmsgc"
     );
-    scheduleBrbRound(roomId, 3000);
+    scheduleBrbRound(gameKey, 3000);
 }
 
 function getApiResponseCache(cacheKey) {
@@ -8663,8 +8693,10 @@ io.on("connection", function (socket) {
                 return;
             }
 
-            const roomId = UserInfo[socket.id].idroom;
-            if (!roomId) {
+            const targetType = String((data.data && data.data.targetType) || "room").trim().toLowerCase() === "wall" ? "wall" : "room";
+            const targetId = targetType === "wall" ? "wall" : String((data.data && data.data.targetId) || UserInfo[socket.id].idroom || "").trim();
+            const gameKey = getBrbGameKey(targetType, targetId);
+            if (targetType === "room" && !targetId) {
                 socket.emit("msg", {
                     cmd: "not",
                     data: {
@@ -8681,7 +8713,7 @@ io.on("connection", function (socket) {
             const targetPoints = Math.max(1, Math.min(20, parseInt(data.data && data.data.targetPoints, 10) || 5));
 
             if (action === "stop") {
-                if (!BrbGames[roomId]) {
+                if (!BrbGames[gameKey]) {
                     socket.emit("msg", {
                         cmd: "not",
                         data: {
@@ -8693,16 +8725,16 @@ io.on("connection", function (socket) {
                     });
                     return;
                 }
-                stopBrbGame(roomId, "تم إيقاف بوت برب بواسطة " + UserInfo[socket.id].topic);
+                stopBrbGame(gameKey, "تم إيقاف بوت برب بواسطة " + UserInfo[socket.id].topic);
                 return;
             }
 
             if (action === "reset") {
-                startBrbGame(roomId, targetPoints, UserInfo[socket.id].topic, true);
+                startBrbGame(targetType, targetId, targetPoints, UserInfo[socket.id].topic, true);
                 return;
             }
 
-            startBrbGame(roomId, targetPoints, UserInfo[socket.id].topic, false);
+            startBrbGame(targetType, targetId, targetPoints, UserInfo[socket.id].topic, false);
         } else if (data.cmd == "msg") {
             if (typeof data.data != "object") {
                 return;
@@ -8771,7 +8803,7 @@ io.on("connection", function (socket) {
                                 return;
                             }
                             const idmsg = stringGen(10);
-                            const brbGame = BrbGames[UserInfo[socket.id].idroom];
+                            const brbGame = BrbGames[getBrbGameKey("room", UserInfo[socket.id].idroom)];
                             const normalizedBrbMsg = normalizeBrbText(data.data.msg);
                             if (brbGame && brbGame.enabled && brbGame.roundOpen && normalizedBrbMsg === "برب") {
                                 brbGame.roundOpen = false;
@@ -8787,25 +8819,26 @@ io.on("connection", function (socket) {
                                 brbGame.scores[playerKey].points += 1;
 
                                 emitBrbRoomMessage(
-                                    brbGame.roomId,
+                                    brbGame.targetId,
                                     "فاز " + UserInfo[socket.id].topic + " بهذه الجولة. النقاط: " +
                                     brbGame.scores[playerKey].points + "/" + brbGame.targetPoints,
                                     "pmsgc"
                                 );
-                                emitBrbRoomMessage(
-                                    brbGame.roomId,
+                                emitBrbTargetMessage(
+                                    brbGame.targetType,
+                                    brbGame.targetId,
                                     "الترتيب الحالي: " + buildBrbScoreboardText(brbGame),
                                     "hmsg"
                                 );
 
                                 if (brbGame.scores[playerKey].points >= brbGame.targetPoints) {
-                                    emitBrbWinnerMessage(brbGame.roomId, UserInfo[socket.id], brbGame, true);
+                                    emitBrbWinnerMessage(brbGame.targetType, brbGame.targetId, UserInfo[socket.id], brbGame, true);
                                     stopBrbGame(
-                                        brbGame.roomId,
+                                        brbGame.key,
                                         "انتهت اللعبة. الفائز هو " + UserInfo[socket.id].topic + " بعدد " + brbGame.targetPoints + " نقاط."
                                     );
                                 } else {
-                                    scheduleBrbRound(brbGame.roomId, 3000);
+                                    scheduleBrbRound(brbGame.key, 3000);
                                 }
                             }
                             FilterChat(data.data.msg);
@@ -9020,6 +9053,42 @@ io.on("connection", function (socket) {
                         return;
                     }
                     if (ektisara(data.data.msg) || data.data.link) {
+                        const wallBrbGame = BrbGames[getBrbGameKey("wall", "wall")];
+                        const normalizedWallBrbMsg = normalizeBrbText(data.data.msg || "");
+                        if (wallBrbGame && wallBrbGame.enabled && wallBrbGame.roundOpen && normalizedWallBrbMsg === "برب") {
+                            wallBrbGame.roundOpen = false;
+                            const playerKey = String(UserInfo[socket.id].lid || socket.id);
+                            if (!wallBrbGame.scores[playerKey]) {
+                                wallBrbGame.scores[playerKey] = {
+                                    id: playerKey,
+                                    topic: UserInfo[socket.id].topic,
+                                    points: 0
+                                };
+                            }
+                            wallBrbGame.scores[playerKey].topic = UserInfo[socket.id].topic;
+                            wallBrbGame.scores[playerKey].points += 1;
+                            emitBrbTargetMessage(
+                                "wall",
+                                "wall",
+                                "فاز " + UserInfo[socket.id].topic + " بهذه الجولة. النقاط: " + wallBrbGame.scores[playerKey].points + "/" + wallBrbGame.targetPoints,
+                                "pmsgc"
+                            );
+                            emitBrbTargetMessage(
+                                "wall",
+                                "wall",
+                                "الترتيب الحالي: " + buildBrbScoreboardText(wallBrbGame),
+                                "hmsg"
+                            );
+                            if (wallBrbGame.scores[playerKey].points >= wallBrbGame.targetPoints) {
+                                emitBrbWinnerMessage("wall", "wall", UserInfo[socket.id], wallBrbGame, true);
+                                stopBrbGame(
+                                    wallBrbGame.key,
+                                    "انتهت اللعبة. الفائز هو " + UserInfo[socket.id].topic + " بعدد " + wallBrbGame.targetPoints + " نقاط."
+                                );
+                            } else {
+                                scheduleBrbRound(wallBrbGame.key, 3000);
+                            }
+                        }
                         if (UserInfo[socket.id]) {
                             UserInfo[socket.id].tikmsg += 1;
                             clearTimeout(istime);

@@ -3732,6 +3732,18 @@ div.uzr.d-flex.Welcome_user .u-ico {
     background: #fff;
 }
 
+.brb-bot-room {
+    width: 100%;
+    border: 2px solid #d8e7eb;
+    border-radius: 14px;
+    height: 46px;
+    padding: 0 14px;
+    font-size: 15px;
+    color: #173743;
+    background: #fff;
+    margin-bottom: 12px;
+}
+
 .brb-bot-points:disabled {
     background: #eef3f5;
     color: #81939b;
@@ -8045,6 +8057,8 @@ data-toggle="tab" data-target="#topWall3" class="border btn fl" aria-expanded="t
                         <button type="button" class="brb-bot-action" data-action="reset" onclick="setBrbBotDialogAction('reset')">إعادة</button>
                         <button type="button" class="brb-bot-action" data-action="stop" onclick="setBrbBotDialogAction('stop')">إيقاف</button>
                     </div>
+                    <label class="brb-bot-field-label" for="brbBotRoom">الغرفة أو الهدف</label>
+                    <select id="brbBotRoom" class="brb-bot-room"></select>
                     <label class="brb-bot-field-label" for="brbBotPoints">نقاط الفوز</label>
                     <input id="brbBotPoints" class="brb-bot-points" type="number" min="1" max="20" value="5">
                     <div class="brb-bot-status">اختر الإجراء ثم اضغط تنفيذ</div>
