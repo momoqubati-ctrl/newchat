@@ -609,6 +609,31 @@ function send(cmd, data) {
     });
 }
 
+var selfRoomMsgEchoQueue = [];
+function normalizeRoomMsgText(v) {
+    if (typeof v !== "string") {
+        return "";
+    }
+    return v.replace(/\s+/g, " ").trim();
+}
+function markSelfRoomMsgAck(msgText) {
+    var n = normalizeRoomMsgText(msgText);
+    if (!n) {
+        return null;
+    }
+    for (var i = 0; i < selfRoomMsgEchoQueue.length; i++) {
+        var item = selfRoomMsgEchoQueue[i];
+        if (!item || item.acked) {
+            continue;
+        }
+        if (item.msgNorm === n) {
+            item.acked = true;
+            return item;
+        }
+    }
+    return null;
+}
+
 function flushOutboundMsgQueue() {
     if (cpend || !socket || !socket.connected || !window.__outboundMsgQueue || !window.__outboundMsgQueue.length) {
         return;
@@ -3605,6 +3630,12 @@ function ondata(cmd, data) {
                     if (u != null && ismuted(u)) {
                         return;
                     }
+                    if (String(data.uid || "") === String(myid)) {
+                        var selfAck = markSelfRoomMsgAck(data.msg);
+                        if (selfAck && selfAck.renderedLocal) {
+                            return;
+                        }
+                    }
                     AddMsg("#d2", data);
                     break;
                 }
@@ -4568,6 +4599,45 @@ function Tsend() {
         msg: toEnglishDigits(m),
         reply: isreplydone
     });
+    (function scheduleSelfEchoFallback(rawMsg, rawReply) {
+        var msgNorm = normalizeRoomMsgText(toEnglishDigits(rawMsg));
+        if (!msgNorm || !myid) {
+            return;
+        }
+        var qItem = {
+            msgNorm: msgNorm,
+            acked: false,
+            renderedLocal: false,
+            ts: Date.now()
+        };
+        selfRoomMsgEchoQueue.push(qItem);
+        if (selfRoomMsgEchoQueue.length > 25) {
+            selfRoomMsgEchoQueue.shift();
+        }
+        setTimeout(function () {
+            if (qItem.acked || qItem.renderedLocal || cpend) {
+                return;
+            }
+            var me = getuser(myid);
+            if (!me) {
+                return;
+            }
+            qItem.renderedLocal = true;
+            AddMsg("#d2", {
+                uid: myid,
+                id: myid,
+                topic: me.topic || "",
+                pic: me.pic || "",
+                idreg: me.idreg || "",
+                bg: me.bg || "",
+                ucol: me.ucol || "",
+                mcol: me.mcol || "",
+                msg: toEnglishDigits(rawMsg),
+                reply: rawReply || null,
+                __localEcho: 1
+            });
+        }, 1200);
+    })(m, isreplydone);
     norpl();
 }
 function getpower(n) {
