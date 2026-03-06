@@ -957,7 +957,7 @@ function escapeHtml(str) {
 }
 
 function newsock() {
-    var trans = ["websocket", "polling"];
+    var trans = ["polling", "websocket"];
     if (socket != null) {
         try {
             socket.removeAllListeners();
@@ -968,7 +968,7 @@ function newsock() {
         reconnection: false,
         transports: trans,
         rememberUpgrade: true,
-        timeout: 6000,
+        timeout: 12000,
         query: deviceget()
     });
     socket.on("connect", function () {
