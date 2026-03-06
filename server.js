@@ -230,6 +230,7 @@ function emitBrbWinnerMessage(targetType, targetId, winnerUser, game, isFinal) {
     }
     const playerKey = String(winnerUser.lid || winnerUser.id || "");
     const scoreRow = (game.scores && game.scores[playerKey]) ? game.scores[playerKey] : { points: 0 };
+    const winnerSourceName = String(targetType || "room") === "wall" ? "الحائط" : String(getname(targetId) || targetId || "");
     const winnerPayload = {
         class: isFinal ? "brb-winner-msg brb-winner-final" : "brb-winner-msg",
         brbWinner: {
@@ -242,6 +243,7 @@ function emitBrbWinnerMessage(targetType, targetId, winnerUser, game, isFinal) {
             points: Math.max(0, parseInt(scoreRow.points, 10) || 0),
             targetPoints: Math.max(1, parseInt(game.targetPoints, 10) || 1),
             roundNumber: Math.max(1, parseInt(game.roundNumber, 10) || 1),
+            sourceName: winnerSourceName,
             final: !!isFinal
         }
     };

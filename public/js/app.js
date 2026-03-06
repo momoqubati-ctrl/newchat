@@ -759,6 +759,7 @@ function renderBrbWinnerMarkup(winner, titleText) {
     var coverHtml = cover ? '<img class="brb-winner-cover" src="' + cover + '" alt="cover">' : "";
     var crownHtml = '<div class="brb-winner-crown">' + (winner.final ? "👑" : "🏆") + '</div>';
     var chipText = winner.final ? "بطل اللعبة" : "بطل الجولة";
+    var sourceText = winner.sourceName ? ('<div class="brb-winner-source">انطلقت من: ' + brbEscapeHtml(winner.sourceName) + '</div>') : "";
     return '' +
         '<div class="' + cardClass + '"' + cardStyle + '>' +
             '<div class="brb-winner-overlay"></div>' +
@@ -774,6 +775,7 @@ function renderBrbWinnerMarkup(winner, titleText) {
                     '<div class="brb-winner-chip">' + brbEscapeHtml(chipText) + '</div>' +
                     '<div class="brb-winner-name">' + brbEscapeHtml(winner.topic || "فائز") + '</div>' +
                     '<div class="brb-winner-subtitle">' + brbEscapeHtml(winner.final ? "حسم اللعبة بالكامل" : ("الجولة " + (parseInt(winner.roundNumber, 10) || 1))) + '</div>' +
+                    sourceText +
                     '<div class="brb-winner-points">النقاط: ' + brbEscapeHtml((winner.points || 0) + " / " + (winner.targetPoints || 0)) + '</div>' +
                 '</div>' +
             '</div>' +
