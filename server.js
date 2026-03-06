@@ -158,13 +158,13 @@ function getBrbGameKey(targetType, targetId) {
     return String(targetType || "room") === "wall" ? "wall" : ("room:" + String(targetId || ""));
 }
 
-function emitBrbRoomMessage(roomId, message, className) {
+function emitBrbRoomMessage(roomId, message, className, extraData) {
     if (!roomId) {
         return;
     }
     io.to(roomId).emit("msg", {
         cmd: "msg",
-        data: {
+        data: Object.assign({
             bg: "",
             class: className || "pmsgc",
             mcol: "#000000",
@@ -173,7 +173,7 @@ function emitBrbRoomMessage(roomId, message, className) {
             pic: BRB_BOT_PIC,
             topic: "بوت برب",
             ucol: "#a94442"
-        }
+        }, extraData || {})
     });
 }
 
@@ -203,7 +203,7 @@ function emitBrbTargetMessage(targetType, targetId, message, className, extraDat
         emitBrbWallMessage(message, className, extraData);
         return;
     }
-    emitBrbRoomMessage(targetId, message, className);
+    emitBrbRoomMessage(targetId, message, className, extraData);
 }
 
 function emitBrbWinnerMessage(targetType, targetId, winnerUser, game, isFinal) {
