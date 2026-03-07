@@ -13,7 +13,13 @@ const options = {
     cert: fs.readFileSync("cert.pem"),
 };
 const http = require("http").createServer(app);
-const io = require("socket.io")(http);
+const io = require("socket.io")(http, {
+    transports: ["polling", "websocket"],
+    allowUpgrades: true,
+    pingInterval: 25000,
+    pingTimeout: 60000,
+    maxHttpBufferSize: 1e6
+});
 const isPowers = require("./powers");
 const NoNames = require("./names");
 const Config = require("./config");
@@ -6546,10 +6552,30 @@ io.on("connection", function (socket) {
         return fetchCountryMeta("https://get.geojs.io/v1/ip/country/" + ip + ".json");
     })();
 
+    function fallbackCountryMeta() {
+        return {
+            country: {
+                iso_code: "--"
+            }
+        };
+    }
+
+    function withTimeout(promise, ms, fallbackValue) {
+        return Promise.race([
+            promise,
+            new Promise((resolve) => setTimeout(() => resolve(fallbackValue), ms))
+        ]);
+    }
+
     function getCountryMetaForLogin(url) {
-        return preloadedCountryMetaPromise
+        return withTimeout(
+            preloadedCountryMetaPromise
             .then((meta) => (meta ? meta : fetchCountryMeta(url)))
-            .catch(() => fetchCountryMeta(url));
+            .catch(() => fetchCountryMeta(url))
+            .catch(() => fallbackCountryMeta()),
+            1800,
+            fallbackCountryMeta()
+        );
     }
    
 
@@ -6597,7 +6623,7 @@ io.on("connection", function (socket) {
                             reconnectmuc();
                             socket.emit("msg", { cmd: "sagin", data: { uid: sagin.uid, point: sagin.evaluation, rep: Math.max(0, parseInt(sagin.rep, 10) || 0), coin: Math.max(0, parseInt(sagin.coins, 10) || 0), id: socket.id, room: MyRoom(sagin.fp), msg: "ok", ttoken: sagin.token, pic: sagin.pic,pich: sagin.pich,yp:sagin.youtub,them:sagin.them,cover:sagin.cover,site_badge_id: sagin.site_badge_id || "", site_badge: sagin.site_badge || "" } });
                             emitUnreadGiftNotifications(socket, sagin);
-                        }, 1000);
+                        }, 150);
                     } else {
                         socket.emit("msg", { cmd: "ev", data: 'window.onbeforeunload = null; location.href="/";' });
                     };

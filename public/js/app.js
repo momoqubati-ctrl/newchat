@@ -332,6 +332,7 @@ function load() {
         return;
     }
     window.__appLoadStarted = true;
+    restoreOutboundMsgQueue();
     lstat("info", "جاري الاتصال...");
     isIphone = /ipad|iphone|ipod/i.test(navigator.userAgent.toLowerCase());
     if (typeof $ == "undefined" || typeof io == "undefined") {
@@ -500,17 +501,8 @@ function send(cmd, data) {
         return;
     }
     if (cpend || !socket || !socket.connected) {
-        if (cmd !== "ty") {
-            if (!window.__outboundMsgQueue) {
-                window.__outboundMsgQueue = [];
-            }
-            window.__outboundMsgQueue.push({
-                cmd: cmd,
-                data: data
-            });
-            if (window.__outboundMsgQueue.length > 30) {
-                window.__outboundMsgQueue.shift();
-            }
+        if (cmd !== "ty" && shouldQueueOutboundCommand(cmd)) {
+            queueOutboundMessage(cmd, data);
         }
         return;
     }
@@ -519,6 +511,73 @@ function send(cmd, data) {
         cmd: cmd,
         data: data
     });
+}
+
+var outboundMsgQueueStorageKey = "chat_outbound_msg_queue_v2";
+
+function shouldQueueOutboundCommand(cmd) {
+    return [
+        "g",
+        "sagin",
+        "reg",
+        "msgs",
+        "msgslite",
+        "pm2",
+        "bc",
+        "stori",
+        "botbrb",
+        "rjoin",
+        "rleave",
+        "setprofile"
+    ].indexOf(String(cmd || "")) !== -1;
+}
+
+function isPreAuthOutboundCommand(cmd) {
+    return ["g", "sagin", "reg"].indexOf(String(cmd || "")) !== -1;
+}
+
+function persistOutboundMsgQueue() {
+    try {
+        if (!window.__outboundMsgQueue || !window.__outboundMsgQueue.length) {
+            sessionStorage.removeItem(outboundMsgQueueStorageKey);
+            return;
+        }
+        sessionStorage.setItem(outboundMsgQueueStorageKey, JSON.stringify(window.__outboundMsgQueue));
+    } catch (e) { }
+}
+
+function restoreOutboundMsgQueue() {
+    if (window.__outboundMsgQueue && window.__outboundMsgQueue.length) {
+        return;
+    }
+    try {
+        var raw = sessionStorage.getItem(outboundMsgQueueStorageKey);
+        if (!raw) {
+            window.__outboundMsgQueue = [];
+            return;
+        }
+        var parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) {
+            window.__outboundMsgQueue = parsed;
+        } else {
+            window.__outboundMsgQueue = [];
+        }
+    } catch (e) {
+        window.__outboundMsgQueue = [];
+    }
+}
+
+function queueOutboundMessage(cmd, data) {
+    restoreOutboundMsgQueue();
+    window.__outboundMsgQueue.push({
+        cmd: cmd,
+        data: data,
+        queuedAt: Date.now()
+    });
+    if (window.__outboundMsgQueue.length > 80) {
+        window.__outboundMsgQueue = window.__outboundMsgQueue.slice(window.__outboundMsgQueue.length - 80);
+    }
+    persistOutboundMsgQueue();
 }
 
 var lastSendPresenceAt = 0;
@@ -755,19 +814,29 @@ function renderBrbWinnerMarkup(winner, titleText) {
         '</div>';
 }
 
-function flushOutboundMsgQueue() {
+function flushOutboundMsgQueue(stage) {
     if (cpend || !socket || !socket.connected || !window.__outboundMsgQueue || !window.__outboundMsgQueue.length) {
         return;
     }
     var q = window.__outboundMsgQueue.slice(0);
-    window.__outboundMsgQueue = [];
+    var keep = [];
+    var sendAuthOnly = stage === "preauth";
+    var sendPostAuthOnly = stage === "postauth";
     for (var i = 0; i < q.length; i++) {
+        var item = q[i];
+        var isPreAuth = isPreAuthOutboundCommand(item.cmd);
+        if ((sendAuthOnly && !isPreAuth) || (sendPostAuthOnly && isPreAuth)) {
+            keep.push(item);
+            continue;
+        }
         touchPresenceOnSend();
         socket.emit("msg", {
-            cmd: q[i].cmd,
-            data: q[i].data
+            cmd: item.cmd,
+            data: item.data
         });
     }
+    window.__outboundMsgQueue = keep;
+    persistOutboundMsgQueue();
 }
 
 
@@ -906,9 +975,9 @@ function StopRecorder(state) {
 var tried = 0;
 var reconnectTimer = null;
 var reconnecting = false;
-var reconnectDelayStartMs = 3000;
+var reconnectDelayStartMs = 2000;
 var reconnectDelayMs = reconnectDelayStartMs;
-var reconnectDelayMaxMs = 15000;
+var reconnectDelayMaxMs = 12000;
 var pendingReconnectRoomSync = false;
 function resetReconnectState() {
     tried = 0;
@@ -968,7 +1037,7 @@ function newsock() {
         reconnection: false,
         transports: trans,
         rememberUpgrade: true,
-        timeout: 12000,
+        timeout: 20000,
         query: deviceget()
     });
     socket.on("connect", function () {
@@ -991,6 +1060,8 @@ function newsock() {
                 token: token,
                 n: lk || ""
             });
+        } else {
+            flushOutboundMsgQueue("preauth");
         }
         if (getUrlParameter("enter") != null && cpend == false) {
             $("#u1").val(hash([new Date().getTime()], 256) + "_ط²ط§ط¦ط±");
@@ -3244,7 +3315,7 @@ function ondata(cmd, data) {
                         }, 150);
                     }
                 }
-                flushOutboundMsgQueue();
+                flushOutboundMsgQueue("postauth");
                 break;
             case "sagin":
               
@@ -3273,6 +3344,7 @@ function ondata(cmd, data) {
                         stors(xxp);
                         loadRoomBadgesCatalog();
                         loadSiteBadgesCatalog();
+                        flushOutboundMsgQueue("postauth");
 
                         let timerValue = localStorage.getItem('timer') || 500000000000000000000000000;
                         const wait = (ms) => new Promise(r => setTimeout(r, ms));
