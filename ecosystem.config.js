@@ -9,7 +9,7 @@ module.exports = {
       autorestart: true,
       watch: false,
       max_memory_restart: "500M",
-      interpreter: ".local-node/node-v20.19.0-win-x64/node.exe",
+      interpreter: "node",
       env: {
         NODE_ENV: "development",
         PORT: 3002,
