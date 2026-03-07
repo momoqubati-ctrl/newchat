@@ -26,6 +26,7 @@ const Config = require("./config");
 const cors = require("cors");
 const compression = require("compression");
 const AppDataBase = require("./database/database");
+const EnsureIndexes = require("./database/ensure-indexes");
 const GetBots = require("./router/bots_list");
 const GetBand = require("./router/ban_list");
 const GetBsb = require("./router/bsb_list");
@@ -51,6 +52,7 @@ const GetTop10wall= require("./router/top10wall");
 const CoinLedgerRepoClass = require("./router/coin_ledger_list");
 const GiftNotificationsRepoClass = require("./router/gift_notifications_list");
 const db = new AppDataBase();
+const DbIndexEnsurer = new EnsureIndexes(db);
 const BotsRepo = new GetBots(db);
 const HostRepo = new GetHosts(db);
 const BandRepo = new GetBand(db);
@@ -1500,6 +1502,22 @@ GetStorieViewRepo.createTable();
 Top10wallRepo.createTable();
 CoinLedgerRepo.createTable();
 GiftNotificationsRepo.createTable();
+
+var databaseIndexesEnsured = false;
+function ensureDatabaseIndexesSoon() {
+    if (databaseIndexesEnsured) {
+        return;
+    }
+    databaseIndexesEnsured = true;
+    setTimeout(function () {
+        DbIndexEnsurer.run().then(function () {
+            console.log("[DB:INDEX] ensured");
+        }).catch(function (err) {
+            console.log("[DB:INDEX] skipped", err && err.message ? err.message : err);
+        });
+    }, 2000);
+}
+ensureDatabaseIndexesSoon();
 
 
 app.get("/cp.html", function (req, res) {
