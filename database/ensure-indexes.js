@@ -46,12 +46,12 @@ class EnsureIndexes {
             { table: "logs", name: "idx_logs_ip", columns: "ip" },
             { table: "logs", name: "idx_logs_time", columns: "time(32)" },
             { table: "logs", name: "idx_logs_state", columns: "state" },
-            { table: "logs", name: "idx_logs_lookup", columns: "ip, state, topic, username" },
+            { table: "logs", name: "idx_logs_lookup", columns: "ip(191), state(100), topic(100), username(100)" },
 
             { table: "names", name: "idx_names_ip", columns: "ip" },
             { table: "names", name: "idx_names_fp", columns: "fp" },
             { table: "names", name: "idx_names_iduser", columns: "iduser" },
-            { table: "names", name: "idx_names_lookup", columns: "ip, fp, topic, username" },
+            { table: "names", name: "idx_names_lookup", columns: "ip(191), fp(191), topic(100), username(100)" },
 
             { table: "notext", name: "idx_notext_type", columns: "type" },
             { table: "notext", name: "idx_notext_path", columns: "path" },
