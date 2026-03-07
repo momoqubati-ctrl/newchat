@@ -1879,6 +1879,7 @@ function leaveCurrentRoomWithAudioCleanup() {
         send("rleave", {});
     });
 }
+window.leaveCurrentRoomWithAudioCleanup = leaveCurrentRoomWithAudioCleanup;
 function syncMicConnectionWithCurrentRoom() {
     var r = getroom(normalizeRoomId(myroom));
     var roomName = (typeof resolveLiveKitRoomName === "function") ? resolveLiveKitRoomName(myroom) : String(myroom || "");
