@@ -44,7 +44,7 @@ class EnsureIndexes {
             { table: "intromsg", name: "idx_intromsg_category", columns: "category" },
 
             { table: "logs", name: "idx_logs_ip", columns: "ip" },
-            { table: "logs", name: "idx_logs_time", columns: "time" },
+            { table: "logs", name: "idx_logs_time", columns: "time(32)" },
             { table: "logs", name: "idx_logs_state", columns: "state" },
             { table: "logs", name: "idx_logs_lookup", columns: "ip, state, topic, username" },
 
