@@ -1842,6 +1842,50 @@ function updateRoomHeader() {
         }
     }
 }
+function cleanupLiveKitAudioElements() {
+    try {
+        var els = document.querySelectorAll('audio[data-livekit-audio="1"]');
+        Array.prototype.forEach.call(els, function (el) {
+            if (el && typeof el.pause === "function") {
+                try {
+                    el.pause();
+                } catch (e) {}
+            }
+            if (el && typeof el.remove === "function") {
+                el.remove();
+            }
+        });
+    } catch (e) {}
+}
+function syncMicConnectionWithCurrentRoom() {
+    var r = getroom(normalizeRoomId(myroom));
+    var roomName = (typeof resolveLiveKitRoomName === "function") ? resolveLiveKitRoomName(myroom) : String(myroom || "");
+    var broadcastEnabled = !!(r && (r.broadcast === true || r.broadcast === 1 || r.broadcast === "1"));
+    var micCount = r ? parseInt((typeof r.stage_count !== "undefined" ? r.stage_count : r.mic), 10) : 0;
+    var micsEnabled = broadcastEnabled && !isNaN(micCount) && micCount > 0;
+    var wrongRoomConnected = !!(livekitRoom && __livekitConnectedRoomName && roomName && __livekitConnectedRoomName !== roomName);
+    var shouldDisconnect = !r || !micsEnabled || wrongRoomConnected;
+
+    if (!shouldDisconnect) {
+        return;
+    }
+
+    Promise.resolve()
+        .then(function () {
+            if (typeof leaveRoom === "function") {
+                return leaveRoom();
+            }
+        })
+        .catch(function () {})
+        .finally(function () {
+            livekitRoom = null;
+            livekitLocalTrack = null;
+            __livekitConnectedRoomName = "";
+            flagsound = 0;
+            inmic = false;
+            cleanupLiveKitAudioElements();
+        });
+}
 function getMicBarRoot() {
     return $("#room .qzbcx, #room .xqv-micbar, #room [data-micbar='live']").first();
 }
@@ -2301,6 +2345,7 @@ function roomChanged(isme) {
         $("#tbox").css("background-color", "#AAAAAF");
     }
     updateRoomHeader();
+    syncMicConnectionWithCurrentRoom();
 }
 function emopop(eid) {
     var emo = $(eid);
