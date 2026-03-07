@@ -1821,6 +1821,7 @@ function updateRoomHeader() {
     $("#roomHeaderPic").attr("src", pic);
     $("#roomHeaderName").text(r.topic || "بدون اسم");
     $("#roomHeaderCount").text(countText);
+    updateMicProviderLabel();
     $("#roomHeaderAbout").text(about);
     $("#roomHeaderOwnerWrap").hide();
     header.css("display", "flex");
@@ -1841,6 +1842,22 @@ function updateRoomHeader() {
             getMicBarRoot().html("").css("padding", "0px");
         }
     }
+}
+function getCurrentMicProviderLabel() {
+    if (livekitRoom || (window.LIVEKIT_ROOM_NAME && __livekitConnectedRoomName)) {
+        return "LiveKit";
+    }
+    if (jitsiApi) {
+        return "Jitsi";
+    }
+    return "غير متصل";
+}
+function updateMicProviderLabel() {
+    var el = $("#roomHeaderMicProvider");
+    if (!el.length) {
+        return;
+    }
+    el.text("مزود المايكات: " + getCurrentMicProviderLabel());
 }
 function cleanupLiveKitAudioElements() {
     try {
@@ -1872,6 +1889,7 @@ function disconnectCurrentRoomAudio() {
             flagsound = 0;
             inmic = false;
             cleanupLiveKitAudioElements();
+            updateMicProviderLabel();
         });
 }
 function leaveCurrentRoomWithAudioCleanup() {
@@ -1890,6 +1908,7 @@ function syncMicConnectionWithCurrentRoom() {
     var shouldDisconnect = !r || !micsEnabled || wrongRoomConnected;
 
     if (!shouldDisconnect) {
+        updateMicProviderLabel();
         return;
     }
 
@@ -7817,6 +7836,7 @@ async function main(xxx) {
             }
         }
     };
+    updateMicProviderLabel();
 }
 
 async function joinRoom() {
@@ -7839,6 +7859,7 @@ async function leaveRoom() {
     if (eln) {
         eln.innerHTML = ``;
     }
+    updateMicProviderLabel();
 }
 function handleActiveSpeakerChange(evt) {
     var speakerId = "";
@@ -8075,6 +8096,8 @@ async function initLiveKitAudio() {
             }
         }
     };
+
+    updateMicProviderLabel();
 
     return true;
 }
