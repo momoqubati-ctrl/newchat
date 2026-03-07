@@ -86,6 +86,8 @@ const SECRET_COINS_PATH = "/_coins_" + crypto.createHash("sha256").update(SECRET
 const SECRET_COINS_API_PATH = SECRET_COINS_PATH + ".nd";
 const REDIS_URL = String(process.env.REDIS_URL || "").trim();
 const SOCKET_REDIS_ENABLED = /^(1|true|yes)$/i.test(String(process.env.SOCKET_REDIS_ENABLED || ""));
+const SOCKET_REDIS_REQUESTS_TIMEOUT = Math.max(2000, parseInt(process.env.SOCKET_REDIS_REQUESTS_TIMEOUT || "5000", 10) || 5000);
+const SOCKET_REDIS_SPECIFIC_CHANNEL = !/^(0|false|no)$/i.test(String(process.env.SOCKET_REDIS_SPECIFIC_CHANNEL || "1"));
 const SOCKET_DIAG_ENABLED = /^(1|true|yes)$/i.test(String(process.env.SOCKET_DIAG_ENABLED || ""));
 const SOCKET_DIAG_INTERVAL_MS = Math.max(5000, parseInt(process.env.SOCKET_DIAG_INTERVAL_MS || "10000", 10) || 10000);
 const SECRET_COINS_SESSION_TTL_MS = 10 * 60 * 1000;
@@ -426,8 +428,12 @@ setInterval(cleanupGiftIdempotencyStore, 20 * 1000);
 
 async function initSocketRedisAdapter() {
     const redisUrl = REDIS_URL || "redis://127.0.0.1:6379";
-    if (!SOCKET_REDIS_ENABLED && !REDIS_URL) {
-        console.log("[SOCKET-REDIS] Disabled (set SOCKET_REDIS_ENABLED=1 and REDIS_URL).");
+    if (!SOCKET_REDIS_ENABLED) {
+        console.log("[SOCKET-REDIS] Disabled (set SOCKET_REDIS_ENABLED=1).");
+        return;
+    }
+    if (!REDIS_URL) {
+        console.log("[SOCKET-REDIS] Disabled (missing REDIS_URL).");
         return;
     }
     let createAdapter;
@@ -445,8 +451,11 @@ async function initSocketRedisAdapter() {
     subClient.on("error", (err) => console.log("[SOCKET-REDIS][sub]", err && err.message ? err.message : err));
     try {
         await Promise.all([pubClient.connect(), subClient.connect()]);
-        io.adapter(createAdapter(pubClient, subClient));
-        console.log("[SOCKET-REDIS] Adapter enabled:", redisUrl);
+        io.adapter(createAdapter(pubClient, subClient, {
+            requestsTimeout: SOCKET_REDIS_REQUESTS_TIMEOUT,
+            publishOnSpecificResponseChannel: SOCKET_REDIS_SPECIFIC_CHANNEL
+        }));
+        console.log("[SOCKET-REDIS] Adapter enabled:", redisUrl, "| requestsTimeout=" + SOCKET_REDIS_REQUESTS_TIMEOUT + " | specificChannel=" + SOCKET_REDIS_SPECIFIC_CHANNEL);
     } catch (err) {
         console.log("[SOCKET-REDIS] Connect failed:", err && err.message ? err.message : err);
     }
