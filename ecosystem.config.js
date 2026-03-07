@@ -13,13 +13,13 @@ module.exports = {
       env: {
         NODE_ENV: "development",
         PORT: 3002,
-        SOCKET_REDIS_ENABLED: "1",
+        SOCKET_REDIS_ENABLED: "0",
         REDIS_URL: "redis://127.0.0.1:6379"
       },
       env_production: {
         NODE_ENV: "production",
         PORT: 3002,
-        SOCKET_REDIS_ENABLED: "1",
+        SOCKET_REDIS_ENABLED: "0",
         REDIS_URL: "redis://127.0.0.1:6379"
       }
     }
