@@ -943,7 +943,7 @@ async function resizeWriteImageSafe(image, width, height, outPath) {
 }
 
 function resetDir(dirPath, done) {
-    fs.rmdir(dirPath, { recursive: true }, () => {
+    fs.rm(dirPath, { recursive: true, force: true }, () => {
         if (!fs.existsSync(dirPath)) {
             fs.mkdirSync(dirPath, { recursive: true });
         }
@@ -3052,7 +3052,7 @@ function DataBase(data) {
         if (Config.PassDB) {
             args.push("-p" + Config.PassDB);
         }
-        args.push("--databases", Config.DBDB);
+        args.push("--no-tablespaces", "--databases", Config.DBDB);
 
         const output = fs.createWriteStream(outFile, { flags: "w" });
         const dumpProcess = cp.spawn(dumpCmd, args, { stdio: ["ignore", "pipe", "pipe"] });
