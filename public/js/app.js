@@ -1844,6 +1844,12 @@ function updateRoomHeader() {
     }
 }
 function getCurrentMicProviderLabel() {
+    if (__micProviderName) {
+        return __micProviderName;
+    }
+    if (document.querySelector('audio[data-livekit-audio="1"]')) {
+        return "LiveKit";
+    }
     if (livekitRoom || (window.LIVEKIT_ROOM_NAME && __livekitConnectedRoomName)) {
         return "LiveKit";
     }
@@ -7710,6 +7716,7 @@ function stors(stor) {
 var jitsiApi = null;
 var jitsiAudioMuted = true;
 var __jitsiApiLoaderPromise = null;
+var __micProviderName = "";
 
 function ensureJitsiApiLoaded() {
     if (typeof window.JitsiMeetExternalAPI !== "undefined") {
@@ -7824,6 +7831,8 @@ async function main(xxx) {
                 jitsiApi = null;
                 jitsiAudioMuted = true;
             }
+            __micProviderName = "";
+            updateMicProviderLabel();
         },
         setLocalAudio: function (enabled) {
             if (!jitsiApi) {
@@ -7836,6 +7845,7 @@ async function main(xxx) {
             }
         }
     };
+    __micProviderName = "Jitsi";
     updateMicProviderLabel();
 }
 
@@ -7859,6 +7869,7 @@ async function leaveRoom() {
     if (eln) {
         eln.innerHTML = ``;
     }
+    __micProviderName = "";
     updateMicProviderLabel();
 }
 function handleActiveSpeakerChange(evt) {
@@ -8048,8 +8059,10 @@ async function initLiveKitAudio() {
         if (livekitLocalTrack) {
             livekitLocalTrack = null;
         }
+        __micProviderName = "";
         livekitParticipantCount = 0;
         setParticipantCountText(0);
+        updateMicProviderLabel();
     });
 
     await roomRef.connect(livekitWsUrl, livekitToken, {
@@ -8087,8 +8100,10 @@ async function initLiveKitAudio() {
                 livekitRoom.disconnect();
                 livekitRoom = null;
             }
+            __micProviderName = "";
             livekitParticipantCount = 0;
             setParticipantCountText(0);
+            updateMicProviderLabel();
         },
         setLocalAudio: function (enabled) {
             if (livekitLocalTrack) {
@@ -8097,6 +8112,7 @@ async function initLiveKitAudio() {
         }
     };
 
+    __micProviderName = "LiveKit";
     updateMicProviderLabel();
 
     return true;
