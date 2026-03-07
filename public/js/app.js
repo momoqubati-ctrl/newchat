@@ -1857,20 +1857,8 @@ function cleanupLiveKitAudioElements() {
         });
     } catch (e) {}
 }
-function syncMicConnectionWithCurrentRoom() {
-    var r = getroom(normalizeRoomId(myroom));
-    var roomName = (typeof resolveLiveKitRoomName === "function") ? resolveLiveKitRoomName(myroom) : String(myroom || "");
-    var broadcastEnabled = !!(r && (r.broadcast === true || r.broadcast === 1 || r.broadcast === "1"));
-    var micCount = r ? parseInt((typeof r.stage_count !== "undefined" ? r.stage_count : r.mic), 10) : 0;
-    var micsEnabled = broadcastEnabled && !isNaN(micCount) && micCount > 0;
-    var wrongRoomConnected = !!(livekitRoom && __livekitConnectedRoomName && roomName && __livekitConnectedRoomName !== roomName);
-    var shouldDisconnect = !r || !micsEnabled || wrongRoomConnected;
-
-    if (!shouldDisconnect) {
-        return;
-    }
-
-    Promise.resolve()
+function disconnectCurrentRoomAudio() {
+    return Promise.resolve()
         .then(function () {
             if (typeof leaveRoom === "function") {
                 return leaveRoom();
@@ -1885,6 +1873,26 @@ function syncMicConnectionWithCurrentRoom() {
             inmic = false;
             cleanupLiveKitAudioElements();
         });
+}
+function leaveCurrentRoomWithAudioCleanup() {
+    disconnectCurrentRoomAudio().finally(function () {
+        send("rleave", {});
+    });
+}
+function syncMicConnectionWithCurrentRoom() {
+    var r = getroom(normalizeRoomId(myroom));
+    var roomName = (typeof resolveLiveKitRoomName === "function") ? resolveLiveKitRoomName(myroom) : String(myroom || "");
+    var broadcastEnabled = !!(r && (r.broadcast === true || r.broadcast === 1 || r.broadcast === "1"));
+    var micCount = r ? parseInt((typeof r.stage_count !== "undefined" ? r.stage_count : r.mic), 10) : 0;
+    var micsEnabled = broadcastEnabled && !isNaN(micCount) && micCount > 0;
+    var wrongRoomConnected = !!(livekitRoom && __livekitConnectedRoomName && roomName && __livekitConnectedRoomName !== roomName);
+    var shouldDisconnect = !r || !micsEnabled || wrongRoomConnected;
+
+    if (!shouldDisconnect) {
+        return;
+    }
+
+    disconnectCurrentRoomAudio();
 }
 function getMicBarRoot() {
     return $("#room .qzbcx, #room .xqv-micbar, #room [data-micbar='live']").first();
@@ -8172,7 +8180,7 @@ var __livekitLastAppRoomId = null;
 function resolveLiveKitRoomName(preferredRoomId) {
     var fromApp = preferredRoomId || (typeof myroom !== "undefined" ? myroom : null);
     if (fromApp !== null && fromApp !== undefined && String(fromApp).trim() !== "") {
-        return String(fromApp);
+        return "room:" + String(fromApp).trim();
     }
     if (window.LIVEKIT_ROOM_NAME && String(window.LIVEKIT_ROOM_NAME).trim() !== "") {
         return String(window.LIVEKIT_ROOM_NAME).trim();
