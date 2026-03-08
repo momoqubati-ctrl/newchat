@@ -91,6 +91,7 @@ var Config = {
 	LiveKitApiSecret: envStr("LIVEKIT_API_SECRET", ""),
 	LiveKitToken: envStr("LIVEKIT_TOKEN", ""),
 	LiveKitRoomName: envStr("LIVEKIT_ROOM_NAME", ""),
+	HomePerfTrace: envStr("HOME_PERF_TRACE", "0") === "1",
 	RtcIceServers: rtcIceServers,
 	MaxUpload:50 * 1000 * 1000, // Max 20MB
 	PowerNon : {
@@ -124,6 +125,7 @@ var Config = {
     msgs: 0,
     bootedit: 0,
     brbbot: 0,
+    micprovideredit: 0,
     grupes: 0,
     delmsg: 0,
     delpic: 0

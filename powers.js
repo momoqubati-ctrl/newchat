@@ -32,6 +32,7 @@ var isPowers = [
         "msgs": 1,
         "bootedit": 1,
         "brbbot": 1,
+        "micprovideredit": 1,
         "grupes": 1,
         "delmsg": 1,
         "delpic": 1
@@ -68,6 +69,7 @@ var isPowers = [
         "msgs": 1,
         "bootedit": 1,
         "brbbot": 1,
+        "micprovideredit": 1,
         "grupes": 1,
         "delmsg": 1,
         "delpic": 1
@@ -103,6 +105,7 @@ var isPowers = [
         "msgs": 1,
         "bootedit": 1,
         "brbbot": 1,
+        "micprovideredit": 1,
         "grupes": 1,
         "delmsg": 1,
         "delpic": 1
@@ -137,6 +140,7 @@ var isPowers = [
         "msgs": 1,
         "bootedit": 1,
         "brbbot": 1,
+        "micprovideredit": 1,
         "grupes": 1,
         "delmsg": 1,
         "delpic": 1
