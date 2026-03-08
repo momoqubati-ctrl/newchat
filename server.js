@@ -4029,9 +4029,77 @@ function renderHomeWithCache(res, cacheKey, renderData) {
     });
 }
 
+function createHomePerfTrace(req) {
+    if (!Config.HomePerfTrace) {
+        return null;
+    }
+    const startedAt = process.hrtime.bigint();
+    const marks = [];
+    function nowMs() {
+        return Number(process.hrtime.bigint() - startedAt) / 1e6;
+    }
+    return {
+        mark: function (label, extra) {
+            marks.push({
+                label: label,
+                t: nowMs().toFixed(2),
+                extra: extra || ""
+            });
+        },
+        flush: function (statusCode) {
+            const totalMs = nowMs().toFixed(2);
+            const compactMarks = marks.map(function (entry) {
+                return entry.label + "=" + entry.t + "ms" + (entry.extra ? "(" + entry.extra + ")" : "");
+            }).join(" | ");
+            console.log("[HOME-PERF]", req.hostname, req.originalUrl || "/", "status=" + String(statusCode || 200), "total=" + totalMs + "ms", compactMarks);
+        }
+    };
+}
+
+app.get("/healthz", function (req, res) {
+    res.set("Cache-Control", "no-store");
+    res.status(200).json({
+        ok: true,
+        service: "alhawia",
+        status: "up",
+        ts: Date.now()
+    });
+});
+
+app.get("/readyz", function (req, res) {
+    const startedAt = Date.now();
+    db.get("SELECT 1 AS ok").then(function () {
+        res.set("Cache-Control", "no-store");
+        res.status(200).json({
+            ok: true,
+            service: "alhawia",
+            status: "ready",
+            db: "up",
+            latencyMs: Date.now() - startedAt,
+            ts: Date.now()
+        });
+    }).catch(function (err) {
+        console.log("[READYZ] database check failed", err && err.message ? err.message : err);
+        res.set("Cache-Control", "no-store");
+        res.status(503).json({
+            ok: false,
+            service: "alhawia",
+            status: "degraded",
+            db: "down",
+            latencyMs: Date.now() - startedAt,
+            ts: Date.now()
+        });
+    });
+});
+
 app.get("/", function (req, res) {
+    const perf = createHomePerfTrace(req);
     try {
         function sendPageNotFound() {
+            if (perf) {
+                perf.mark("not-found");
+                perf.flush(404);
+            }
             if (res.headersSent) {
                 return;
             }
@@ -4041,6 +4109,10 @@ app.get("/", function (req, res) {
         }
 
         function sendServerError(message, error) {
+            if (perf) {
+                perf.mark("server-error", message);
+                perf.flush(500);
+            }
             if (error) {
                 console.log(message, error);
             } else {
@@ -4053,6 +4125,9 @@ app.get("/", function (req, res) {
 
         hostname = req.hostname;
         ensureDefaultHostRecord(hostname);
+        if (perf) {
+            perf.mark("host-check");
+        }
     
         if (!Array.isArray(ListHost)) {
             return sendPageNotFound();
@@ -4064,18 +4139,63 @@ app.get("/", function (req, res) {
             const cacheKey = String(settingId || 1);
             const cachedRenderBase = getHomeRenderCache(cacheKey);
             if (cachedRenderBase) {
+                if (perf) {
+                    perf.mark("render-cache-hit", cacheKey);
+                }
                 const renderData = Object.assign({}, cachedRenderBase, {
                     entrySlides: getEntrySlides(),
                     online: filteredArray(online, "s", false).length
                 });
                 const htmlCacheKey = req.hostname + "|" + cacheKey;
-                return renderHomeWithCache(res, htmlCacheKey, renderData);
+                const cachedHtml = getHomeHtmlCache(htmlCacheKey);
+                if (cachedHtml) {
+                    if (perf) {
+                        perf.mark("html-cache-hit", htmlCacheKey);
+                        perf.flush(200);
+                    }
+                    return res.status(200).send(cachedHtml);
+                }
+                if (perf) {
+                    perf.mark("html-cache-miss", htmlCacheKey);
+                }
+                return res.render("index", renderData, function (err, html) {
+                    if (err) {
+                        console.log("index render failed:", err);
+                        if (perf) {
+                            perf.mark("render-error", err && err.message ? err.message : "unknown");
+                            perf.flush(500);
+                        }
+                        if (!res.headersSent) {
+                            return res.status(500).send("Render error");
+                        }
+                        return;
+                    }
+                    if (perf) {
+                        perf.mark("render-done");
+                    }
+                    setHomeHtmlCache(htmlCacheKey, html);
+                    if (perf) {
+                        perf.flush(200);
+                    }
+                    if (!res.headersSent) {
+                        res.status(200).send(html);
+                    }
+                });
+            }
+            if (perf) {
+                perf.mark("render-cache-miss", cacheKey);
             }
             SettingRepo.getById(settingId).then((isdres) => {
+                if (perf) {
+                    perf.mark("settings-loaded");
+                }
                 if (isdres) {
                     var SiteSettings;
                     try {
                         SiteSettings = JSON.parse(isdres.site);
+                        if (perf) {
+                            perf.mark("settings-parsed");
+                        }
                     } catch (error) {
                         return sendServerError("Invalid site settings JSON", error);
                     }
@@ -4083,16 +4203,25 @@ app.get("/", function (req, res) {
                         return sendServerError("Site script setting missing");
                     }
                     getSiteScriptJson(SiteSettings["siteScript"], function (scriptErr, array) {
+                        if (perf) {
+                            perf.mark("site-script-loaded");
+                        }
                         if (scriptErr || !array) {
                             console.log("siteScript read error:", scriptErr && scriptErr.message, SiteSettings["siteScript"]);
                             return res.status(500).send("Site script file missing");
                         }
 
                         OwnerRepo.getById(1).then(function (own) {
+                            if (perf) {
+                                perf.mark("owner-loaded");
+                            }
                             if (!own) {
                                 return res.status(500).send("Owner settings missing");
                             }
                             SiteRepo.getById(settingId).then((issi) => {
+                                if (perf) {
+                                    perf.mark("site-loaded");
+                                }
                                 if (!issi) {
                                     return res.status(500).send("Site record missing");
                                 }
@@ -4126,7 +4255,41 @@ app.get("/", function (req, res) {
                                     online: filteredArray(online, "s", false).length
                                 });
                                 const htmlCacheKey = req.hostname + "|" + cacheKey;
-                                renderHomeWithCache(res, htmlCacheKey, renderData);
+                                const cachedHtml = getHomeHtmlCache(htmlCacheKey);
+                                if (cachedHtml) {
+                                    if (perf) {
+                                        perf.mark("html-cache-hit-late", htmlCacheKey);
+                                        perf.flush(200);
+                                    }
+                                    res.status(200).send(cachedHtml);
+                                    return;
+                                }
+                                if (perf) {
+                                    perf.mark("html-cache-miss-late", htmlCacheKey);
+                                }
+                                res.render("index", renderData, function (err, html) {
+                                    if (err) {
+                                        console.log("index render failed:", err);
+                                        if (perf) {
+                                            perf.mark("render-error", err && err.message ? err.message : "unknown");
+                                            perf.flush(500);
+                                        }
+                                        if (!res.headersSent) {
+                                            return res.status(500).send("Render error");
+                                        }
+                                        return;
+                                    }
+                                    if (perf) {
+                                        perf.mark("render-done");
+                                    }
+                                    setHomeHtmlCache(htmlCacheKey, html);
+                                    if (perf) {
+                                        perf.flush(200);
+                                    }
+                                    if (!res.headersSent) {
+                                        res.status(200).send(html);
+                                    }
+                                });
                             }).catch((e) => {
                                 console.log("SiteRepo.getById error:", e);
                                 return res.status(500).send("Site repo error");
@@ -4148,6 +4311,10 @@ app.get("/", function (req, res) {
         }
     } catch (error) {
        console.log(error) ;
+       if (perf) {
+            perf.mark("catch", error && error.message ? error.message : "unknown");
+            perf.flush(500);
+       }
        if (!res.headersSent) {
             res.status(500).send("Internal Server Error");
        }
