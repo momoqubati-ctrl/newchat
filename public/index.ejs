@@ -39,6 +39,7 @@
         window.DAILY_ROOM_URL = <%- JSON.stringify(typeof dailyRoomUrl !== "undefined" ? dailyRoomUrl : "") %>;
         window.JITSI_MEETING_URL = <%- JSON.stringify(typeof jitsiMeetingUrl !== "undefined" ? jitsiMeetingUrl : "") %>;
         window.LIVEKIT_WS_URL = <%- JSON.stringify(typeof liveKitWsUrl !== "undefined" ? liveKitWsUrl : "") %>;
+        window.MIC_PROVIDER = <%- JSON.stringify(typeof micProvider !== "undefined" ? micProvider : "LIVEKIT") %>;
         window.LIVEKIT_TOKEN = <%- JSON.stringify(typeof liveKitToken !== "undefined" ? liveKitToken : "") %>;
         window.LIVEKIT_ROOM_NAME = <%- JSON.stringify(typeof liveKitRoomName !== "undefined" ? liveKitRoomName : "") %>;
         window.RTC_ICE_SERVERS = <%- JSON.stringify(typeof rtcIceServers !== "undefined" ? rtcIceServers : []) %>;
@@ -127,7 +128,7 @@
         })();
     </script>
     <script type="text/javascript" src="/js/zuck-runtime.js?z1" defer></script>
-    <script type="text/javascript" src="/js/app.js?z33-zuck-split" defer></script>
+    <script type="text/javascript" src="/js/app.js?z34-mic-provider" defer></script>
     <link rel="stylesheet" href="/css/app-inline-extracted.css?z3" />
     <style>
         :root {

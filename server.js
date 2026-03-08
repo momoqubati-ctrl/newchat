@@ -1060,12 +1060,42 @@ var roomsliste;
 
 const MIME_TYPES = Config.TypeFile;
 
+function normalizeMicProviderSetting(value) {
+    const raw = String(value || "").trim().toUpperCase();
+    if (raw === "JITSI") {
+        return "JITSI";
+    }
+    return "LIVEKIT";
+}
+
+function normalizeSiteSettingShape(siteSetting) {
+    const source = siteSetting && typeof siteSetting === "object" ? siteSetting : {};
+    source.micprovider = normalizeMicProviderSetting(source.micprovider);
+    return source;
+}
+
+function getPowerDefinitionByName(powerName) {
+    const list = Array.isArray(ShowPowers) ? ShowPowers : [];
+    for (let i = 0; i < list.length; i += 1) {
+        if (String(list[i].name || "") === String(powerName || "")) {
+            return list[i];
+        }
+    }
+    return null;
+}
+
+function canEditMicProvider(powerName) {
+    const powerDef = getPowerDefinitionByName(powerName);
+    return !!(powerDef && Number(powerDef.micprovideredit || 0));
+}
+
 function normalizePowerShape(powerEntry) {
     const base = Object.assign({}, Config.PowerNon);
     const source = powerEntry && typeof powerEntry === "object" ? powerEntry : {};
     return Object.assign(base, source, {
         bootedit: Number(source.bootedit || 0) ? 1 : 0,
         brbbot: Number(source.brbbot || 0) ? 1 : 0,
+        micprovideredit: Number(source.micprovideredit || 0) ? 1 : 0,
         delbc: Number(source.delbc || 0) ? 1 : 0,
         alert: Number(source.alert || 0) ? 1 : 0,
         mynick: Number(source.mynick || 0) ? 1 : 0,
@@ -3190,7 +3220,7 @@ function beginserver(state) {
                 if (table) {
                     SettingRepo.getById(1).then((res) => {
                         if (res) {
-                            SiteSetting = JSON.parse(res.site);
+                            SiteSetting = normalizeSiteSettingShape(JSON.parse(res.site));
                             walllikes = JSON.parse(SiteSetting["walllikes"]);
                             emos = JSON.parse(res.emo);
                             dro3s = JSON.parse(res.dro3);
@@ -3211,6 +3241,7 @@ function beginserver(state) {
                                 site: JSON.stringify({
                                     allowg: true,
                                     allowreg: true,
+                                    micprovider: "LIVEKIT",
                                     background: Config.ColorBackground,
                                     bg: Config.ColorBG,
                                     buttons: Config.ColorButton,
@@ -3264,7 +3295,7 @@ function beginserver(state) {
                             });
                             SettingRepo.getById(1).then((res) => {
                                 if (res) {
-                                    SiteSetting = JSON.parse(res.site);
+                                    SiteSetting = normalizeSiteSettingShape(JSON.parse(res.site));
                                     walllikes = JSON.parse(SiteSetting["walllikes"]);
                                     emos = JSON.parse(res.emo);
                                     dro3s = JSON.parse(res.dro3);
@@ -4069,6 +4100,7 @@ app.get("/", function (req, res) {
                                     title: array["title"] || "",
                                     logo: '/site/' + issi.logo,
                                     banner: '/site/' + issi.banner,
+                                    micProvider: normalizeMicProviderSetting(SiteSettings["micprovider"]),
                                     dailyRoomUrl: Config.DailyRoomUrl || "",
                                     jitsiMeetingUrl: Config.JitsiMeetingUrl || "",
                                     liveKitWsUrl: Config.LiveKitWsUrl || "wss://group-z3b4iud3.livekit.cloud",
@@ -5124,6 +5156,7 @@ app.get("/cp/cp.nd", function (req, res) {
                             site: JSON.stringify({
                                 allowg: true,
                                 allowreg: true,
+                                micprovider: "LIVEKIT",
                                 background: Config.ColorBackground,
                                 bg: Config.ColorBG,
                                 buttons: Config.ColorButton,
@@ -5397,31 +5430,115 @@ app.get("/cp/cp.nd", function (req, res) {
                     }
                 } else if (req.query.cmd == "sitesave") {
                     if (data.power == "chatmaster" || data.power == "Hide" || data.power == "ispower") {
-                        SettingRepo.updateSite({ site: req.query.data, id: req.query.domin }).then((isdone) => {
-                            if (isdone) {
-    
-                                SettingRepo.getById(req.query.domin || 1).then((isdres) => {
-                                    if (isdres) {
-                                        SiteSetting = JSON.parse(isdres.site);
-                                        walllikes = JSON.parse(SiteSetting["walllikes"]);
-                                        if (isdres.emo || isdres.dro3 || isdres.sico || isdres.cover|| isdres.them) {
-                                            emos = JSON.parse(isdres.emo);
-                                            dro3s = JSON.parse(isdres.dro3);
-                                            GiftsGit = normalizeGiftsGit(isdres.gifts_git || "[]");
-                                            rebuildGiftsGitIndex();
-                                            them3 = JSON.parse(isdres.them);
-                                            cover3 = JSON.parse(isdres.cover);
-                                            sicos = JSON.parse(isdres.sico);
-                                        };
-                                        savestate({ state: "إعدادت الموقع", topic: data.username, topic1: "حفظ", room: "", ip: data.ip, time: new Date().getTime() });
-                                        res.end(JSON.stringify({ err: false, msg: true }));
-                                    }
-                                });
+                        SettingRepo.getById(req.query.domin || 1).then((currentSiteRow) => {
+                            let currentSiteData = {};
+                            let nextSiteData = {};
+                            try {
+                                currentSiteData = normalizeSiteSettingShape(JSON.parse((currentSiteRow && currentSiteRow.site) || "{}"));
+                                nextSiteData = JSON.parse(req.query.data || "{}");
+                            } catch (error) {
+                                console.log(error);
+                                res.end(JSON.stringify({ err: true, msg: "بيانات إعدادات غير صالحة" }));
+                                return;
                             }
+                            nextSiteData = Object.assign({}, currentSiteData, nextSiteData, {
+                                micprovider: normalizeMicProviderSetting(nextSiteData.micprovider || currentSiteData.micprovider)
+                            });
+                            SettingRepo.updateSite({ site: JSON.stringify(nextSiteData), id: req.query.domin }).then((isdone) => {
+                                if (isdone) {
+        
+                                    SettingRepo.getById(req.query.domin || 1).then((isdres) => {
+                                        if (isdres) {
+                                            SiteSetting = normalizeSiteSettingShape(JSON.parse(isdres.site));
+                                            walllikes = JSON.parse(SiteSetting["walllikes"]);
+                                            HomePageRenderCache.clear();
+                                            HomePageHtmlCache.clear();
+                                            if (isdres.emo || isdres.dro3 || isdres.sico || isdres.cover|| isdres.them) {
+                                                emos = JSON.parse(isdres.emo);
+                                                dro3s = JSON.parse(isdres.dro3);
+                                                GiftsGit = normalizeGiftsGit(isdres.gifts_git || "[]");
+                                                rebuildGiftsGitIndex();
+                                                them3 = JSON.parse(isdres.them);
+                                                cover3 = JSON.parse(isdres.cover);
+                                                sicos = JSON.parse(isdres.sico);
+                                            };
+                                            savestate({ state: "إعدادت الموقع", topic: data.username, topic1: "حفظ", room: "", ip: data.ip, time: new Date().getTime() });
+                                            res.end(JSON.stringify({ err: false, msg: true }));
+                                        }
+                                    });
+                                }
+                            });
                         });
                     } else {
                         res.end(JSON.stringify({ err: true, msg: "لا تملك صلاحية" }));
                     }
+                } else if (req.query.cmd == "micproviderget") {
+                    if (!canEditMicProvider(data.power)) {
+                        res.end(JSON.stringify({ err: true, msg: "لا تملك صلاحية" }));
+                        return;
+                    }
+                    SettingRepo.getById(req.query.domin || 1).then((isdres) => {
+                        if (!isdres) {
+                            res.end(JSON.stringify({ err: true, msg: "تعذر قراءة الإعدادات" }));
+                            return;
+                        }
+                        let siteData = {};
+                        try {
+                            siteData = normalizeSiteSettingShape(JSON.parse(isdres.site || "{}"));
+                        } catch (error) {
+                            console.log(error);
+                            res.end(JSON.stringify({ err: true, msg: "إعدادات غير صالحة" }));
+                            return;
+                        }
+                        res.end(JSON.stringify({
+                            err: false,
+                            data: {
+                                micprovider: normalizeMicProviderSetting(siteData.micprovider)
+                            }
+                        }));
+                    }).catch((error) => {
+                        console.log(error);
+                        res.end(JSON.stringify({ err: true, msg: "خطأ في قراءة الإعدادات" }));
+                    });
+                } else if (req.query.cmd == "micprovidersave") {
+                    if (!canEditMicProvider(data.power)) {
+                        res.end(JSON.stringify({ err: true, msg: "لا تملك صلاحية" }));
+                        return;
+                    }
+                    SettingRepo.getById(req.query.domin || 1).then((isdres) => {
+                        if (!isdres) {
+                            res.end(JSON.stringify({ err: true, msg: "تعذر قراءة الإعدادات" }));
+                            return;
+                        }
+                        let siteData = {};
+                        try {
+                            siteData = normalizeSiteSettingShape(JSON.parse(isdres.site || "{}"));
+                        } catch (error) {
+                            console.log(error);
+                            res.end(JSON.stringify({ err: true, msg: "إعدادات غير صالحة" }));
+                            return;
+                        }
+                        siteData.micprovider = normalizeMicProviderSetting(req.query.provider);
+                        SettingRepo.updateSite({ site: JSON.stringify(siteData), id: req.query.domin || 1 }).then((done) => {
+                            if (!done) {
+                                res.end(JSON.stringify({ err: true, msg: "تعذر حفظ المزود" }));
+                                return;
+                            }
+                            if (String(req.query.domin || 1) === "1") {
+                                SiteSetting = normalizeSiteSettingShape(siteData);
+                            }
+                            HomePageRenderCache.clear();
+                            HomePageHtmlCache.clear();
+                            savestate({ state: "مزود المايكات", topic: data.username, topic1: siteData.micprovider, room: "", ip: data.ip, time: new Date().getTime() });
+                            res.end(JSON.stringify({ err: false, msg: "تم حفظ مزود المايكات", data: { micprovider: siteData.micprovider } }));
+                        }).catch((error) => {
+                            console.log(error);
+                            res.end(JSON.stringify({ err: true, msg: "خطأ أثناء الحفظ" }));
+                        });
+                    }).catch((error) => {
+                        console.log(error);
+                        res.end(JSON.stringify({ err: true, msg: "خطأ في قراءة الإعدادات" }));
+                    });
                 } else if (req.query.cmd == "fps") {
                     LogsRepo.createTable().then((table) => {
                         if (table) {

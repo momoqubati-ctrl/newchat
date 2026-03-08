@@ -2894,10 +2894,9 @@ function fx(e) {
             }
             break;
         case "all":
-            var url = window.JITSI_MEETING_URL || "https://meet.jit.si/czpexg0nbw";
             if(   flagsound==0)
             {
-                main(url);
+                main(myroom || null);
                 joinRoom();
                 flagsound=1;
             }
@@ -7717,6 +7716,33 @@ var jitsiApi = null;
 var jitsiAudioMuted = true;
 var __jitsiApiLoaderPromise = null;
 var __micProviderName = "";
+var __jitsiConnectedRoomName = "";
+
+function normalizeMicProviderName(value) {
+    var raw = String(value || "").trim().toUpperCase();
+    return raw === "JITSI" ? "JITSI" : "LIVEKIT";
+}
+
+function getConfiguredMicProviderName() {
+    return normalizeMicProviderName(window.MIC_PROVIDER || "LIVEKIT");
+}
+
+function resolveJitsiMeetingUrl(preferredRoomId) {
+    var baseUrl = String(window.JITSI_MEETING_URL || "https://meet.jit.si").trim();
+    var roomId = String(preferredRoomId || (typeof myroom !== "undefined" ? myroom : "") || "").trim();
+    var parsedUrl;
+    try {
+        parsedUrl = new URL(baseUrl);
+    } catch (err) {
+        parsedUrl = new URL("https://meet.jit.si");
+    }
+    if (roomId) {
+        parsedUrl.pathname = "/" + encodeURIComponent("room-" + roomId);
+    } else if (!parsedUrl.pathname || parsedUrl.pathname === "/") {
+        parsedUrl.pathname = "/czpexg0nbw";
+    }
+    return parsedUrl.toString();
+}
 
 function ensureJitsiApiLoaded() {
     if (typeof window.JitsiMeetExternalAPI !== "undefined") {
@@ -7778,7 +7804,7 @@ async function main(xxx) {
         return;
     }
 
-    var meetingUrl = window.JITSI_MEETING_URL || xxx || "https://meet.jit.si/czpexg0nbw";
+    var meetingUrl = resolveJitsiMeetingUrl(xxx);
     var parsedUrl;
     try {
         parsedUrl = new URL(meetingUrl);
@@ -7788,6 +7814,7 @@ async function main(xxx) {
 
     var domain = parsedUrl.host || "meet.jit.si";
     var roomName = (parsedUrl.pathname || "").replace(/^\/+/, "") || "czpexg0nbw";
+    __jitsiConnectedRoomName = roomName;
 
     var host = document.getElementById("jitsi-hidden-container");
     if (!host) {
@@ -7831,6 +7858,7 @@ async function main(xxx) {
                 jitsiApi = null;
                 jitsiAudioMuted = true;
             }
+            __jitsiConnectedRoomName = "";
             __micProviderName = "";
             updateMicProviderLabel();
         },
@@ -7869,6 +7897,7 @@ async function leaveRoom() {
     if (eln) {
         eln.innerHTML = ``;
     }
+    __jitsiConnectedRoomName = "";
     __micProviderName = "";
     updateMicProviderLabel();
 }
@@ -8366,6 +8395,49 @@ joinRoom = async function () {
     await call.join();
     if (typeof call.setLocalAudio === "function") {
         call.setLocalAudio(false);
+    }
+};
+
+var __liveKitForcedMain = typeof main === "function" ? main : null;
+main = async function (xxx) {
+    var provider = getConfiguredMicProviderName();
+    var roomId = String(xxx || (typeof myroom !== "undefined" ? myroom : "") || "").trim();
+
+    if (provider === "JITSI") {
+        if (livekitRoom || livekitLocalTrack) {
+            try {
+                if (window.call && typeof window.call.leave === "function") {
+                    await window.call.leave();
+                }
+            } catch (e) {}
+            livekitRoom = null;
+            livekitLocalTrack = null;
+            __livekitConnectedRoomName = "";
+        }
+
+        var desiredJitsiUrl = resolveJitsiMeetingUrl(roomId);
+        var desiredJitsiRoomName = "";
+        try {
+            desiredJitsiRoomName = new URL(desiredJitsiUrl).pathname.replace(/^\/+/, "");
+        } catch (err) {}
+
+        if (jitsiApi && __jitsiConnectedRoomName && desiredJitsiRoomName && __jitsiConnectedRoomName !== desiredJitsiRoomName) {
+            try {
+                await leaveRoom();
+            } catch (e) {}
+            jitsiApi = null;
+            jitsiAudioMuted = true;
+            __jitsiConnectedRoomName = "";
+        }
+
+        if (typeof __legacyMain === "function") {
+            return __legacyMain(roomId);
+        }
+        return;
+    }
+
+    if (typeof __liveKitForcedMain === "function") {
+        return __liveKitForcedMain(roomId);
     }
 };
 

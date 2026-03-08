@@ -399,8 +399,9 @@ $('#btnSystem').click(function(){
 									['subs','الاشتراكات'], 
 									['shrt','الاختصارات'], 
 									['msgs','رسائل الدردشة'],
-                                    ['bootedit','فلتر المراقبة'],
+									['bootedit','فلتر المراقبة'],
 									['brbbot','بوت برب'],
+									['micprovideredit','تحديد مزود المايكات'],
 									['setpower','تعديل الصلاحيات'], 
 									['upgrades','الهدايا'],
 									['history','كشف النكات'],
@@ -442,8 +443,9 @@ $('#btnSystem').click(function(){
 				"stealth":Boolean(j.stealth),
 				"owner":Boolean(j.owner),
 				"msgs":Boolean(j.msgs),
-                "bootedit":Boolean(j.bootedit),
+				"bootedit":Boolean(j.bootedit),
 				"brbbot":Boolean(j.brbbot),
+				"micprovideredit":Boolean(j.micprovideredit),
 				"shrt":Boolean(j.shrt),
 				"subs":Boolean(j.subs),
 				"flter":Boolean(j.flter),
@@ -979,7 +981,7 @@ $('#btnSystem').click(function(){
 				if(data.err === true){
 					$('#powers').text('لا تملك صلاحيات');return;
 				}
-                var us = {rank: 999,name: "تلقائي",ico: "",kick: 9999,delbc: false,alert: false,mynick: false,unick: false,ban: false,publicmsg: 9999,forcepm: false,loveu: false,roomowner: false,createroom: false,rooms: 9999,edituser: false,meiut: false,ulike: false,flter: false,subs: false,shrt: false,msgs: false,bootedit: false,brbbot: false,setpower: false,upgrades: 9999,history: false,cp: false,stealth: false,owner: false,grupes: false,delpic: false,delmsg: false}
+                var us = {rank: 999,name: "تلقائي",ico: "",kick: 9999,delbc: false,alert: false,mynick: false,unick: false,ban: false,publicmsg: 9999,forcepm: false,loveu: false,roomowner: false,createroom: false,rooms: 9999,edituser: false,meiut: false,ulike: false,flter: false,subs: false,shrt: false,msgs: false,bootedit: false,brbbot: false,micprovideredit: false,setpower: false,upgrades: 9999,history: false,cp: false,stealth: false,owner: false,grupes: false,delpic: false,delmsg: false}
                 if(data.length<=0)
 				data.push(us)
 				powersarr = data;
@@ -2067,6 +2069,31 @@ $('#sett_head').val(data1.setthead);
 					ht.find('a').attr('pid','/emo/'+e);
 					pico.append(ht); 
 				});
+			});
+		}
+		function micprovidersett(dom){
+			$.get('cp.nd?cmd=micproviderget&domin=' + (dom || 1) + '&token=' + token + '&rnd=' + Date.now(), function(d){
+				var data = JSON.parse(d || '{}');
+				if(data.err === true){
+					$('#micprovidercp').html('لا تملك صلاحيات');
+					return;
+				}
+				var provider = (((data.data || {}).micprovider) || 'LIVEKIT').toString().toUpperCase();
+				$('#micprovider_select').val(provider === 'JITSI' ? 'JITSI' : 'LIVEKIT');
+				$('#micprovider_hint').text('المزود الحالي: ' + $('#micprovider_select').val() + ' | الإعدادات التفصيلية تُقرأ من ملف .env');
+			});
+		}
+		function saveMicProviderSetting(){
+			var provider = String($('#micprovider_select').val() || 'LIVEKIT').toUpperCase();
+			var domin = $('#hostnames').val() || 1;
+			$.get('cp.nd?cmd=micprovidersave&domin=' + domin + '&token=' + token + '&provider=' + encodeURIComponent(provider), function(d){
+				var data = JSON.parse(d || '{}');
+				if(data.err === true){
+					alert(data.msg || 'لا تملك صلاحية');
+					return;
+				}
+				$('#micprovider_hint').text('المزود الحالي: ' + provider + ' | الإعدادات التفصيلية تُقرأ من ملف .env');
+				alert(data.msg || 'تم الحفظ');
 			});
 		}
 		function s_dro3(fn){

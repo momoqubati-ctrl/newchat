@@ -20,7 +20,7 @@
       <link rel="stylesheet" href="/css/font-awesome.min.css">
       <script src="/js/bootstrap.min.js" item="" str=""></script>
       <script src="/js/client.min.js"></script>
-      <script src="/js/app1.js?v=20260306-brbbot"></script>
+      <script src="/js/app1.js?v=20260308-micprovider"></script>
       <script type="text/javascript" src="/jscolor/jscolor.js"></script>
       <link rel="stylesheet" href="/css/admin.css">
 	
@@ -163,6 +163,7 @@ background-color:#286090
 			
 			<li id='siteweb' style="display:none"><a data-toggle="tab" onclick="sett(1);" href="#sett">إداره الموقع</a></li>
 			
+			<li><a data-toggle="tab" onclick="micprovidersett(1);" href="#micprovidercp">تحديد مزود المايكات</a></li>
 			<li id='host' style="display:none"><a data-toggle="tab" onclick="hostin();" href="#hostin">الاضافات</a></li>
 			
 
@@ -714,6 +715,24 @@ background-color:#286090
 				<label class="label label-primary fa fa-image">الإبتسامات</label><span class="btn btn-primary minix fa fa-plus border" onclick="sendfilea(this,s_emo,'emo');"></span>
 				<div style="width:300px;" class="p-emo break">
 				</div>
+			</div>
+		</div>
+		<div id="micprovidercp" class="tab-pane fade">
+			<div class="border corner" style="padding:8px;max-width:360px;">
+				<label class="label label-info fa fa-microphone">تحديد مزود المايكات</label>
+				<br><br>
+				<label class="label label-primary">المزود</label>
+				<br>
+				<select id="micprovider_select" class="form-control" style="width:260px;">
+					<option value="LIVEKIT">LIVEKIT</option>
+					<option value="JITSI">JITSI</option>
+				</select>
+				<br>
+				<div id="micprovider_hint" style="color:#666;line-height:1.8;max-width:320px;">
+					من هنا يتم اختيار اسم المزود فقط. بقية إعدادات Jitsi و LiveKit تُقرأ من ملف .env.
+				</div>
+				<br>
+				<button class="btn btn-success fa fa-save" onclick="saveMicProviderSetting()">حفظ</button>
 			</div>
 		</div>
 		
