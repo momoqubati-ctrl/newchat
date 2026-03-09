@@ -490,7 +490,7 @@
                     " class="border btn fl" aria-expanded="true"><span><span class="fa fa-paint-brush"
                                 style="margin-right: 5px;"></span>الاكثر نقاط</span></label>
                     <label title="مبدع الحائط" href="#"
-                        onclick="send('topbarref',{});checkTopWall() ;$('.pnhead').html($(this).attr('title'));$('.pnhead').html($(this).attr('title'));"
+                        onclick="ensureWallPanelsReady();send('topbarref',{});checkTopWall() ;$('.pnhead').html($(this).attr('title'));$('.pnhead').html($(this).attr('title'));"
                         data-toggle="tab" data-target="#topWall" style="margin: 0px 0px;padding: 2px;width: 50%;line-height: 17px;background-color: white;display: inherit;border-radius: 0;
                         text-transform: uppercase;
                         /* letter-spacing: 1px; */
@@ -510,7 +510,7 @@
                         " class="border btn fl" aria-expanded="true"><span><span class="fa fa-paint-brush"
                                 style="margin-right: 5px;"></span>مبدع الحائط</span></label>
                     <label title="القصص" href="#"
-                        onclick="send('topbarref',{});checkTopWall();$('.pnhead').html($(this).attr('title'));$('.pnhead').html($(this).attr('title'));"
+                        onclick="ensureWallPanelsReady();send('topbarref',{});checkTopWall();$('.pnhead').html($(this).attr('title'));$('.pnhead').html($(this).attr('title'));"
                         data-toggle="tab" data-target="#topWall2" style="margin: 0px 0px;padding: 2px;width: 50%;line-height: 17px;background-color: white;display: inherit;border-radius: 0;
                         background: linear-gradient(60deg,#f00,#fff200,#f00);
                         background-size: auto auto;
@@ -576,143 +576,11 @@
                 </div>
             </div>
             <div id="topWall" style="color: #6e6e6e;background-color: white; height: 100%;width:100%;"
-                class="light break tab-pane">
-                <button onclick="  $('.hhhh').click() ">العودة</button>
-                <div class="fl topWall3">
-                    <!-- <img style="height: 68px;right: 60px !important;width: 63px;right: 180px;margin-bottom: -41px;position: relative;top: 12px;background-position: center bottom;" class="frame_class" src="default_images/frame/1.webp"> -->
-                    <img style="height: 85px;right: 73px !important;width: 79px;right: 180px;margin-bottom: -72px;position: relative;top: -14px;background-position: center bottom;"
-                        class="frame_class" src="">
-                    <!-- <img style="height: 69px;right: 6px !important;width: 63px;right: 180px;margin-bottom: -38px;position: relative;top: 18px;/* background-position: center bottom; */" class="frame_class" src="default_images/frame/1.webp"> -->
-
-                    <div class="fl top2 toptop" style="margin: 17px 0 0 20px;">
-                        <span class="corner dots">توب 2</span>
-                    </div>
-                    <div class="fl top1 toptop" style="margin: 6px 0 0 30px;">
-                        <span class="corner dots">توب 1</span>
-                    </div>
-                    <div class="fr top3 toptop" style="margin: 10px 20px 0 0;">
-                        <span class="corner dots">توب 3</span>
-                    </div>
-
-                </div>
-                <div style="top: 138px;
-        top: -17px;
-width: 100%;
-height: 70px !important;
-position: relative;display:flex;text-align:center;color:#fff;">
-                    <div class="to2"
-                        style="width:100px;height:80px;background: #96aaca;box-shadow: 0px -10px 2px #9e9e9e;-webkit-text-stroke: thick;margin-top:10px;">
-                        <span style="position:relative;font-size:1cm !important;top:30px">2</span>
-                        <p class="po" style="-webkit-text-stroke: springgreen;
-            position: relative;
-            top: 32px;
-            font-size: 15px !important;
-            font-weight: bold;
-            color: rgb(253, 253, 253);
-        "></p>
-                    </div>
-                    <div class="to1"
-                        style="width:111px;height:90px;background: #05b708;box-shadow: 0px -10px 2px #3c763d;-webkit-text-stroke: thick;">
-                        <span style="position:relative;font-size:1cm !important;top:35px">1</span>
-                        <p class="po" style="-webkit-text-stroke: springgreen;
-            position: relative;
-            top: 42px;
-            font-size: 15px !important;
-            font-weight: bold;
-            color: rgb(255, 255, 255);
-        "></p>
-                    </div>
-                    <div class="to3"
-                        style="width:100px;height:70px;background: #ca7746;box-shadow: 0px -10px 2px #795548;-webkit-text-stroke: thick;margin-top:20px;">
-                        <span style="position:relative;font-size:1cm !important;top:25px">3</span>
-                        <p class="po" style="-webkit-text-stroke: springgreen;
-            position: relative;
-            top: 24px;
-            font-size: 15px !important;
-            font-weight: bold;
-            color: rgb(255, 255, 255);
-        "></p>
-                    </div>
-                </div>
-                <div class="fl topWall10"></div>
-
-            </div>
+                class="light break tab-pane"></div>
             <div id="topWall3" style="color: #6e6e6e;background-color: white; height: 100%;width:100%;"
-                class="light break tab-pane">
-                
-
-
-                <label title="القصص" href="#"
-                    style="margin: 4px 0px;padding: 0px;width: 100%;text-align: center;line-height: 17px;background-color: rgb(0 0 0 / 8%);display: inherit;border-top: 1px dashed #aaa5a5;border-bottom: 1px dashed #aaa5a5;margin-top: 1px;font-size: 1px !important;margin-bottom: 0px !important;/* border-radius: 0; */"
-                    class=" btn fl" aria-expanded="true"><span><span aria-hidden="true" style="
-                                padding: 13px !important;
-                                margin-top: 10px !important;
-                                font-size: 12px !important;
-                            ">قم بحذف القصة التي تريدهابالنقر على زر الحذف</span></span></label>
-                           
-          
-                <div class="str2">
-                  
-                    <div id="stories4" class="storiesWrapper2"></div>
-                </div>
-
-            </div>
+                class="light break tab-pane"></div>
             <div id="topWall2" style="color: #6e6e6e;background-color: white; height: 100%;width:100%;"
-                class="light break tab-pane">
-                <label title="القصص" href="#" onclick="if(getuser(myid).type==0){
-                ondata('not', { force: true, msg: 'يجب عليك تسجيل عضوية لنشر القصص ' + '' + getuser(myid).topic });
-                }else{sendstor(true)}"
-                    style="margin: 3px 0px;padding: 0px;width: 52px;height: 50px;float: right;margin-right: 10px;border-radius: 65% !important;line-height: 17px;background-color: white;display: inherit;border-radius: 0;margin-bottom: 3px !important;background-image: linear-gradient(122deg,#8870e1 0%,#511559 29%,#51b6c2 67%,#fe16c8 100%);animation: textclip 2s linear infinite;display: inline-block;background-size: auto auto;background-clip: border-box;background-size: 220% auto;color: #fff;text-fill-color: #fff;"
-                    class="border btn fl" aria-expanded="true"><span class="fa fa-plus" aria-hidden="true"
-                        style="margin-left: 19px;margin-right: -20px;margin-top: 16px;"></span><span style="
-                        position: relative;
-                        top: -7px;
-                        right: 98px;
-                        font-size: 14px !important;
-                        background: linear-gradient(60deg,#350505,#dd1515,#3c0404);
-                        background-size: auto auto;
-                        background-clip: border-box;
-                        background-size: 220% auto;
-                        color: #fff;
-                        background-clip: text;
-                        text-fill-color: transparent;
-                        or: #fff;
-                        background-clip: text;
-                        text-fill-color: transparent;
-                        -webkit-background-clip: text;
-                        -webkit-text-fill-color: transparent;
-                        animation: textclip 2s linear infinite;
-                        display: inline-block;
-                        ">أَضف قصة جديدة</span><span style="
-                        position: relative;
-                        top: 10px;
-                        color: #565454;
-                        right: 198px;
-                        font-size: 12px !important;
-                        ">أضف مقاطع فيديو او صور </span>   </label>
-
-
-
-<label title="القصص" href="#"
-onclick="checkstories();vis()"
-data-toggle="tab" data-target="#topWall3" class="border btn fl" aria-expanded="true"><span><span class="fa fa-history"
-        style="margin-right: 5px;"></span>عرض قصصك</span></label>
-
-                <label title="القصص" href="#"
-                    style="margin: 4px 0px;padding: 0px;width: 100%;text-align: center;line-height: 17px;background-color: rgb(0 0 0 / 8%);display: inherit;border-top: 1px dashed #aaa5a5;border-bottom: 1px dashed #aaa5a5;margin-top: 1px;font-size: 1px !important;margin-bottom: 0px !important;/* border-radius: 0; */"
-                    class=" btn fl" aria-expanded="true"><span><span aria-hidden="true" style="
-                                padding: 13px !important;
-                                margin-top: 10px !important;
-                                font-size: 12px !important;
-                            ">ستختفي القصص خلال 24 ساعة</span></span></label>
-                           
-                <div class="str">
-                  
-                    <div id="stories" class="storiesWrapper"></div>
-                </div>
-              
-
-            </div>
+                class="light break tab-pane"></div>
             <div id="stories2" style="color: #6e6e6e;background-color: white; height: 100%;width:100%;"
             class="light break tab-pane">
             <label title="عرض قصصك" href="#"
