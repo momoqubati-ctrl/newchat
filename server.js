@@ -134,6 +134,8 @@ const HomePageRenderCache = new Map();
 const HomePageHtmlCache = new Map();
 const SiteScriptCache = new Map();
 const ApiResponseCache = new Map();
+const HomePageHtmlInflight = new Map();
+const HomePageBaseInflight = new Map();
 let EntrySlidesCache = { expiresAt: 0, data: [] };
 let HostEnsureState = { lastRunAt: 0, pending: false };
 
@@ -4029,6 +4031,65 @@ function renderHomeWithCache(res, cacheKey, renderData) {
     });
 }
 
+function buildHomeRenderData(renderBase) {
+    return Object.assign({}, renderBase, {
+        entrySlides: getEntrySlides(),
+        online: filteredArray(online, "s", false).length
+    });
+}
+
+function getOrCreateHomeBase(cacheKey, loader) {
+    const cachedBase = getHomeRenderCache(cacheKey);
+    if (cachedBase) {
+        return Promise.resolve({ data: cachedBase, cacheHit: true });
+    }
+    const inflight = HomePageBaseInflight.get(cacheKey);
+    if (inflight) {
+        return inflight.then(function (data) {
+            return { data: data, cacheHit: false, shared: true };
+        });
+    }
+    const promise = Promise.resolve()
+        .then(loader)
+        .then(function (data) {
+            setHomeRenderCache(cacheKey, data);
+            return data;
+        })
+        .finally(function () {
+            HomePageBaseInflight.delete(cacheKey);
+        });
+    HomePageBaseInflight.set(cacheKey, promise);
+    return promise.then(function (data) {
+        return { data: data, cacheHit: false, shared: false };
+    });
+}
+
+function getOrCreateHomeHtml(cacheKey, renderFn) {
+    const cachedHtml = getHomeHtmlCache(cacheKey);
+    if (cachedHtml) {
+        return Promise.resolve({ html: cachedHtml, cacheHit: true });
+    }
+    const inflight = HomePageHtmlInflight.get(cacheKey);
+    if (inflight) {
+        return inflight.then(function (html) {
+            return { html: html, cacheHit: false, shared: true };
+        });
+    }
+    const promise = Promise.resolve()
+        .then(renderFn)
+        .then(function (html) {
+            setHomeHtmlCache(cacheKey, html);
+            return html;
+        })
+        .finally(function () {
+            HomePageHtmlInflight.delete(cacheKey);
+        });
+    HomePageHtmlInflight.set(cacheKey, promise);
+    return promise.then(function (html) {
+        return { html: html, cacheHit: false, shared: false };
+    });
+}
+
 function createHomePerfTrace(req) {
     if (!Config.HomePerfTrace) {
         return null;
@@ -4137,98 +4198,64 @@ app.get("/", function (req, res) {
         if (isdmoin != -1) {
             const settingId = ListHost[isdmoin].setting;
             const cacheKey = String(settingId || 1);
-            const cachedRenderBase = getHomeRenderCache(cacheKey);
-            if (cachedRenderBase) {
+            const htmlCacheKey = req.hostname + "|" + cacheKey;
+            getOrCreateHomeBase(cacheKey, function () {
                 if (perf) {
-                    perf.mark("render-cache-hit", cacheKey);
+                    perf.mark("render-cache-miss", cacheKey);
                 }
-                const renderData = Object.assign({}, cachedRenderBase, {
-                    entrySlides: getEntrySlides(),
-                    online: filteredArray(online, "s", false).length
-                });
-                const htmlCacheKey = req.hostname + "|" + cacheKey;
-                const cachedHtml = getHomeHtmlCache(htmlCacheKey);
-                if (cachedHtml) {
+                return SettingRepo.getById(settingId).then((isdres) => {
                     if (perf) {
-                        perf.mark("html-cache-hit", htmlCacheKey);
-                        perf.flush(200);
+                        perf.mark("settings-loaded");
                     }
-                    return res.status(200).send(cachedHtml);
-                }
-                if (perf) {
-                    perf.mark("html-cache-miss", htmlCacheKey);
-                }
-                return res.render("index", renderData, function (err, html) {
-                    if (err) {
-                        console.log("index render failed:", err);
-                        if (perf) {
-                            perf.mark("render-error", err && err.message ? err.message : "unknown");
-                            perf.flush(500);
-                        }
-                        if (!res.headersSent) {
-                            return res.status(500).send("Render error");
-                        }
-                        return;
+                    if (!isdres) {
+                        throw new Error("PAGE_NOT_FOUND");
                     }
-                    if (perf) {
-                        perf.mark("render-done");
-                    }
-                    setHomeHtmlCache(htmlCacheKey, html);
-                    if (perf) {
-                        perf.flush(200);
-                    }
-                    if (!res.headersSent) {
-                        res.status(200).send(html);
-                    }
-                });
-            }
-            if (perf) {
-                perf.mark("render-cache-miss", cacheKey);
-            }
-            SettingRepo.getById(settingId).then((isdres) => {
-                if (perf) {
-                    perf.mark("settings-loaded");
-                }
-                if (isdres) {
-                    var SiteSettings;
+
+                    let SiteSettings;
                     try {
                         SiteSettings = JSON.parse(isdres.site);
                         if (perf) {
                             perf.mark("settings-parsed");
                         }
                     } catch (error) {
-                        return sendServerError("Invalid site settings JSON", error);
+                        throw new Error("INVALID_SITE_SETTINGS_JSON");
                     }
-                    if (!SiteSettings || !SiteSettings["siteScript"]) {
-                        return sendServerError("Site script setting missing");
-                    }
-                    getSiteScriptJson(SiteSettings["siteScript"], function (scriptErr, array) {
-                        if (perf) {
-                            perf.mark("site-script-loaded");
-                        }
-                        if (scriptErr || !array) {
-                            console.log("siteScript read error:", scriptErr && scriptErr.message, SiteSettings["siteScript"]);
-                            return res.status(500).send("Site script file missing");
-                        }
 
-                        OwnerRepo.getById(1).then(function (own) {
+                    if (!SiteSettings || !SiteSettings["siteScript"]) {
+                        throw new Error("SITE_SCRIPT_SETTING_MISSING");
+                    }
+
+                    return new Promise((resolve, reject) => {
+                        getSiteScriptJson(SiteSettings["siteScript"], function (scriptErr, array) {
                             if (perf) {
-                                perf.mark("owner-loaded");
+                                perf.mark("site-script-loaded");
                             }
-                            if (!own) {
-                                return res.status(500).send("Owner settings missing");
+                            if (scriptErr || !array) {
+                                reject(scriptErr || new Error("SITE_SCRIPT_FILE_MISSING"));
+                                return;
                             }
-                            SiteRepo.getById(settingId).then((issi) => {
+                            Promise.all([
+                                OwnerRepo.getById(1),
+                                SiteRepo.getById(settingId)
+                            ]).then(function (values) {
+                                const own = values[0];
+                                const issi = values[1];
                                 if (perf) {
+                                    perf.mark("owner-loaded");
                                     perf.mark("site-loaded");
                                 }
-                                if (!issi) {
-                                    return res.status(500).send("Site record missing");
+                                if (!own) {
+                                    reject(new Error("OWNER_SETTINGS_MISSING"));
+                                    return;
                                 }
-                                const renderBase = {
+                                if (!issi) {
+                                    reject(new Error("SITE_RECORD_MISSING"));
+                                    return;
+                                }
+                                resolve({
                                     title: array["title"] || "",
-                                    logo: '/site/' + issi.logo,
-                                    banner: '/site/' + issi.banner,
+                                    logo: "/site/" + issi.logo,
+                                    banner: "/site/" + issi.banner,
                                     micProvider: normalizeMicProviderSetting(SiteSettings["micprovider"]),
                                     dailyRoomUrl: Config.DailyRoomUrl || "",
                                     jitsiMeetingUrl: Config.JitsiMeetingUrl || "",
@@ -4236,75 +4263,91 @@ app.get("/", function (req, res) {
                                     liveKitToken: isLikelyJwt(Config.LiveKitToken) ? Config.LiveKitToken : "",
                                     liveKitRoomName: Config.LiveKitRoomName || "",
                                     rtcIceServers: Array.isArray(Config.RtcIceServers) ? Config.RtcIceServers : [],
-                                    namehost: '',
+                                    namehost: "",
                                     colors: {
                                         hicolor: SiteSettings["background"],
                                         bgcolor: SiteSettings["bg"],
-                                        btcolor: SiteSettings["buttons"],
+                                        btcolor: SiteSettings["buttons"]
                                     },
                                     ifbanner: own.isbanner,
                                     script: String(array["settscr"] || ""),
                                     head: String(array["setthead"] || ""),
                                     description: array["settdescription"] || "",
                                     keywords: array["settkeywords"] || "",
-                                    istite: array["name"] || "",
-                                };
-                                setHomeRenderCache(cacheKey, renderBase);
-                                const renderData = Object.assign({}, renderBase, {
-                                    entrySlides: getEntrySlides(),
-                                    online: filteredArray(online, "s", false).length
+                                    istite: array["name"] || ""
                                 });
-                                const htmlCacheKey = req.hostname + "|" + cacheKey;
-                                const cachedHtml = getHomeHtmlCache(htmlCacheKey);
-                                if (cachedHtml) {
-                                    if (perf) {
-                                        perf.mark("html-cache-hit-late", htmlCacheKey);
-                                        perf.flush(200);
-                                    }
-                                    res.status(200).send(cachedHtml);
-                                    return;
-                                }
-                                if (perf) {
-                                    perf.mark("html-cache-miss-late", htmlCacheKey);
-                                }
-                                res.render("index", renderData, function (err, html) {
-                                    if (err) {
-                                        console.log("index render failed:", err);
-                                        if (perf) {
-                                            perf.mark("render-error", err && err.message ? err.message : "unknown");
-                                            perf.flush(500);
-                                        }
-                                        if (!res.headersSent) {
-                                            return res.status(500).send("Render error");
-                                        }
-                                        return;
-                                    }
-                                    if (perf) {
-                                        perf.mark("render-done");
-                                    }
-                                    setHomeHtmlCache(htmlCacheKey, html);
-                                    if (perf) {
-                                        perf.flush(200);
-                                    }
-                                    if (!res.headersSent) {
-                                        res.status(200).send(html);
-                                    }
-                                });
-                            }).catch((e) => {
-                                console.log("SiteRepo.getById error:", e);
-                                return res.status(500).send("Site repo error");
-                            });
-                        }).catch((e) => {
-                            console.log("OwnerRepo.getById error:", e);
-                            return res.status(500).send("Owner repo error");
+                            }).catch(reject);
                         });
                     });
-    
-                } else {
-                    sendPageNotFound();
+                });
+            }).then(function (baseResult) {
+                if (perf) {
+                    perf.mark(baseResult.cacheHit ? "render-cache-hit" : (baseResult.shared ? "render-cache-shared" : "render-cache-built"), cacheKey);
+                }
+                return getOrCreateHomeHtml(htmlCacheKey, function () {
+                    if (perf) {
+                        perf.mark("html-cache-miss", htmlCacheKey);
+                    }
+                    const renderData = buildHomeRenderData(baseResult.data);
+                    return new Promise(function (resolve, reject) {
+                        res.render("index", renderData, function (err, html) {
+                            if (err) {
+                                reject(err);
+                                return;
+                            }
+                            resolve(html);
+                        });
+                    });
+                });
+            }).then(function (htmlResult) {
+                if (perf) {
+                    perf.mark(htmlResult.cacheHit ? "html-cache-hit" : (htmlResult.shared ? "html-cache-shared" : "html-cache-built"), htmlCacheKey);
+                    perf.mark("render-done");
+                    perf.flush(200);
+                }
+                if (!res.headersSent) {
+                    res.status(200).send(htmlResult.html);
                 }
             }).catch((error) => {
-                return sendServerError("SettingRepo.getById failed", error);
+                if (error && error.message === "PAGE_NOT_FOUND") {
+                    sendPageNotFound();
+                    return;
+                }
+                if (error && error.message === "INVALID_SITE_SETTINGS_JSON") {
+                    sendServerError("Invalid site settings JSON", error);
+                    return;
+                }
+                if (error && error.message === "SITE_SCRIPT_SETTING_MISSING") {
+                    sendServerError("Site script setting missing");
+                    return;
+                }
+                if (error && (error.message === "SITE_SCRIPT_FILE_MISSING" || error.code === "ENOENT")) {
+                    sendServerError("Site script file missing", error);
+                    return;
+                }
+                if (error && error.message === "OWNER_SETTINGS_MISSING") {
+                    sendServerError("Owner settings missing");
+                    return;
+                }
+                if (error && error.message === "SITE_RECORD_MISSING") {
+                    sendServerError("Site record missing");
+                    return;
+                }
+                if (error && error.message === "Render error") {
+                    sendServerError("Render error", error);
+                    return;
+                }
+                if (error && error.message) {
+                    if (String(error.message).indexOf("index render failed") !== -1) {
+                        sendServerError("Render error", error);
+                        return;
+                    }
+                }
+                if (error && error.name) {
+                    sendServerError("Home route failed", error);
+                    return;
+                }
+                sendServerError("Unknown home route error", error);
             });
         } else {
             sendPageNotFound();
