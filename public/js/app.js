@@ -520,6 +520,7 @@ function shouldQueueOutboundCommand(cmd) {
         "g",
         "sagin",
         "reg",
+        "msg",
         "msgs",
         "msgslite",
         "pm2",
@@ -4983,6 +4984,9 @@ function rjoinAdmin(rid, pass) {
 }
 var umsg = "*";
 function emo(data) {
+    if (typeof data !== "string" || (data.indexOf("ف") === -1 && data.indexOf("ظپ") === -1 && data.indexOf(":g") === -1)) {
+        return data;
+    }
     for (i = 0; i < 5; i++) {
         var emov = "(?:\\u0641|ظپ)";
         var rg = new RegExp("(^| )" + emov + "([0-9][0-9][0-9]|[0-9][0-9]|[0-9])( |$|\n)");
@@ -5049,6 +5053,20 @@ function agoo(d) {
 function ytVidId(url) {
     var p = /(?:\s+)?(?:^)?(?:https?:\/\/)?(?:http?:\/\/)?(?:www\.)?(?:youtu\.be\/|youtube\.com\/(?:embed\/|v\/|watch\?v=|watch\?.+&v=))((\w|-){11})(\s+|$)/;
     return url.match(p) ? [RegExp.$1.split("<").join("&#x3C;").split("'").join("").split('"').join("").split("&").join(""), RegExp.lastMatch] : [];
+}
+function scrollRoomFeedToLatest(feed) {
+    if (!feed || !feed.length || !feed[0]) {
+        return;
+    }
+    var el = feed[0];
+    var apply = function () {
+        el.scrollTop = el.scrollHeight;
+    };
+    if (window.requestAnimationFrame) {
+        window.requestAnimationFrame(apply);
+    } else {
+        apply();
+    }
 }
 function ytube(lnk, e) {
     $('<iframe width="95%" style="max-width:240px;" height="200" src="' + lnk + '" frameborder="0" allowfullscreen></iframe>').insertAfter($(e));
@@ -5169,7 +5187,8 @@ function AddMsg(wid, data) {
             '<hr style="margin:0;"></div>');
     }
     data.msg = emo(data.msg);
-    var yt = ytVidId(data.msg.replace(/\n/g, ""));
+    var normalizedMsg = typeof data.msg === "string" ? data.msg.replace(/\n/g, "") : "";
+    var yt = normalizedMsg.indexOf("youtu") !== -1 ? ytVidId(normalizedMsg) : [];
     if (yt.length > 1 && wid != "#d2") {
         data.msg = data.msg.replace(yt[1], "<button onclick='ytube(\"https://www.youtube.com/embed/" +
             yt[0] +
@@ -5301,9 +5320,7 @@ function AddMsg(wid, data) {
         if (w.find(".mm").length >= 36) {
             $(wid + " .mm").first().remove();
         }
-        w.stop().animate({
-            scrollTop: w[0].scrollHeight
-        }, 150);
+        scrollRoomFeedToLatest(w);
     }
     return msg;
 }
