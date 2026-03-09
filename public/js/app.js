@@ -4854,6 +4854,23 @@ function pmsg() {
     ht.find("textarea").val("");
 }
 var pendingRoomMsgAcks = Object.create(null);
+window.__roomMsgLatencyDebugEnabled = window.__roomMsgLatencyDebugEnabled === true;
+function logRoomMessageLatency(result) {
+    if (!window.__roomMsgLatencyDebugEnabled || !window.console || !console.log) {
+        return;
+    }
+    var parts = ["[ROOM-MSG-LATENCY] total=" + result.totalMs + "ms"];
+    if (result.clientToServerMs != null) {
+        parts.push("client->server=" + result.clientToServerMs + "ms");
+    }
+    if (result.serverProcessingMs != null) {
+        parts.push("server=" + result.serverProcessingMs + "ms");
+    }
+    if (result.serverToClientMs != null) {
+        parts.push("server->client=" + result.serverToClientMs + "ms");
+    }
+    console.log(parts.join(" | "), result);
+}
 function createRoomMessageTraceMeta() {
     var cid = "m" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
     var cts = Date.now();
@@ -4871,11 +4888,27 @@ function noteRoomMessageAck(data) {
     delete pendingRoomMsgAcks[data._cid];
     var now = Date.now();
     var total = now - sentAt;
-    var serverTransit = data._sts ? (now - Number(data._sts)) : null;
+    var serverStamp = data._sts ? Number(data._sts) : null;
+    var clientStamp = data._cts ? Number(data._cts) : sentAt;
+    var serverTransit = serverStamp ? (now - serverStamp) : null;
+    var clientToServer = serverStamp && clientStamp ? Math.max(0, serverStamp - clientStamp) : null;
+    var serverProcessing = total;
+    if (clientToServer != null) {
+        serverProcessing -= clientToServer;
+    }
+    if (serverTransit != null) {
+        serverProcessing -= serverTransit;
+    }
+    if (serverProcessing != null) {
+        serverProcessing = Math.max(0, serverProcessing);
+    }
     var result = {
         totalMs: total,
+        clientToServerMs: clientToServer,
+        serverProcessingMs: serverProcessing,
         serverToClientMs: serverTransit,
-        serverStamp: data._sts || null,
+        serverStamp: serverStamp,
+        clientStamp: clientStamp,
         clientSentAt: sentAt,
         receivedAt: now
     };
@@ -4892,6 +4925,7 @@ function noteRoomMessageAck(data) {
     if (total > window.__roomMsgLatencyStats.maxMs) {
         window.__roomMsgLatencyStats.maxMs = total;
     }
+    logRoomMessageLatency(result);
 }
 function Tsend() {
     var m = $("#tbox").val().split("\n").join("");
