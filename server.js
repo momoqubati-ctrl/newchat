@@ -9368,6 +9368,9 @@ io.on("connection", function (socket) {
                                 data: {
                                     bg: UserInfo[socket.id].bg,
                                     mi: idmsg,
+                                    _cid: data.data._cid || "",
+                                    _cts: data.data._cts || 0,
+                                    _sts: Date.now(),
                                     reply: Config.Reply ? data.data.reply : null,
                                     mcol: UserInfo[socket.id].mcol,
                                     uid: UserInfo[socket.id].id,

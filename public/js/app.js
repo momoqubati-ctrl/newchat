@@ -3896,6 +3896,7 @@ function ondata(cmd, data) {
                 break;
             case "msg":
                 if (myid) {
+                    noteRoomMessageAck(data);
                     var u = getuser(data.uid || "");
                     if (u != null && ismuted(u)) {
                         return;
@@ -4852,6 +4853,46 @@ function pmsg() {
     }
     ht.find("textarea").val("");
 }
+var pendingRoomMsgAcks = Object.create(null);
+function createRoomMessageTraceMeta() {
+    var cid = "m" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+    var cts = Date.now();
+    pendingRoomMsgAcks[cid] = cts;
+    return {
+        _cid: cid,
+        _cts: cts
+    };
+}
+function noteRoomMessageAck(data) {
+    if (!data || !data._cid || !pendingRoomMsgAcks[data._cid]) {
+        return;
+    }
+    var sentAt = pendingRoomMsgAcks[data._cid];
+    delete pendingRoomMsgAcks[data._cid];
+    var now = Date.now();
+    var total = now - sentAt;
+    var serverTransit = data._sts ? (now - Number(data._sts)) : null;
+    var result = {
+        totalMs: total,
+        serverToClientMs: serverTransit,
+        serverStamp: data._sts || null,
+        clientSentAt: sentAt,
+        receivedAt: now
+    };
+    window.__lastRoomMsgLatency = result;
+    if (!window.__roomMsgLatencyStats) {
+        window.__roomMsgLatencyStats = {
+            count: 0,
+            totalMs: 0,
+            maxMs: 0
+        };
+    }
+    window.__roomMsgLatencyStats.count += 1;
+    window.__roomMsgLatencyStats.totalMs += total;
+    if (total > window.__roomMsgLatencyStats.maxMs) {
+        window.__roomMsgLatencyStats.maxMs = total;
+    }
+}
 function Tsend() {
     var m = $("#tbox").val().split("\n").join("");
     $("#tbox").val("");
@@ -4859,9 +4900,12 @@ function Tsend() {
     if (m == "%0A" || m == "%0a" || m == "" || m == "\n") {
         return;
     }
+    var traceMeta = createRoomMessageTraceMeta();
     send("msg", {
         msg: toEnglishDigits(m),
-        reply: isreplydone
+        reply: isreplydone,
+        _cid: traceMeta._cid,
+        _cts: traceMeta._cts
     });
     norpl();
 }
