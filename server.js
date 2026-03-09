@@ -126,10 +126,11 @@ var ListIPAll = [];
 var hostname = "";
 var ListIP = [];
 var isUserEntred = []
-const HOME_PAGE_CACHE_TTL_MS = Math.max(3000, parseInt(process.env.HOME_PAGE_CACHE_TTL_MS || "30000", 10) || 30000);
-const HOME_HTML_CACHE_TTL_MS = Math.max(1000, parseInt(process.env.HOME_HTML_CACHE_TTL_MS || "10000", 10) || 10000);
+const HOME_PAGE_CACHE_TTL_MS = Math.max(5000, parseInt(process.env.HOME_PAGE_CACHE_TTL_MS || "60000", 10) || 60000);
+const HOME_HTML_CACHE_TTL_MS = Math.max(5000, parseInt(process.env.HOME_HTML_CACHE_TTL_MS || "30000", 10) || 30000);
 const SITE_SCRIPT_CACHE_TTL_MS = Math.max(5000, parseInt(process.env.SITE_SCRIPT_CACHE_TTL_MS || "60000", 10) || 60000);
 const API_SHORT_CACHE_TTL_MS = Math.max(1000, parseInt(process.env.API_SHORT_CACHE_TTL_MS || "8000", 10) || 8000);
+const ONLINE_COUNT_CACHE_TTL_MS = Math.max(500, parseInt(process.env.ONLINE_COUNT_CACHE_TTL_MS || "2000", 10) || 2000);
 const HomePageRenderCache = new Map();
 const HomePageHtmlCache = new Map();
 const SiteScriptCache = new Map();
@@ -137,6 +138,7 @@ const ApiResponseCache = new Map();
 const HomePageHtmlInflight = new Map();
 const HomePageBaseInflight = new Map();
 let EntrySlidesCache = { expiresAt: 0, data: [] };
+let PublicOnlineCountCache = { expiresAt: 0, value: 0 };
 let HostEnsureState = { lastRunAt: 0, pending: false };
 
 function normalizeBrbText(text) {
@@ -4034,8 +4036,21 @@ function renderHomeWithCache(res, cacheKey, renderData) {
 function buildHomeRenderData(renderBase) {
     return Object.assign({}, renderBase, {
         entrySlides: getEntrySlides(),
-        online: filteredArray(online, "s", false).length
+        online: getPublicOnlineCount()
     });
+}
+
+function getPublicOnlineCount() {
+    const now = Date.now();
+    if (PublicOnlineCountCache.expiresAt > now) {
+        return PublicOnlineCountCache.value;
+    }
+    const value = filteredArray(online, "s", false).length;
+    PublicOnlineCountCache = {
+        value: value,
+        expiresAt: now + ONLINE_COUNT_CACHE_TTL_MS
+    };
+    return value;
 }
 
 function getOrCreateHomeBase(cacheKey, loader) {
