@@ -4854,7 +4854,25 @@ function pmsg() {
     ht.find("textarea").val("");
 }
 var pendingRoomMsgAcks = Object.create(null);
+var pendingRoomMsgAckOrder = [];
 window.__roomMsgLatencyDebugEnabled = window.__roomMsgLatencyDebugEnabled === true;
+function normalizeLatencyTrackedMessage(msg) {
+    return String(msg || "").replace(/\s+/g, " ").trim();
+}
+function prunePendingRoomMsgAcks() {
+    var now = Date.now();
+    pendingRoomMsgAckOrder = pendingRoomMsgAckOrder.filter(function (cid) {
+        var item = pendingRoomMsgAcks[cid];
+        if (!item) {
+            return false;
+        }
+        if (now - item.sentAt > 15000) {
+            delete pendingRoomMsgAcks[cid];
+            return false;
+        }
+        return true;
+    });
+}
 function logRoomMessageLatency(result) {
     if (!window.__roomMsgLatencyDebugEnabled || !window.console || !console.log) {
         return;
@@ -4871,21 +4889,72 @@ function logRoomMessageLatency(result) {
     }
     console.log(parts.join(" | "), result);
 }
-function createRoomMessageTraceMeta() {
+function createRoomMessageTraceMeta(msg) {
+    prunePendingRoomMsgAcks();
     var cid = "m" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
     var cts = Date.now();
-    pendingRoomMsgAcks[cid] = cts;
+    pendingRoomMsgAcks[cid] = {
+        sentAt: cts,
+        rawMsg: normalizeLatencyTrackedMessage(msg)
+    };
+    pendingRoomMsgAckOrder.push(cid);
     return {
         _cid: cid,
         _cts: cts
     };
 }
+function resolvePendingRoomMsgAck(data) {
+    prunePendingRoomMsgAcks();
+    if (data && data._cid && pendingRoomMsgAcks[data._cid]) {
+        return {
+            cid: data._cid,
+            item: pendingRoomMsgAcks[data._cid]
+        };
+    }
+    if (!data || String(data.uid || "") !== String(myid || "")) {
+        return null;
+    }
+    var incomingMsg = normalizeLatencyTrackedMessage(data.msg);
+    var matchedCid = null;
+    for (var i = 0; i < pendingRoomMsgAckOrder.length; i++) {
+        var cid = pendingRoomMsgAckOrder[i];
+        var item = pendingRoomMsgAcks[cid];
+        if (!item) {
+            continue;
+        }
+        if (!matchedCid) {
+            matchedCid = cid;
+        }
+        if (!incomingMsg || !item.rawMsg) {
+            continue;
+        }
+        if (incomingMsg === item.rawMsg || incomingMsg.indexOf(item.rawMsg) !== -1 || item.rawMsg.indexOf(incomingMsg) !== -1) {
+            matchedCid = cid;
+            break;
+        }
+    }
+    if (!matchedCid) {
+        return null;
+    }
+    return {
+        cid: matchedCid,
+        item: pendingRoomMsgAcks[matchedCid]
+    };
+}
 function noteRoomMessageAck(data) {
-    if (!data || !data._cid || !pendingRoomMsgAcks[data._cid]) {
+    var resolved = resolvePendingRoomMsgAck(data);
+    if (!resolved || !resolved.item) {
+        if (window.__roomMsgLatencyDebugEnabled && data && String(data.uid || "") === String(myid || "") && window.console && console.debug) {
+            window.__lastRoomMsgAckMiss = data;
+            console.debug("[ROOM-MSG-LATENCY] ack-miss", data);
+        }
         return;
     }
-    var sentAt = pendingRoomMsgAcks[data._cid];
-    delete pendingRoomMsgAcks[data._cid];
+    var sentAt = resolved.item.sentAt;
+    delete pendingRoomMsgAcks[resolved.cid];
+    pendingRoomMsgAckOrder = pendingRoomMsgAckOrder.filter(function (cid) {
+        return cid !== resolved.cid;
+    });
     var now = Date.now();
     var total = now - sentAt;
     var serverStamp = data._sts ? Number(data._sts) : null;
@@ -4934,7 +5003,7 @@ function Tsend() {
     if (m == "%0A" || m == "%0a" || m == "" || m == "\n") {
         return;
     }
-    var traceMeta = createRoomMessageTraceMeta();
+    var traceMeta = createRoomMessageTraceMeta(m);
     send("msg", {
         msg: toEnglishDigits(m),
         reply: isreplydone,
