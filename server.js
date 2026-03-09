@@ -128,6 +128,8 @@ var ListIP = [];
 var isUserEntred = []
 const HOME_PAGE_CACHE_TTL_MS = Math.max(5000, parseInt(process.env.HOME_PAGE_CACHE_TTL_MS || "60000", 10) || 60000);
 const HOME_HTML_CACHE_TTL_MS = Math.max(5000, parseInt(process.env.HOME_HTML_CACHE_TTL_MS || "30000", 10) || 30000);
+const HOME_PAGE_STALE_TTL_MS = Math.max(HOME_PAGE_CACHE_TTL_MS, parseInt(process.env.HOME_PAGE_STALE_TTL_MS || "180000", 10) || 180000);
+const HOME_HTML_STALE_TTL_MS = Math.max(HOME_HTML_CACHE_TTL_MS, parseInt(process.env.HOME_HTML_STALE_TTL_MS || "120000", 10) || 120000);
 const SITE_SCRIPT_CACHE_TTL_MS = Math.max(5000, parseInt(process.env.SITE_SCRIPT_CACHE_TTL_MS || "60000", 10) || 60000);
 const API_SHORT_CACHE_TTL_MS = Math.max(1000, parseInt(process.env.API_SHORT_CACHE_TTL_MS || "8000", 10) || 8000);
 const ONLINE_COUNT_CACHE_TTL_MS = Math.max(500, parseInt(process.env.ONLINE_COUNT_CACHE_TTL_MS || "2000", 10) || 2000);
@@ -3948,11 +3950,15 @@ function getHomeRenderCache(cacheKey) {
     if (!row) {
         return null;
     }
-    if (row.expiresAt <= Date.now()) {
+    if (row.staleUntil <= Date.now()) {
         HomePageRenderCache.delete(cacheKey);
         return null;
     }
-    return row.data || null;
+    return {
+        data: row.data || null,
+        fresh: row.expiresAt > Date.now(),
+        stale: row.expiresAt <= Date.now()
+    };
 }
 
 function setHomeRenderCache(cacheKey, data) {
@@ -3961,7 +3967,8 @@ function setHomeRenderCache(cacheKey, data) {
     }
     HomePageRenderCache.set(cacheKey, {
         data: data,
-        expiresAt: Date.now() + HOME_PAGE_CACHE_TTL_MS
+        expiresAt: Date.now() + HOME_PAGE_CACHE_TTL_MS,
+        staleUntil: Date.now() + HOME_PAGE_STALE_TTL_MS
     });
 }
 
@@ -3970,11 +3977,15 @@ function getHomeHtmlCache(cacheKey) {
     if (!row) {
         return null;
     }
-    if (row.expiresAt <= Date.now()) {
+    if (row.staleUntil <= Date.now()) {
         HomePageHtmlCache.delete(cacheKey);
         return null;
     }
-    return row.html || null;
+    return {
+        html: row.html || null,
+        fresh: row.expiresAt > Date.now(),
+        stale: row.expiresAt <= Date.now()
+    };
 }
 
 function setHomeHtmlCache(cacheKey, html) {
@@ -3983,7 +3994,8 @@ function setHomeHtmlCache(cacheKey, html) {
     }
     HomePageHtmlCache.set(cacheKey, {
         html: html,
-        expiresAt: Date.now() + HOME_HTML_CACHE_TTL_MS
+        expiresAt: Date.now() + HOME_HTML_CACHE_TTL_MS,
+        staleUntil: Date.now() + HOME_HTML_STALE_TTL_MS
     });
 }
 
@@ -4015,8 +4027,8 @@ function ensureDefaultHostRecord(hostnameValue) {
 
 function renderHomeWithCache(res, cacheKey, renderData) {
     const cachedHtml = getHomeHtmlCache(cacheKey);
-    if (cachedHtml) {
-        return res.status(200).send(cachedHtml);
+    if (cachedHtml && cachedHtml.html) {
+        return res.status(200).send(cachedHtml.html);
     }
     return res.render("index", renderData, function (err, html) {
         if (err) {
@@ -4055,13 +4067,29 @@ function getPublicOnlineCount() {
 
 function getOrCreateHomeBase(cacheKey, loader) {
     const cachedBase = getHomeRenderCache(cacheKey);
-    if (cachedBase) {
-        return Promise.resolve({ data: cachedBase, cacheHit: true });
+    if (cachedBase && cachedBase.fresh) {
+        return Promise.resolve({ data: cachedBase.data, cacheHit: true, staleServed: false });
+    }
+    if (cachedBase && cachedBase.stale) {
+        const inflightStale = HomePageBaseInflight.get(cacheKey);
+        if (!inflightStale) {
+            const stalePromise = Promise.resolve()
+                .then(loader)
+                .then(function (data) {
+                    setHomeRenderCache(cacheKey, data);
+                    return data;
+                })
+                .finally(function () {
+                    HomePageBaseInflight.delete(cacheKey);
+                });
+            HomePageBaseInflight.set(cacheKey, stalePromise);
+        }
+        return Promise.resolve({ data: cachedBase.data, cacheHit: true, staleServed: true });
     }
     const inflight = HomePageBaseInflight.get(cacheKey);
     if (inflight) {
         return inflight.then(function (data) {
-            return { data: data, cacheHit: false, shared: true };
+            return { data: data, cacheHit: false, shared: true, staleServed: false };
         });
     }
     const promise = Promise.resolve()
@@ -4075,19 +4103,35 @@ function getOrCreateHomeBase(cacheKey, loader) {
         });
     HomePageBaseInflight.set(cacheKey, promise);
     return promise.then(function (data) {
-        return { data: data, cacheHit: false, shared: false };
+        return { data: data, cacheHit: false, shared: false, staleServed: false };
     });
 }
 
 function getOrCreateHomeHtml(cacheKey, renderFn) {
     const cachedHtml = getHomeHtmlCache(cacheKey);
-    if (cachedHtml) {
-        return Promise.resolve({ html: cachedHtml, cacheHit: true });
+    if (cachedHtml && cachedHtml.fresh) {
+        return Promise.resolve({ html: cachedHtml.html, cacheHit: true, staleServed: false });
+    }
+    if (cachedHtml && cachedHtml.stale) {
+        const inflightStale = HomePageHtmlInflight.get(cacheKey);
+        if (!inflightStale) {
+            const stalePromise = Promise.resolve()
+                .then(renderFn)
+                .then(function (html) {
+                    setHomeHtmlCache(cacheKey, html);
+                    return html;
+                })
+                .finally(function () {
+                    HomePageHtmlInflight.delete(cacheKey);
+                });
+            HomePageHtmlInflight.set(cacheKey, stalePromise);
+        }
+        return Promise.resolve({ html: cachedHtml.html, cacheHit: true, staleServed: true });
     }
     const inflight = HomePageHtmlInflight.get(cacheKey);
     if (inflight) {
         return inflight.then(function (html) {
-            return { html: html, cacheHit: false, shared: true };
+            return { html: html, cacheHit: false, shared: true, staleServed: false };
         });
     }
     const promise = Promise.resolve()
@@ -4101,7 +4145,7 @@ function getOrCreateHomeHtml(cacheKey, renderFn) {
         });
     HomePageHtmlInflight.set(cacheKey, promise);
     return promise.then(function (html) {
-        return { html: html, cacheHit: false, shared: false };
+        return { html: html, cacheHit: false, shared: false, staleServed: false };
     });
 }
 
