@@ -9302,7 +9302,6 @@ io.on("connection", function (socket) {
                                     points: brbGame.scores[playerKey].points
                                 };
                             }
-                            FilterChat(data.data.msg);
                             if (UserInfo[socket.id]) {
                                 UserInfo[socket.id].tikmsg += 1;
                                 clearTimeout(istime);
@@ -9322,24 +9321,6 @@ io.on("connection", function (socket) {
                                 }, 500);
                             }
                             // io.to(UserInfo[socket.id].idroom).emit("tyoff", { id: socket.id });
-                            if (data.data.msg.includes("@")) {
-                                const istag = online.findIndex((x) => x.idreg == "#" + data.data.msg.split("@")[1].split(" ")[0]);
-                                if (istag != -1) {
-                                    if (UserInfo[online[istag].id]) {
-                                        if (UserInfo[online[istag].id].idroom == UserInfo[socket.id].idroom && online[istag].id != socket.id) {
-                                            io.to(online[istag].id).emit("msg", {
-                                                cmd: "not",
-                                                data: {
-                                                    topic: UserInfo[socket.id].topic.split("<").join("&#x3C;"),
-                                                    force: 1,
-                                                    msg: "هذا المستخدم قام بلاشارة اليك",
-                                                    user: socket.id,
-                                                }
-                                            });
-                                        };
-                                    };
-                                };
-                            };
 
                             /*UsersRepo.getAll().then((repu) => {
                             if (repu) {
@@ -9363,6 +9344,7 @@ io.on("connection", function (socket) {
                             const roomRawMsg = String(data.data.msg || "").slice(0, msgRoomLimit);
                             const roomExpandedMsg = ektisara(roomRawMsg);
                             const roomFinalMsg = roomExpandedMsg || roomRawMsg.split("<").join("&#x3C;");
+                            const senderTopic = UserInfo[socket.id].topic.split("<").join("&#x3C;");
                             io.to(UserInfo[socket.id].idroom).emit("msg", {
                                 cmd: "msg",
                                 data: {
@@ -9376,9 +9358,35 @@ io.on("connection", function (socket) {
                                     uid: UserInfo[socket.id].id,
                                     msg: roomFinalMsg,
                                     pic: UserInfo[socket.id].pic,
-                                    topic: UserInfo[socket.id].topic.split("<").join("&#x3C;"),
+                                    topic: senderTopic,
                                     ucol: UserInfo[socket.id].ucol,
                                 },
+                            });
+                            setImmediate(function () {
+                                FilterChat(data.data.msg);
+                                if (!data.data.msg.includes("@")) {
+                                    return;
+                                }
+                                const istag = online.findIndex((x) => x.idreg == "#" + data.data.msg.split("@")[1].split(" ")[0]);
+                                if (istag == -1) {
+                                    return;
+                                }
+                                const taggedUser = UserInfo[online[istag].id];
+                                if (!taggedUser) {
+                                    return;
+                                }
+                                if (taggedUser.idroom != UserInfo[socket.id].idroom || online[istag].id == socket.id) {
+                                    return;
+                                }
+                                io.to(online[istag].id).emit("msg", {
+                                    cmd: "not",
+                                    data: {
+                                        topic: senderTopic,
+                                        force: 1,
+                                        msg: "هذا المستخدم قام بلاشارة اليك",
+                                        user: socket.id,
+                                    }
+                                });
                             });
                             if (brbRoundWinner) {
                                 emitBrbRoomMessage(
