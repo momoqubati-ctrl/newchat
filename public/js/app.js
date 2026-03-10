@@ -63,7 +63,25 @@ var yytu="https://youtu.be/";
 var ybshort=yytu;
 var ybshortimg;
 var inmic=false;
+var myBoot = {
+    msg: {
+        le: 0,
+        t: new Date().getTime(),
+        msg: ""
+    }
+};
 prs();
+function hasStoriesTimeline() {
+    return !!(stories && stories.internalData && stories.internalData.seenItems);
+}
+function resetStorySeenState(storyId) {
+    if (!hasStoriesTimeline()) {
+        return;
+    }
+    if (stories.internalData.seenItems[storyId]) {
+        stories.internalData.seenItems[storyId] = false;
+    }
+}
 function stringGen(len) {
     var text = "";
     var charset = "abcdefghijklmnopqrstuvwxyz0123456789";
@@ -3275,9 +3293,11 @@ function ondata(cmd, data) {
                     maxrep = data;
                 }
                 break;
-                case "rremstori":
+            case "rremstori":
                alert("asdddd");
-                stories.remove(data);
+                if (stories && typeof stories.remove === "function") {
+                    stories.remove(data);
+                }
                 break;
             case "IsTv":
                 if (myid) {
@@ -3339,13 +3359,11 @@ function ondata(cmd, data) {
 
                     data: sd
                 })
-                if (stories.internalData.seenItems[data.lid])
-                    stories.internalData.seenItems[data.lid] = false;
+                resetStorySeenState(data.lid);
                 addstor(sd);
                 ondata("not", { force: true, msg: data.topic + " : " + "قام بإضافة قصة جديدة " + '\n' });
                 AddMsg('stor', sd)
-                if (stories.internalData.seenItems[data.lid])
-                    stories.internalData.seenItems[data.lid] = false;
+                resetStorySeenState(data.lid);
 
                 break;
             case "fildel":
@@ -5222,7 +5240,9 @@ function addstor(params) {
     //console.log(params);
     // //console.log(stories.internalData.seenItems[params[0].id]);
     // stories.internalData.seenItems[params[0].id]=false;
-
+    if (!stories || typeof stories.update !== "function") {
+        return;
+    }
     stories.update(params);
 }
 function agoo(d) {
