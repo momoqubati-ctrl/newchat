@@ -1,0 +1,53 @@
+USE safarihost;
+
+DELIMITER //
+CREATE PROCEDURE add_index_if_missing(IN t VARCHAR(64), IN i VARCHAR(64), IN ddl TEXT)
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1
+    FROM information_schema.statistics
+    WHERE table_schema = DATABASE()
+      AND table_name = t
+      AND index_name = i
+  ) THEN
+    SET @q = ddl;
+    PREPARE stmt FROM @q;
+    EXECUTE stmt;
+    DEALLOCATE PREPARE stmt;
+  END IF;
+END//
+DELIMITER ;
+
+CALL add_index_if_missing('site', 'idx_site_ids', 'ALTER TABLE site ADD INDEX idx_site_ids (ids)');
+CALL add_index_if_missing('hosts', 'idx_hosts_hostname', 'ALTER TABLE hosts ADD INDEX idx_hosts_hostname (hostname)');
+CALL add_index_if_missing('hosts', 'idx_hosts_setting', 'ALTER TABLE hosts ADD INDEX idx_hosts_setting (setting)');
+
+CALL add_index_if_missing('band', 'idx_band_device_band', 'ALTER TABLE band ADD INDEX idx_band_device_band (device_band)');
+CALL add_index_if_missing('band', 'idx_band_ip_band', 'ALTER TABLE band ADD INDEX idx_band_ip_band (ip_band)');
+CALL add_index_if_missing('band', 'idx_band_country_band', 'ALTER TABLE band ADD INDEX idx_band_country_band (country_band)');
+CALL add_index_if_missing('band', 'idx_band_decoderDans', 'ALTER TABLE band ADD INDEX idx_band_decoderDans (decoderDans)');
+
+CALL add_index_if_missing('StorieView', 'idx_storieview_lookup', 'ALTER TABLE StorieView ADD INDEX idx_storieview_lookup (idsto, item, sid)');
+CALL add_index_if_missing('Top10wall', 'idx_top10wall_uid', 'ALTER TABLE Top10wall ADD INDEX idx_top10wall_uid (uid)');
+CALL add_index_if_missing('Top10wall', 'idx_top10wall_uid_otype', 'ALTER TABLE Top10wall ADD INDEX idx_top10wall_uid_otype (uid, otype)');
+
+DROP PROCEDURE add_index_if_missing;
+--------------
+EXPLAIN SELECT * FROM site WHERE ids = 1;
+EXPLAIN SELECT * FROM hosts WHERE id = 1;
+EXPLAIN SELECT * FROM band WHERE device_band = 'x' OR ip_band = 'x' OR country_band = 'YE' OR decoderDans = 'x';
+EXPLAIN SELECT count(*) as ss FROM StorieView WHERE idsto = 'x' and item = 1 and sid = 'x';
+EXPLAIN SELECT * ,count(*) as top FROM top10wall WHERE uid='x' GROUP BY otype;
+---------------------------
+EXPLAIN
+SELECT uid, otype, COUNT(*) AS top
+FROM Top10wall
+WHERE uid = 'x'
+GROUP BY uid, otype;
+--------------
+EXPLAIN
+SELECT uid, otype, MAX(topic) AS topic, MAX(pic) AS pic, COUNT(*) AS top
+FROM Top10wall
+WHERE uid = 'x'
+GROUP BY uid, otype;
+

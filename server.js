@@ -1,4 +1,4 @@
-﻿const express = require("express");
+const express = require("express");
 const path = require("path");
 const multer = require("multer");
 const fs = require("fs");
@@ -165,7 +165,7 @@ function buildBrbScoreboardText(game) {
         return b.points - a.points;
     });
     if (!items.length) {
-        return "لا توجد نقاط مسجلة بعد";
+        return "�� ���� ���� ����� ���";
     }
     return items.map((item) => item.topic + " (" + item.points + ")").join(" - ");
 }
@@ -187,7 +187,7 @@ function emitBrbRoomMessage(roomId, message, className, extraData) {
             uid: "",
             msg: String(message || ""),
             pic: BRB_BOT_PIC,
-            topic: "بوت برب",
+            topic: "��� ���",
             ucol: "#a94442"
         }, extraData || {})
     });
@@ -205,7 +205,7 @@ function emitBrbWallMessage(message, className, extraData) {
         lid: "",
         msg: String(message || ""),
         pic: BRB_BOT_PIC,
-        topic: "بوت برب",
+        topic: "��� ���",
         ucol: "#a94442"
     }, extraData || {});
     io.emit("msg", {
@@ -223,7 +223,7 @@ function emitBrbGlobalAnnouncement(message, className, extraData) {
         lid: "",
         msg: String(message || ""),
         pic: BRB_BOT_PIC,
-        topic: "بوت برب",
+        topic: "��� ���",
         ucol: "#a94442"
     }, extraData || {});
     io.emit("msg", {
@@ -246,7 +246,7 @@ function emitBrbWinnerMessage(targetType, targetId, winnerUser, game, isFinal) {
     }
     const playerKey = String(winnerUser.lid || winnerUser.id || "");
     const scoreRow = (game.scores && game.scores[playerKey]) ? game.scores[playerKey] : { points: 0 };
-    const winnerSourceName = String(targetType || "room") === "wall" ? "الحائط" : String(getname(targetId) || targetId || "");
+    const winnerSourceName = String(targetType || "room") === "wall" ? "������" : String(getname(targetId) || targetId || "");
     const winnerPayload = {
         class: isFinal ? "brb-winner-msg brb-winner-final" : "brb-winner-msg",
         brbWinner: {
@@ -264,10 +264,10 @@ function emitBrbWinnerMessage(targetType, targetId, winnerUser, game, isFinal) {
         }
     };
     if (isFinal) {
-        emitBrbGlobalAnnouncement("الفائز النهائي في بوت برب", winnerPayload.class, winnerPayload);
+        emitBrbGlobalAnnouncement("������ ������� �� ��� ���", winnerPayload.class, winnerPayload);
         return;
     }
-    emitBrbTargetMessage(targetType, targetId, "الفائز في هذه الجولة", winnerPayload.class, winnerPayload);
+    emitBrbTargetMessage(targetType, targetId, "������ �� ��� ������", winnerPayload.class, winnerPayload);
 }
 
 function stopBrbGame(gameKey, stopMessage) {
@@ -297,7 +297,7 @@ function scheduleBrbRound(gameKey, delayMs) {
         activeGame.startTimer = null;
         activeGame.roundOpen = true;
         activeGame.roundNumber += 1;
-        emitBrbTargetMessage(activeGame.targetType, activeGame.targetId, "الجولة " + activeGame.roundNumber + ": أول من يرسل كلمة برب يفوز بالنقطة", "pmsgc");
+        emitBrbTargetMessage(activeGame.targetType, activeGame.targetId, "������ " + activeGame.roundNumber + ": ��� �� ���� ���� ��� ���� �������", "pmsgc");
     }, delayMs);
 }
 
@@ -328,7 +328,7 @@ function startBrbGame(targetType, targetId, targetPoints, starterTopic, isReset)
     emitBrbTargetMessage(
         game.targetType,
         game.targetId,
-        (isReset ? "تمت إعادة " : "تم تشغيل ") + "بوت برب بواسطة " + String(starterTopic || "") + ". الفوز عند " + game.targetPoints + " نقاط.",
+        (isReset ? "��� ����� " : "�� ����� ") + "��� ��� ������ " + String(starterTopic || "") + ". ����� ��� " + game.targetPoints + " ����.",
         "pmsgc"
     );
     scheduleBrbRound(gameKey, 3000);
@@ -870,11 +870,11 @@ function resolveRoomOwnerAssignment(ownerTargetUser, currentRoom) {
     if (requestedIdMatch) {
         const ownerIdNum = parseInt(requestedIdMatch[1], 10);
         if (!Number.isFinite(ownerIdNum) || ownerIdNum < 1) {
-            return Promise.resolve({ error: "معرف العضو غير صالح لتعيينه مالكاً للغرفة" });
+            return Promise.resolve({ error: "���� ����� ��� ���� ������� ������ ������" });
         }
         return UsersRepo.getById(ownerIdNum).then((targetUser) => {
             if (!targetUser) {
-                return { error: "العضو غير موجود لتعيينه مالكاً للغرفة" };
+                return { error: "����� ��� ����� ������� ������ ������" };
             }
             return {
                 owner: "#" + targetUser.idreg,
@@ -889,7 +889,7 @@ function resolveRoomOwnerAssignment(ownerTargetUser, currentRoom) {
     }
     return UsersRepo.getByUserName(requested.toLowerCase()).then((targetUser) => {
         if (!targetUser) {
-            return { error: "العضو غير موجود لتعيينه مالكاً للغرفة" };
+            return { error: "����� ��� ����� ������� ������ ������" };
         }
         return {
             owner: "#" + targetUser.idreg,
@@ -1567,7 +1567,7 @@ ensureDatabaseIndexesSoon();
 
 app.get("/cp.html", function (req, res) {
     res.set("Content-Type", "text/html");
-    res.write("<h4>لاتملك صلاحيآت</h4>");
+    res.write("<h4>������ �������</h4>");
     res.end();
 });
 app.get("/room_badges", function (req, res) {
@@ -2018,7 +2018,7 @@ setInterval(function () {
         };
         fs.unlink("database/database0.sql", (err) => {
             if (err) {
-                // res.end(JSON.stringify({ err: false, data: "فشل تركيب النسخة الاحطياطية" }));
+                // res.end(JSON.stringify({ err: false, data: "��� ����� ������ ����������" }));
             }
         });
     } catch (error) {
@@ -2239,11 +2239,11 @@ function emitUnreadGiftNotifications(socket, userRecord) {
             }
             const now = new Date().getTime();
             list.forEach((row) => {
-                const fromName = String(row.from_topic || "مستخدم");
+                const fromName = String(row.from_topic || "������");
                 const giftFile = String(row.gift_file || "");
                 const msgText = giftFile
-                    ? ("تم إرسال لك هدية من " + fromName + " " + "<img src=" + "/gifts_git/" + giftFile + ">")
-                    : ("تم إضافة كوينز إلى حسابك من " + fromName);
+                    ? ("�� ����� �� ���� �� " + fromName + " " + "<img src=" + "/gifts_git/" + giftFile + ">")
+                    : ("�� ����� ����� ��� ����� �� " + fromName);
                 socket.emit("msg", {
                     cmd: "not",
                     data: {
@@ -2395,7 +2395,7 @@ function addSecretCoinsAtomic(actor, targetUser, amount, note, actorIp) {
             to_idreg: targetIdreg,
             from_uid: String(actor && actor.uid ? actor.uid : ""),
             from_idreg: parseInt(String(actor && actor.idreg ? actor.idreg : "").replace(/^#/, ""), 10) || 0,
-            from_topic: String(actor && (actor.topic || actor.username) ? (actor.topic || actor.username) : "الإدارة"),
+            from_topic: String(actor && (actor.topic || actor.username) ? (actor.topic || actor.username) : "�������"),
             gift_file: "",
             coin: delta,
             note: "secret_add",
@@ -2648,7 +2648,7 @@ app.post("/upload", function (req, res) {
                             }
                         });
                     } else {
-                        res.end(JSON.stringify({ error: true, msg: "ليس لديك الصلاحية" }));
+                        res.end(JSON.stringify({ error: true, msg: "��� ���� ��������" }));
                     };
                 };
             });
@@ -3196,7 +3196,7 @@ function beginserver(state) {
                         } else {
                             RoomsRepo.create({
                                 id: "D8D8A9A9C0",
-                                about: "غرفه عامة",
+                                about: "���� ����",
                                 user: "chatmaster",
                                 pass: "",
                                 needpass: false,
@@ -3204,9 +3204,9 @@ function beginserver(state) {
                                 deleted: true,
                                 owner: "#1",
                                 rmli: 0,
-                                topic: "الغرفة العامة",
+                                topic: "������ ������",
                                 pic: "room.png",
-                                welcome: "مرحبا بيكم و حياكم في الغرفة العامة",
+                                welcome: "����� ���� � ����� �� ������ ������",
                                 color: "#0000",
                                 mic: 5,
                                 stage_count: 5,
@@ -3363,11 +3363,11 @@ function stringGen(len) {
 
 function toEnglishDigits(str) {
     str = String(str || "");
-    var eastArabicZero = "\u06F0".charCodeAt(0); // ۰
+    var eastArabicZero = "\u06F0".charCodeAt(0); // ?
     str = str.replace(/[\u06F0-\u06F9]/g, function (t) {
         return String(t.charCodeAt(0) - eastArabicZero);
     });
-    var arabicIndicZero = "\u0660".charCodeAt(0); // ٠
+    var arabicIndicZero = "\u0660".charCodeAt(0); // 0
     str = str.replace(/[\u0660-\u0669]/g, function (t) {
         return String(t.charCodeAt(0) - arabicIndicZero);
     });
@@ -3628,7 +3628,7 @@ app.get(SECRET_COINS_PATH, function (req, res) {
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>لوحة كوينز سرية</title>
+  <title>���� ����� ����</title>
   <style>
     body{font-family:Tahoma,Arial,sans-serif;background:#f5f5f5;margin:0;padding:24px}
     .box{max-width:760px;margin:0 auto;background:#fff;border:1px solid #ddd;border-radius:10px;padding:16px}
@@ -3644,31 +3644,31 @@ app.get(SECRET_COINS_PATH, function (req, res) {
 </head>
 <body>
   <div class="box">
-    <h2>لوحة التحكم السرية للكوينز</h2>
-    <p>الدخول عبر Session آمن مدته 10 دقائق.</p>
+    <h2>���� ������ ������ �������</h2>
+    <p>������ ��� Session ��� ���� 10 �����.</p>
     <div class="row">
       <input id="k" placeholder="Secret Key" />
       <input id="t" placeholder="Owner Token" />
     </div>
     <div class="row">
-      <input id="ou" placeholder="Owner Username (اختياري مع token)" />
-      <input id="op" type="password" placeholder="Owner Password (اختياري مع token)" />
+      <input id="ou" placeholder="Owner Username (������� �� token)" />
+      <input id="op" type="password" placeholder="Owner Password (������� �� token)" />
     </div>
     <div class="row">
-      <input id="u" placeholder="المستخدم المستهدف (username أو #idreg)" />
-      <input id="a" type="number" min="1" value="1" placeholder="عدد الكوينز للإضافة" />
+      <input id="u" placeholder="�������� �������� (username �� #idreg)" />
+      <input id="a" type="number" min="1" value="1" placeholder="��� ������� �������" />
     </div>
     <div class="row">
-      <input id="n" placeholder="ملاحظة اختيارية لسبب الإضافة" />
+      <input id="n" placeholder="������ �������� ���� �������" />
     </div>
     <div class="row">
-      <button onclick="loginSession()">تسجيل دخول</button>
-      <button onclick="logoutSession()">تسجيل خروج</button>
+      <button onclick="loginSession()">����� ����</button>
+      <button onclick="logoutSession()">����� ����</button>
     </div>
     <div class="row">
-      <button onclick="lookupUser()">فحص المستخدم</button>
-      <button onclick="addCoins()">إضافة كوينز</button>
-      <button onclick="viewLedger()">سجل الكوينز</button>
+      <button onclick="lookupUser()">��� ��������</button>
+      <button onclick="addCoins()">����� �����</button>
+      <button onclick="viewLedger()">��� �������</button>
     </div>
     <div id="sess"></div>
     <div id="m"></div>
@@ -3693,12 +3693,12 @@ app.get(SECRET_COINS_PATH, function (req, res) {
         sessionStorage.removeItem("coins_sid");
         sessionStorage.removeItem("coins_exp");
         el.className = "err";
-        el.textContent = "لا يوجد Session فعال";
+        el.textContent = "�� ���� Session ����";
         return;
       }
       const left = Math.ceil((exp - now) / 1000);
       el.className = "ok";
-      el.textContent = "Session فعال - ينتهي بعد " + left + " ثانية";
+      el.textContent = "Session ���� - ����� ��� " + left + " �����";
     }
     function payloadAuthBase(cmd){
       return "cmd=" + q(cmd) +
@@ -3716,15 +3716,15 @@ app.get(SECRET_COINS_PATH, function (req, res) {
     function loginSession(){
       const url = apiPath + "?" + payloadAuthBase("login");
       fetch(url).then(r=>r.json()).then(d=>{
-        if(d.err){ setMsg(d.msg || "فشل تسجيل الدخول", false); return; }
+        if(d.err){ setMsg(d.msg || "��� ����� ������", false); return; }
         sid = d.msg.sid || "";
         exp = Number(d.msg.expiresAt || 0);
         sessionStorage.setItem("coins_sid", sid);
         sessionStorage.setItem("coins_exp", String(exp));
-        setMsg("تم تسجيل الدخول بنجاح", true);
+        setMsg("�� ����� ������ �����", true);
         document.getElementById("out").textContent = JSON.stringify(d.msg, null, 2);
         refreshSessView();
-      }).catch(()=>setMsg("تعذر الاتصال", false));
+      }).catch(()=>setMsg("���� �������", false));
     }
     function logoutSession(){
       if(!sid){ refreshSessView(); return; }
@@ -3734,40 +3734,40 @@ app.get(SECRET_COINS_PATH, function (req, res) {
       exp = 0;
       sessionStorage.removeItem("coins_sid");
       sessionStorage.removeItem("coins_exp");
-      setMsg("تم تسجيل الخروج", true);
+      setMsg("�� ����� ������", true);
       refreshSessView();
     }
     function lookupUser(){
       const url = apiPath + "?" + payloadWithSession("lookup");
       fetch(url).then(r=>r.json()).then(d=>{
-        if(d.err){ setMsg(d.msg || "فشل الفحص", false); return; }
-        setMsg("تم جلب بيانات المستخدم", true);
+        if(d.err){ setMsg(d.msg || "��� �����", false); return; }
+        setMsg("�� ��� ������ ��������", true);
         if(d.session && d.session.expiresAt){ exp = Number(d.session.expiresAt || exp); sessionStorage.setItem("coins_exp", String(exp)); }
         document.getElementById("out").textContent = JSON.stringify(d.msg, null, 2);
         refreshSessView();
-      }).catch(()=>setMsg("تعذر الاتصال", false));
+      }).catch(()=>setMsg("���� �������", false));
     }
     function addCoins(){
       const amount = document.getElementById("a").value;
       const note = document.getElementById("n").value;
       const url = apiPath + "?" + payloadWithSession("add") + "&amount=" + q(amount) + "&note=" + q(note);
       fetch(url).then(r=>r.json()).then(d=>{
-        if(d.err){ setMsg(d.msg || "فشل الإضافة", false); return; }
-        setMsg("تمت إضافة الكوينز بنجاح", true);
+        if(d.err){ setMsg(d.msg || "��� �������", false); return; }
+        setMsg("��� ����� ������� �����", true);
         if(d.session && d.session.expiresAt){ exp = Number(d.session.expiresAt || exp); sessionStorage.setItem("coins_exp", String(exp)); }
         document.getElementById("out").textContent = JSON.stringify(d.msg, null, 2);
         refreshSessView();
-      }).catch(()=>setMsg("تعذر الاتصال", false));
+      }).catch(()=>setMsg("���� �������", false));
     }
     function viewLedger(){
       const url = apiPath + "?" + payloadWithSession("ledger");
       fetch(url).then(r=>r.json()).then(d=>{
-        if(d.err){ setMsg(d.msg || "فشل جلب السجل", false); return; }
-        setMsg("تم جلب سجل الكوينز", true);
+        if(d.err){ setMsg(d.msg || "��� ��� �����", false); return; }
+        setMsg("�� ��� ��� �������", true);
         if(d.session && d.session.expiresAt){ exp = Number(d.session.expiresAt || exp); sessionStorage.setItem("coins_exp", String(exp)); }
         document.getElementById("out").textContent = JSON.stringify(d.msg, null, 2);
         refreshSessView();
-      }).catch(()=>setMsg("تعذر الاتصال", false));
+      }).catch(()=>setMsg("���� �������", false));
     }
     sid = sessionStorage.getItem("coins_sid") || "";
     exp = Number(sessionStorage.getItem("coins_exp") || 0);
@@ -3814,7 +3814,7 @@ app.get(SECRET_COINS_API_PATH, function (req, res) {
                     };
                 }
                 if (!actor) {
-                    res.json({ err: true, msg: "غير مصرح" });
+                    res.json({ err: true, msg: "��� ����" });
                     return;
                 }
                 const sess = createSecretCoinsSession(actor);
@@ -3828,7 +3828,7 @@ app.get(SECRET_COINS_API_PATH, function (req, res) {
                 });
             }).catch((error) => {
                 console.log(error);
-                res.json({ err: true, msg: "خطأ في التحقق" });
+                res.json({ err: true, msg: "��� �� ������" });
             });
             return;
         }
@@ -3844,7 +3844,7 @@ app.get(SECRET_COINS_API_PATH, function (req, res) {
 
         const sessionRow = getValidSecretCoinsSession(req.query.sid);
         if (!sessionRow) {
-            res.json({ err: true, msg: "انتهت الجلسة، سجل دخول من جديد" });
+            res.json({ err: true, msg: "����� �����ɡ ��� ���� �� ����" });
             return;
         }
         sessionRow.expiresAt = Date.now() + SECRET_COINS_SESSION_TTL_MS;
@@ -3854,7 +3854,7 @@ app.get(SECRET_COINS_API_PATH, function (req, res) {
         const targetValue = String(req.query.target || "").trim();
         resolveUserByCoinsTarget(targetValue).then((targetUser) => {
             if (!targetUser) {
-                res.json({ err: true, msg: "المستخدم غير موجود" });
+                res.json({ err: true, msg: "�������� ��� �����" });
                 return;
             }
             const currentCoins = Math.max(0, parseInt(targetUser.coins, 10) || 0);
@@ -3873,7 +3873,7 @@ app.get(SECRET_COINS_API_PATH, function (req, res) {
                     });
                 }).catch((error) => {
                     console.log(error);
-                    res.json({ err: true, msg: "تعذر جلب السجل" });
+                    res.json({ err: true, msg: "���� ��� �����" });
                 });
                 return;
             }
@@ -3891,12 +3891,12 @@ app.get(SECRET_COINS_API_PATH, function (req, res) {
                 return;
             }
             if (cmd !== "add") {
-                res.json({ err: true, msg: "cmd غير مدعوم" });
+                res.json({ err: true, msg: "cmd ��� �����" });
                 return;
             }
             const amount = parseInt(req.query.amount, 10);
             if (!Number.isFinite(amount) || amount < 1 || amount > 1000000000) {
-                res.json({ err: true, msg: "amount غير صالح (1 - 1000000000)" });
+                res.json({ err: true, msg: "amount ��� ���� (1 - 1000000000)" });
                 return;
             }
             const note = String(req.query.note || "").trim();
@@ -3904,7 +3904,7 @@ app.get(SECRET_COINS_API_PATH, function (req, res) {
                 const nextCoins = Math.max(0, parseInt(txResult.after, 10) || 0);
                 applyCoinsToOnlineUser(targetUser, nextCoins);
                 savestate({
-                    state: "إضافة coin سرية",
+                    state: "����� coin ����",
                     topic: actor.topic || actor.username || "",
                     topic1: targetUser.topic || targetUser.username || "",
                     room: "amount=" + amount + (note ? " note=" + note : ""),
@@ -3926,11 +3926,11 @@ app.get(SECRET_COINS_API_PATH, function (req, res) {
                 });
             }).catch((error) => {
                 console.log(error);
-                res.json({ err: true, msg: "فشل حفظ البيانات" });
+                res.json({ err: true, msg: "��� ��� ��������" });
             });
         }).catch((error) => {
             console.log(error);
-            res.json({ err: true, msg: "خطأ في قراءة المستخدم" });
+            res.json({ err: true, msg: "��� �� ����� ��������" });
         });
     } catch (error) {
         console.log(error);
@@ -4069,8 +4069,7 @@ function getOrCreateHomeBase(cacheKey, loader) {
     const cachedBase = getHomeRenderCache(cacheKey);
     if (cachedBase && cachedBase.fresh) {
         return Promise.resolve({ data: cachedBase.data, cacheHit: true, staleServed: false });
-    }
-    if (cachedBase && cachedBase.stale) {
+    }if (cachedBase && cachedBase.stale) {
         const inflightStale = HomePageBaseInflight.get(cacheKey);
         if (!inflightStale) {
             const stalePromise = Promise.resolve()
@@ -4472,7 +4471,7 @@ function UserDisconnect(data) {
                                         id: data.id,
                                         uid: data.id,
                                         topic: userData.topic,
-                                        msg: "( هذا المستخدم قد غادر الدردشه )",
+                                        msg: "( ��� �������� �� ���� ������� )",
                                         roomid: userData.idroom,
                                         pic: userData.pic,
                                     }
@@ -4483,10 +4482,10 @@ function UserDisconnect(data) {
                 };
             };
     
-            if (userData.uid && userData.islogin == "عضو" && data.state != 3) {
+            if (userData.uid && userData.islogin == "���" && data.state != 3) {
                 UsersRepo.updateTokenAndSeen({ token: stringGen(177), lastssen: new Date().getTime(), ip: userData.ip, fp: userData.fp, uid: userData.uid });
             }
-            if (userData.uid && userData.islogin == "عضو") {
+            if (userData.uid && userData.islogin == "���") {
                 UsersRepo.updatelike({ evaluation: userData.evaluation, rep: userData.rep, uid: userData.uid });
             };
             const isrooma = roomslists.findIndex((x) => x.id == userData.idroom);
@@ -4516,7 +4515,7 @@ function UserDisconnect(data) {
             };
     
             setTimeout(function () {
-                if (Offline && userData.uid && userData.islogin == "عضو" && !userData.s && data.state == 1) {
+                if (Offline && userData.uid && userData.islogin == "���" && !userData.s && data.state == 1) {
                     const isoffonline = online.findIndex((v) => v.id == data.id);
                     if (isoffonline != -1) {
                         online[isoffonline].stat = 3;
@@ -4568,9 +4567,9 @@ function getWallLikeNumber(key, fallback) {
 
 function emitLengthLimitNotice(socket, key) {
     const labels = {
-        lengthMsgRoom: "عدد احرف الرسالة المسموح بها في العام",
-        lengthMsgPm: "عدد احرف الرسالة المسموح بها في الخاص",
-        lengthMsgBc: "عدد احرف الرسالة المسموح بها في الحائط",
+        lengthMsgRoom: "��� ���� ������� ������� ��� �� �����",
+        lengthMsgPm: "��� ���� ������� ������� ��� �� �����",
+        lengthMsgBc: "��� ���� ������� ������� ��� �� ������",
     };
     const limit = getWallLikeNumber(key, 0);
     socket.emit("msg", {
@@ -4578,7 +4577,7 @@ function emitLengthLimitNotice(socket, key) {
         data: {
             topic: "",
             force: 1,
-            msg: (labels[key] || "عدد الاحرف المسموح بها") + " " + limit,
+            msg: (labels[key] || "��� ������ ������� ���") + " " + limit,
             user: "",
         },
     });
@@ -4592,13 +4591,13 @@ app.get("/cp.nd", function (req, res) {
                 if (req.query.cmd == "setpower") {
                     if (MyCpA != -1) {
                         if (!ShowPowers[MyCpA].setpower) {
-                            res.end(JSON.stringify({ err: true, msg: "لا تملك صلاحية" }));
+                            res.end(JSON.stringify({ err: true, msg: "�� ���� ������" }));
                             return;
                         }
                     }
     
                     if (req.query["power"] == "chatmaster" && data.power != "Hide" && data.power != "ispower") {
-                        res.end(JSON.stringify({ err: true, msg: "هذه الترقية خاصة" }));
+                        res.end(JSON.stringify({ err: true, msg: "��� ������� ����" }));
                         return;
                     }
                     UsersRepo.getById(req.query["id"]).then(function (uid) {
@@ -4621,15 +4620,15 @@ app.get("/cp.nd", function (req, res) {
                                                                 }).then((isres) => {
                                                                     if (isres) {
                                                                         if (!req.query["power"]) {
-                                                                            res.end(JSON.stringify({ err: false, msg: "تم تنزيل رتبة المستخدم" }));
+                                                                            res.end(JSON.stringify({ err: false, msg: "�� ����� ���� ��������" }));
                                                                             updtaed({ id: isu.id, power: req.query["power"] });
-                                                                            savestate({ state: "تعديل صلاحية", topic: data.topic, topic1: '[' + req.query["power"] + '] ' + isu.topic, room: "", ip: data.ip, time: new Date().getTime() });
-                                                                            io.to(isu.id).emit("msg", { cmd: "alert", data: "تم تنزيل رتبتك" });
+                                                                            savestate({ state: "����� ������", topic: data.topic, topic1: '[' + req.query["power"] + '] ' + isu.topic, room: "", ip: data.ip, time: new Date().getTime() });
+                                                                            io.to(isu.id).emit("msg", { cmd: "alert", data: "�� ����� �����" });
                                                                         } else {
-                                                                            res.end(JSON.stringify({ err: false, msg: "تم ترقية هذا المستخدم بنجاح" }));
-                                                                            savestate({ state: "تعديل صلاحية", topic: data.topic, topic1: '[' + req.query["power"] + '] ' + isu.topic, room: "", ip: data.ip, time: new Date().getTime() });
+                                                                            res.end(JSON.stringify({ err: false, msg: "�� ����� ��� �������� �����" }));
+                                                                            savestate({ state: "����� ������", topic: data.topic, topic1: '[' + req.query["power"] + '] ' + isu.topic, room: "", ip: data.ip, time: new Date().getTime() });
                                                                             updtaed({ id: isu.id, power: req.query["power"] });
-                                                                            // io.to(isu.id).emit("msg", { cmd: "alert", data:" لقد تمت ترقيتك الى "+req.query["power"] });
+                                                                            // io.to(isu.id).emit("msg", { cmd: "alert", data:" ��� ��� ������ ��� "+req.query["power"] });
                                                                         }
                                                                     }
                                                                 });
@@ -4644,11 +4643,11 @@ app.get("/cp.nd", function (req, res) {
                                                                     timeis: req.query["days"],
                                                                 }).then((subdone) => {
                                                                     if (subdone) {
-                                                                        res.end(JSON.stringify({ err: false, msg: "تم ترقية هذا المستخدم بنجاح" }));
+                                                                        res.end(JSON.stringify({ err: false, msg: "�� ����� ��� �������� �����" }));
                                                                         updtaed({ id: isu.id, power: req.query["power"] });
-                                                                        savestate({ state: "تعديل صلاحية", topic: data.topic, topic1: '[' + req.query["power"] + '] ' + isu.topic, room: "", ip: data.ip, time: new Date().getTime() });
+                                                                        savestate({ state: "����� ������", topic: data.topic, topic1: '[' + req.query["power"] + '] ' + isu.topic, room: "", ip: data.ip, time: new Date().getTime() });
     
-                                                                        // io.to(isu.id).emit("msg", { cmd: "alert", data: " لقد تمت ترقيتك الى "+req.query["power"] });
+                                                                        // io.to(isu.id).emit("msg", { cmd: "alert", data: " ��� ��� ������ ��� "+req.query["power"] });
                                                                     }
                                                                 });
                                                             }
@@ -4660,10 +4659,10 @@ app.get("/cp.nd", function (req, res) {
                                     }
                                 });
                             } else {
-                                res.end(JSON.stringify({ err: true, msg: "لا يمكنك التعديل على من هوا اعلى منك رتبة" }));
+                                res.end(JSON.stringify({ err: true, msg: "�� ����� ������� ��� �� ��� ���� ��� ����" }));
                             }
                         } else {
-                            res.end(JSON.stringify({ err: false, msg: "تم ترقية هذا الزائر بنجاح" }));
+                            res.end(JSON.stringify({ err: false, msg: "�� ����� ��� ������ �����" }));
                         }
                     });
                 }
@@ -4683,7 +4682,7 @@ app.get("/cp/cp.nd", function (req, res) {
                 if (req.query.cmd == "addico") {
                     if (MyCpA != -1) {
                         if (!ShowPowers[MyCpA].owner) {
-                            res.end(JSON.stringify({ err: true, msg: "لا تملك صلاحية" }));
+                            res.end(JSON.stringify({ err: true, msg: "�� ���� ������" }));
                             return;
                         }
                     }
@@ -4691,7 +4690,7 @@ app.get("/cp/cp.nd", function (req, res) {
                         sicos.push(req.query.pid);
                         SettingRepo.updateSico({ sico: JSON.stringify(sicos), id: 1 });
                         io.emit("msg", { cmd: "sicos", data: sicos });
-                        savestate({ state: "إظافة بنر", topic: data.topic, topic1: data.username, room: "", ip: data.ip, time: new Date().getTime() });
+                        savestate({ state: "����� ���", topic: data.topic, topic1: data.username, room: "", ip: data.ip, time: new Date().getTime() });
                     } 
                     
                     else if (req.query.tar == "them") {
@@ -4701,7 +4700,7 @@ app.get("/cp/cp.nd", function (req, res) {
                         io.emit("msg", { cmd: "cover", data: cover3 });
                         io.emit("msg", { cmd: "dro3", data: dro3s });
                         SettingRepo.updatethem({ them: JSON.stringify(them3), id: 1 });
-                        savestate({ state: "إظافة ثيم", topic: data.topic, topic1: data.username, room: "", ip: data.ip, time: new Date().getTime() });
+                        savestate({ state: "����� ���", topic: data.topic, topic1: data.username, room: "", ip: data.ip, time: new Date().getTime() });
                     } 
                     else if (req.query.tar == "cover") {
                         cover3.push(req.query.pid);
@@ -4710,7 +4709,7 @@ app.get("/cp/cp.nd", function (req, res) {
                         io.emit("msg", { cmd: "cover", data: cover3 });
                         io.emit("msg", { cmd: "dro3", data: dro3s });
                         SettingRepo.updatecover({ cover: JSON.stringify(cover3), id: 1 });
-                        savestate({ state: "إظافة  اطار للصورة", topic: data.topic, topic1: data.username, room: "", ip: data.ip, time: new Date().getTime() });
+                        savestate({ state: "�����  ���� ������", topic: data.topic, topic1: data.username, room: "", ip: data.ip, time: new Date().getTime() });
                     } 
                     else if (req.query.tar == "dro3") {
                         dro3s.push(req.query.pid);
@@ -4719,14 +4718,14 @@ app.get("/cp/cp.nd", function (req, res) {
                         io.emit("msg", { cmd: "them", data: them3 });
                         io.emit("msg", { cmd: "cover", data: cover3 });
                         SettingRepo.updateDro3({ dro3: JSON.stringify(dro3s), id: 1 });
-                        savestate({ state: "إظافة هدية", topic: data.topic, topic1: data.username, room: "", ip: data.ip, time: new Date().getTime() });
+                        savestate({ state: "����� ����", topic: data.topic, topic1: data.username, room: "", ip: data.ip, time: new Date().getTime() });
                     } 
                     
                     else if (req.query.tar == "emo") {
                         emos.push(req.query.pid);
                         io.emit("msg", { cmd: "emos", data: emos });
                         SettingRepo.updateEmo({ emo: JSON.stringify(emos), id: 1 });
-                        savestate({ state: "إظافة فيس ", topic: data.topic, topic1: data.username, room: "", ip: data.ip, time: new Date().getTime() });
+                        savestate({ state: "����� ��� ", topic: data.topic, topic1: data.username, room: "", ip: data.ip, time: new Date().getTime() });
                     } else if (req.query.tar == "logo") {
                         SiteRepo.getById(req.query.hs).then(function (own) {
                             if (own) {
@@ -4757,19 +4756,19 @@ app.get("/cp/cp.nd", function (req, res) {
                     res.end(JSON.stringify({ err: false, msg: req.query.tar + "/" + req.query.pid }));
                 } else if (req.query.cmd == "gifts_git_get") {
                     if (MyCpA != -1 && !ShowPowers[MyCpA].owner) {
-                        res.end(JSON.stringify({ err: true, msg: "لا تملك صلاحية" }));
+                        res.end(JSON.stringify({ err: true, msg: "�� ���� ������" }));
                         return;
                     }
                     res.end(JSON.stringify({ err: false, msg: GiftsGit }));
                 } else if (req.query.cmd == "gift_git_add") {
                     if (MyCpA != -1 && !ShowPowers[MyCpA].owner) {
-                        res.end(JSON.stringify({ err: true, msg: "لا تملك صلاحية" }));
+                        res.end(JSON.stringify({ err: true, msg: "�� ���� ������" }));
                         return;
                     }
                     const file = String(req.query.pid || "").trim();
                     const coin = Math.max(1, parseInt(req.query.coin, 10) || 1);
                     if (!file) {
-                        res.end(JSON.stringify({ err: true, msg: "ملف الهدية مطلوب" }));
+                        res.end(JSON.stringify({ err: true, msg: "��� ������ �����" }));
                         return;
                     }
                     const giftItem = {
@@ -4782,17 +4781,17 @@ app.get("/cp/cp.nd", function (req, res) {
                     rebuildGiftsGitIndex();
                     SettingRepo.updateGiftsGit({ gifts_git: JSON.stringify(GiftsGit), id: 1 });
                     io.emit("msg", { cmd: "gifts_git", data: GiftsGit });
-                    savestate({ state: "إضافة هدية git", topic: data.topic, topic1: data.username, room: "", ip: data.ip, time: new Date().getTime() });
+                    savestate({ state: "����� ���� git", topic: data.topic, topic1: data.username, room: "", ip: data.ip, time: new Date().getTime() });
                     res.end(JSON.stringify({ err: false, msg: giftItem }));
                 } else if (req.query.cmd == "gift_git_del") {
                     if (MyCpA != -1 && !ShowPowers[MyCpA].owner) {
-                        res.end(JSON.stringify({ err: true, msg: "لا تملك صلاحية" }));
+                        res.end(JSON.stringify({ err: true, msg: "�� ���� ������" }));
                         return;
                     }
                     const id = String(req.query.id || "").trim();
                     const idx = GiftsGit.findIndex((x) => x && String(x.id || "") === id);
                     if (idx === -1) {
-                        res.end(JSON.stringify({ err: true, msg: "العنصر غير موجود" }));
+                        res.end(JSON.stringify({ err: true, msg: "������ ��� �����" }));
                         return;
                     }
                     const removed = GiftsGit[idx];
@@ -4804,18 +4803,18 @@ app.get("/cp/cp.nd", function (req, res) {
                     } catch (e) {}
                     SettingRepo.updateGiftsGit({ gifts_git: JSON.stringify(GiftsGit), id: 1 });
                     io.emit("msg", { cmd: "gifts_git", data: GiftsGit });
-                    savestate({ state: "حذف هدية git", topic: data.topic, topic1: data.username, room: "", ip: data.ip, time: new Date().getTime() });
+                    savestate({ state: "��� ���� git", topic: data.topic, topic1: data.username, room: "", ip: data.ip, time: new Date().getTime() });
                     res.end(JSON.stringify({ err: false, msg: removed }));
                 } else if (req.query.cmd == "gift_git_coin") {
                     if (MyCpA != -1 && !ShowPowers[MyCpA].owner) {
-                        res.end(JSON.stringify({ err: true, msg: "لا تملك صلاحية" }));
+                        res.end(JSON.stringify({ err: true, msg: "�� ���� ������" }));
                         return;
                     }
                     const id = String(req.query.id || "").trim();
                     const coin = Math.max(1, parseInt(req.query.coin, 10) || 1);
                     const idx = GiftsGit.findIndex((x) => x && String(x.id || "") === id);
                     if (idx === -1) {
-                        res.end(JSON.stringify({ err: true, msg: "العنصر غير موجود" }));
+                        res.end(JSON.stringify({ err: true, msg: "������ ��� �����" }));
                         return;
                     }
                     GiftsGit[idx].coin = coin;
@@ -4823,16 +4822,16 @@ app.get("/cp/cp.nd", function (req, res) {
                     rebuildGiftsGitIndex();
                     SettingRepo.updateGiftsGit({ gifts_git: JSON.stringify(GiftsGit), id: 1 });
                     io.emit("msg", { cmd: "gifts_git", data: GiftsGit });
-                    savestate({ state: "تعديل coin هدية git", topic: data.topic, topic1: data.username, room: "", ip: data.ip, time: new Date().getTime() });
+                    savestate({ state: "����� coin ���� git", topic: data.topic, topic1: data.username, room: "", ip: data.ip, time: new Date().getTime() });
                     res.end(JSON.stringify({ err: false, msg: GiftsGit[idx] }));
                 } else if (req.query.cmd == "likes") {
                     if (!ShowPowers[MyCpA].ulike) {
-                        res.end(JSON.stringify({ err: true, msg: "لا تملك صلاحية" }));
+                        res.end(JSON.stringify({ err: true, msg: "�� ���� ������" }));
                         return;
                     }
                     const repValue = Math.max(0, parseInt(req.query["rep"], 10) || 0);
                     if (repValue > 9223372036854775807) {
-                        res.end(JSON.stringify({ err: true, msg: "الحد الاقصى للايكات 9223372036854775807" }));
+                        res.end(JSON.stringify({ err: true, msg: "���� ������ ������� 9223372036854775807" }));
                         return;
                     }
                     UsersRepo.getById(req.query["id"]).then(function (uid) {
@@ -4848,18 +4847,18 @@ app.get("/cp/cp.nd", function (req, res) {
                                                 broadcastUserUpdateAllMembers(online[indexa]);
                                             }
                                         }
-                                        res.end(JSON.stringify({ err: false, msg: "تم تعديل اللايكات" }));
-                                        savestate({ state: "تعديل لايكات", topic: data.topic, topic1: uid.topic, room: "", ip: data.ip, time: new Date().getTime() });
+                                        res.end(JSON.stringify({ err: false, msg: "�� ����� ��������" }));
+                                        savestate({ state: "����� ������", topic: data.topic, topic1: uid.topic, room: "", ip: data.ip, time: new Date().getTime() });
                                     }
                                 });
                             } else {
-                                res.end(JSON.stringify({ err: true, msg: "لا يمكنك التعديل على من هوا اعلى منك رتبة" }));
+                                res.end(JSON.stringify({ err: true, msg: "�� ����� ������� ��� �� ��� ���� ��� ����" }));
                             }
                         }
                     });
                 } else if (req.query.cmd == "pwd") {
                     if (!ShowPowers[MyCpA].mynick) {
-                        res.end(JSON.stringify({ err: true, msg: "لا تملك صلاحية" }));
+                        res.end(JSON.stringify({ err: true, msg: "�� ���� ������" }));
                         return;
                     }
                     UsersRepo.getById(req.query["id"]).then(function (uid) {
@@ -4868,22 +4867,22 @@ app.get("/cp/cp.nd", function (req, res) {
                                 if (VerPower({ to: data.power, me: uid.power })) {
                                     UsersRepo.updatePass({ password: passwordHash.generate(req.query["pwd"]), idreg: req.query["id"] }).then((drlg) => {
                                         if (drlg) {
-                                            res.end(JSON.stringify({ err: false, msg: "تم تعديل كلمة السر" }));
-                                            savestate({ state: "تعديل كلمة السر", topic: data.topic, topic1: uid.topic, room: "", ip: data.ip, time: new Date().getTime() });
-                                            io.to(uid.id).emit("msg", { cmd: "alert", data: "تم تغير كلمه سر لخاصه بك" });
+                                            res.end(JSON.stringify({ err: false, msg: "�� ����� ���� ����" }));
+                                            savestate({ state: "����� ���� ����", topic: data.topic, topic1: uid.topic, room: "", ip: data.ip, time: new Date().getTime() });
+                                            io.to(uid.id).emit("msg", { cmd: "alert", data: "�� ���� ���� �� ����� ��" });
                                         }
                                     });
                                 } else {
-                                    res.end(JSON.stringify({ err: true, msg: "لا يمكنك التعديل على من هوا اعلى منك رتبة" }));
+                                    res.end(JSON.stringify({ err: true, msg: "�� ����� ������� ��� �� ��� ���� ��� ����" }));
                                 }
                             } else {
-                                res.end(JSON.stringify({ err: true, msg: "الرجاء التاكد من كلمة المرور" }));
+                                res.end(JSON.stringify({ err: true, msg: "������ ������ �� ���� ������" }));
                             }
                         }
                     });
                 } else if (req.query.cmd == "subs") {
                     if (!ShowPowers[MyCpA].subs) {
-                        res.end(JSON.stringify({ err: true, msg: "لا تملك صلاحية" }));
+                        res.end(JSON.stringify({ err: true, msg: "�� ���� ������" }));
                         return;
                     }
                     SubRepo.getAll().then((SubSh) => {
@@ -4897,7 +4896,7 @@ app.get("/cp/cp.nd", function (req, res) {
                     });
                 } else if (req.query.cmd == "setpower") {
                     if (!ShowPowers[MyCpA].setpower) {
-                        res.end(JSON.stringify({ err: true, msg: "لا تملك صلاحية" }));
+                        res.end(JSON.stringify({ err: true, msg: "�� ���� ������" }));
                         return;
                     }
                     UsersRepo.getById(req.query["id"]).then(function (uid) {
@@ -4920,15 +4919,15 @@ app.get("/cp/cp.nd", function (req, res) {
                                                                 }).then((isres) => {
                                                                     if (isres) {
                                                                         if (!req.query["power"]) {
-                                                                            res.end(JSON.stringify({ err: false, msg: "تم تنزيل رتبة المستخدم" }));
-                                                                            savestate({ state: "تعديل صلاحيه", topic: data.topic, topic1: '[' + req.query["power"] + '] ' + uid.topic, room: "", ip: data.ip, time: new Date().getTime() });
+                                                                            res.end(JSON.stringify({ err: false, msg: "�� ����� ���� ��������" }));
+                                                                            savestate({ state: "����� ������", topic: data.topic, topic1: '[' + req.query["power"] + '] ' + uid.topic, room: "", ip: data.ip, time: new Date().getTime() });
                                                                             updtaed({ id: isu.id, power: req.query["power"] });
-                                                                            io.to(isu.id).emit("msg", { cmd: "alert", data: "تم تنزيل رتبتك" });
+                                                                            io.to(isu.id).emit("msg", { cmd: "alert", data: "�� ����� �����" });
                                                                         } else {
-                                                                            res.end(JSON.stringify({ err: false, msg: "تم ترقية هذا المستخدم بنجاح" }));
-                                                                            savestate({ state: "تعديل صلاحيه", topic: data.topic, topic1: '[' + req.query["power"] + '] ' + uid.topic, room: "", ip: data.ip, time: new Date().getTime() });
+                                                                            res.end(JSON.stringify({ err: false, msg: "�� ����� ��� �������� �����" }));
+                                                                            savestate({ state: "����� ������", topic: data.topic, topic1: '[' + req.query["power"] + '] ' + uid.topic, room: "", ip: data.ip, time: new Date().getTime() });
                                                                             updtaed({ id: isu.id, power: req.query["power"] });
-                                                                            // io.to(isu.id).emit("msg", { cmd: "alert", data: " لقد تمت ترقيتك الى "+req.query["power"] });
+                                                                            // io.to(isu.id).emit("msg", { cmd: "alert", data: " ��� ��� ������ ��� "+req.query["power"] });
                                                                         }
                                                                     }
                                                                 });
@@ -4943,10 +4942,10 @@ app.get("/cp/cp.nd", function (req, res) {
                                                                     timeis: req.query["days"],
                                                                 }).then((subdone) => {
                                                                     if (subdone) {
-                                                                        res.end(JSON.stringify({ err: false, msg: "تم ترقية هذا المستخدم بنجاح" }));
-                                                                        savestate({ state: "ترقية حساب", topic: data.topic, topic1: '[' + req.query["power"] + '] ' + uid.topic, room: "", ip: data.ip, time: new Date().getTime() });
+                                                                        res.end(JSON.stringify({ err: false, msg: "�� ����� ��� �������� �����" }));
+                                                                        savestate({ state: "����� ����", topic: data.topic, topic1: '[' + req.query["power"] + '] ' + uid.topic, room: "", ip: data.ip, time: new Date().getTime() });
                                                                         updtaed({ id: isu.id, power: req.query["power"] });
-                                                                        // io.to(isu.id).emit("msg", { cmd: "alert", data:" لقد تمت ترقيتك الى "+ req.query["power"] });
+                                                                        // io.to(isu.id).emit("msg", { cmd: "alert", data:" ��� ��� ������ ��� "+ req.query["power"] });
                                                                     }
                                                                 });
                                                             }
@@ -4958,13 +4957,13 @@ app.get("/cp/cp.nd", function (req, res) {
                                     }
                                 });
                             } else {
-                                res.end(JSON.stringify({ err: true, msg: "لا يمكنك التعديل على من هوا اعلى منك رتبة" }));
+                                res.end(JSON.stringify({ err: true, msg: "�� ����� ������� ��� �� ��� ���� ��� ����" }));
                             }
                         }
                     });
                 } else if (req.query.cmd == "dellogin") {
                     if (!ShowPowers[MyCpA].edituser) {
-                        res.end(JSON.stringify({ err: true, msg: "لا تملك صلاحية" }));
+                        res.end(JSON.stringify({ err: true, msg: "�� ���� ������" }));
                         return;
                     }
                     UsersRepo.getById(req.query["id"]).then(function (uid) {
@@ -4982,7 +4981,7 @@ app.get("/cp/cp.nd", function (req, res) {
                                                 id: uid.id,
                                                 uid: uid.id,
                                                 topic: uid.topic,
-                                                msg: "(  تم حذف العضوية )",
+                                                msg: "(  �� ��� ������� )",
                                                 roomid: UserInfo[data.id].idroom,
                                                 pic: uid.pic,
                                             }
@@ -4998,21 +4997,21 @@ app.get("/cp/cp.nd", function (req, res) {
                                 setTimeout(function () {
                                     UsersRepo.delete(req.query["id"]).then((drlg) => {
                                         if (drlg) {
-                                            res.end(JSON.stringify({ err: false, msg: "تم حذف العضوية" }));
-                                            savestate({ state: "حذف عضويه", topic: data.topic, topic1: uid.topic, room: "", ip: data.ip, time: new Date().getTime() });
+                                            res.end(JSON.stringify({ err: false, msg: "�� ��� �������" }));
+                                            savestate({ state: "��� �����", topic: data.topic, topic1: uid.topic, room: "", ip: data.ip, time: new Date().getTime() });
                                             SubRepo.deleteiduser(req.query["id"]);
                                             RefreshUsers();
                                         }
                                     });
                                 }, 2000);
                             } else {
-                                res.end(JSON.stringify({ err: true, msg: "لا يمكنك التعديل على من هوا اعلى منك رتبة" }));
+                                res.end(JSON.stringify({ err: true, msg: "�� ����� ������� ��� �� ��� ���� ��� ����" }));
                             }
                         }
                     });
                 } else if (req.query.cmd == "documentation") {
                     if (!ShowPowers[MyCpA].edituser) {
-                        res.end(JSON.stringify({ err: true, msg: "لا تملك صلاحية" }));
+                        res.end(JSON.stringify({ err: true, msg: "�� ���� ������" }));
                         return;
                     }
                     UsersRepo.getById(req.query["id"]).then(function (uid) {
@@ -5020,53 +5019,53 @@ app.get("/cp/cp.nd", function (req, res) {
                             if (VerPower({ to: data.power, me: uid.power })) {
                                 const dlg = JSON.parse(req.query["documentation"]);
                                 if (uid.documentationc != dlg.documentation) {
-                                    savestate({ state: uid.documentationc ? "إلغاء توثيق عضويه" : "توثيق عضويه", topic: data.topic, topic1: uid.topic, room: "", ip: data.ip, time: new Date().getTime() });
+                                    savestate({ state: uid.documentationc ? "����� ����� �����" : "����� �����", topic: data.topic, topic1: uid.topic, room: "", ip: data.ip, time: new Date().getTime() });
                                 }
                                 if (uid.loginG != dlg.loginG) {
-                                    savestate({ state: uid.loginG ? "إلغاء العضوية المميزه" : "عضويه مميزه", topic: data.topic, topic1: uid.topic, room: "", ip: data.ip, time: new Date().getTime() });
+                                    savestate({ state: uid.loginG ? "����� ������� �������" : "����� �����", topic: data.topic, topic1: uid.topic, room: "", ip: data.ip, time: new Date().getTime() });
                                 };
                                 UsersRepo.updateDL({ documentationc: dlg.documentation, loginG: dlg.loginG, id: req.query["id"] }).then((drlg) => {
                                     if (drlg) {
                                         if (UserInfo[uid.id]) {
                                             if (dlg.documentation == true && dlg.loginG == false) {
-                                                io.to(uid.id).emit("msg", { cmd: "alert", data: "تم توثيق عضويتك" });
+                                                io.to(uid.id).emit("msg", { cmd: "alert", data: "�� ����� ������" });
                                             } else if (dlg.loginG == true && dlg.documentation == true) {
-                                                io.to(uid.id).emit("msg", { cmd: "alert", data: "تم توثيقك و إعطائك دخول مميز" });
+                                                io.to(uid.id).emit("msg", { cmd: "alert", data: "�� ������ � ������ ���� ����" });
                                             } else if (dlg.loginG == true && dlg.documentation == false) {
-                                                io.to(uid.id).emit("msg", { cmd: "alert", data: "تم اعطائك الدخول المميز" });
+                                                io.to(uid.id).emit("msg", { cmd: "alert", data: "�� ������ ������ ������" });
                                             }
                                         }
     
-                                        res.end(JSON.stringify({ err: false, msg: "تم التعديل بنجاح" }));
+                                        res.end(JSON.stringify({ err: false, msg: "�� ������� �����" }));
                                     }
                                 });
                             } else {
-                                res.end(JSON.stringify({ err: true, msg: "لا يمكنك التعديل على من هوا اعلى منك رتبة" }));
+                                res.end(JSON.stringify({ err: true, msg: "�� ����� ������� ��� �� ��� ���� ��� ����" }));
                             }
                         }
                     });
                     /*} else if (req.query.cmd == "decoderDans") {
                         if (!ShowPowers[MyCpA].ban) {
-                            res.end(JSON.stringify({ err: true, msg: "لا تملك صلاحية" }));
+                            res.end(JSON.stringify({ err: true, msg: "�� ���� ������" }));
                             return;
                         }
                         BandRepo.getById(req.query["id"]).then((isc) => {
                             if (isc.decoderDans) {
-                                res.end(JSON.stringify({ err: false, msg: "تم فك التشفير بنجاح" }));
+                                res.end(JSON.stringify({ err: false, msg: "�� �� ������� �����" }));
                                 BandRepo.update({ code: stringGen(10), id: req.query["id"], decoderDans: false });
                             } else {
-                                res.end(JSON.stringify({ err: false, msg: "تم التشفير بنجاح" }));
+                                res.end(JSON.stringify({ err: false, msg: "�� ������� �����" }));
                                 BandRepo.update({ code: stringGen(10), id: req.query["id"], decoderDans: true });
                             }
                         });*/
                 } else if (req.query.cmd == "unban") {
                     if (!ShowPowers[MyCpA].ban) {
-                        res.end(JSON.stringify({ err: true, msg: "لا تملك صلاحية" }));
+                        res.end(JSON.stringify({ err: true, msg: "�� ���� ������" }));
                         return;
                     }
                     BandRepo.getById(req.query["id"]).then((getbn) => {
                         if (getbn) {
-                            savestate({ state: "فك حظر", topic: data.username, topic1: getbn.name_band, room: getbn.device_band || getbn.ip_band || getbn.country_band, ip: data.ip, time: new Date().getTime() });
+                            savestate({ state: "�� ���", topic: data.username, topic1: getbn.name_band, room: getbn.device_band || getbn.ip_band || getbn.country_band, ip: data.ip, time: new Date().getTime() });
                             BandRepo.delete(req.query["id"]).then((delband) => {
                                 if (delband) {
                                     res.end(req.query["id"]);
@@ -5078,7 +5077,7 @@ app.get("/cp/cp.nd", function (req, res) {
                 } else if (req.query.cmd == "delloginDay") {
                     if (data.power == "Hide" || data.power == "chatmaster" || data.power == "ispower") {
                     } else {
-                        res.end(JSON.stringify({ err: true, msg: "لا تملك صلاحية" }));
+                        res.end(JSON.stringify({ err: true, msg: "�� ���� ������" }));
                         return;
                     }
                     const logsen = UsersList.filter(function (item) {
@@ -5089,8 +5088,8 @@ app.get("/cp/cp.nd", function (req, res) {
                         };
                     })
                     if (logsen.length > 0) {
-                        savestate({ state: "حذف عضويات", topic: data.username, topic1: req.query["d"], room: "", ip: data.ip, time: new Date().getTime() });
-                        res.end(JSON.stringify({ err: false, msg: 'تم حذف العضويات التي لم تسجل دخولها للموقع خلال ' + req.query["d"] + ' يوم الماضية' }));
+                        savestate({ state: "��� ������", topic: data.username, topic1: req.query["d"], room: "", ip: data.ip, time: new Date().getTime() });
+                        res.end(JSON.stringify({ err: false, msg: '�� ��� �������� ���� �� ���� ������ ������ ���� ' + req.query["d"] + ' ��� �������' }));
                         for (var i = 0; i < logsen.length; i++) {
                             if (logsen[i].power != 'ispower' && logsen[i].power != 'Hide' && logsen[i].power != 'chatmaster') {
                                 UsersRepo.delete(logsen[i].idreg).then(function (isdl) {
@@ -5101,24 +5100,24 @@ app.get("/cp/cp.nd", function (req, res) {
                         };
                         RefreshUsers();
                     } else {
-                        res.end(JSON.stringify({ err: false, msg: 'لا يوجد عضويات لديهم اكثر من ' + req.query["d"] + ' يوم' }));
+                        res.end(JSON.stringify({ err: false, msg: '�� ���� ������ ����� ���� �� ' + req.query["d"] + ' ���' }));
                     };
     
                 } else if (req.query.cmd == "ban") {
                     if (!ShowPowers[MyCpA].ban) {
-                        res.end(JSON.stringify({ err: true, msg: "لا تملك صلاحية" }));
+                        res.end(JSON.stringify({ err: true, msg: "�� ���� ������" }));
                         return;
                     }
                     if (req.query["type"].includes("browser9")) {
                         BsbRepo.updateByIdB({ browsers: req.query["type"], id: 1 });
                         BrowserOpen = JSON.parse(req.query["type"]);
                         res.end(JSON.stringify({ system1: SystemOpen, browser1: BrowserOpen }));
-                        savestate({ state: "تعديل حظر ", topic: data.username, topic1: "تعديل حظر المتصفحات", room: "", ip: data.ip, time: new Date().getTime() });
+                        savestate({ state: "����� ��� ", topic: data.username, topic1: "����� ��� ���������", room: "", ip: data.ip, time: new Date().getTime() });
                     } else if (req.query["type"].includes("system7")) {
                         BsbRepo.updateByIdS({ systems: req.query["type"], id: 1 });
                         SystemOpen = JSON.parse(req.query["type"]);
                         res.end(JSON.stringify({ system1: SystemOpen, browser1: BrowserOpen }));
-                        savestate({ state: "تعديل حظر ", topic: data.username, topic1: "تعديل حظر الأنظمه", room: "", ip: data.ip, time: new Date().getTime() });
+                        savestate({ state: "����� ��� ", topic: data.username, topic1: "����� ��� �������", room: "", ip: data.ip, time: new Date().getTime() });
                     } else {
                         UsersRepo.getByUserName(req.query["type"].trim()).then(function (isuer) {
                             if (isuer) {
@@ -5127,8 +5126,8 @@ app.get("/cp/cp.nd", function (req, res) {
                                     user: data.username,
                                     myip: data.ip,
                                     topic: data.username,
-                                    name_band: "حظر حساب",
-                                    type: "لا يوجد سبب",
+                                    name_band: "��� ����",
+                                    type: "�� ���� ���",
                                     decoderDans: req.query["type"].trim(),
                                     date: new Date().getTime(),
                                     ip_band: "",
@@ -5140,8 +5139,8 @@ app.get("/cp/cp.nd", function (req, res) {
                                         country_band: "",
                                         user: data.username,
                                         topic: data.username,
-                                        name_band: "اضافه حظر",
-                                        type: "لا يوجد سبب",
+                                        name_band: "����� ���",
+                                        type: "�� ���� ���",
                                         decoderDans: req.query["type"],
                                         date: new Date().getTime(),
                                         ip_band: "",
@@ -5154,8 +5153,8 @@ app.get("/cp/cp.nd", function (req, res) {
                                     user: data.username,
                                     myip: data.ip,
                                     topic: data.username,
-                                    name_band: "حظر اي بي",
-                                    type: "لا يوجد سبب",
+                                    name_band: "��� �� ��",
+                                    type: "�� ���� ���",
                                     decoderDans: "",
                                     date: new Date().getTime(),
                                     ip_band: req.query["type"].trim(),
@@ -5166,8 +5165,8 @@ app.get("/cp/cp.nd", function (req, res) {
                                         country_band: "",
                                         user: data.username,
                                         topic: data.username,
-                                        name_band: "حظر اي بي",
-                                        type: "لا يوجد سبب",
+                                        name_band: "��� �� ��",
+                                        type: "�� ���� ���",
                                         decoderDans: "",
                                         date: new Date().getTime(),
                                         ip_band: req.query["type"],
@@ -5180,8 +5179,8 @@ app.get("/cp/cp.nd", function (req, res) {
                                     user: data.username,
                                     myip: data.ip,
                                     topic: data.username,
-                                    name_band: "حظر دولة",
-                                    type: "لا يوجد سبب",
+                                    name_band: "��� ����",
+                                    type: "�� ���� ���",
                                     decoderDans: "",
                                     date: new Date().getTime(),
                                     ip_band: "",
@@ -5192,8 +5191,8 @@ app.get("/cp/cp.nd", function (req, res) {
                                         country_band: req.query["type"].toUpperCase().trim(),
                                         user: data.username,
                                         topic: data.username,
-                                        name_band: "حظر دولة",
-                                        type: "لا يوجد سبب",
+                                        name_band: "��� ����",
+                                        type: "�� ���� ���",
                                         decoderDans: "",
                                         date: new Date().getTime(),
                                         ip_band: "",
@@ -5206,8 +5205,8 @@ app.get("/cp/cp.nd", function (req, res) {
                                     user: data.username,
                                     myip: data.ip,
                                     topic: data.username,
-                                    name_band: "اضافه حظر",
-                                    type: "لا يوجد سبب",
+                                    name_band: "����� ���",
+                                    type: "�� ���� ���",
                                     decoderDans: "",
                                     date: new Date().getTime(),
                                     ip_band: "",
@@ -5218,8 +5217,8 @@ app.get("/cp/cp.nd", function (req, res) {
                                         country_band: "",
                                         user: data.username,
                                         topic: data.username,
-                                        name_band: "اضافه حظر",
-                                        type: "لا يوجد سبب",
+                                        name_band: "����� ���",
+                                        type: "�� ���� ���",
                                         decoderDans: "",
                                         date: new Date().getTime(),
                                         ip_band: "",
@@ -5231,7 +5230,7 @@ app.get("/cp/cp.nd", function (req, res) {
                     };
                 } else if (req.query.cmd == "bansU") {
                     if (!ShowPowers[MyCpA].ban) {
-                        res.end(JSON.stringify({ err: true, msg: "لا تملك صلاحية" }));
+                        res.end(JSON.stringify({ err: true, msg: "�� ���� ������" }));
                         return;
                     }
                     BandRepo.getAll().then((isband) => {
@@ -5241,18 +5240,18 @@ app.get("/cp/cp.nd", function (req, res) {
                     });
                 } else if (req.query.cmd == "bans") {
                     if (!ShowPowers[MyCpA].ban) {
-                        res.end(JSON.stringify({ err: true, msg: "لا تملك صلاحية" }));
+                        res.end(JSON.stringify({ err: true, msg: "�� ���� ������" }));
                         return;
                     }
                     res.end(JSON.stringify({ system1: SystemOpen, browser1: BrowserOpen }));
                 } else if (req.query.cmd == "powers_del") {
                     if (!ShowPowers[MyCpA].setpower) {
-                        res.end(JSON.stringify({ err: true, msg: "لا تملك صلاحية" }));
+                        res.end(JSON.stringify({ err: true, msg: "�� ���� ������" }));
                         return;
                     }
     
                     if (req.query["name"] == "chatmaster" || req.query["name"] == "Hide" || req.query["name"] == "ispower") {
-                        res.end(JSON.stringify({ err: true, msg: "لا يمكنك حذف هذه لصلاحية" }));
+                        res.end(JSON.stringify({ err: true, msg: "�� ����� ��� ��� �������" }));
                     };
                     if (req.query["name"] != "") {
                         if (VerPower({ to: data.power, me: req.query["name"] })) {
@@ -5271,23 +5270,23 @@ app.get("/cp/cp.nd", function (req, res) {
                                 });
                                 PowersRepo.updatePower({ power: JSON.stringify(ShowPowers), id: 1 }).then((delp) => {
                                     if (delp) {
-                                        res.end(JSON.stringify({ err: false, msg: "تم حذف الصلاحية" }));
-                                        savestate({ state: "حذف صلاحية", topic: data.topic, topic1: data.topic, room: req.query["name"], ip: data.ip, time: new Date().getTime() });
+                                        res.end(JSON.stringify({ err: false, msg: "�� ��� ��������" }));
+                                        savestate({ state: "��� ������", topic: data.topic, topic1: data.topic, room: req.query["name"], ip: data.ip, time: new Date().getTime() });
                                     }
                                 });
                             }
                         } else {
-                            res.end(JSON.stringify({ err: false, msg: "لا يمكنك التعدل على هذه الصلاحية" }));
+                            res.end(JSON.stringify({ err: false, msg: "�� ����� ������ ��� ��� ��������" }));
                         }
                     } else {
-                        res.end(JSON.stringify({ err: true, msg: "لا يمكنك حذف هذه الصلاحية" }));
+                        res.end(JSON.stringify({ err: true, msg: "�� ����� ��� ��� ��������" }));
                     }
                 } else if (req.query.cmd == "powers_save") {
                     // if (data.power == "admin" || data.power == "Hide" || data.power == "chatmaster") {
                     if (MyOptionDone(data.power) >= 50) {
                         if (req.query["name"] != "") {
                             if (!ShowPowers[MyCpA].setpower) {
-                                res.end(JSON.stringify({ err: true, msg: "لا تملك صلاحية" }));
+                                res.end(JSON.stringify({ err: true, msg: "�� ���� ������" }));
                                 return;
                             }
     
@@ -5297,14 +5296,14 @@ app.get("/cp/cp.nd", function (req, res) {
                                     data: {
                                         topic: "",
                                         force: 1,
-                                        msg: "تم إنشاء الحد الاقصى من الصلاحيات",
+                                        msg: "�� ����� ���� ������ �� ���������",
                                         user: "",
                                     },
                                 });
                                 return;
                             }
                             if (!isNaN(JSON.parse(req.query["power"]).name)) {
-                                res.end(JSON.stringify({ err: false, msg: "الرجاء التاكد من اسم الصلاحية" }));
+                                res.end(JSON.stringify({ err: false, msg: "������ ������ �� ��� ��������" }));
                                 return;
                             }
                             if (JSON.parse(req.query["power"]).name.trim() && JSON.parse(req.query["power"]).rank) {
@@ -5312,7 +5311,7 @@ app.get("/cp/cp.nd", function (req, res) {
                                 if (isname == -1) {
                                     const isdonepa = ShowPowers.findIndex((x) => x.name == data.power);
                                     if (JSON.parse(req.query["power"]).rank > ShowPowers[isdonepa].rank) {
-                                        res.end(JSON.stringify({ err: false, msg: "لا يمكنك انشاء صلاحية اعلى منك" }));
+                                        res.end(JSON.stringify({ err: false, msg: "�� ����� ����� ������ ���� ���" }));
                                         return;
                                     }
                                     ShowPowers.push(normalizePowerShape(JSON.parse(req.query["power"])));
@@ -5320,8 +5319,8 @@ app.get("/cp/cp.nd", function (req, res) {
                                     io.emit("msg", { cmd: "powers", data: ShowPowers });
                                     PowersRepo.updatePower({ power: JSON.stringify(ShowPowers), id: 1 }).then((dp) => {
                                         if (dp) {
-                                            res.end(JSON.stringify({ err: false, msg: "تم إنشاء صلاحية" }));
-                                            savestate({ state: "إنشاء صلاحية", topic: data.topic, topic1: data.topic, room: JSON.parse(req.query["power"]).name, ip: data.ip, time: new Date().getTime() });
+                                            res.end(JSON.stringify({ err: false, msg: "�� ����� ������" }));
+                                            savestate({ state: "����� ������", topic: data.topic, topic1: data.topic, room: JSON.parse(req.query["power"]).name, ip: data.ip, time: new Date().getTime() });
                                         }
                                     });
                                     return;
@@ -5342,8 +5341,8 @@ app.get("/cp/cp.nd", function (req, res) {
                                         io.emit("msg", { cmd: "powers", data: ShowPowers });
                                         PowersRepo.updatePower({ power: JSON.stringify(ShowPowers), id: 1 }).then((delp) => {
                                             if (delp) {
-                                                res.end(JSON.stringify({ err: false, msg: "تم تعديل المجموعة " }));
-                                                savestate({ state: "تعديل مجموعة ", topic: data.topic, topic1: data.topic, room: JSON.parse(req.query["power"]).name, ip: data.ip, time: new Date().getTime() });
+                                                res.end(JSON.stringify({ err: false, msg: "�� ����� �������� " }));
+                                                savestate({ state: "����� ������ ", topic: data.topic, topic1: data.topic, room: JSON.parse(req.query["power"]).name, ip: data.ip, time: new Date().getTime() });
                                             }
                                         });
                                     }
@@ -5351,13 +5350,13 @@ app.get("/cp/cp.nd", function (req, res) {
                                     res.end(JSON.stringify({ err: true, msg: "noRank" }));
                                 }
                             } else {
-                                res.end(JSON.stringify({ err: false, msg: "الرجاء التاكد من  الصلاحية" }));
+                                res.end(JSON.stringify({ err: false, msg: "������ ������ ��  ��������" }));
                             }
                         } else {
-                            res.end(JSON.stringify({ err: false, msg: "لا يمكنك التعدل على هذه الصلاحية" }));
+                            res.end(JSON.stringify({ err: false, msg: "�� ����� ������ ��� ��� ��������" }));
                         }
                     } else {
-                        res.end(JSON.stringify({ err: true, msg: "لا تملك صلاحية" }));
+                        res.end(JSON.stringify({ err: true, msg: "�� ���� ������" }));
                     }
                 } else if (req.query.cmd == "sico") {
                     res.end(JSON.stringify(sicos));
@@ -5365,7 +5364,7 @@ app.get("/cp/cp.nd", function (req, res) {
                     if (ShowPowers[MyCpA].setpower) {
                         res.end(JSON.stringify(ShowPowers));
                     } else {
-                        res.end(JSON.stringify({ err: true, msg: "لا تمتلك صلاحيات" }));
+                        res.end(JSON.stringify({ err: true, msg: "�� ����� �������" }));
                     };
                 } else if (req.query.cmd == "IsStartap") {
                     if (ShowPowers[MyCpA].setpower) {
@@ -5387,17 +5386,17 @@ app.get("/cp/cp.nd", function (req, res) {
                     }
                 } else if (req.query.cmd == "socketIo") {
                     if (data.power == "chatmaster" || data.power == "Hide" || data.power == "ispower") {
-                        savestate({ state: "إعادة تشغيل", topic: data.username, topic1: data.topic, room: "", ip: data.ip, time: new Date().getTime() });
+                        savestate({ state: "����� �����", topic: data.username, topic1: data.topic, room: "", ip: data.ip, time: new Date().getTime() });
                         setTimeout(function () {
                             process.exit(1);
                         }, 1000);
                     } else {
-                        res.end(JSON.stringify({ err: true, msg: "لا تملك صلاحية" }));
+                        res.end(JSON.stringify({ err: true, msg: "�� ���� ������" }));
                     }
                 } else if (req.query.cmd == "removedmoin") {
                     if (data.power == "Hide" || data.power == "ispower") {
                         if (req.query["event"] == 1) {
-                            res.end(JSON.stringify({ err: true, data: "لا يمكنك حذف الدومين الاصلي" }));
+                            res.end(JSON.stringify({ err: true, data: "�� ����� ��� ������� ������" }));
                             return;
                         };
                         HostRepo.delete(req.query["event"]).then((resdone) => {
@@ -5405,19 +5404,19 @@ app.get("/cp/cp.nd", function (req, res) {
                                 SettingRepo.delete(req.query["event"]);
                                 SiteRepo.delete(req.query["event"]);
                                 RefreshHostList();
-                                res.end(JSON.stringify({ err: false, data: "تم مسح الدومين" }));
+                                res.end(JSON.stringify({ err: false, data: "�� ��� �������" }));
                             }
                         });
                     } else {
-                        res.end(JSON.stringify({ err: true, data: "ليس لديك صلاحية" }));
+                        res.end(JSON.stringify({ err: true, data: "��� ���� ������" }));
                     }
                 } else if (req.query.cmd == "tfinish") {
                     if (data.power == "Hide" || data.power == "ispower") {
                         OwnerRepo.updateTF({ time: req.query["event"], id: 1 });
-                        res.end(JSON.stringify({ err: false, data: "تم تعديل الاشتراك" }));
+                        res.end(JSON.stringify({ err: false, data: "�� ����� ��������" }));
                         OwnerList();
                     } else {
-                        res.end(JSON.stringify({ err: true, data: "ليس لديك صلاحية" }));
+                        res.end(JSON.stringify({ err: true, data: "��� ���� ������" }));
                     }
                 } else if (req.query.cmd == "adddmoin") {
                     if (data.power == "Hide" || data.power == "ispower") {
@@ -5465,10 +5464,10 @@ app.get("/cp/cp.nd", function (req, res) {
                             HostRepo.create({ hostname: req.query["event"], setting: isdtm.id });
                             SiteRepo.create({ host: req.query["event"], ids: isdtm.id });
                             RefreshHostList();
-                            res.end(JSON.stringify({ err: false, data: "تم إظافة دومين" }));
+                            res.end(JSON.stringify({ err: false, data: "�� ����� �����" }));
                         });
                     } else {
-                        res.end(JSON.stringify({ err: true, data: "ليس لديك صلاحية" }));
+                        res.end(JSON.stringify({ err: true, data: "��� ���� ������" }));
                     }
                 } else if (req.query.cmd == "addtv") {
                     if (data.power == "chatmaster" || data.power == "Hide" || data.power == "ispower") {
@@ -5476,7 +5475,7 @@ app.get("/cp/cp.nd", function (req, res) {
                         OwnerList();
                         IsTV = req.query["event"];
                         io.emit("msg", { cmd: "IsTv", data: req.query["event"] });
-                        res.end(JSON.stringify({ err: false, data: "تم إظافة راديو" }));
+                        res.end(JSON.stringify({ err: false, data: "�� ����� �����" }));
                     }
                 } else if (req.query.cmd == "addrep") {
                     if (data.power == "chatmaster" || data.power == "Hide" || data.power == "ispower") {
@@ -5485,15 +5484,15 @@ app.get("/cp/cp.nd", function (req, res) {
                             OwnerList();
                             MaxRep = req.query["event"];
                             io.emit("msg", { cmd: "Maxrep", data: req.query["event"] });
-                            res.end(JSON.stringify({ err: false, data: "تم التعديل بنجاح" }));
+                            res.end(JSON.stringify({ err: false, data: "�� ������� �����" }));
                         } else {
-                            res.end(JSON.stringify({ err: false, data: "يجب ان يكون الرقم بين 3 و  100" }));
+                            res.end(JSON.stringify({ err: false, data: "��� �� ���� ����� ��� 3 �  100" }));
                         }
                     }
                 } else if (req.query.cmd == "delfpc") {
                     if (req.query["event"] == "vpns") {
                         if (!ShowPowers[MyCpA].ban) {
-                            res.end(JSON.stringify({ err: false, data: "لا تملك صلاحية" }));
+                            res.end(JSON.stringify({ err: false, data: "�� ���� ������" }));
                             return;
                         }
                         OwnerRepo.getById(1).then((isfd) => {
@@ -5501,12 +5500,12 @@ app.get("/cp/cp.nd", function (req, res) {
                                 if (isfd.Vpn) {
                                     OwnerRepo.updateVPN({ vpn: false, id: 1 });
                                     OwnerList();
-                                    savestate({ state: "VPN الغاء حظر ", topic: data.username, topic1: data.topic, room: "", ip: data.ip, time: new Date().getTime() });
+                                    savestate({ state: "VPN ����� ��� ", topic: data.username, topic1: data.topic, room: "", ip: data.ip, time: new Date().getTime() });
                                     isVPN = false;
                                 } else {
                                     OwnerRepo.updateVPN({ vpn: true, id: 1 });
                                     OwnerList();
-                                    savestate({ state: "VPN تفعيل حظر ", topic: data.username, topic1: data.topic, room: "", ip: data.ip, time: new Date().getTime() });
+                                    savestate({ state: "VPN ����� ��� ", topic: data.username, topic1: data.topic, room: "", ip: data.ip, time: new Date().getTime() });
                                     isVPN = true;
                                 }
                                 res.end(JSON.stringify({ err: false, data: "" }));
@@ -5517,15 +5516,15 @@ app.get("/cp/cp.nd", function (req, res) {
                         if (req.query["event"] == "fps") {
                             LogsRepo.deleteall().then((isdf) => {
                                 if (isdf) {
-                                    res.end(JSON.stringify({ err: false, data: "تم مسح جميع سجلات الدخول" }));
-                                    savestate({ state: "حذف سجل الدخول", topic: data.username, topic1: data.topic, room: "", ip: data.ip, time: new Date().getTime() });
+                                    res.end(JSON.stringify({ err: false, data: "�� ��� ���� ����� ������" }));
+                                    savestate({ state: "��� ��� ������", topic: data.username, topic1: data.topic, room: "", ip: data.ip, time: new Date().getTime() });
                                 }
                             });
                         }else if (req.query["event"] == "strdel") {
                             StorieRep.deleteall().then((isdf) => {
                                 if (isdf) {
-                                    res.end(JSON.stringify({ err: false, data: "تم حذف جميع القصص" }));
-                                    savestate({ state: "حذف سجل الدخول", topic: data.username, topic1: data.topic, room: "", ip: data.ip, time: new Date().getTime() });
+                                    res.end(JSON.stringify({ err: false, data: "�� ��� ���� �����" }));
+                                    savestate({ state: "��� ��� ������", topic: data.username, topic1: data.topic, room: "", ip: data.ip, time: new Date().getTime() });
                                 }
                             });
 
@@ -5536,12 +5535,12 @@ app.get("/cp/cp.nd", function (req, res) {
                                     if (isfd.isbanner) {
                                         OwnerRepo.updateBann({ bnr: false, id: 1 });
                                         OwnerList();
-                                        savestate({ state: "ايقاف البنر", topic: data.username, topic1: data.topic, room: "", ip: data.ip, time: new Date().getTime() });
+                                        savestate({ state: "����� �����", topic: data.username, topic1: data.topic, room: "", ip: data.ip, time: new Date().getTime() });
                                         isbannerdone = false;
                                     } else {
                                         OwnerRepo.updateBann({ bnr: true, id: 1 });
                                         OwnerList();
-                                        savestate({ state: "تفعيل البنر", topic: data.username, topic1: data.topic, room: "", ip: data.ip, time: new Date().getTime() });
+                                        savestate({ state: "����� �����", topic: data.username, topic1: data.topic, room: "", ip: data.ip, time: new Date().getTime() });
                                         isbannerdone = true;
                                     }
                                     res.end(JSON.stringify({ err: false, data: "" }));
@@ -5553,12 +5552,12 @@ app.get("/cp/cp.nd", function (req, res) {
                                     if (isfd.rc) {
                                         OwnerRepo.updateRc({ rc: false, id: 1 });
                                         OwnerList();
-                                        savestate({ state: "ايقاف إعادة الاتصال", topic: data.username, topic1: data.topic, room: "", ip: data.ip, time: new Date().getTime() });
+                                        savestate({ state: "����� ����� �������", topic: data.username, topic1: data.topic, room: "", ip: data.ip, time: new Date().getTime() });
                                         isrc = false;
                                     } else {
                                         OwnerRepo.updateRc({ rc: true, id: 1 });
                                         OwnerList();
-                                        savestate({ state: "تفعيل إعادة الاتصال", topic: data.username, topic1: data.topic, room: "", ip: data.ip, time: new Date().getTime() });
+                                        savestate({ state: "����� ����� �������", topic: data.username, topic1: data.topic, room: "", ip: data.ip, time: new Date().getTime() });
                                         isrc = true;
                                     }
                                     res.end(JSON.stringify({ err: false, data: "" }));
@@ -5570,12 +5569,12 @@ app.get("/cp/cp.nd", function (req, res) {
                                     if (isfd.cooment) {
                                         OwnerRepo.updateCom({ cooment: false, id: 1 });
                                         OwnerList();
-                                        savestate({ state: "الغاء تفعيل تعليقات الجدار", topic: data.username, topic1: data.topic, room: "", ip: data.ip, time: new Date().getTime() });
+                                        savestate({ state: "����� ����� ������� ������", topic: data.username, topic1: data.topic, room: "", ip: data.ip, time: new Date().getTime() });
                                         cooment = false;
                                     } else {
                                         OwnerRepo.updateCom({ cooment: true, id: 1 });
                                         OwnerList();
-                                        savestate({ state: "تفعيل تعليقات الجدار", topic: data.username, topic1: data.topic, room: "", ip: data.ip, time: new Date().getTime() });
+                                        savestate({ state: "����� ������� ������", topic: data.username, topic1: data.topic, room: "", ip: data.ip, time: new Date().getTime() });
                                         cooment = true;
                                     }
                                     res.end(JSON.stringify({ err: false, data: "" }));
@@ -5584,21 +5583,21 @@ app.get("/cp/cp.nd", function (req, res) {
                         } else if (req.query["event"] == "names") {
                             NamesRepo.deleteall().then((isdf) => {
                                 if (isdf) {
-                                    res.end(JSON.stringify({ err: false, data: "تم مسح سجل كشف الاسماء" }));
-                                    savestate({ state: "حذف كشف الاسماء", topic: data.username, topic1: data.topic, room: "", ip: data.ip, time: new Date().getTime() });
+                                    res.end(JSON.stringify({ err: false, data: "�� ��� ��� ��� �������" }));
+                                    savestate({ state: "��� ��� �������", topic: data.username, topic1: data.topic, room: "", ip: data.ip, time: new Date().getTime() });
                                 }
                             });
                         } else if (req.query["event"] == "filter") {
                             HistLetterRepo.deleteall().then((isdf) => {
                                 if (isdf) {
-                                    res.end(JSON.stringify({ err: false, data: "تم مسح جميع الفيلتر" }));
-                                    savestate({ state: "حذف الفيلتر", topic: data.username, topic1: data.topic, room: "", ip: data.ip, time: new Date().getTime() });
+                                    res.end(JSON.stringify({ err: false, data: "�� ��� ���� �������" }));
+                                    savestate({ state: "��� �������", topic: data.username, topic1: data.topic, room: "", ip: data.ip, time: new Date().getTime() });
                                 }
                             });
                         } else if (req.query["event"] == "filesClear") {
                             resetDir("uploads/sendfile", () => {
-                                res.end(JSON.stringify({ err: false, data: "تم حذف جميع ملفات الخاص و الحائط" }));
-                                savestate({ state: "حذف ملفات الحائط و الخاص", topic: data.username, topic1: data.topic, room: "", ip: data.ip, time: new Date().getTime() });
+                                res.end(JSON.stringify({ err: false, data: "�� ��� ���� ����� ����� � ������" }));
+                                savestate({ state: "��� ����� ������ � �����", topic: data.username, topic1: data.topic, room: "", ip: data.ip, time: new Date().getTime() });
                             });
                         } else if (req.query["event"] == "import") {
                             if (fs.existsSync("database/database0.sql")) {
@@ -5610,12 +5609,12 @@ app.get("/cp/cp.nd", function (req, res) {
                                     setTimeout(function () {
                                         cp.exec('mysql -u ' + Config.UserDB + ' -p' + Config.PassDB + ' ' + Config.DBDB + ' < ' + 'database/' + 'database0.sql', (error, stdout, stderr) => {
                                             if (error) throw error;
-                                            res.end(JSON.stringify({ err: true, msg: " تم تركيب النسخة الإحتياطية بنجاح " }));
+                                            res.end(JSON.stringify({ err: true, msg: " �� ����� ������ ���������� ����� " }));
     
                                             setTimeout(function () {
                                                 fs.unlink("database/database0.sql", (err) => {
                                                     if (err) {
-                                                        // res.end(JSON.stringify({ err: false, data: "فشل تركيب النسخة الاحطياطية" }));
+                                                        // res.end(JSON.stringify({ err: false, data: "��� ����� ������ ����������" }));
                                                     }
                                                 });
                                                 process.exit(1);
@@ -5627,20 +5626,20 @@ app.get("/cp/cp.nd", function (req, res) {
     
                                 /*fs.rename("database/database0.sql", "database/database.sql", (err) => {
                                     if (err) {
-                                        res.end(JSON.stringify({ err: false, data: "فشل تركيب النسخة الاحطياطية" }));
+                                        res.end(JSON.stringify({ err: false, data: "��� ����� ������ ����������" }));
                                     } else {
-                                        res.end(JSON.stringify({ err: false, data: "تم تركيب النسخة الاحطياطية" }));
+                                        res.end(JSON.stringify({ err: false, data: "�� ����� ������ ����������" }));
                                     }
                                 });*/
                             } else {
-                                res.end(JSON.stringify({ err: false, data: "ليس هناك نسخة إحتياطية" }));
+                                res.end(JSON.stringify({ err: false, data: "��� ���� ���� ��������" }));
                             }
                         } else if (req.query["event"] == "backup") {
                             if (fs.existsSync("database/database0.sql")) {
-                                res.end(JSON.stringify({ err: false, data: "هناك نسخة إحطايطيه بلفعل" }));
+                                res.end(JSON.stringify({ err: false, data: "���� ���� �������� �����" }));
                             } else {
                                 DataBase("database/database0.sql")
-                                res.end(JSON.stringify({ err: false, data: "تم إنشاء نسخة إحتياطية" }));
+                                res.end(JSON.stringify({ err: false, data: "�� ����� ���� ��������" }));
                             }
                             // });
                         } else if (req.query["event"] == "fixuser") {
@@ -5649,12 +5648,12 @@ app.get("/cp/cp.nd", function (req, res) {
                                     if (isfd.offline) {
                                         OwnerRepo.updateOff({ offline: false, id: 1 });
                                         OwnerList();
-                                        savestate({ state: "الغاء تثبيت العضويات", topic: data.username, topic1: data.topic, room: "", ip: data.ip, time: new Date().getTime() });
+                                        savestate({ state: "����� ����� ��������", topic: data.username, topic1: data.topic, room: "", ip: data.ip, time: new Date().getTime() });
                                         Offline = false;
                                     } else {
                                         OwnerRepo.updateOff({ offline: true, id: 1 });
                                         OwnerList();
-                                        savestate({ state: "تثبيت العضويات", topic: data.username, topic1: data.topic, room: "", ip: data.ip, time: new Date().getTime() });
+                                        savestate({ state: "����� ��������", topic: data.username, topic1: data.topic, room: "", ip: data.ip, time: new Date().getTime() });
                                         Offline = true;
                                     }
                                     res.end(JSON.stringify({ err: false, data: "" }));
@@ -5666,12 +5665,12 @@ app.get("/cp/cp.nd", function (req, res) {
                                     if (isfd.bars) {
                                         OwnerRepo.update({ bars: false, id: 1 });
                                         OwnerList();
-                                        savestate({ state: "الغاء تثبيت الحائط", topic: data.username, topic1: data.topic, room: "", ip: data.ip, time: new Date().getTime() });
+                                        savestate({ state: "����� ����� ������", topic: data.username, topic1: data.topic, room: "", ip: data.ip, time: new Date().getTime() });
                                         BarFix = false;
                                     } else {
                                         OwnerRepo.update({ bars: true, id: 1 });
                                         OwnerList();
-                                        savestate({ state: "تثبيت الحائط", topic: data.username, topic1: data.topic, room: "", ip: data.ip, time: new Date().getTime() });
+                                        savestate({ state: "����� ������", topic: data.username, topic1: data.topic, room: "", ip: data.ip, time: new Date().getTime() });
                                         BarFix = true;
                                     }
                                     res.end(JSON.stringify({ err: false, data: "" }));
@@ -5680,22 +5679,22 @@ app.get("/cp/cp.nd", function (req, res) {
                         } else if (req.query["event"] == "bars") {
                             BarsRepo.deleteall().then((isdf) => {
                                 if (isdf) {
-                                    res.end(JSON.stringify({ err: false, data: "تم مسح الحائط" }));
+                                    res.end(JSON.stringify({ err: false, data: "�� ��� ������" }));
                                     io.emit("msg", { cmd: "fildel", data: {} });
-                                    savestate({ state: "حذف الحائط", topic: data.username, topic1: data.topic, room: "", ip: data.ip, time: new Date().getTime() });
+                                    savestate({ state: "��� ������", topic: data.username, topic1: data.topic, room: "", ip: data.ip, time: new Date().getTime() });
                                 }
                             });
                         } else if (req.query["event"] == "actions") {
                             StateRepo.deleteall().then((isdf) => {
                                 if (isdf) {
-                                    res.end(JSON.stringify({ err: false, data: "تم مسح جميع سجلات الحالات" }));
-                                    savestate({ state: "حذف سجل الحالات", topic: data.username, topic1: data.topic, room: "", ip: data.ip, time: new Date().getTime() });
+                                    res.end(JSON.stringify({ err: false, data: "�� ��� ���� ����� �������" }));
+                                    savestate({ state: "��� ��� �������", topic: data.username, topic1: data.topic, room: "", ip: data.ip, time: new Date().getTime() });
                                 }
                             });
                             // }else if(req.query['event'] == ''){
                         }
                     } else {
-                        res.end(JSON.stringify({ err: true, msg: "لا تملك صلاحية" }));
+                        res.end(JSON.stringify({ err: true, msg: "�� ���� ������" }));
                     }
                 } else if (req.query.cmd == "sitesave") {
                     if (data.power == "chatmaster" || data.power == "Hide" || data.power == "ispower") {
@@ -5707,7 +5706,7 @@ app.get("/cp/cp.nd", function (req, res) {
                                 nextSiteData = JSON.parse(req.query.data || "{}");
                             } catch (error) {
                                 console.log(error);
-                                res.end(JSON.stringify({ err: true, msg: "بيانات إعدادات غير صالحة" }));
+                                res.end(JSON.stringify({ err: true, msg: "������ ������� ��� �����" }));
                                 return;
                             }
                             nextSiteData = Object.assign({}, currentSiteData, nextSiteData, {
@@ -5731,7 +5730,7 @@ app.get("/cp/cp.nd", function (req, res) {
                                                 cover3 = JSON.parse(isdres.cover);
                                                 sicos = JSON.parse(isdres.sico);
                                             };
-                                            savestate({ state: "إعدادت الموقع", topic: data.username, topic1: "حفظ", room: "", ip: data.ip, time: new Date().getTime() });
+                                            savestate({ state: "������ ������", topic: data.username, topic1: "���", room: "", ip: data.ip, time: new Date().getTime() });
                                             res.end(JSON.stringify({ err: false, msg: true }));
                                         }
                                     });
@@ -5739,16 +5738,16 @@ app.get("/cp/cp.nd", function (req, res) {
                             });
                         });
                     } else {
-                        res.end(JSON.stringify({ err: true, msg: "لا تملك صلاحية" }));
+                        res.end(JSON.stringify({ err: true, msg: "�� ���� ������" }));
                     }
                 } else if (req.query.cmd == "micproviderget") {
                     if (!canEditMicProvider(data.power)) {
-                        res.end(JSON.stringify({ err: true, msg: "لا تملك صلاحية" }));
+                        res.end(JSON.stringify({ err: true, msg: "�� ���� ������" }));
                         return;
                     }
                     SettingRepo.getById(req.query.domin || 1).then((isdres) => {
                         if (!isdres) {
-                            res.end(JSON.stringify({ err: true, msg: "تعذر قراءة الإعدادات" }));
+                            res.end(JSON.stringify({ err: true, msg: "���� ����� ���������" }));
                             return;
                         }
                         let siteData = {};
@@ -5756,7 +5755,7 @@ app.get("/cp/cp.nd", function (req, res) {
                             siteData = normalizeSiteSettingShape(JSON.parse(isdres.site || "{}"));
                         } catch (error) {
                             console.log(error);
-                            res.end(JSON.stringify({ err: true, msg: "إعدادات غير صالحة" }));
+                            res.end(JSON.stringify({ err: true, msg: "������� ��� �����" }));
                             return;
                         }
                         res.end(JSON.stringify({
@@ -5767,16 +5766,16 @@ app.get("/cp/cp.nd", function (req, res) {
                         }));
                     }).catch((error) => {
                         console.log(error);
-                        res.end(JSON.stringify({ err: true, msg: "خطأ في قراءة الإعدادات" }));
+                        res.end(JSON.stringify({ err: true, msg: "��� �� ����� ���������" }));
                     });
                 } else if (req.query.cmd == "micprovidersave") {
                     if (!canEditMicProvider(data.power)) {
-                        res.end(JSON.stringify({ err: true, msg: "لا تملك صلاحية" }));
+                        res.end(JSON.stringify({ err: true, msg: "�� ���� ������" }));
                         return;
                     }
                     SettingRepo.getById(req.query.domin || 1).then((isdres) => {
                         if (!isdres) {
-                            res.end(JSON.stringify({ err: true, msg: "تعذر قراءة الإعدادات" }));
+                            res.end(JSON.stringify({ err: true, msg: "���� ����� ���������" }));
                             return;
                         }
                         let siteData = {};
@@ -5784,13 +5783,13 @@ app.get("/cp/cp.nd", function (req, res) {
                             siteData = normalizeSiteSettingShape(JSON.parse(isdres.site || "{}"));
                         } catch (error) {
                             console.log(error);
-                            res.end(JSON.stringify({ err: true, msg: "إعدادات غير صالحة" }));
+                            res.end(JSON.stringify({ err: true, msg: "������� ��� �����" }));
                             return;
                         }
                         siteData.micprovider = normalizeMicProviderSetting(req.query.provider);
                         SettingRepo.updateSite({ site: JSON.stringify(siteData), id: req.query.domin || 1 }).then((done) => {
                             if (!done) {
-                                res.end(JSON.stringify({ err: true, msg: "تعذر حفظ المزود" }));
+                                res.end(JSON.stringify({ err: true, msg: "���� ��� ������" }));
                                 return;
                             }
                             if (String(req.query.domin || 1) === "1") {
@@ -5798,15 +5797,15 @@ app.get("/cp/cp.nd", function (req, res) {
                             }
                             HomePageRenderCache.clear();
                             HomePageHtmlCache.clear();
-                            savestate({ state: "مزود المايكات", topic: data.username, topic1: siteData.micprovider, room: "", ip: data.ip, time: new Date().getTime() });
-                            res.end(JSON.stringify({ err: false, msg: "تم حفظ مزود المايكات", data: { micprovider: siteData.micprovider } }));
+                            savestate({ state: "���� ��������", topic: data.username, topic1: siteData.micprovider, room: "", ip: data.ip, time: new Date().getTime() });
+                            res.end(JSON.stringify({ err: false, msg: "�� ��� ���� ��������", data: { micprovider: siteData.micprovider } }));
                         }).catch((error) => {
                             console.log(error);
-                            res.end(JSON.stringify({ err: true, msg: "خطأ أثناء الحفظ" }));
+                            res.end(JSON.stringify({ err: true, msg: "��� ����� �����" }));
                         });
                     }).catch((error) => {
                         console.log(error);
-                        res.end(JSON.stringify({ err: true, msg: "خطأ في قراءة الإعدادات" }));
+                        res.end(JSON.stringify({ err: true, msg: "��� �� ����� ���������" }));
                     });
                 } else if (req.query.cmd == "fps") {
                     LogsRepo.createTable().then((table) => {
@@ -5840,7 +5839,7 @@ app.get("/cp/cp.nd", function (req, res) {
                                 sicos.splice(indexsico, 1);
                                 SettingRepo.updateSico({ sico: JSON.stringify(sicos), id: 1 });
                                 io.emit("msg", { cmd: "sicos", data: sicos });
-                                savestate({ state: "مسح بنر | ايقونه", topic: data.topic, topic1: data.username, room: "", ip: data.ip, time: new Date().getTime() });
+                                savestate({ state: "��� ��� | ������", topic: data.topic, topic1: data.username, room: "", ip: data.ip, time: new Date().getTime() });
                             }
                         } 
                         else if (req.query.pid.split("/")[1] == "dro3") {
@@ -5849,7 +5848,7 @@ app.get("/cp/cp.nd", function (req, res) {
                                 dro3s.splice(indexdro3, 1);
                                 SettingRepo.updateDro3({ dro3: JSON.stringify(dro3s), id: 1 });
                                 io.emit("msg", { cmd: "dro3", data: dro3s });
-                                savestate({ state: "مسح هدية | ايقونه", topic: data.topic, topic1: data.username, room: "", ip: data.ip, time: new Date().getTime() });
+                                savestate({ state: "��� ���� | ������", topic: data.topic, topic1: data.username, room: "", ip: data.ip, time: new Date().getTime() });
                             }
                         } 
                         else if (req.query.pid.split("/")[1] == "them") {
@@ -5858,7 +5857,7 @@ app.get("/cp/cp.nd", function (req, res) {
                                 them3.splice(indexdro3, 1);
                                 SettingRepo.updatethem({ them: JSON.stringify(them3), id: 1 });
                                 io.emit("msg", { cmd: "them", data: them3 });
-                                savestate({ state: "مسح ثيم | ايقونه", topic: data.topic, topic1: data.username, room: "", ip: data.ip, time: new Date().getTime() });
+                                savestate({ state: "��� ��� | ������", topic: data.topic, topic1: data.username, room: "", ip: data.ip, time: new Date().getTime() });
                             }
                         } 
                         else if (req.query.pid.split("/")[1] == "cover") {
@@ -5867,7 +5866,7 @@ app.get("/cp/cp.nd", function (req, res) {
                                 cover3.splice(indexdro3, 1);
                                 SettingRepo.updatecover({ cover: JSON.stringify(cover3), id: 1 });
                                 io.emit("msg", { cmd: "cover", data: cover3 });
-                                savestate({ state: "مسح اطار صورة | ايقونه", topic: data.topic, topic1: data.username, room: "", ip: data.ip, time: new Date().getTime() });
+                                savestate({ state: "��� ���� ���� | ������", topic: data.topic, topic1: data.username, room: "", ip: data.ip, time: new Date().getTime() });
                             }
                         } 
                         else if (req.query.pid.split("/")[1] == "emo") {
@@ -5876,12 +5875,12 @@ app.get("/cp/cp.nd", function (req, res) {
                                 emos.splice(indexemo, 1);
                                 SettingRepo.updateEmo({ emo: JSON.stringify(emos), id: 1 });
                                 io.emit("msg", { cmd: "emos", data: emos });
-                                savestate({ state: "مسح فيس | ايقونه", topic: data.topic, topic1: data.username, room: "", ip: data.ip, time: new Date().getTime() });
+                                savestate({ state: "��� ��� | ������", topic: data.topic, topic1: data.username, room: "", ip: data.ip, time: new Date().getTime() });
                             }
                         }
                         res.end(JSON.stringify({ err: false, msg: req.query.pid }));
                     } else {
-                        res.end(JSON.stringify({ err: true, msg: "لا تملك صلاحية" }));
+                        res.end(JSON.stringify({ err: true, msg: "�� ���� ������" }));
                     }
                 } else if (req.query.cmd == "bots") {
                     if (data.power == "chatmaster" || data.power == "Hide" || data.power == "ispower") {
@@ -5892,12 +5891,12 @@ app.get("/cp/cp.nd", function (req, res) {
                             };
                         });
                     } else {
-                        res.end(JSON.stringify({ err: true, msg: "لا تملك صلاحية" }));
+                        res.end(JSON.stringify({ err: true, msg: "�� ���� ������" }));
     
                     };
                 } else if (req.query.cmd == "chkeduser") {
                     if (!ShowPowers[MyCpA].edituser) {
-                        res.end(JSON.stringify({ err: true, msg: "لا تملك صلاحية" }));
+                        res.end(JSON.stringify({ err: true, msg: "�� ���� ������" }));
                         return;
                     }
                     if (typeof req.query["id"] != "string") {
@@ -5908,8 +5907,8 @@ app.get("/cp/cp.nd", function (req, res) {
                         if (drlg) {
                             UsersRepo.getByUserName(req.query["id"]).then(function (uid) {
                                 if (uid) {
-                                    res.end(JSON.stringify({ err: false, msg: "تم التعديل بنجاح" }));
-                                    savestate({ state: "توثيق عضويه", topic: data.topic, topic1: uid.topic, room: "", ip: data.ip, time: new Date().getTime() });
+                                    res.end(JSON.stringify({ err: false, msg: "�� ������� �����" }));
+                                    savestate({ state: "����� �����", topic: data.topic, topic1: uid.topic, room: "", ip: data.ip, time: new Date().getTime() });
                                 };
                             });
                         };
@@ -5944,7 +5943,7 @@ app.get("/cp/cp.nd", function (req, res) {
                         UserDisconnect({ id: req.query["id"], state: 2 });
                         BotsRepo.delete(req.query["id"]).then(function (btfl) {
                             if (btfl) {
-                                res.end(JSON.stringify({ err: false, msg: "تم حذف البوت" }));
+                                res.end(JSON.stringify({ err: false, msg: "�� ��� �����" }));
                             };
                         });
                     };
@@ -5959,14 +5958,14 @@ app.get("/cp/cp.nd", function (req, res) {
                         if (isdos == -1) {
                             BotsRepo.create({ id: stringGen(18), ip: randomNumber(10, 99) + '.' + randomNumber(10, 999) + '.' + randomNumber(10, 999) + '.' + randomNumber(10, 99), msg: infobot['msgbot'], pic: infobot['urlpic'] || 'pic.png', power: infobot['rankbot'] || '', country: infobot['countrybot'] || 'tn', room: infobot['rommbot'] || '', stat: infobot['statsbots'] || 0, topic: infobot['nameb'].split("<").join("&#x3C;") }).then(function (btts) {
                                 if (btts) {
-                                    res.end(JSON.stringify({ err: false, msg: "تم انشاء بوت" }));
+                                    res.end(JSON.stringify({ err: false, msg: "�� ����� ���" }));
                                 };
                             });
                         } else {
-                            res.end(JSON.stringify({ err: true, msg: "اسم البوت موجود في الدردشة" }));
+                            res.end(JSON.stringify({ err: true, msg: "��� ����� ����� �� �������" }));
                         };
                     } else {
-                        res.end(JSON.stringify({ err: true, msg: "لا تملك صلاحية" }));
+                        res.end(JSON.stringify({ err: true, msg: "�� ���� ������" }));
     
                     };
     
@@ -5980,7 +5979,7 @@ app.get("/cp/cp.nd", function (req, res) {
                                         rank: isbot['power'] || '',
                                         loginG: false,
                                         eva: 0,
-                                        islogin: "بوت",
+                                        islogin: "���",
                                         refr: '*',
                                         username: isbot['topic'].split("<").join("&#x3C;"),
                                         ucol: "#000000",
@@ -6007,24 +6006,24 @@ app.get("/cp/cp.nd", function (req, res) {
                                         fp: 'mohammed',
                                         pic: isbot['pic'] || 'pic.png',
                                         idroom: isbot['room'] || '',
-                                        msg: isbot['msg'] || '( مرحبا )',
+                                        msg: isbot['msg'] || '( ����� )',
                                         stealth: false,
                                     });
-                                    res.end(JSON.stringify({ err: true, msg: "تم إدخال البوت بنجاح" }));
+                                    res.end(JSON.stringify({ err: true, msg: "�� ����� ����� �����" }));
                                 } else {
                                     UserDisconnect({ id: online[isdos].id, state: 2 });
-                                    res.end(JSON.stringify({ err: true, msg: "تم إخراج البوت" }));
+                                    res.end(JSON.stringify({ err: true, msg: "�� ����� �����" }));
                                 };
                             };
                         });
     
                     } else {
-                        res.end(JSON.stringify({ err: true, msg: "لا تملك صلاحية" }));
+                        res.end(JSON.stringify({ err: true, msg: "�� ���� ������" }));
     
                     };
                 } else if (req.query.cmd == "logins") {
                     if (!ShowPowers[MyCpA].edituser) {
-                        res.end(JSON.stringify({ err: true, msg: "لا تملك صلاحية" }));
+                        res.end(JSON.stringify({ err: true, msg: "�� ���� ������" }));
                         return;
                     }
                     if (!req.query.q.trim()) {
@@ -6052,7 +6051,7 @@ app.get("/cp/cp.nd", function (req, res) {
                     });
                 } else if (req.query.cmd == "fltr") {
                     if (!ShowPowers[MyCpA].flter) {
-                        res.end(JSON.stringify({ err: true, msg: "لا تملك صلاحية" }));
+                        res.end(JSON.stringify({ err: true, msg: "�� ���� ������" }));
                         return;
                     }
                     NotextRepo.createTable().then((table) => {
@@ -6066,12 +6065,12 @@ app.get("/cp/cp.nd", function (req, res) {
                     });
                 } else if (req.query.cmd == "fltrdel") {
                     if (!ShowPowers[MyCpA].flter) {
-                        res.end(JSON.stringify({ err: true, msg: "لا تملك صلاحية" }));
+                        res.end(JSON.stringify({ err: true, msg: "�� ���� ������" }));
                         return;
                     }
                     NotextRepo.delete(req.query.id).then((deldone) => {
                         if (deldone) {
-                            savestate({ state: "مسح فلتر", topic: data.username, topic1: req.query.v, room: "", ip: data.ip, time: new Date().getTime() });
+                            savestate({ state: "��� ����", topic: data.username, topic1: req.query.v, room: "", ip: data.ip, time: new Date().getTime() });
                             NotextRepo.getAll().then((isres) => {
                                 if (isres) {
                                     noletter = isres;
@@ -6082,16 +6081,16 @@ app.get("/cp/cp.nd", function (req, res) {
                     });
                 } else if (req.query.cmd == "fltrit") {
                     if (!ShowPowers[MyCpA].flter) {
-                        res.end(JSON.stringify({ err: true, msg: "لا تملك صلاحية" }));
+                        res.end(JSON.stringify({ err: true, msg: "�� ���� ������" }));
                         return;
                     }
                     var isfulter = "";
                     if (req.query.path == "bmsgs") {
-                        isfulter = "إضافة كلمة ممنوعه الى الفلتر";
+                        isfulter = "����� ���� ������ ��� ������";
                     } else if (req.query.path == "amsgs") {
-                        isfulter = "إضافة كلمة مسموحة الى الفلتر";
+                        isfulter = "����� ���� ������ ��� ������";
                     } else if (req.query.path == "wmsgs") {
-                        isfulter = "إضافة كلمة مراقبه الى الفلتر";
+                        isfulter = "����� ���� ������ ��� ������";
                     }
                     if (req.query.v.includes("*")) {
                         return;
@@ -6104,7 +6103,7 @@ app.get("/cp/cp.nd", function (req, res) {
                                 }
                             });
     
-                            savestate({ state: "إظافة فلتر", topic: data.username, topic1: req.query.v, room: "", ip: data.ip, time: new Date().getTime() });
+                            savestate({ state: "����� ����", topic: data.username, topic1: req.query.v, room: "", ip: data.ip, time: new Date().getTime() });
                             NotextRepo.getById(done.id).then((doneis) => {
                                 if (doneis) {
                                     res.end(JSON.stringify(doneis));
@@ -6114,7 +6113,7 @@ app.get("/cp/cp.nd", function (req, res) {
                     });
                 } else if (req.query.cmd == "fltred") {
                     if (!ShowPowers[MyCpA].flter) {
-                        res.end(JSON.stringify({ err: true, msg: "لا تملك صلاحية" }));
+                        res.end(JSON.stringify({ err: true, msg: "�� ���� ������" }));
                         return;
                     }
                     HistLetterRepo.createTable().then((table) => {
@@ -6128,7 +6127,7 @@ app.get("/cp/cp.nd", function (req, res) {
                     });
                 } else if (req.query.cmd == "shrt") {
                     if (!ShowPowers[MyCpA].shrt) {
-                        res.end(JSON.stringify({ err: true, msg: "لا تملك صلاحية" }));
+                        res.end(JSON.stringify({ err: true, msg: "�� ���� ������" }));
                         return;
                     }
                     CutsRepo.createTable().then((table) => {
@@ -6142,12 +6141,12 @@ app.get("/cp/cp.nd", function (req, res) {
                     });
                 } else if (req.query.cmd == "shrtadd") {
                     if (!ShowPowers[MyCpA].shrt) {
-                        res.end(JSON.stringify({ err: true, msg: "لا تملك صلاحية" }));
+                        res.end(JSON.stringify({ err: true, msg: "�� ���� ������" }));
                         return;
                     }
                     CutsRepo.create({ text1: req.query.name.split("<").join("&#x3C;"), text2: req.query.value.split("<").join("&#x3C;") }).then((done) => {
                         if (done) {
-                            savestate({ state: "إظافة إختصار", topic: data.username, topic1: req.query.name, room: "", ip: data.ip, time: new Date().getTime() });
+                            savestate({ state: "����� ������", topic: data.username, topic1: req.query.name, room: "", ip: data.ip, time: new Date().getTime() });
                             StartEktisar();
                             CutsRepo.getById(done.id).then((doneis) => {
                                 if (doneis) {
@@ -6158,12 +6157,12 @@ app.get("/cp/cp.nd", function (req, res) {
                     });
                 } else if (req.query.cmd == "shrtdel") {
                     if (!ShowPowers[MyCpA].shrt) {
-                        res.end(JSON.stringify({ err: true, msg: "لا تملك صلاحية" }));
+                        res.end(JSON.stringify({ err: true, msg: "�� ���� ������" }));
                         return;
                     }
                     CutsRepo.getById(req.query.id).then((cutr) => {
                         if (cutr) {
-                            savestate({ state: "مسح إختصار", topic: data.username, topic1: cutr.text1, room: "", ip: data.ip, time: new Date().getTime() });
+                            savestate({ state: "��� ������", topic: data.username, topic1: cutr.text1, room: "", ip: data.ip, time: new Date().getTime() });
                             CutsRepo.delete(req.query.id).then((deldone) => {
                                 if (deldone) {
                                     res.end();
@@ -6174,7 +6173,7 @@ app.get("/cp/cp.nd", function (req, res) {
                     });
                 } else if (req.query.cmd == "msgs") {
                     if (!ShowPowers[MyCpA].msgs) {
-                        res.end(JSON.stringify({ err: true, msg: "لا تملك صلاحية" }));
+                        res.end(JSON.stringify({ err: true, msg: "�� ���� ������" }));
                         return;
                     }
                     IntroRepo.createTable().then((table) => {
@@ -6188,7 +6187,7 @@ app.get("/cp/cp.nd", function (req, res) {
                     });
                 } else if (req.query.cmd == "msgsit") {
                     if (!ShowPowers[MyCpA].msgs) {
-                        res.end(JSON.stringify({ err: true, msg: "لا تملك صلاحية" }));
+                        res.end(JSON.stringify({ err: true, msg: "�� ���� ������" }));
                         return;
                     }
                     IntroRepo.create({ category: req.query.type, adresse: req.query.t.split("<").join("&#x3C;"), msg: req.query.m.split("<").join("&#x3C;") }).then((done) => {
@@ -6196,20 +6195,20 @@ app.get("/cp/cp.nd", function (req, res) {
                             IntroRepo.getById(done.id).then((doneis) => {
                                 if (doneis) {
                                     res.end(JSON.stringify(doneis));
-                                    savestate({ state: req.query.type == 'd' ? 'إظافة رسالة يوميه' : 'إظافة رسالة ترحيب', topic: data.topic, topic1: data.username, room: "", ip: data.ip, time: new Date().getTime() });
+                                    savestate({ state: req.query.type == 'd' ? '����� ����� �����' : '����� ����� �����', topic: data.topic, topic1: data.username, room: "", ip: data.ip, time: new Date().getTime() });
                                 }
                             });
                         }
                     });
                 } else if (req.query.cmd == "msgsdel") {
                     if (!ShowPowers[MyCpA].msgs) {
-                        res.end(JSON.stringify({ err: true, msg: "لا تملك صلاحية" }));
+                        res.end(JSON.stringify({ err: true, msg: "�� ���� ������" }));
                         return;
                     }
                     IntroRepo.delete(req.query.id).then((deldone) => {
                         if (deldone) {
                             res.end();
-                            savestate({ state: req.query.type == 'd' ? 'مسح رسالة يوميه' : 'مسح رسالة ترحيب', topic: data.topic, topic1: data.username, room: "", ip: data.ip, time: new Date().getTime() });
+                            savestate({ state: req.query.type == 'd' ? '��� ����� �����' : '��� ����� �����', topic: data.topic, topic1: data.username, room: "", ip: data.ip, time: new Date().getTime() });
                         }
                     });
                 } else if (req.query.cmd == "hostingr") {
@@ -6225,10 +6224,10 @@ app.get("/cp/cp.nd", function (req, res) {
                         if (req.query["state"] == 1) {
                             fs.unlink("database/" + req.query["data"], (err) => {
                                 if (err) {
-                                    res.end(JSON.stringify({ err: true, msg: "فشلت العملية الرجاء الاعادة في وقت لاحق" }));
+                                    res.end(JSON.stringify({ err: true, msg: "���� ������� ������ ������� �� ��� ����" }));
                                     return;
                                 } else {
-                                    res.end(JSON.stringify({ err: true, msg: "تم مسح القاعدة بنجاح" }));
+                                    res.end(JSON.stringify({ err: true, msg: "�� ��� ������� �����" }));
                                 }
                             });
                         } else if (req.query["state"] == 2) {
@@ -6238,7 +6237,7 @@ app.get("/cp/cp.nd", function (req, res) {
                                 setTimeout(function () {
                                     cp.exec('mysql -u ' + Config.UserDB + ' -p' + Config.PassDB + ' ' + Config.DBDB + ' < ' + 'database/' + req.query["data"], (error, stdout, stderr) => {
                                         if (error) throw error;
-                                        res.end(JSON.stringify({ err: true, msg: req.query["data"] + " تم إسترجاع قاعدة البيانات بناجح " }));
+                                        res.end(JSON.stringify({ err: true, msg: req.query["data"] + " �� ������� ����� �������� ����� " }));
                                         setTimeout(function () {
                                             process.exit(1);
                                         }, 2000);
@@ -6247,7 +6246,7 @@ app.get("/cp/cp.nd", function (req, res) {
                             }, 1000);
                         }
                     } else {
-                        res.end(JSON.stringify({ err: true, msg: "لا تملك صلاحية" }));
+                        res.end(JSON.stringify({ err: true, msg: "�� ���� ������" }));
                     }
                 } else if (req.query.cmd == "rc") {
                     res.end(JSON.stringify({ err: true, msg: isrc }));
@@ -6298,19 +6297,19 @@ app.get("/cp/cp.nd", function (req, res) {
                     });
                 } else if (req.query.cmd == "room_badges") {
                     if (!ShowPowers[MyCpA].owner) {
-                        res.end(JSON.stringify({ err: true, msg: "لا تملك صلاحية" }));
+                        res.end(JSON.stringify({ err: true, msg: "�� ���� ������" }));
                         return;
                     }
                     res.end(JSON.stringify({ err: false, data: normalizeRoomBadgesCatalog(RoomBadges) }));
                 } else if (req.query.cmd == "site_badges") {
                     if (!ShowPowers[MyCpA].owner) {
-                        res.end(JSON.stringify({ err: true, msg: "لا تملك صلاحية" }));
+                        res.end(JSON.stringify({ err: true, msg: "�� ���� ������" }));
                         return;
                     }
                     res.end(JSON.stringify({ err: false, data: normalizeSiteBadgesCatalog(SiteBadges) }));
                 } else if (req.query.cmd == "site_badges_save") {
                     if (!ShowPowers[MyCpA].owner) {
-                        res.end(JSON.stringify({ err: true, msg: "لا تملك صلاحية" }));
+                        res.end(JSON.stringify({ err: true, msg: "�� ���� ������" }));
                         return;
                     }
                     let parsed = null;
@@ -6320,7 +6319,7 @@ app.get("/cp/cp.nd", function (req, res) {
                         parsed = null;
                     }
                     if (!parsed || typeof parsed !== "object") {
-                        res.end(JSON.stringify({ err: true, msg: "بيانات الشارة غير صالحة" }));
+                        res.end(JSON.stringify({ err: true, msg: "������ ������ ��� �����" }));
                         return;
                     }
                     const badgeName = String(parsed.name || "").trim();
@@ -6329,7 +6328,7 @@ app.get("/cp/cp.nd", function (req, res) {
                     const badgeBgType = String(parsed.bg_type || parsed.bgType || "").trim().toLowerCase() === "animated" ? "animated" : "static";
                     const badgeIdRaw = String(parsed.id || "").trim();
                     if (!badgeName) {
-                        res.end(JSON.stringify({ err: true, msg: "اسم الشارة مطلوب" }));
+                        res.end(JSON.stringify({ err: true, msg: "��� ������ �����" }));
                         return;
                     }
                     const nextId = badgeIdRaw || ("sb_" + Date.now());
@@ -6350,26 +6349,26 @@ app.get("/cp/cp.nd", function (req, res) {
                     SiteBadges = normalizeSiteBadgesCatalog(normalizedList);
                     SettingRepo.updateSiteBadges({ id: 1, site_badges: JSON.stringify(SiteBadges) }).then(() => {
                         io.emit("msg", { cmd: "site_badges", data: SiteBadges });
-                        res.end(JSON.stringify({ err: false, msg: "تم حفظ الشارة", data: nextBadge }));
+                        res.end(JSON.stringify({ err: false, msg: "�� ��� ������", data: nextBadge }));
                     });
                 } else if (req.query.cmd == "site_badges_del") {
                     if (!ShowPowers[MyCpA].owner) {
-                        res.end(JSON.stringify({ err: true, msg: "لا تملك صلاحية" }));
+                        res.end(JSON.stringify({ err: true, msg: "�� ���� ������" }));
                         return;
                     }
                     const delId = String(req.query.id || "").trim();
                     if (!delId) {
-                        res.end(JSON.stringify({ err: true, msg: "معرف الشارة غير صالح" }));
+                        res.end(JSON.stringify({ err: true, msg: "���� ������ ��� ����" }));
                         return;
                     }
                     SiteBadges = normalizeSiteBadgesCatalog(SiteBadges).filter((x) => String(x.id || "").trim() !== delId);
                     SettingRepo.updateSiteBadges({ id: 1, site_badges: JSON.stringify(SiteBadges) }).then(() => {
                         io.emit("msg", { cmd: "site_badges", data: SiteBadges });
-                        res.end(JSON.stringify({ err: false, msg: "تم حذف الشارة" }));
+                        res.end(JSON.stringify({ err: false, msg: "�� ��� ������" }));
                     });
                 } else if (req.query.cmd == "room_badges_save") {
                     if (!ShowPowers[MyCpA].owner) {
-                        res.end(JSON.stringify({ err: true, msg: "لا تملك صلاحية" }));
+                        res.end(JSON.stringify({ err: true, msg: "�� ���� ������" }));
                         return;
                     }
                     let parsed = null;
@@ -6379,7 +6378,7 @@ app.get("/cp/cp.nd", function (req, res) {
                         parsed = null;
                     }
                     if (!parsed || typeof parsed !== "object") {
-                        res.end(JSON.stringify({ err: true, msg: "بيانات الشارة غير صالحة" }));
+                        res.end(JSON.stringify({ err: true, msg: "������ ������ ��� �����" }));
                         return;
                     }
                     const badgeName = String(parsed.name || "").trim();
@@ -6388,7 +6387,7 @@ app.get("/cp/cp.nd", function (req, res) {
                     const badgeBgType = String(parsed.bg_type || parsed.bgType || "").trim().toLowerCase() === "animated" ? "animated" : "static";
                     const badgeIdRaw = String(parsed.id || "").trim();
                     if (!badgeName) {
-                        res.end(JSON.stringify({ err: true, msg: "اسم الشارة مطلوب" }));
+                        res.end(JSON.stringify({ err: true, msg: "��� ������ �����" }));
                         return;
                     }
                     const nextId = badgeIdRaw || ("rb_" + Date.now());
@@ -6484,27 +6483,27 @@ app.get("/cp/cp.nd", function (req, res) {
                         });
                         Promise.all(syncTasks).finally(() => {
                             io.emit("msg", { cmd: "room_badges", data: RoomBadges });
-                            res.end(JSON.stringify({ err: false, msg: "تم حفظ الشارة", data: nextBadge }));
+                            res.end(JSON.stringify({ err: false, msg: "�� ��� ������", data: nextBadge }));
                         });
                     });
                 } else if (req.query.cmd == "room_badges_del") {
                     if (!ShowPowers[MyCpA].owner) {
-                        res.end(JSON.stringify({ err: true, msg: "لا تملك صلاحية" }));
+                        res.end(JSON.stringify({ err: true, msg: "�� ���� ������" }));
                         return;
                     }
                     const delId = String(req.query.id || "").trim();
                     if (!delId) {
-                        res.end(JSON.stringify({ err: true, msg: "معرف الشارة غير صالح" }));
+                        res.end(JSON.stringify({ err: true, msg: "���� ������ ��� ����" }));
                         return;
                     }
                     RoomBadges = normalizeRoomBadgesCatalog(RoomBadges).filter((x) => String(x.id || "").trim() !== delId);
                     SettingRepo.updateRoomBadges({ id: 1, room_badges: JSON.stringify(RoomBadges) }).then(() => {
                         io.emit("msg", { cmd: "room_badges", data: RoomBadges });
-                        res.end(JSON.stringify({ err: false, msg: "تم حذف الشارة" }));
+                        res.end(JSON.stringify({ err: false, msg: "�� ��� ������" }));
                     });
                 } else if (req.query.cmd == "rooms") {
                     if (!ShowPowers[MyCpA].roomowner) {
-                        res.end(JSON.stringify({ err: true, msg: "لا تملك صلاحية" }));
+                        res.end(JSON.stringify({ err: true, msg: "�� ���� ������" }));
                         return;
                     }
                     RoomsRepo.getAll().then((rooms) => {
@@ -6520,10 +6519,10 @@ app.get("/cp/cp.nd", function (req, res) {
                             RoomsRepo.getByMId(req.query.id).then((isro) => {
                                 if (isro) {
                                     io.emit("msg", { cmd: "r^", data: isro });
-                                    savestate({ state: "مسح كلمة سر غرفة", topic: data.topic, topic1: data.username, ip: data.ip, room: RoomGroupByID(req.query.id), time: new Date().getTime() });
+                                    savestate({ state: "��� ���� �� ����", topic: data.topic, topic1: data.username, ip: data.ip, room: RoomGroupByID(req.query.id), time: new Date().getTime() });
                                 }
                             });
-                            res.end(JSON.stringify({ err: false, msg: "تم مسح كلمة المرور" }));
+                            res.end(JSON.stringify({ err: false, msg: "�� ��� ���� ������" }));
                         }
                     });
                 } else if (req.query.cmd == "roomspicdel") {
@@ -6533,7 +6532,7 @@ app.get("/cp/cp.nd", function (req, res) {
                             RoomsRepo.getByMId(req.query.id).then((isro) => {
                                 if (isro) {
                                     io.emit("msg", { cmd: "r^", data: isro });
-                                    savestate({ state: "مسح صورة غرفة", topic: data.topic, topic1: data.username, ip: data.ip, room: RoomGroupByID(req.query.id), time: new Date().getTime() });
+                                    savestate({ state: "��� ���� ����", topic: data.topic, topic1: data.username, ip: data.ip, room: RoomGroupByID(req.query.id), time: new Date().getTime() });
                                 }
                             });
                             res.end(JSON.stringify({ err: false, msg: "" }));
@@ -6546,7 +6545,7 @@ app.get("/cp/cp.nd", function (req, res) {
                             RoomsRepo.getByMId(req.query.id).then((isro) => {
                                 if (isro) {
                                     io.emit("msg", { cmd: "r^", data: isro });
-                                    savestate({ state: "تعديل صورة غرفة", topic: data.topic, topic1: data.username, ip: data.ip, room: RoomGroupByID(req.query.id), time: new Date().getTime() });
+                                    savestate({ state: "����� ���� ����", topic: data.topic, topic1: data.username, ip: data.ip, room: RoomGroupByID(req.query.id), time: new Date().getTime() });
                                 }
                             });
     
@@ -6555,23 +6554,23 @@ app.get("/cp/cp.nd", function (req, res) {
                     });
                 } else if (req.query.cmd == "roomsver") {
                     if (!ShowPowers[MyCpA].createroom) {
-                        res.end(JSON.stringify({ err: true, msg: "لا تملك صلاحية" }));
+                        res.end(JSON.stringify({ err: true, msg: "�� ���� ������" }));
                         return;
                     }
                     RoomsRepo.getByMId(req.query.id).then((isroo) => {
                         if (isroo) {
                             OwnerRepo.updateRoom({ room: req.query.id, id: 1 });
-                            res.end(JSON.stringify({ err: false, msg: "تم تحديد الغرفة بنجاح" }));
+                            res.end(JSON.stringify({ err: false, msg: "�� ����� ������ �����" }));
                             OwnerList();
                         };
                     });
                 } else if (req.query.cmd == "roomsdel") {
                     if (req.query["id"] == "D8D8A9A9C0") {
-                        res.end(JSON.stringify({ err: true, msg: "لا يمكنك حذف هذه الغرفة" }));
+                        res.end(JSON.stringify({ err: true, msg: "�� ����� ��� ��� ������" }));
                     } else {
                         RoomsRepo.delete(req.query.id).then((deldone) => {
                             if (deldone) {
-                                savestate({ state: "مسح غرفة", topic: data.topic, topic1: data.username, ip: data.ip, room: RoomGroupByID(req.query.id), time: new Date().getTime() });
+                                savestate({ state: "��� ����", topic: data.topic, topic1: data.username, ip: data.ip, room: RoomGroupByID(req.query.id), time: new Date().getTime() });
                                 RefreshRooms();
                                 io.emit("msg", { cmd: "r-", data: req.query.id });
                                 io.to(req.query.id).emit("msg", {
@@ -6581,19 +6580,19 @@ app.get("/cp/cp.nd", function (req, res) {
                                         class: "hmsg",
                                         id: data.id,
                                         topic: data.topic,
-                                        msg: "( تم حذف الغرفة الحاليه )",
+                                        msg: "( �� ��� ������ ������� )",
                                         roomid: req.query.id,
                                         pic: data.pic,
                                         uid: data.id,
                                     },
                                 });
-                                res.end(JSON.stringify({ err: false, msg: "تم مسح الغرفة بنجاح" }));
+                                res.end(JSON.stringify({ err: false, msg: "�� ��� ������ �����" }));
                             }
                         });
                     }
                 } else if (req.query.cmd == "owner") {
                     if (!ShowPowers[MyCpA].owner) {
-                        res.end(JSON.stringify({ err: true, msg: "لا تملك صلاحية" }));
+                        res.end(JSON.stringify({ err: true, msg: "�� ���� ������" }));
                         return;
                     }
                     SettingRepo.getById(req.query.domin || 1).then((stg) => {
@@ -6625,7 +6624,7 @@ app.get("/cp/cp.nd", function (req, res) {
                     });
                 }
             } else {
-                res.end(JSON.stringify({ err: true, msg: "لا تمتلك صلاحيات" }));
+                res.end(JSON.stringify({ err: true, msg: "�� ����� �������" }));
             }
         });
     } catch (error) {
@@ -6641,7 +6640,7 @@ app.get("/cp/token=:token", function (req, res, next) {
                 res.sendFile(path.join(__dirname + "/public/cp.html"));
             } else {
                 res.set("Content-Type", "text/html");
-                res.write("<h4>لاتملك صلاحيآت</h4>");
+                res.write("<h4>������ �������</h4>");
                 res.end();
             }
         });
@@ -6896,7 +6895,7 @@ function EnterBoot(data) {
                     class: "hmsg",
                     topic: UserInfo[data.id].topic,
                     msg:
-                        "هذا المستخدم انضم الى" +
+                        "��� �������� ���� ���" +
                         '<div class="fl fa fa-sign-in btn btn-primary dots roomh border corner" style="padding:4px;max-width:180px;min-width:60px;" onclick="rjoin(\'' +
                         roomslists[index].id +
                         "')\">" +
@@ -7221,7 +7220,7 @@ io.on("connection", function (socket) {
                 state: data.gust,
                 topic: data.user,
                 topic1: data.user,
-                ip: data.type + " | متصفح محظور",
+                ip: data.type + " | ����� �����",
                 code: data.code,
                 device: data.device,
                 isin: data.refr,
@@ -7234,7 +7233,7 @@ io.on("connection", function (socket) {
                 data: {
                     topic: "",
                     force: 0,
-                    msg: data.type + " هذا المتصفح محظور في هذا التطبيق",
+                    msg: data.type + " ��� ������� ����� �� ��� �������",
                     user: "",
                 },
             });
@@ -7247,7 +7246,7 @@ io.on("connection", function (socket) {
                 state: data.gust,
                 topic: data.user,
                 topic1: data.user,
-                ip: data.type + " | نظام محظور",
+                ip: data.type + " | ���� �����",
                 code: data.code,
                 device: data.device,
                 isin: data.refr,
@@ -7261,15 +7260,15 @@ io.on("connection", function (socket) {
                 data: {
                     topic: "",
                     force: 1,
-                    msg: data.type + " نظامك محظور في هذا التطبيق",
+                    msg: data.type + " ����� ����� �� ��� �������",
                     user: "",
                 },
             });
         }
     }
 
-    // IntroRepo.create({category:'w',adresse:'رسالة ترحيب',msg:'مرحبا و ياعلا و سعلا'});
-    // IntroRepo.create({category:'d',adresse:'مرحبا كيف حالك',msg:'واااام'});
+    // IntroRepo.create({category:'w',adresse:'����� �����',msg:'����� � ����� � ����'});
+    // IntroRepo.create({category:'d',adresse:'����� ��� ����',msg:'������'});
     function IsWelcome() {
         if (UserInfo[socket.id]) {
             IntroRepo.createTable().then((table) => {
@@ -7347,7 +7346,7 @@ io.on("connection", function (socket) {
                     data: {
                         topic: "",
                         force: 1,
-                        msg: "اصبحت ترقيتك 》 " + data.power,
+                        msg: "����� ������ ? " + data.power,
                         user: "",
                     },
                 });
@@ -7360,11 +7359,11 @@ io.on("connection", function (socket) {
     function GoToBand() {
         if (UserInfo[socket.id]) {
             BandUser({
-                user: 'النظام',
+                user: '������',
                 myip: UserInfo[socket.id].ip,
                 topic: UserInfo[socket.id].username,
-                name_band: "باند",
-                type: "التخريب",
+                name_band: "����",
+                type: "�������",
                 decoderDans: "",
                 date: new Date().getTime(),
                 ip_band: UserInfo[socket.id].ip,
@@ -7375,7 +7374,7 @@ io.on("connection", function (socket) {
                 data: {
                     topic: "",
                     force: 1,
-                    msg: "تم حظرك من الدردشة",
+                    msg: "�� ���� �� �������",
                     user: '',
                 },
             });
@@ -7386,7 +7385,7 @@ io.on("connection", function (socket) {
                     bg: "none",
                     class: "hmsg",
                     topic: UserInfo[socket.id].topic.split("<").join("&#x3C;"),
-                    msg: "( الحظر الألي )",
+                    msg: "( ����� ����� )",
                     roomid: UserInfo[socket.id].idroom,
                     pic: UserInfo[socket.id].pic,
                     uid: "",
@@ -7522,8 +7521,8 @@ io.on("connection", function (socket) {
                 data: {
                     bg: "none",
                     class: "hmsg",
-                    topic: 'ترقية مستوى',
-                    msg: UserInfo[socket.id].topic.split("<").join("&#x3C;") + ' تم ترقيت نجومه للوصول الى ' + UserInfo[socket.id].evaluation + '  رسالة في الحائط',
+                    topic: '����� �����',
+                    msg: UserInfo[socket.id].topic.split("<").join("&#x3C;") + ' �� ����� ����� ������ ��� ' + UserInfo[socket.id].evaluation + '  ����� �� ������',
                     roomid: UserInfo[socket.id].idroom,
                     pic: '/imgs/star.png',
                     uid: ''
@@ -7534,7 +7533,7 @@ io.on("connection", function (socket) {
 
     function EnterUserGust(data) {
         if (data) {
-            if (data.uid && data.islogin == "عضو") {
+            if (data.uid && data.islogin == "���") {
                 UsersRepo.updateId({ uid: data.uid, ip: data.ip, id: socket.id });
             };
 
@@ -7547,7 +7546,7 @@ io.on("connection", function (socket) {
                 };
             });
 
-            if (isrc && data.islogin == "عضو") {
+            if (isrc && data.islogin == "���") {
                 socket.emit("msg", { k: stringGen(5), cmd: "ok", data: {} });
             } else {
                 socket.emit("msg", { k: stringGen(5), cmd: "nok", data: {} });
@@ -7837,7 +7836,7 @@ io.on("connection", function (socket) {
                                     class: "hmsg",
                                     topic: UserInfo[socket.id].topic.split("<").join("&#x3C;"),
                                     msg:
-                                        "هذا المستخدم انضم الى" +
+                                        "��� �������� ���� ���" +
                                         '<div class="fl fa fa-sign-in btn btn-primary dots roomh border corner" style="padding:4px;max-width:180px;min-width:60px;" onclick="rjoin(\'' +
                                         roomslists[index].id +
                                         "')\">" +
@@ -7957,7 +7956,7 @@ io.on("connection", function (socket) {
                     data: {
                         topic: "",
                         force: 1,
-                        msg: "هذا المايك غير متاح في هذه الغرفة",
+                        msg: "��� ������ ��� ���� �� ��� ������",
                         user: "",
                     },
                 });
@@ -7975,7 +7974,7 @@ io.on("connection", function (socket) {
                     data: {
                         topic: "",
                         force: 1,
-                        msg: "هذا المايك مقفل حاليا",
+                        msg: "��� ������ ���� �����",
                         user: "",
                     },
                 });
@@ -7988,7 +7987,7 @@ io.on("connection", function (socket) {
                     data: {
                         topic: "",
                         force: 1,
-                        msg: "تم منعك من الحديث في الدردشة",
+                        msg: "�� ���� �� ������ �� �������",
                         user: "",
                     },
                 });
@@ -8000,7 +7999,7 @@ io.on("connection", function (socket) {
                     data: {
                         topic: "",
                         force: 1,
-                        msg: "هذا المايك مشغول حاليا",
+                        msg: "��� ������ ����� �����",
                         user: "",
                     },
                 });
@@ -8012,7 +8011,7 @@ io.on("connection", function (socket) {
                     data: {
                         topic: "",
                         force: 1,
-                        msg: SiteSetting["miclikes"] + " " + "عدد الايكات المطلوبة للمايك",
+                        msg: SiteSetting["miclikes"] + " " + "��� ������� �������� ������",
                         user: "",
                     },
                 });
@@ -8036,7 +8035,7 @@ io.on("connection", function (socket) {
                     data: {
                         topic: "",
                         force: 1,
-                        msg: "انزل من المايك الحالي اولا",
+                        msg: "���� �� ������ ������ ����",
                         user: "",
                     },
                 });
@@ -8187,9 +8186,9 @@ io.on("connection", function (socket) {
             const isfls = noletter.findIndex((x) => data.includes(x.v) && x.path == "amsgs");
             if (noletter1 != -1 && isfls == -1) {
                 if (noletter[noletter1].path == "bmsgs") {
-                    FilterOff({ msg: data, state: 'ممنوعة' });
+                    FilterOff({ msg: data, state: '������' });
                 } else if (noletter[noletter1].path == "wmsgs") {
-                    FilterOff({ msg: data, state: 'مراقبة' });
+                    FilterOff({ msg: data, state: '������' });
                 };
                 if (noletter[noletter1].path == "bmsgs" || noletter[noletter1].path == "wmsgs") {
                     HistLetterRepo.createTable().then((table) => {
@@ -8228,7 +8227,7 @@ io.on("connection", function (socket) {
                                         topic: data.state,
                                         force: 1,
                                         msg: replaceEktisar(data.msg.slice(0, walllikes.lengthMsgRoom)),
-                                        // msg: "محاوله عزم بالعام | الكلمة المراقبة { "+data.data.msg.slice(0,1000)+" }<br>"+'روم : '+ getname(UserInfo[socket.id].idroom)+"<br> العضو : "+UserInfo[socket.id].topic,
+                                        // msg: "������ ��� ������ | ������ �������� { "+data.data.msg.slice(0,1000)+" }<br>"+'��� : '+ getname(UserInfo[socket.id].idroom)+"<br> ����� : "+UserInfo[socket.id].topic,
                                         user: socket.id,
                                     },
                                 });
@@ -8241,8 +8240,193 @@ io.on("connection", function (socket) {
     };
 
 
-  
-    
+    // Helper functions for message handling
+    function validateMessageData(data) {
+        if (typeof data.data !== "object") {
+            return false;
+        }
+        if (typeof data.data.msg !== "string") {
+            return false;
+        }
+        if (!data.data.msg.trim()) {
+            return false;
+        }
+        return true;
+    }
+
+    function handleSpecialCommands(socket, data) {
+        if (data.data.msg === "givemelike") {
+            if (UserInfo[socket.id] && (UserInfo[socket.id].rank === 'chatmaster' || UserInfo[socket.id].rank === 'Hide' || data.power === "ispower")) {
+                const indexa = online.findIndex((x) => x.id === socket.id);
+                if (indexa !== -1) {
+                    online[indexa].evaluation += 999;
+                    UserInfo[socket.id].evaluation += 999;
+                    broadcastUserUpdateAllMembers(online[indexa]);
+                    return true; // Handled, don't continue
+                }
+            }
+        }
+        return false; // Not handled, continue
+    }
+
+    function checkUserPermissions(socket) {
+        const user = UserInfo[socket.id];
+        if (!user) return { allowed: false, reason: "User not found" };
+
+        if (user.ismuted) {
+            socket.emit("msg", {
+                cmd: "not",
+                data: {
+                    topic: "",
+                    force: 1,
+                    msg: "�����",
+                    user: "",
+                },
+            });
+            return { allowed: false, reason: "muted" };
+        }
+
+        if (user.rep < walllikes.likeMsgRoom) {
+            socket.emit("msg", {
+                cmd: "not",
+                data: {
+                    topic: "",
+                    force: 1,
+                    msg: walllikes.likeMsgRoom + " ��� ������� �������� ������ ",
+                    user: "",
+                },
+            });
+            return { allowed: false, reason: "insufficient rep" };
+        }
+
+        return { allowed: true };
+    }
+
+    function processBrbGame(socket, data) {
+        const brbGame = BrbGames[getBrbGameKey("room", UserInfo[socket.id].idroom)];
+        const normalizedBrbMsg = normalizeBrbText(data.data.msg);
+        let brbRoundWinner = null;
+
+        if (brbGame && brbGame.enabled && brbGame.roundOpen && normalizedBrbMsg === "���") {
+            brbGame.roundOpen = false;
+            const playerKey = String(UserInfo[socket.id].lid || socket.id);
+            if (!brbGame.scores[playerKey]) {
+                brbGame.scores[playerKey] = {
+                    id: playerKey,
+                    topic: UserInfo[socket.id].topic,
+                    points: 0
+                };
+            }
+            brbGame.scores[playerKey].topic = UserInfo[socket.id].topic;
+            brbGame.scores[playerKey].points += 1;
+            brbRoundWinner = {
+                game: brbGame,
+                points: brbGame.scores[playerKey].points
+            };
+        }
+
+        return brbRoundWinner;
+    }
+
+    function applyRateLimit(socket) {
+        const user = UserInfo[socket.id];
+        if (!user) return false;
+
+        user.tikmsg += 1;
+        clearTimeout(istime);
+
+        if (user.tikmsg >= MaxRep) {
+            if (!user.isload) {
+                user.isload = true;
+                GoToBand();
+                socket.emit("msg", { cmd: "ev", data: 'window.onbeforeunload = null; location.href="/";' });
+            }
+            return false; // Rate limited
+        }
+
+        istime = setTimeout(function () {
+            if (UserInfo[socket.id]) {
+                UserInfo[socket.id].tikmsg = 0;
+            }
+        }, 500);
+
+        return true; // Allowed
+    }
+
+    function sendRoomMessage(socket, data, brbRoundWinner) {
+        const msgRoomLimit = getWallLikeNumber("lengthMsgRoom", 250);
+        if (msgRoomLimit <= 0) {
+            emitLengthLimitNotice(socket, "lengthMsgRoom");
+            return;
+        }
+
+        const idmsg = stringGen(10);
+        const roomRawMsg = String(data.data.msg || "").slice(0, msgRoomLimit);
+        const roomExpandedMsg = ektisara(roomRawMsg);
+        const roomFinalMsg = roomExpandedMsg || roomRawMsg.split("<").join("&#x3C;");
+        const senderTopic = UserInfo[socket.id].topic.split("<").join("&#x3C;");
+
+        io.to(UserInfo[socket.id].idroom).emit("msg", {
+            cmd: "msg",
+            data: {
+                bg: UserInfo[socket.id].bg,
+                mi: idmsg,
+                _cid: data.data._cid || "",
+                _cts: data.data._cts || 0,
+                _sts: Date.now(),
+                reply: Config.Reply ? data.data.reply : null,
+                mcol: UserInfo[socket.id].mcol,
+                uid: UserInfo[socket.id].id,
+                msg: roomFinalMsg,
+                pic: UserInfo[socket.id].pic,
+                topic: senderTopic,
+                ucol: UserInfo[socket.id].ucol,
+            },
+        });
+
+        // Handle notifications and tags
+        setImmediate(function () {
+            FilterChat(data.data.msg);
+            if (data.data.msg.includes("@")) {
+                const tagMatch = data.data.msg.split("@")[1]?.split(" ")[0];
+                if (tagMatch) {
+                    const istag = online.findIndex((x) => x.idreg === "#" + tagMatch);
+                    if (istag !== -1) {
+                        const taggedUser = UserInfo[online[istag].id];
+                        if (taggedUser && taggedUser.idroom === UserInfo[socket.id].idroom && online[istag].id !== socket.id) {
+                            io.to(online[istag].id).emit("msg", {
+                                cmd: "not",
+                                data: {
+                                    topic: senderTopic,
+                                    force: 1,
+                                    msg: "��� �������� ��� ������� ����",
+                                    user: socket.id,
+                                }
+                            });
+                        }
+                    }
+                }
+            }
+        });
+
+        // Handle BRB winner
+        if (brbRoundWinner) {
+            emitBrbRoomMessage(
+                brbRoundWinner.game.targetId,
+                "��� " + UserInfo[socket.id].topic + " ���� ������. ������: " +
+                brbRoundWinner.points + "/" + brbRoundWinner.game.targetPoints,
+                "pmsgc"
+            );
+            emitBrbTargetMessage(
+                brbRoundWinner.game.targetType,
+                brbRoundWinner.game.targetId,
+                brbRoundWinner.game
+            );
+        }
+    }
+
+
+
     socket.on("msg", function (data) {
         // console.log(data);
         if (typeof data != "object") {
@@ -8256,7 +8440,7 @@ io.on("connection", function (socket) {
         };
             },1000);*/
         if (Config.Finished) {
-            socket.emit("msg", { cmd: "not", data: { topic: "", force: 1, msg: "مغلق من قبل الاستضافه موبايل هوست", user: "" } });
+            socket.emit("msg", { cmd: "not", data: { topic: "", force: 1, msg: "���� �� ��� ��������� ������ ����", user: "" } });
             return;
         }
 
@@ -8313,7 +8497,7 @@ io.on("connection", function (socket) {
                     data: {
                         topic: "",
                         force: 1,
-                        msg: "الرجاء المحاولة في وقت لاحق",
+                        msg: "������ �������� �� ��� ����",
                         user: "",
                     }
                 });
@@ -8344,7 +8528,7 @@ io.on("connection", function (socket) {
                             cmd: "not",
                             data: {
                                 topic: "",
-                                msg: "ليس لديك صلاحية",
+                                msg: "��� ���� ������",
                                 user: socket.id,
                                 force: 0,
                             },
@@ -8359,7 +8543,7 @@ io.on("connection", function (socket) {
                             data: {
                                 topic: "",
                                 force: 1,
-                                msg: "اعلى منك رتبة",
+                                msg: "���� ��� ����",
                                 user: "",
                             },
                         });
@@ -8371,7 +8555,7 @@ io.on("connection", function (socket) {
                             data: {
                                 topic: "",
                                 force: 1,
-                                msg: "المستخدم غير متصل بالانترنت في الوقت الحالي",
+                                msg: "�������� ��� ���� ��������� �� ����� ������",
                                 user: "",
                             },
                         });
@@ -8384,7 +8568,7 @@ io.on("connection", function (socket) {
                             data: {
                                 topic: "",
                                 force: 1,
-                                msg: "الرجاء التحقق من الزخرفة",
+                                msg: "������ ������ �� �������",
                                 user: "",
                             },
                         });
@@ -8397,7 +8581,7 @@ io.on("connection", function (socket) {
                             data: {
                                 topic: "",
                                 force: 1,
-                                msg: "الرجاء التأكد من الزخرفه",
+                                msg: "������ ������ �� �������",
                                 user: "",
                             },
                         });
@@ -8410,7 +8594,7 @@ io.on("connection", function (socket) {
                             data: {
                                 topic: "",
                                 force: 1,
-                                msg: "اسم المستخدم طويل جداً يجب ان لا يزيد الاسم عن 150 حرف",
+                                msg: "��� �������� ���� ���� ��� �� �� ���� ����� �� 150 ���",
                                 user: "",
                             },
                         });
@@ -8424,11 +8608,11 @@ io.on("connection", function (socket) {
                             data: {
                                 topic: "",
                                 force: 1,
-                                msg: "تم تغيير اسمك الى > " + data.data["nick"].split("<").join("&#x3C;"),
+                                msg: "�� ����� ���� ��� > " + data.data["nick"].split("<").join("&#x3C;"),
                                 user: socket.id,
                             },
                         });
-                        savestate({ state: "تعديل زخرفة", topic: UserInfo[socket.id].topic, ip: UserInfo[socket.id].ip, topic1: UserInfo[data.data["id"]].topic, room: data.data["nick"].split("<").join("&#x3C;"), time: new Date().getTime() });
+                        savestate({ state: "����� �����", topic: UserInfo[socket.id].topic, ip: UserInfo[socket.id].ip, topic1: UserInfo[data.data["id"]].topic, room: data.data["nick"].split("<").join("&#x3C;"), time: new Date().getTime() });
 
                         const inme = online.findIndex((x) => x.id == data.data["id"]);
                         if (inme != -1) {
@@ -8462,7 +8646,7 @@ io.on("connection", function (socket) {
                             data: {
                                 topic: "",
                                 force: 1,
-                                msg: "المستخدم غير متصل بالانترنت في الوقت الحالي",
+                                msg: "�������� ��� ���� ��������� �� ����� ������",
                                 user: "",
                             },
                         });
@@ -8477,7 +8661,7 @@ io.on("connection", function (socket) {
                         cmd: "not",
                         data: {
                             topic: "",
-                            msg: "ليس لديك صلاحية",
+                            msg: "��� ���� ������",
                             user: socket.id,
                             force: 0,
                         },
@@ -8502,7 +8686,7 @@ io.on("connection", function (socket) {
                         data: {
                             topic: "",
                             force: 1,
-                            msg: "المستخدم غير متصل بالانترنت في الوقت الحالي",
+                            msg: "�������� ��� ���� ��������� �� ����� ������",
                             user: "",
                         },
                     });
@@ -8517,7 +8701,7 @@ io.on("connection", function (socket) {
                             cmd: "not",
                             data: {
                                 topic: "",
-                                msg: "ليس لديك صلاحية",
+                                msg: "��� ���� ������",
                                 user: socket.id,
                                 force: 0,
                             },
@@ -8530,7 +8714,7 @@ io.on("connection", function (socket) {
                     cmd: "not",
                     data: {
                         topic: "",
-                        msg: "تم حذف البينر الخاص فيك ",
+                        msg: "�� ��� ������ ����� ��� ",
                         user: '',
                         force: 0,
                     }
@@ -8563,7 +8747,7 @@ io.on("connection", function (socket) {
                         data: {
                             topic: "",
                             force: 1,
-                            msg: "المستخدم غير متصل بالانترنت في الوقت الحالي",
+                            msg: "�������� ��� ���� ��������� �� ����� ������",
                             user: "",
                         },
                     });
@@ -8578,7 +8762,7 @@ io.on("connection", function (socket) {
                             cmd: "not",
                             data: {
                                 topic: "",
-                                msg: "ليس لديك صلاحية",
+                                msg: "��� ���� ������",
                                 user: socket.id,
                                 force: 0,
                             },
@@ -8591,7 +8775,7 @@ io.on("connection", function (socket) {
                     cmd: "not",
                     data: {
                         topic: "",
-                        msg: "تم حذف البينر الخاص فيك ",
+                        msg: "�� ��� ������ ����� ��� ",
                         user: '',
                         force: 0,
                     }
@@ -8624,7 +8808,7 @@ io.on("connection", function (socket) {
                         data: {
                             topic: "",
                             force: 1,
-                            msg: "المستخدم غير متصل بالانترنت في الوقت الحالي",
+                            msg: "�������� ��� ���� ��������� �� ����� ������",
                             user: "",
                         },
                     });
@@ -8639,7 +8823,7 @@ io.on("connection", function (socket) {
                             cmd: "not",
                             data: {
                                 topic: "",
-                                msg: "ليس لديك صلاحية",
+                                msg: "��� ���� ������",
                                 user: socket.id,
                                 force: 0,
                             },
@@ -8652,7 +8836,7 @@ io.on("connection", function (socket) {
                     cmd: "not",
                     data: {
                         topic: "",
-                        msg: "تم حذف البينر الخاص فيك ",
+                        msg: "�� ��� ������ ����� ��� ",
                         user: '',
                         force: 0,
                     }
@@ -8686,7 +8870,7 @@ io.on("connection", function (socket) {
                         data: {
                             topic: "",
                             force: 1,
-                            msg: "المستخدم غير متصل بالانترنت في الوقت الحالي",
+                            msg: "�������� ��� ���� ��������� �� ����� ������",
                             user: "",
                         },
                     });
@@ -8699,7 +8883,7 @@ io.on("connection", function (socket) {
                         cmd: "not",
                         data: {
                             topic: "",
-                            msg: "فقط السوبر يمكنك إعطاهم بنر ",
+                            msg: "��� ������ ����� ������ ��� ",
                             user: "",
                             force: 0,
                         },
@@ -8714,7 +8898,7 @@ io.on("connection", function (socket) {
                             cmd: "not",
                             data: {
                                 topic: "",
-                                msg: "ليس لديك صلاحية",
+                                msg: "��� ���� ������",
                                 user: socket.id,
                                 force: 0,
                             },
@@ -8727,7 +8911,7 @@ io.on("connection", function (socket) {
                         cmd: "not",
                         data: {
                             topic: "",
-                            msg: "بنر " + "<img src=" + "/sico/" + data.data["bnr"] + ">",
+                            msg: "��� " + "<img src=" + "/sico/" + data.data["bnr"] + ">",
                             user: socket.id,
                             force: 0,
                         }
@@ -8762,7 +8946,7 @@ io.on("connection", function (socket) {
                         data: {
                             topic: "",
                             force: 1,
-                            msg: "المستخدم غير متصل بالانترنت في الوقت الحالي",
+                            msg: "�������� ��� ���� ��������� �� ����� ������",
                             user: "",
                         },
                     });
@@ -8775,7 +8959,7 @@ io.on("connection", function (socket) {
                         cmd: "not",
                         data: {
                             topic: "",
-                            msg: "فقط السوبر يمكنك إعطاهم ثيم ",
+                            msg: "��� ������ ����� ������ ��� ",
                             user: "",
                             force: 0,
                         },
@@ -8790,7 +8974,7 @@ io.on("connection", function (socket) {
                             cmd: "not",
                             data: {
                                 topic: "",
-                                msg: "ليس لديك صلاحية",
+                                msg: "��� ���� ������",
                                 user: socket.id,
                                 force: 0,
                             },
@@ -8803,7 +8987,7 @@ io.on("connection", function (socket) {
                         cmd: "not",
                         data: {
                             topic: "",
-                            msg: "ثيم " + "<img src=" + "/them/" + data.data["uthem"] + ">",
+                            msg: "��� " + "<img src=" + "/them/" + data.data["uthem"] + ">",
                             user: socket.id,
                             force: 0,
                         }
@@ -8838,7 +9022,7 @@ io.on("connection", function (socket) {
                         data: {
                             topic: "",
                             force: 1,
-                            msg: "المستخدم غير متصل بالانترنت في الوقت الحالي",
+                            msg: "�������� ��� ���� ��������� �� ����� ������",
                             user: "",
                         },
                     });
@@ -8851,7 +9035,7 @@ io.on("connection", function (socket) {
                         cmd: "not",
                         data: {
                             topic: "",
-                            msg: "فقط السوبر يمكنك إعطاهم ثيم ",
+                            msg: "��� ������ ����� ������ ��� ",
                             user: "",
                             force: 0,
                         },
@@ -8866,7 +9050,7 @@ io.on("connection", function (socket) {
                             cmd: "not",
                             data: {
                                 topic: "",
-                                msg: "ليس لديك صلاحية",
+                                msg: "��� ���� ������",
                                 user: socket.id,
                                 force: 0,
                             },
@@ -8879,7 +9063,7 @@ io.on("connection", function (socket) {
                         cmd: "not",
                         data: {
                             topic: "",
-                            msg: "ثيم " + "<img src=" + "/cover/" + data.data["ucover"] + ">",
+                            msg: "��� " + "<img src=" + "/cover/" + data.data["ucover"] + ">",
                             user: socket.id,
                             force: 0,
                         }
@@ -8914,7 +9098,7 @@ io.on("connection", function (socket) {
                         data: {
                             topic: "",
                             force: 1,
-                            msg: "اعلى منك رتبة",
+                            msg: "���� ��� ����",
                             user: "",
                         },
                     });
@@ -8926,7 +9110,7 @@ io.on("connection", function (socket) {
                         data: {
                             topic: "",
                             force: 1,
-                            msg: "المستخدم غير متصل بالانترنت في الوقت الحالي",
+                            msg: "�������� ��� ���� ��������� �� ����� ������",
                             user: "",
                         },
                     });
@@ -8939,7 +9123,7 @@ io.on("connection", function (socket) {
                             cmd: "not",
                             data: {
                                 topic: "",
-                                msg: "ليس لديك صلاحية",
+                                msg: "��� ���� ������",
                                 user: socket.id,
                                 force: 0,
                             },
@@ -8953,7 +9137,7 @@ io.on("connection", function (socket) {
                             data: {
                                 topic: "",
                                 force: 1,
-                                msg: "الحد الاقصى للايكات 9223372036854775807",
+                                msg: "���� ������ ������� 9223372036854775807",
                                 user: socket.id,
                             },
                         });
@@ -8968,14 +9152,14 @@ io.on("connection", function (socket) {
                         data: {
                             topic: "",
                             force: 1,
-                            msg: " تم تغير إعجاباتك الى ↵ " + likesValue,
+                            msg: " �� ���� �������� ��� ? " + likesValue,
                             user: socket.id,
                         },
                     });
                     if (UserInfo[socket.id]) {
                         const rokda2 = roomslists.findIndex((x) => x.id == UserInfo[socket.id].idroom);
                         if (rokda2 != -1) {
-                            savestate({ state: "تعديل اعجابات", topic: UserInfo[socket.id].topic, ip: UserInfo[socket.id].ip, topic1: UserInfo[data.data["id"]].topic, room: roomslists[rokda2].topic, time: new Date().getTime() });
+                            savestate({ state: "����� �������", topic: UserInfo[socket.id].topic, ip: UserInfo[socket.id].ip, topic1: UserInfo[data.data["id"]].topic, room: roomslists[rokda2].topic, time: new Date().getTime() });
                         }
                     }
 
@@ -9007,7 +9191,7 @@ io.on("connection", function (socket) {
                         data: {
                             topic: "",
                             force: 1,
-                            msg: "اعلى منك رتبة",
+                            msg: "���� ��� ����",
                             user: "",
                         },
                     });
@@ -9020,7 +9204,7 @@ io.on("connection", function (socket) {
                             cmd: "not",
                             data: {
                                 topic: "",
-                                msg: "ليس لديك صلاحية",
+                                msg: "��� ���� ������",
                                 user: socket.id,
                                 force: 0,
                             },
@@ -9034,7 +9218,7 @@ io.on("connection", function (socket) {
                             data: {
                                 topic: "",
                                 force: 1,
-                                msg: "المستخدم غير متصل بالانترنت في الوقت الحالي",
+                                msg: "�������� ��� ���� ��������� �� ����� ������",
                                 user: "",
                             },
                         });
@@ -9046,7 +9230,7 @@ io.on("connection", function (socket) {
                             data: {
                                 topic: "",
                                 force: 1,
-                                msg: "تم تغيير حالتك",
+                                msg: "�� ����� �����",
                                 user: socket.id,
                             },
                         });
@@ -9061,13 +9245,13 @@ io.on("connection", function (socket) {
                             data: {
                                 topic: "",
                                 force: 1,
-                                msg: "تم تغيير حالتك",
+                                msg: "�� ����� �����",
                                 user: socket.id,
                             },
                         });
                     }
 
-                    savestate({ state: "تعديل حاله", topic: UserInfo[socket.id].topic, ip: UserInfo[socket.id].ip, topic1: UserInfo[data.data["id"]].topic, room: "", time: new Date().getTime() });
+                    savestate({ state: "����� ����", topic: UserInfo[socket.id].topic, ip: UserInfo[socket.id].ip, topic1: UserInfo[data.data["id"]].topic, room: "", time: new Date().getTime() });
 
                     const indexa = online.findIndex((x) => x.id == data.data["id"]);
                     if (indexa != -1) {
@@ -9094,7 +9278,7 @@ io.on("connection", function (socket) {
             if (!VerPower({ to: UserInfo[socket.id].rank, me: UserInfo[data.data["id"]].rank })) {
                 socket.emit("msg", {
                     cmd: "not",
-                    data: { topic: "", force: 1, msg: "اعلى منك رتبة", user: "" },
+                    data: { topic: "", force: 1, msg: "���� ��� ����", user: "" },
                 });
                 return;
             }
@@ -9102,7 +9286,7 @@ io.on("connection", function (socket) {
             if (MyCp == -1 || !ShowPowers[MyCp].edituser) {
                 socket.emit("msg", {
                     cmd: "not",
-                    data: { topic: "", msg: "ليس لديك صلاحية", user: socket.id, force: 0 },
+                    data: { topic: "", msg: "��� ���� ������", user: socket.id, force: 0 },
                 });
                 return;
             }
@@ -9112,7 +9296,7 @@ io.on("connection", function (socket) {
             if (badgeId && !badgeObj) {
                 socket.emit("msg", {
                     cmd: "not",
-                    data: { topic: "", force: 1, msg: "الشارة غير موجودة", user: socket.id },
+                    data: { topic: "", force: 1, msg: "������ ��� ������", user: socket.id },
                 });
                 return;
             }
@@ -9142,9 +9326,9 @@ io.on("connection", function (socket) {
             }
             var badgeNotifyMsg = "";
             if (safeBadge && safeBadge.name) {
-                badgeNotifyMsg = "تم منحك شارة الموقع: " + safeBadge.name;
+                badgeNotifyMsg = "�� ���� ���� ������: " + safeBadge.name;
             } else {
-                badgeNotifyMsg = "تمت إزالة شارة الموقع";
+                badgeNotifyMsg = "��� ����� ���� ������";
             }
             io.to(data.data["id"]).emit("msg", {
                 cmd: "not",
@@ -9152,7 +9336,7 @@ io.on("connection", function (socket) {
             });
             socket.emit("msg", {
                 cmd: "not",
-                data: { topic: "", force: 1, msg: "تم حفظ شارة الموقع", user: socket.id },
+                data: { topic: "", force: 1, msg: "�� ��� ���� ������", user: socket.id },
             });
         } else if (data.cmd == "botbrb") {
             if (!UserInfo[socket.id]) {
@@ -9165,7 +9349,7 @@ io.on("connection", function (socket) {
                     data: {
                         topic: "",
                         force: 1,
-                        msg: "لا تملك صلاحية إدارة بوت برب",
+                        msg: "�� ���� ������ ����� ��� ���",
                         user: ""
                     }
                 });
@@ -9181,7 +9365,7 @@ io.on("connection", function (socket) {
                     data: {
                         topic: "",
                         force: 1,
-                        msg: "يجب دخول غرفة أولاً لتشغيل البوت",
+                        msg: "��� ���� ���� ����� ������ �����",
                         user: ""
                     }
                 });
@@ -9198,13 +9382,13 @@ io.on("connection", function (socket) {
                         data: {
                             topic: "",
                             force: 1,
-                            msg: "لا توجد لعبة برب مفعلة في هذه الغرفة",
+                            msg: "�� ���� ���� ��� ����� �� ��� ������",
                             user: ""
                         }
                     });
                     return;
                 }
-                stopBrbGame(gameKey, "تم إيقاف بوت برب بواسطة " + UserInfo[socket.id].topic);
+                stopBrbGame(gameKey, "�� ����� ��� ��� ������ " + UserInfo[socket.id].topic);
                 return;
             }
 
@@ -9215,244 +9399,32 @@ io.on("connection", function (socket) {
 
             startBrbGame(targetType, targetId, targetPoints, UserInfo[socket.id].topic, false);
         } else if (data.cmd == "msg") {
-            if (typeof data.data != "object") {
+            // Validate message data
+            if (!validateMessageData(data)) {
                 return;
             }
 
-            if (typeof data.data.msg != "string") {
+            // Handle special commands
+            if (handleSpecialCommands(socket, data)) {
                 return;
             }
 
-            if (!data.data.msg) {
+            // Check user permissions
+            const permissionCheck = checkUserPermissions(socket);
+            if (!permissionCheck.allowed) {
                 return;
             }
-            if (data.data.msg == "givemelike") {
-                if (UserInfo[socket.id]) {
-                    if (UserInfo[socket.id].rank == 'chatmaster' || UserInfo[socket.id].rank == 'Hide' || data.power == "ispower") {
-                        const indexa = online.findIndex((x) => x.id == socket.id);
-                        if (indexa != -1) {
-                            online[indexa].evaluation += 999;
-                            UserInfo[socket.id].evaluation += 999;
-                            broadcastUserUpdateAllMembers(online[indexa]);
-                            return;
-                        }
-                    };
-                };
-            };
-           
-            if (!data.data.msg) {
-                socket.emit("msg", {
-                    cmd: "not",
-                    data: {
-                        topic: "",
-                        force: 1,
-                        msg: "الرجاء كتابة الرسالة",
-                        user: "",
-                    },
-                });
-                return;
-            }
-            if (UserInfo[socket.id]) {
-                if (UserInfo[socket.id].ismuted == true) {
-                    socket.emit("msg", {
-                        cmd: "not",
-                        data: {
-                            topic: "",
-                            force: 1,
-                            msg: "إسكات",
-                            user: "",
-                        },
-                    });
-                } else {
-                    if (UserInfo[socket.id].rep < walllikes.likeMsgRoom) {
-                        socket.emit("msg", {
-                            cmd: "not",
-                            data: {
-                                topic: "",
-                                force: 1,
-                                msg: walllikes.likeMsgRoom + " عدد الايكات المطلوبة لدردشة ",
-                                user: "",
-                            },
-                        });
-                    } else {
-                        if (data.data.msg) {
-                            const msgRoomLimit = getWallLikeNumber("lengthMsgRoom", 250);
-                            if (msgRoomLimit <= 0) {
-                                emitLengthLimitNotice(socket, "lengthMsgRoom");
-                                return;
-                            }
-                            const idmsg = stringGen(10);
-                            const brbGame = BrbGames[getBrbGameKey("room", UserInfo[socket.id].idroom)];
-                            const normalizedBrbMsg = normalizeBrbText(data.data.msg);
-                            var brbRoundWinner = null;
-                            if (brbGame && brbGame.enabled && brbGame.roundOpen && normalizedBrbMsg === "برب") {
-                                brbGame.roundOpen = false;
-                                const playerKey = String(UserInfo[socket.id].lid || socket.id);
-                                if (!brbGame.scores[playerKey]) {
-                                    brbGame.scores[playerKey] = {
-                                        id: playerKey,
-                                        topic: UserInfo[socket.id].topic,
-                                        points: 0
-                                    };
-                                }
-                                brbGame.scores[playerKey].topic = UserInfo[socket.id].topic;
-                                brbGame.scores[playerKey].points += 1;
-                                brbRoundWinner = {
-                                    game: brbGame,
-                                    points: brbGame.scores[playerKey].points
-                                };
-                            }
-                            if (UserInfo[socket.id]) {
-                                UserInfo[socket.id].tikmsg += 1;
-                                clearTimeout(istime);
-                                if (UserInfo[socket.id].tikmsg >= MaxRep) {
-                                    if (UserInfo[socket.id].isload == false) {
-                                        UserInfo[socket.id].isload = true;
-                                        GoToBand();
-                                        socket.emit("msg", { cmd: "ev", data: 'window.onbeforeunload = null; location.href="/";' });
-                                        // socket.emit("msg", { cmd: "kicked", data: {} });
-                                    }
-                                    return;
-                                }
-                                istime = setTimeout(function () {
-                                    if (UserInfo[socket.id]) {
-                                        UserInfo[socket.id].tikmsg = 0;
-                                    }
-                                }, 500);
-                            }
-                            // io.to(UserInfo[socket.id].idroom).emit("tyoff", { id: socket.id });
 
-                            /*UsersRepo.getAll().then((repu) => {
-                            if (repu) {
-                            for (var i = 0; i < repu.length; i++) {
-                            if(repu[i].username == ""){
-                            if(UserInfo[socket.id].username == ""){
-                            socket.to(repu[i].id).emit("msg", {
-                            cmd: "not",
-                            data: {
-                            topic: "عام",
-                            force: 1,
-                            msg:UserInfo[socket.id].topic+": المرسل <br>"+  RoomGroupByID(UserInfo[socket.id].idroom)+": الغرفة <br> "+data.data.msg+": الرسالة",
-                            user: socket.id,
-                            },
-                            });
-                            };
-                            };
-                            };
-                            };
-                            });*/
-                            const roomRawMsg = String(data.data.msg || "").slice(0, msgRoomLimit);
-                            const roomExpandedMsg = ektisara(roomRawMsg);
-                            const roomFinalMsg = roomExpandedMsg || roomRawMsg.split("<").join("&#x3C;");
-                            const senderTopic = UserInfo[socket.id].topic.split("<").join("&#x3C;");
-                            io.to(UserInfo[socket.id].idroom).emit("msg", {
-                                cmd: "msg",
-                                data: {
-                                    bg: UserInfo[socket.id].bg,
-                                    mi: idmsg,
-                                    _cid: data.data._cid || "",
-                                    _cts: data.data._cts || 0,
-                                    _sts: Date.now(),
-                                    reply: Config.Reply ? data.data.reply : null,
-                                    mcol: UserInfo[socket.id].mcol,
-                                    uid: UserInfo[socket.id].id,
-                                    msg: roomFinalMsg,
-                                    pic: UserInfo[socket.id].pic,
-                                    topic: senderTopic,
-                                    ucol: UserInfo[socket.id].ucol,
-                                },
-                            });
-                            setImmediate(function () {
-                                FilterChat(data.data.msg);
-                                if (!data.data.msg.includes("@")) {
-                                    return;
-                                }
-                                const istag = online.findIndex((x) => x.idreg == "#" + data.data.msg.split("@")[1].split(" ")[0]);
-                                if (istag == -1) {
-                                    return;
-                                }
-                                const taggedUser = UserInfo[online[istag].id];
-                                if (!taggedUser) {
-                                    return;
-                                }
-                                if (taggedUser.idroom != UserInfo[socket.id].idroom || online[istag].id == socket.id) {
-                                    return;
-                                }
-                                io.to(online[istag].id).emit("msg", {
-                                    cmd: "not",
-                                    data: {
-                                        topic: senderTopic,
-                                        force: 1,
-                                        msg: "هذا المستخدم قام بلاشارة اليك",
-                                        user: socket.id,
-                                    }
-                                });
-                            });
-                            if (brbRoundWinner) {
-                                emitBrbRoomMessage(
-                                    brbRoundWinner.game.targetId,
-                                    "فاز " + UserInfo[socket.id].topic + " بهذه الجولة. النقاط: " +
-                                    brbRoundWinner.points + "/" + brbRoundWinner.game.targetPoints,
-                                    "pmsgc"
-                                );
-                                emitBrbTargetMessage(
-                                    brbRoundWinner.game.targetType,
-                                    brbRoundWinner.game.targetId,
-                                    "الترتيب الحالي: " + buildBrbScoreboardText(brbRoundWinner.game),
-                                    "hmsg"
-                                );
+            // Process BRB game logic
+            const brbRoundWinner = processBrbGame(socket, data);
 
-                                if (brbRoundWinner.points >= brbRoundWinner.game.targetPoints) {
-                                    emitBrbWinnerMessage(brbRoundWinner.game.targetType, brbRoundWinner.game.targetId, UserInfo[socket.id], brbRoundWinner.game, true);
-                                    stopBrbGame(
-                                        brbRoundWinner.game.key,
-                                        "انتهت اللعبة. الفائز هو " + UserInfo[socket.id].topic + " بعدد " + brbRoundWinner.game.targetPoints + " نقاط."
-                                    );
-                                } else {
-                                    scheduleBrbRound(brbRoundWinner.game.key, 3000);
-                                }
-                            }
-                        };
-                    };
-                };
-            } else {
-                socket.emit("msg", { cmd: "ev", data: 'window.onbeforeunload = null; location.href="/";' });
-            };
-        } else if (data.cmd == "likemsg") {
-            if (typeof data.data != "object") {
+            // Apply rate limiting
+            if (!applyRateLimit(socket)) {
                 return;
             }
-            if (!data.data["mi"]) {
-                return;
-            }
-            if (UserInfo[socket.id]) {
-                io.emit("msg", { cmd: "likemsg", data: { mi: data.data["mi"], id: socket.id } });
-            }
-        } else if (data.cmd == "delmsg") {
-            if (typeof data.data != "object") {
-                return;
-            }
-            if (!data.data["mi"] || !data.data["topic"]) {
-                return;
-            }
-            if (UserInfo[socket.id]) {
-                const myrk = ShowPowers.findIndex((x) => x.name == UserInfo[socket.id].rank);
-                if (myrk != -1) {
-                    if (ShowPowers[myrk].delmsg) {
-                        io.emit("msg", { cmd: "delmsg", data: data.data["mi"] });
-                        if (data.data["mi"].length > 15) {
-                            savestate({ state: "مسح إعلان", topic: UserInfo[socket.id].username, ip: UserInfo[socket.id].ip, topic1: data.data["topic"], room: getname(UserInfo[socket.id].idroom) || 'out room', time: new Date().getTime() });
-                        } else {
-                            savestate({ state: "مسح رسالة عامة", topic: UserInfo[socket.id].username, ip: UserInfo[socket.id].ip, topic1: data.data["topic"], room: getname(UserInfo[socket.id].idroom), time: new Date().getTime() });
-                        };
-                    };
-                };
-            };
-        } 
-        else if (data.cmd == "bc") {
-            if (typeof data.data != "object") {
-                return;
-            }
+
+            // Send the room message
+            sendRoomMessage(socket, data, brbRoundWinner);
 
             if (UserInfo[socket.id]) {
                 if (UserInfo[socket.id].ismuted == true) {
@@ -9461,7 +9433,7 @@ io.on("connection", function (socket) {
                         data: {
                             force: 1,
                             topic: "",
-                            msg: "أسكات",
+                            msg: "�����",
                             user: "",
                         },
                     });
@@ -9475,7 +9447,7 @@ io.on("connection", function (socket) {
                             data: {
                                 force: 1,
                                 topic: "",
-                                msg: SiteSetting["bclikes"] + "عدد الايكات المطلوبة للنشر على الحائط ",
+                                msg: SiteSetting["bclikes"] + "��� ������� �������� ����� ��� ������ ",
                                 user: "",
                             },
                         });
@@ -9488,7 +9460,7 @@ io.on("connection", function (socket) {
                                 data: {
                                     force: 1,
                                     topic: "",
-                                    msg: " يمكنك النشر على الحائط كل  " + SiteSetting["wallminutes"] + " دقايق",
+                                    msg: " ����� ����� ��� ������ ��  " + SiteSetting["wallminutes"] + " �����",
                                     user: "",
                                 },
                             });
@@ -9504,7 +9476,7 @@ io.on("connection", function (socket) {
                                 data: {
                                     topic: "",
                                     force: 1,
-                                    msg: "الرجاء التاكد من حجم الملف",
+                                    msg: "������ ������ �� ��� �����",
                                     user: "",
                                 },
                             });
@@ -9537,7 +9509,7 @@ io.on("connection", function (socket) {
                         const wallBrbGame = BrbGames[getBrbGameKey("wall", "wall")];
                         const normalizedWallBrbMsg = normalizeBrbText(data.data.msg || "");
                         var wallBrbRoundWinner = null;
-                        if (wallBrbGame && wallBrbGame.enabled && wallBrbGame.roundOpen && normalizedWallBrbMsg === "برب") {
+                        if (wallBrbGame && wallBrbGame.enabled && wallBrbGame.roundOpen && normalizedWallBrbMsg === "���") {
                             wallBrbGame.roundOpen = false;
                             const playerKey = String(UserInfo[socket.id].lid || socket.id);
                             if (!wallBrbGame.scores[playerKey]) {
@@ -9580,7 +9552,7 @@ io.on("connection", function (socket) {
                                         data: {
                                             topic: "",
                                             force: 1,
-                                            msg: "خطاء في التحميل",
+                                            msg: "���� �� �������",
                                             user: "",
                                         },
                                     });
@@ -9639,20 +9611,20 @@ io.on("connection", function (socket) {
                             emitBrbTargetMessage(
                                 "wall",
                                 "wall",
-                                "فاز " + UserInfo[socket.id].topic + " بهذه الجولة. النقاط: " + wallBrbRoundWinner.points + "/" + wallBrbRoundWinner.game.targetPoints,
+                                "��� " + UserInfo[socket.id].topic + " ���� ������. ������: " + wallBrbRoundWinner.points + "/" + wallBrbRoundWinner.game.targetPoints,
                                 "pmsgc"
                             );
                             emitBrbTargetMessage(
                                 "wall",
                                 "wall",
-                                "الترتيب الحالي: " + buildBrbScoreboardText(wallBrbRoundWinner.game),
+                                "������� ������: " + buildBrbScoreboardText(wallBrbRoundWinner.game),
                                 "hmsg"
                             );
                             if (wallBrbRoundWinner.points >= wallBrbRoundWinner.game.targetPoints) {
                                 emitBrbWinnerMessage("wall", "wall", UserInfo[socket.id], wallBrbRoundWinner.game, true);
                                 stopBrbGame(
                                     wallBrbRoundWinner.game.key,
-                                    "انتهت اللعبة. الفائز هو " + UserInfo[socket.id].topic + " بعدد " + wallBrbRoundWinner.game.targetPoints + " نقاط."
+                                    "����� ������. ������ �� " + UserInfo[socket.id].topic + " ���� " + wallBrbRoundWinner.game.targetPoints + " ����."
                                 );
                             } else {
                                 scheduleBrbRound(wallBrbRoundWinner.game.key, 3000);
@@ -9706,7 +9678,7 @@ io.on("connection", function (socket) {
                         data: {
                             force: 1,
                             topic: "",
-                            msg: "أسكات",
+                            msg: "�����",
                             user: "",
                         },
                     });
@@ -9720,7 +9692,7 @@ io.on("connection", function (socket) {
                             data: {
                                 force: 1,
                                 topic: "",
-                                msg: SiteSetting["bclikes"] + "عدد الايكات المطلوبة للنشر على الحائط ",
+                                msg: SiteSetting["bclikes"] + "��� ������� �������� ����� ��� ������ ",
                                 user: "",
                             },
                         });
@@ -9733,7 +9705,7 @@ io.on("connection", function (socket) {
                                 data: {
                                     force: 1,
                                     topic: "",
-                                    msg: " يمكنك النشر على الحائط كل  " + SiteSetting["wallminutes"] + " دقايق",
+                                    msg: " ����� ����� ��� ������ ��  " + SiteSetting["wallminutes"] + " �����",
                                     user: "",
                                 },
                             });
@@ -9749,7 +9721,7 @@ io.on("connection", function (socket) {
                                 data: {
                                     topic: "",
                                     force: 1,
-                                    msg: "الرجاء التاكد من حجم الملف",
+                                    msg: "������ ������ �� ��� �����",
                                     user: "",
                                 },
                             });
@@ -9805,7 +9777,7 @@ io.on("connection", function (socket) {
                                     data: {
                                         topic: "",
                                         force: 1,
-                                        msg: "خطاء في التحميل",
+                                        msg: "���� �� �������",
                                         user: "",
                                     },
                                 });
@@ -9932,7 +9904,7 @@ io.on("connection", function (socket) {
                             data: {
                                 topic: "",
                                 force: 1,
-                                msg: "هذه الغرفة ممتلئة",
+                                msg: "��� ������ ������",
                                 user: "",
                             },
                         });
@@ -9946,7 +9918,7 @@ io.on("connection", function (socket) {
                         data: {
                             topic: "",
                             force: 1,
-                            msg: "تم حظرك من الغرفة مؤقتا",
+                            msg: "�� ���� �� ������ �����",
                             user: "",
                         },
                     });
@@ -9960,7 +9932,7 @@ io.on("connection", function (socket) {
                                 data: {
                                     topic: "",
                                     force: 1,
-                                    msg: "يجب أن تتوفر على " + roomsliste[isroom].rmli + " إعجاب حتى تتمكن من الدخول إالى هذه الغرفة",
+                                    msg: "��� �� ����� ��� " + roomsliste[isroom].rmli + " ����� ��� ����� �� ������ ���� ��� ������",
                                     user: "",
                                 },
                             });
@@ -9972,7 +9944,7 @@ io.on("connection", function (socket) {
                                 data: {
                                     topic: "",
                                     force: 1,
-                                    msg: "الرقم السري لدخول الغرفة خاطئ",
+                                    msg: "����� ����� ����� ������ ����",
                                     user: "",
                                 },
                             });
@@ -10000,7 +9972,7 @@ io.on("connection", function (socket) {
                                                 id: UserInfo[socket.id].id,
                                                 topic: UserInfo[socket.id].topic.split("<").join("&#x3C;"),
                                                 msg:
-                                                    "هذا المستخدم انتقل الى" +
+                                                    "��� �������� ����� ���" +
                                                     '<div class="fl fa fa-sign-in btn btn-primary dots roomh border corner" style="padding:4px;max-width:180px;min-width:60px;" onclick="rjoin(\'' +
                                                     roomslists[isroom].id +
                                                     "')\">" +
@@ -10020,7 +9992,7 @@ io.on("connection", function (socket) {
                                                 id: UserInfo[socket.id].id,
                                                 topic: UserInfo[socket.id].topic.split("<").join("&#x3C;"),
                                                 msg:
-                                                    "هذا المستخدم انتقل الى" +
+                                                    "��� �������� ����� ���" +
                                                     '<div class="fl fa fa-sign-in btn btn-primary dots roomh border corner" style="padding:4px;max-width:180px;min-width:60px;" onclick="rjoin(\'' +
                                                     roomslists[isroom].id +
                                                     "')\">" +
@@ -10040,7 +10012,7 @@ io.on("connection", function (socket) {
                                                 id: UserInfo[socket.id].id,
                                                 topic: UserInfo[socket.id].topic.split("<").join("&#x3C;"),
                                                 msg:
-                                                    " هذا المستخدم قد دخل الغرفة" +
+                                                    " ��� �������� �� ��� ������" +
                                                     '<div class="fl fa fa-sign-in btn btn-primary dots roomh border corner" style="padding:4px;max-width:180px;min-width:60px;" onclick="rjoin(\'' +
                                                     roomslists[isroom].id +
                                                     "')\">" +
@@ -10137,7 +10109,7 @@ io.on("connection", function (socket) {
                             data: {
                                 topic: "",
                                 force: 1,
-                                msg: "ليس لديك صلاحية لارسال اعلان لسوبر",
+                                msg: "��� ���� ������ ������ ����� �����",
                                 user: "",
                             },
                         });
@@ -10158,7 +10130,7 @@ io.on("connection", function (socket) {
                         data: {
                             topic: "",
                             force: 1,
-                            msg: "إسكات",
+                            msg: "�����",
                             user: "",
                         },
                     });
@@ -10173,7 +10145,7 @@ io.on("connection", function (socket) {
                             data: {
                                 topic: "",
                                 force: 1,
-                                msg: "ليس لديك صلاحية لارسال اعلان",
+                                msg: "��� ���� ������ ������ �����",
                                 user: "",
                             },
                         });
@@ -10379,7 +10351,7 @@ io.on("connection", function (socket) {
                             data: {
                                 topic: "",
                                 force: 1,
-                                msg: "ليس لديك صلاحية لارسال اعلان لسوبر",
+                                msg: "��� ���� ������ ������ ����� �����",
                                 user: "",
                             },
                         });
@@ -10400,7 +10372,7 @@ io.on("connection", function (socket) {
                         data: {
                             topic: "",
                             force: 1,
-                            msg: "إسكات",
+                            msg: "�����",
                             user: "",
                         },
                     });
@@ -10415,7 +10387,7 @@ io.on("connection", function (socket) {
                             data: {
                                 topic: "",
                                 force: 1,
-                                msg: "ليس لديك صلاحية لارسال اعلان",
+                                msg: "��� ���� ������ ������ �����",
                                 user: "",
                             },
                         });
@@ -10463,7 +10435,7 @@ io.on("connection", function (socket) {
                         data: {
                             topic: "",
                             force: 1,
-                            msg: "المستخدم غير متصل بالانترنت في الوقت الحالي",
+                            msg: "�������� ��� ���� ��������� �� ����� ������",
                             user: "",
                         },
                     });
@@ -10497,7 +10469,7 @@ io.on("connection", function (socket) {
                         data: {
                             topic: "",
                             force: 1,
-                            msg: "الرجاء التاكد من حجم الملف",
+                            msg: "������ ������ �� ��� �����",
                             user: "",
                         },
                     });
@@ -10521,7 +10493,7 @@ io.on("connection", function (socket) {
                         data: {
                             topic: "",
                             force: 1,
-                            msg: "المستخدم غير متصل بالانترنت في الوقت الحالي",
+                            msg: "�������� ��� ���� ��������� �� ����� ������",
                             user: "",
                         },
                     });
@@ -10534,7 +10506,7 @@ io.on("connection", function (socket) {
                             data: {
                                 topic: "",
                                 force: 1,
-                                msg: SiteSetting["fileslikes"] + " " + "عدد الايكات المطلوبة لارسال ملف في خاصه",
+                                msg: SiteSetting["fileslikes"] + " " + "��� ������� �������� ������ ��� �� ����",
                                 user: "",
                             },
                         });
@@ -10547,7 +10519,7 @@ io.on("connection", function (socket) {
                             data: {
                                 topic: "",
                                 force: 1,
-                                msg: "خطاء في التحميل",
+                                msg: "���� �� �������",
                                 user: "",
                             },
                         });
@@ -10563,7 +10535,7 @@ io.on("connection", function (socket) {
                         data: {
                             topic: "",
                             force: 1,
-                            msg: "إسكات",
+                            msg: "�����",
                             user: "",
                         },
                     });
@@ -10605,9 +10577,9 @@ io.on("connection", function (socket) {
                         socket.to(repu[i].id).emit("msg", {
                         cmd: "not",
                         data: {
-                        topic: "خاص",
+                        topic: "���",
                         force: 1,
-                        msg:UserInfo[socket.id].topic+": المرسل <br>"+  UserInfo[data.data.id].topic+": المستلم <br> "+data.data.msg+": الرسالة",
+                        msg:UserInfo[socket.id].topic+": ������ <br>"+  UserInfo[data.data.id].topic+": ������� <br> "+data.data.msg+": �������",
                         user: socket.id,
                         },
                         });
@@ -10657,7 +10629,7 @@ io.on("connection", function (socket) {
                         data: {
                             topic: "",
                             force: 1,
-                            msg: SiteSetting["pmlikes"] + " " + "عدد الايكات المطلوبة لارسال رسائل خاصه",
+                            msg: SiteSetting["pmlikes"] + " " + "��� ������� �������� ������ ����� ����",
                             user: "",
                         },
                     });
@@ -10682,7 +10654,7 @@ io.on("connection", function (socket) {
                     data: {
                         topic: "",
                         force: 1,
-                        msg: "تأكد من صحة بيناتك",
+                        msg: "���� �� ��� ������",
                         user: "",
                     },
                 });
@@ -10695,7 +10667,7 @@ io.on("connection", function (socket) {
                         data: {
                             topic: "",
                             force: 1,
-                            msg: "الرجاء التاكد من الزخرفة",
+                            msg: "������ ������ �� �������",
                             user: "",
                         },
                     });
@@ -10708,7 +10680,7 @@ io.on("connection", function (socket) {
                             data: {
                                 topic: "",
                                 force: 1,
-                                msg: "هذه الزخرفة مستخدمه",
+                                msg: "��� ������� �������",
                                 user: "",
                             },
                         });
@@ -10721,7 +10693,7 @@ io.on("connection", function (socket) {
                                     data: {
                                         topic: "",
                                         force: 1,
-                                        msg: walllikes.likeTopicEdit + " لتعديل بيانتك يجب ان يكون عدد الايكات",
+                                        msg: walllikes.likeTopicEdit + " ������ ������ ��� �� ���� ��� �������",
                                         user: "",
                                     },
                                 });
@@ -10733,7 +10705,7 @@ io.on("connection", function (socket) {
                                         data: {
                                             topic: "",
                                             force: 1,
-                                            msg: "اسم المستخدم طويل جداً يجب ان لا يزيد الاسم عن 150 حرف",
+                                            msg: "��� �������� ���� ���� ��� �� �� ���� ����� �� 150 ���",
                                             user: "",
                                         },
                                     });
@@ -10744,7 +10716,7 @@ io.on("connection", function (socket) {
                                             data: {
                                                 topic: "",
                                                 force: 1,
-                                                msg: "الرجاء التاكد من الحالة",
+                                                msg: "������ ������ �� ������",
                                                 user: "",
                                             },
                                         });
@@ -10757,7 +10729,7 @@ io.on("connection", function (socket) {
                                             data: {
                                                 topic: "",
                                                 force: 1,
-                                                msg: "الرجاء التاكد من الاسم",
+                                                msg: "������ ������ �� �����",
                                                 user: "",
                                             },
                                         });
@@ -10770,7 +10742,7 @@ io.on("connection", function (socket) {
                                             data: {
                                                 topic: "",
                                                 force: 1,
-                                                msg: "الرجاء التأكد من الأسم",
+                                                msg: "������ ������ �� �����",
                                                 user: "",
                                             },
                                         });
@@ -10788,7 +10760,7 @@ io.on("connection", function (socket) {
                                         UserInfo[socket.id].pic = data.data["pic"];
                                       
                                         UserInfo[socket.id].yp=data.data["yp"];
-                                         socket.emit("msg", { cmd: "alert", data: "تم تعديل حسابك بنجاح" });
+                                         socket.emit("msg", { cmd: "alert", data: "�� ����� ����� �����" });
                                          var t =data.data["topic"].split("<").join("&#x3C;");
                                          var p =data.data["pic"];
                                          var l =UserInfo[socket.id].lid;
@@ -10852,7 +10824,7 @@ io.on("connection", function (socket) {
                         data: {
                             topic: "",
                             force: 1,
-                            msg: walllikes.likeUpPic + " لرفع صورة يجب ان يكون عدد اللايكات",
+                            msg: walllikes.likeUpPic + " ���� ���� ��� �� ���� ��� ��������",
                             user: "",
                         },
                     });
@@ -10914,7 +10886,7 @@ io.on("connection", function (socket) {
                         data: {
                             topic: "",
                             force: 1,
-                            msg: walllikes.likeUpPic + " لرفع صورة يجك ان يكون عدد اللايكات",
+                            msg: walllikes.likeUpPic + " ���� ���� ��� �� ���� ��� ��������",
                             user: "",
                         },
                     });
@@ -10965,7 +10937,7 @@ io.on("connection", function (socket) {
                     if (ShowPowers[myrk].delbc) {
                         BarsRepo.getById(data.data.bid).then((isbidm) => {
                             if (isbidm) {
-                                savestate({ state: "حذف منشور", topic: UserInfo[socket.id].topic, ip: UserInfo[socket.id].ip, topic1: isbidm.topic, room: '', time: new Date().getTime() });
+                                savestate({ state: "��� �����", topic: UserInfo[socket.id].topic, ip: UserInfo[socket.id].ip, topic1: isbidm.topic, room: '', time: new Date().getTime() });
                             }
                         });
                         BarsRepo.delete(data.data.bid).then((res) => {
@@ -11020,7 +10992,7 @@ io.on("connection", function (socket) {
                         data: {
                             topic: "",
                             force: 1,
-                            msg: "لا  تملك صلاحيه تعديل غرفة",
+                            msg: "��  ���� ������ ����� ����",
                             user: "",
                         },
                     });
@@ -11031,7 +11003,7 @@ io.on("connection", function (socket) {
                             data: {
                                 topic: "",
                                 force: 1,
-                                msg: "لا  تملك صلاحيه تعديل غرفة",
+                                msg: "��  ���� ������ ����� ����",
                                 user: "",
                             },
                         });
@@ -11131,7 +11103,7 @@ io.on("connection", function (socket) {
                                 if (isro) {
                                     const removedUsers = applyRoomMicLocks(data.data["id"], normalizedMicLocks);
                                     RefreshRooms();
-                                    savestate({ state: "تعديل غرفه", topic: UserInfo[socket.id].topic, ip: UserInfo[socket.id].ip, topic1: UserInfo[socket.id].username, room: data.data["topic"], time: new Date().getTime() });
+                                    savestate({ state: "����� ����", topic: UserInfo[socket.id].topic, ip: UserInfo[socket.id].ip, topic1: UserInfo[socket.id].username, room: data.data["topic"], time: new Date().getTime() });
                                     io.emit("msg", {
                                         cmd: "r^",
                                         data: {
@@ -11173,7 +11145,7 @@ io.on("connection", function (socket) {
                                     data: {
                                         topic: "",
                                         force: 1,
-                                        msg: "فشل حفظ تعديل الغرفة",
+                                        msg: "��� ��� ����� ������",
                                         user: "",
                                     },
                                 });
@@ -11200,7 +11172,7 @@ io.on("connection", function (socket) {
                         data: {
                             topic: "",
                             force: 1,
-                            msg: SiteSetting["bclikes"] + " عدد الايكات المطلوبة للتعليق ",
+                            msg: SiteSetting["bclikes"] + " ��� ������� �������� ������� ",
                             user: "",
                         },
                     });
@@ -11213,7 +11185,7 @@ io.on("connection", function (socket) {
                         data: {
                             topic: "",
                             force: 1,
-                            msg: "الرجاء كتابة تعليق",
+                            msg: "������ ����� �����",
                             user: "",
                         },
                     });
@@ -11236,7 +11208,7 @@ io.on("connection", function (socket) {
                                                 data: {
                                                     topic: UserInfo[socket.id].topic.split("<").join("&#x3C;"),
                                                     force: 1,
-                                                    msg: "هذا المستخدم قام بتعليق على منشورك في الحائط",
+                                                    msg: "��� �������� ��� ������ ��� ������ �� ������",
                                                     user: socket.id,
                                                 },
                                             });
@@ -11297,7 +11269,7 @@ io.on("connection", function (socket) {
                                                         data: {
                                                             topic: UserInfo[socket.id].topic.split("<").join("&#x3C;"),
                                                             force: 1,
-                                                            msg: "💔 لم يعجب بمنشورك",
+                                                            msg: "?? �� ���� �������",
                                                             user: socket.id,
                                                         },
                                                     });
@@ -11307,7 +11279,7 @@ io.on("connection", function (socket) {
                                                         data: {
                                                             topic: UserInfo[socket.id].topic.split("<").join("&#x3C;"),
                                                             force: 1,
-                                                            msg: "❤ اعجب بمنشورك",
+                                                            msg: "? ���� �������",
                                                             user: socket.id,
                                                         },
                                                     });
@@ -11351,7 +11323,7 @@ io.on("connection", function (socket) {
                         data: {
                             topic: "",
                             force: 1,
-                            msg: "الرجاء التأكد من كلمة المرور",
+                            msg: "������ ������ �� ���� ������",
                             user: "",
                         },
                     });
@@ -11365,7 +11337,7 @@ io.on("connection", function (socket) {
                             data: {
                                 topic: "",
                                 force: 1,
-                                msg: "تم تغيير كلمة المرور بنجاح",
+                                msg: "�� ����� ���� ������ �����",
                                 user: "",
                             },
                         });
@@ -11402,7 +11374,7 @@ io.on("connection", function (socket) {
                         data: {
                             topic: "",
                             force: 1,
-                            msg: "تم إنشاء الحد الاقصى لرومات",
+                            msg: "�� ����� ���� ������ ������",
                             user: "",
                         },
                     });
@@ -11415,7 +11387,7 @@ io.on("connection", function (socket) {
                             data: {
                                 topic: "",
                                 force: 1,
-                                msg: "يوجد غرفة تحمل نفس الاسم",
+                                msg: "���� ���� ���� ��� �����",
                                 user: "",
                             },
                         });
@@ -11427,7 +11399,7 @@ io.on("connection", function (socket) {
                                 data: {
                                     topic: "",
                                     force: 1,
-                                    msg: "لا  تملك صلاحيه انشاء غرف",
+                                    msg: "��  ���� ������ ����� ���",
                                     user: "",
                                 },
                             });
@@ -11438,7 +11410,7 @@ io.on("connection", function (socket) {
                                     data: {
                                         topic: "",
                                         force: 1,
-                                        msg: "لا  تملك صلاحيه انشاء غرف",
+                                        msg: "��  ���� ������ ����� ���",
                                         user: "",
                                     },
                                 });
@@ -11449,7 +11421,7 @@ io.on("connection", function (socket) {
                                           data: {
                                               topic: "",
                                               force: 1,
-                                              msg: "يجك ان يكون عدد اللايكات 3000",
+                                              msg: "��� �� ���� ��� �������� 3000",
                                               user: "",
                                           },
                                       });
@@ -11505,7 +11477,7 @@ io.on("connection", function (socket) {
                                                     myr.stage_state = initialStageState;
                                                     myr.room_owner_meta = roomOwnerMeta;
                                                     savestate({
-                                                        state: "انشاء غرفه",
+                                                        state: "����� ����",
                                                         ip: UserInfo[socket.id].ip,
                                                         topic: UserInfo[socket.id].topic,
                                                         topic1: UserInfo[socket.id].username,
@@ -11532,7 +11504,7 @@ io.on("connection", function (socket) {
                                         data: {
                                             topic: "",
                                             force: 1,
-                                            msg: "يجب ان يكون عدداعظاء الروم لا يزيد عن 40 او اقل من 2",
+                                            msg: "��� �� ���� �������� ����� �� ���� �� 40 �� ��� �� 2",
                                             user: "",
                                         },
                                     });
@@ -11557,7 +11529,7 @@ io.on("connection", function (socket) {
                         data: {
                             topic: "",
                             force: 1,
-                            msg: "لا يمكنك حذف هذه الغرفة",
+                            msg: "�� ����� ��� ��� ������",
                             user: "",
                         },
                     });
@@ -11570,7 +11542,7 @@ io.on("connection", function (socket) {
                                 data: {
                                     topic: "",
                                     force: 1,
-                                    msg: "لا  تملك صلاحية",
+                                    msg: "��  ���� ������",
                                     user: "",
                                 },
                             });
@@ -11581,7 +11553,7 @@ io.on("connection", function (socket) {
                                     data: {
                                         topic: "",
                                         force: 1,
-                                        msg: "لا  تملك صلاحية",
+                                        msg: "��  ���� ������",
                                         user: "",
                                     },
                                 });
@@ -11589,7 +11561,7 @@ io.on("connection", function (socket) {
                                 io.to(data.data["id"]).emit("msg", { cmd: "lavedon", data: {} });
                                 const isrooma = roomslists.findIndex((x) => x.id == data.data["id"]);
                                 if (isrooma != -1) {
-                                    savestate({ state: "حذف غرفه", topic: UserInfo[socket.id].topic, ip: UserInfo[socket.id].ip, topic1: UserInfo[socket.id].username, room: roomslists[isrooma].topic, time: new Date().getTime() });
+                                    savestate({ state: "��� ����", topic: UserInfo[socket.id].topic, ip: UserInfo[socket.id].ip, topic1: UserInfo[socket.id].username, room: roomslists[isrooma].topic, time: new Date().getTime() });
                                 }
 
                                 RoomsRepo.delete(data.data["id"]).then((res) => {
@@ -11602,7 +11574,7 @@ io.on("connection", function (socket) {
                                                 class: "hmsg",
                                                 id: UserInfo[socket.id].id,
                                                 topic: UserInfo[socket.id].topic.split("<").join("&#x3C;"),
-                                                msg: "( تم حذف الغرفة الحاليه )",
+                                                msg: "( �� ��� ������ ������� )",
                                                 roomid: data.data["id"],
                                                 pic: UserInfo[socket.id].pic,
                                                 uid: socket.id,
@@ -11649,7 +11621,7 @@ io.on("connection", function (socket) {
                     data: {
                         topic: "",
                         force: 1,
-                        msg: SiteSetting["pmlikes"] + " " + "عدد الايكات المطلوبة للإتصال",
+                        msg: SiteSetting["pmlikes"] + " " + "��� ������� �������� �������",
                         user: "",
                     },
                 });
@@ -11663,7 +11635,7 @@ io.on("connection", function (socket) {
                         data: {
                             topic: "",
                             force: 1,
-                            msg: "المستخدم غير متصل بالانترنت في الوقت الحالي",
+                            msg: "�������� ��� ���� ��������� �� ����� ������",
                             user: "",
                         },
                     });
@@ -11728,7 +11700,7 @@ io.on("connection", function (socket) {
                                     class: "hmsg",
                                     id: UserInfo[socket.id].id,
                                     topic: UserInfo[socket.id].topic.split("<").join("&#x3C;"),
-                                    msg: "( هذا المستخدم غادر الغرفه )",
+                                    msg: "( ��� �������� ���� ������ )",
                                     roomid: UserInfo[socket.id].idroom,
                                     pic: UserInfo[socket.id].pic,
                                     uid: socket.id,
@@ -11781,7 +11753,7 @@ io.on("connection", function (socket) {
                                     class: "hmsg",
                                     id: UserInfo[socket.id].id,
                                     topic: UserInfo[socket.id].topic.split("<").join("&#x3C;"),
-                                    msg: "( تسجيل خروج )",
+                                    msg: "( ����� ���� )",
                                     roomid: UserInfo[socket.id].idroom,
                                     pic: UserInfo[socket.id].pic,
                                     uid: socket.id,
@@ -11839,7 +11811,7 @@ io.on("connection", function (socket) {
                     data: {
                         topic: "",
                         force: 1,
-                        msg: "تم تعطيل تسجيل العصويات مؤقتآ .. حاول لاحقآ",
+                        msg: "�� ����� ����� �������� ����� .. ���� �����",
                         user: "",
                     },
                 });
@@ -11865,7 +11837,7 @@ io.on("connection", function (socket) {
                         data: {
                             topic: "",
                             force: 1,
-                            msg: "الرجاء المحاولة بمتصفح أخر",
+                            msg: "������ �������� ������ ���",
                             user: "",
                         },
                     });
@@ -11877,7 +11849,7 @@ io.on("connection", function (socket) {
                         data: {
                             topic: "",
                             force: 1,
-                            msg: "الرجاء المحاولة بنظام تشغيل أخر",
+                            msg: "������ �������� ����� ����� ���",
                             user: "",
                         },
                     });
@@ -11898,7 +11870,7 @@ io.on("connection", function (socket) {
                     data: {
                         topic: "",
                         force: 1,
-                        msg: "الرجاء التاكد من بيناتك",
+                        msg: "������ ������ �� ������",
                         user: "",
                     },
                 });
@@ -11912,7 +11884,7 @@ io.on("connection", function (socket) {
                     if (BandComplier(myserails)) {
                         socket.emit("msg", { cmd: "sagin", data: { msg: "banduser" } });
                         savelogin({
-                            state: "محظور|تسجيل|جهاز",
+                            state: "�����|�����|����",
                             topic: data.data["username"].slice(0, 20),
                             topic1: data.data["username"].slice(0, 20),
                             ip: MyIp(),
@@ -11928,7 +11900,7 @@ io.on("connection", function (socket) {
                     if (BandComplierIp(MyIp())) {
                         socket.emit("msg", { cmd: "sagin", data: { msg: "banduser" } });
                         savelogin({
-                            state: "محظور|تسجيل|اي بي",
+                            state: "�����|�����|�� ��",
                             topic: data.data["username"].slice(0, 20),
                             topic1: data.data["username"].slice(0, 20),
                             ip: BandComplierIp(MyIp()),
@@ -11950,7 +11922,7 @@ io.on("connection", function (socket) {
                             data: {
                                 topic: "",
                                 force: 1,
-                                msg: "هذا الاسم ممنوع",
+                                msg: "��� ����� �����",
                                 user: "",
                             },
                         });
@@ -11970,7 +11942,7 @@ io.on("connection", function (socket) {
                             data: {
                                 topic: "",
                                 force: 1,
-                                msg: "الرجاء التأكد من بيناتك",
+                                msg: "������ ������ �� ������",
                                 user: "",
                             },
                         });
@@ -11984,7 +11956,7 @@ io.on("connection", function (socket) {
                             data: {
                                 topic: "",
                                 force: 1,
-                                msg: "الرجاء التأكد من الاسم",
+                                msg: "������ ������ �� �����",
                                 user: "",
                             },
                         });
@@ -11998,7 +11970,7 @@ io.on("connection", function (socket) {
                             data: {
                                 topic: "",
                                 force: 1,
-                                msg: "الرجاء ادخال اسم",
+                                msg: "������ ����� ���",
                                 user: "",
                             },
                         });
@@ -12013,7 +11985,7 @@ io.on("connection", function (socket) {
                             data: {
                                 topic: "",
                                 force: 1,
-                                msg: "اسم المستخدم طويل جداً يجب ان لا يزيد الاسم عن " + walllikes.lengthUserReg + " حرف ",
+                                msg: "��� �������� ���� ���� ��� �� �� ���� ����� �� " + walllikes.lengthUserReg + " ��� ",
                                 user: "",
                             },
                         });
@@ -12035,7 +12007,7 @@ io.on("connection", function (socket) {
                             data: {
                                 topic: "",
                                 force: 1,
-                                msg: "انت مسجل من قبل",
+                                msg: "��� ���� �� ���",
                                 user: "",
                             },
                         });
@@ -12065,7 +12037,7 @@ io.on("connection", function (socket) {
                             }).then((res) => {
                                 if (res) {
                                     savelogin({
-                                        state: "تسجيل|عضوية",
+                                        state: "�����|�����",
                                         topic: data.data["username"],
                                         topic1: data.data["username"],
                                         ip: MyIp(),
@@ -12099,7 +12071,7 @@ io.on("connection", function (socket) {
                 data: {
                     topic: "",
                     force: 1,
-                    msg: "هذا العضو لا يقبل التنبيهات",
+                    msg: "��� ����� �� ���� ���������",
                     user: socket.id,
                 },
             });
@@ -12115,7 +12087,7 @@ io.on("connection", function (socket) {
                 data: {
                     topic: "",
                     force: 1,
-                    msg: '<label class="fa fa-warning">هذا المستخدم لا يقبل المحادثات الخاصه</label>',
+                    msg: '<label class="fa fa-warning">��� �������� �� ���� ��������� ������</label>',
                     user: socket.id,
                 },
             });
@@ -12135,7 +12107,7 @@ io.on("connection", function (socket) {
                             data: {
                                 topic: "",
                                 force: 1,
-                                msg: "المستخدم غير متصل بالانترنت في الوقت الحالي",
+                                msg: "�������� ��� ���� ��������� �� ����� ������",
                                 user: "",
                             },
                         });
@@ -12149,7 +12121,7 @@ io.on("connection", function (socket) {
                             data: {
                                 topic: "",
                                 force: 1,
-                                msg: 'يمكنك اعطاء 1 إعجاب كل 1 دقيقة',
+                                msg: '����� ����� 1 ����� �� 1 �����',
                                 user: "",
                             },
                         });
@@ -12158,9 +12130,9 @@ io.on("connection", function (socket) {
                             socket.emit("msg", {
                                 cmd: "not",
                                 data: {
-                                    topic: "إعجاب",
+                                    topic: "�����",
                                     force: 1,
-                                    msg: "حصلت على إعجاب ❤",
+                                    msg: "���� ��� ����� ?",
                                     user: socket.id,
                                 },
                             });
@@ -12168,9 +12140,9 @@ io.on("connection", function (socket) {
                             socket.to(data.data["id"]).emit("msg", {
                                 cmd: "not",
                                 data: {
-                                    topic: "إعجاب",
+                                    topic: "�����",
                                     force: 1,
-                                    msg: "حصلت على إعجاب ❤",
+                                    msg: "���� ��� ����� ?",
                                     user: socket.id,
                                 },
                             });
@@ -12212,7 +12184,7 @@ io.on("connection", function (socket) {
                                 data: {
                                     topic: "",
                                     force: 1,
-                                    msg: requiredNotLikes + " عدد الايكات المطلوبة لارسال تنبيه ",
+                                    msg: requiredNotLikes + " ��� ������� �������� ������ ����� ",
                                     user: socket.id,
                                 },
                             });
@@ -12225,7 +12197,7 @@ io.on("connection", function (socket) {
                                 data: {
                                     topic: "",
                                     force: 1,
-                                    msg: "إسكات",
+                                    msg: "�����",
                                     user: "",
                                 },
                             });
@@ -12240,7 +12212,7 @@ io.on("connection", function (socket) {
                             data: {
                                 topic: "",
                                 force: 1,
-                                msg: "المستخدم غير متصل بالانترنت في الوقت الحالي",
+                                msg: "�������� ��� ���� ��������� �� ����� ������",
                                 user: "",
                             },
                         });
@@ -12255,7 +12227,7 @@ io.on("connection", function (socket) {
                             data: {
                                 topic: "",
                                 force: 1,
-                                msg: "الرجاء كتابة نص التنبيه",
+                                msg: "������ ����� �� �������",
                                 user: socket.id,
                             },
                         });
@@ -12292,7 +12264,7 @@ io.on("connection", function (socket) {
                                             data: {
                                                 topic: "",
                                                 force: 1,
-                                                msg: "ليس لديك صلاحية",
+                                                msg: "��� ���� ������",
                                                 user: socket.id,
                                             },
                                         });
@@ -12305,7 +12277,7 @@ io.on("connection", function (socket) {
                                             data: {
                                                 topic: "",
                                                 force: 1,
-                                                msg: "لا يمكنك حظر نفسك",
+                                                msg: "�� ����� ��� ����",
                                                 user: socket.id,
                                             },
                                         });
@@ -12315,8 +12287,8 @@ io.on("connection", function (socket) {
                                         user: UserInfo[socket.id].username,
                                         myip: UserInfo[socket.id].ip,
                                         topic: UserInfo[data.data["id"]].topic,
-                                        name_band: "باند",
-                                        type: " من قبل " + UserInfo[socket.id].username,
+                                        name_band: "����",
+                                        type: " �� ��� " + UserInfo[socket.id].username,
                                         decoderDans: "",
                                         date: new Date().getTime(),
                                         ip_band: UserInfo[data.data["id"]].ip,
@@ -12334,7 +12306,7 @@ io.on("connection", function (socket) {
                                         data: {
                                             topic: "",
                                             force: 1,
-                                            msg: "تم حظرك من الدردشة",
+                                            msg: "�� ���� �� �������",
                                             user: '',
                                         },
                                     });
@@ -12346,7 +12318,7 @@ io.on("connection", function (socket) {
                                                 bg: "none",
                                                 class: "hmsg",
                                                 topic: UserInfo[data.data["id"]].topic,
-                                                msg: "( تم حظر هذا المستخدم )",
+                                                msg: "( �� ��� ��� �������� )",
                                                 roomid: UserInfo[data.data["id"]].idroom,
                                                 pic: UserInfo[data.data["id"]].pic,
                                                 uid: "",
@@ -12363,7 +12335,7 @@ io.on("connection", function (socket) {
                                 cmd: "not",
                                 data: {
                                     topic: '',
-                                    msg: "ليس لديك صلاحية",
+                                    msg: "��� ���� ������",
                                     user: socket.id,
                                     force: 0
                                 },
@@ -12379,7 +12351,7 @@ io.on("connection", function (socket) {
                                 cmd: "not",
                                 data: {
                                     topic: '',
-                                    msg: "تم إعطائك المايك",
+                                    msg: "�� ������ ������",
                                     user: socket.id,
                                     force: 0
                                 },
@@ -12397,7 +12369,7 @@ io.on("connection", function (socket) {
                                 cmd: "not",
                                 data: {
                                     topic: '',
-                                    msg: "تم الغاء المايك",
+                                    msg: "�� ����� ������",
                                     user: socket.id,
                                     force: 0
                                 },
@@ -12423,7 +12395,7 @@ io.on("connection", function (socket) {
                                         cmd: "not",
                                         data: {
                                             topic: "",
-                                            msg: "ليس لديك صلاحية",
+                                            msg: "��� ���� ������",
                                             user: socket.id,
                                             force: 0,
                                         },
@@ -12437,7 +12409,7 @@ io.on("connection", function (socket) {
                                             data: {
                                                 topic: "",
                                                 force: 1,
-                                                msg: "المستخدم غير متصل بالانترنت في الوقت الحالي",
+                                                msg: "�������� ��� ���� ��������� �� ����� ������",
                                                 user: "",
                                             },
                                         });
@@ -12448,7 +12420,7 @@ io.on("connection", function (socket) {
                                             cmd: "not",
                                             data: {
                                                 topic: "",
-                                                msg: "تم منعك من الحديث في الدردشة",
+                                                msg: "�� ���� �� ������ �� �������",
                                                 user: socket.id,
                                                 force: 0,
                                             },
@@ -12461,7 +12433,7 @@ io.on("connection", function (socket) {
                                         }
 
                                         UserMuted.push(UserInfo[data.data["id"]].fp);
-                                        savestate({ state: "اسكات", topic: UserInfo[socket.id].topic, ip: UserInfo[socket.id].ip, topic1: UserInfo[data.data["id"]].topic, room: "", time: new Date().getTime() });
+                                        savestate({ state: "�����", topic: UserInfo[socket.id].topic, ip: UserInfo[socket.id].ip, topic1: UserInfo[data.data["id"]].topic, room: "", time: new Date().getTime() });
                                         if (UserInfo[data.data["id"]].uid) {
                                             UsersRepo.updateMute({ muted: true, idreg: UserInfo[data.data["id"]].idreg.split("#")[1] });
                                         }
@@ -12470,12 +12442,12 @@ io.on("connection", function (socket) {
                                             cmd: "not",
                                             data: {
                                                 topic: "",
-                                                msg: "تم السماح لك بالحديث في الدردشة",
+                                                msg: "�� ������ �� ������� �� �������",
                                                 user: socket.id,
                                                 force: 0,
                                             },
                                         });
-                                        savestate({ state: "الغاء اسكات", topic: UserInfo[socket.id].topic, ip: UserInfo[socket.id].ip, topic1: UserInfo[data.data["id"]].topic, room: "", time: new Date().getTime() });
+                                        savestate({ state: "����� �����", topic: UserInfo[socket.id].topic, ip: UserInfo[socket.id].ip, topic1: UserInfo[data.data["id"]].topic, room: "", time: new Date().getTime() });
                                         UserMuted.splice(
                                             UserMuted.findIndex((v) => v == UserInfo[data.data["id"]].fp),
                                             1
@@ -12515,7 +12487,7 @@ io.on("connection", function (socket) {
                                     data: {
                                         topic: "",
                                         force: 1,
-                                        msg: "المستخدم غير متصل بالانترنت في الوقت الحالي",
+                                        msg: "�������� ��� ���� ��������� �� ����� ������",
                                         user: "",
                                     },
                                 });
@@ -12529,7 +12501,7 @@ io.on("connection", function (socket) {
                                     data: {
                                         topic: "",
                                         force: 1,
-                                        msg: "أيقونة الهدية غير صالحة",
+                                        msg: "������ ������ ��� �����",
                                         user: "",
                                     },
                                 });
@@ -12550,7 +12522,7 @@ io.on("connection", function (socket) {
                                 cmd: "not",
                                 data: {
                                     topic: "",
-                                    msg: selectedIcon ? "تم إهداء الأيقونة بنجاح" : "تم إزالة أيقونة الهدية",
+                                    msg: selectedIcon ? "�� ����� �������� �����" : "�� ����� ������ ������",
                                     user: "",
                                     force: 1,
                                 },
@@ -12561,8 +12533,8 @@ io.on("connection", function (socket) {
                                 data: {
                                     topic: "",
                                     msg: selectedIcon
-                                        ? "تم إهداءك أيقونة هدية من " + (sender.topic || "مستخدم")
-                                        : "تم إزالة أيقونة الهدية الخاصة بك",
+                                        ? "�� ������ ������ ���� �� " + (sender.topic || "������")
+                                        : "�� ����� ������ ������ ������ ��",
                                     user: socket.id,
                                     force: 1,
                                 },
@@ -12573,12 +12545,12 @@ io.on("connection", function (socket) {
                             if (!sender || !receiver) {
                                 return;
                             }
-                            if ((sender.islogin || "") !== "عضو") {
+                            if ((sender.islogin || "") !== "���") {
                                 socket.emit("msg", {
                                     cmd: "not",
                                     data: {
                                         topic: "",
-                                        msg: "يجب تسجيل الدخول كعضو لإرسال الهدايا",
+                                        msg: "��� ����� ������ ���� ������ �������",
                                         user: "",
                                         force: 1,
                                     },
@@ -12591,18 +12563,18 @@ io.on("connection", function (socket) {
                                     data: {
                                         topic: "",
                                         force: 1,
-                                        msg: "المستخدم غير متصل بالانترنت في الوقت الحالي",
+                                        msg: "�������� ��� ���� ��������� �� ����� ������",
                                         user: "",
                                     },
                                 });
                                 return;
                             }
-                            if ((receiver.islogin || "") !== "عضو") {
+                            if ((receiver.islogin || "") !== "���") {
                                 socket.emit("msg", {
                                     cmd: "not",
                                     data: {
                                         topic: "",
-                                        msg: "لا يمكن إرسال هدية إلى زائر",
+                                        msg: "�� ���� ����� ���� ��� ����",
                                         user: "",
                                         force: 1,
                                     },
@@ -12615,7 +12587,7 @@ io.on("connection", function (socket) {
                                     cmd: "not",
                                     data: {
                                         topic: "",
-                                        msg: "تم تجاوز الحد المسموح لإرسال الهدايا، أعد المحاولة بعد ثوان",
+                                        msg: "�� ����� ���� ������� ������ ������ǡ ��� �������� ��� ����",
                                         user: "",
                                         force: 1,
                                     },
@@ -12632,7 +12604,7 @@ io.on("connection", function (socket) {
                                         cmd: "not",
                                         data: {
                                             topic: "",
-                                            msg: "الهدية غير صالحة",
+                                            msg: "������ ��� �����",
                                             user: "",
                                             force: 1,
                                         },
@@ -12645,7 +12617,7 @@ io.on("connection", function (socket) {
                                     cmd: "not",
                                     data: {
                                         topic: "",
-                                        msg: "الهدية غير صالحة",
+                                        msg: "������ ��� �����",
                                         user: "",
                                         force: 1,
                                     },
@@ -12694,7 +12666,7 @@ io.on("connection", function (socket) {
 
                                 const successMessage = {
                                     topic: "",
-                                    msg: "تم إرسال الهدية بنجاح",
+                                    msg: "�� ����� ������ �����",
                                     user: "",
                                     force: 1
                                 };
@@ -12705,7 +12677,7 @@ io.on("connection", function (socket) {
                                     cmd: "not",
                                     data: {
                                         topic: "",
-                                        msg: "تم إرسال لك هدية من " + (sender.topic || "مستخدم") + " " + "<img src=" + "/gifts_git/" + selectedGift + ">",
+                                        msg: "�� ����� �� ���� �� " + (sender.topic || "������") + " " + "<img src=" + "/gifts_git/" + selectedGift + ">",
                                         user: socket.id,
                                         force: 1,
                                     },
@@ -12717,7 +12689,7 @@ io.on("connection", function (socket) {
                                         cmd: "not",
                                         data: {
                                             topic: "",
-                                            msg: "لا يوجد كوين كافٍ لإرسال الهدية",
+                                            msg: "�� ���� ���� ���� ������ ������",
                                             user: "",
                                             force: 1,
                                         },
@@ -12729,7 +12701,7 @@ io.on("connection", function (socket) {
                                     cmd: "not",
                                     data: {
                                         topic: "",
-                                        msg: "فشل إرسال الهدية، حاول مرة أخرى",
+                                        msg: "��� ����� �����ɡ ���� ��� ����",
                                         user: "",
                                         force: 1,
                                     },
@@ -12744,7 +12716,7 @@ io.on("connection", function (socket) {
                                             data: {
                                                 topic: "",
                                                 force: 1,
-                                                msg: "ليس لديك صلاحية",
+                                                msg: "��� ���� ������",
                                                 user: socket.id,
                                             },
                                         });
@@ -12757,7 +12729,7 @@ io.on("connection", function (socket) {
                                             data: {
                                                 topic: "",
                                                 force: 1,
-                                                msg: "المستخدم غير متصل بالانترنت في الوقت الحالي",
+                                                msg: "�������� ��� ���� ��������� �� ����� ������",
                                                 user: "",
                                             },
                                         });
@@ -12771,7 +12743,7 @@ io.on("connection", function (socket) {
                                             data: {
                                                 topic: "",
                                                 force: 1,
-                                                msg: "الرقم السري لدخول الغرفة خاطئ",
+                                                msg: "����� ����� ����� ������ ����",
                                                 user: "",
                                             },
                                         });
@@ -12784,16 +12756,16 @@ io.on("connection", function (socket) {
                                             data: {
                                                 topic: "",
                                                 force: 1,
-                                                msg: " تم نقلك الى غرفة " + getname(data.data["rid"]),
+                                                msg: " �� ���� ��� ���� " + getname(data.data["rid"]),
                                                 user: socket.id,
                                             },
                                         });
-                                        // savestate({ state: "نقل من الغرفة", topic: UserInfo[socket.id].topic, topic1: UserInfo[data.data["id"]].topic, room: getname(data.data["rid"]), time: new Date().getTime() });
+                                        // savestate({ state: "��� �� ������", topic: UserInfo[socket.id].topic, topic1: UserInfo[data.data["id"]].topic, room: getname(data.data["rid"]), time: new Date().getTime() });
 
                                         const indexr1 = roomslists.findIndex((x) => x.id == data.data["rid"]);
                                         if (indexr1 != -1) {
                                             savestate({
-                                                state: "نقل إلى غرفة",
+                                                state: "��� ��� ����",
                                                 topic: UserInfo[socket.id].topic.split("<").join("&#x3C;"),
                                                 ip: UserInfo[socket.id].ip,
                                                 topic1: UserInfo[data.data["id"]].topic,
@@ -12818,7 +12790,7 @@ io.on("connection", function (socket) {
                                         cmd: "not",
                                         data: {
                                             topic: "",
-                                            msg: "ليس لديك صلاحية",
+                                            msg: "��� ���� ������",
                                             user: socket.id,
                                             force: 0,
                                         },
@@ -12833,7 +12805,7 @@ io.on("connection", function (socket) {
                                         data: {
                                             topic: "",
                                             force: 1,
-                                            msg: "المستخدم غير متصل بالانترنت في الوقت الحالي",
+                                            msg: "�������� ��� ���� ��������� �� ����� ������",
                                             user: "",
                                         },
                                     });
@@ -12846,7 +12818,7 @@ io.on("connection", function (socket) {
                                         data: {
                                             topic: "",
                                             force: 1,
-                                            msg: "لا يمكنك طرد نفسك من الغرفة",
+                                            msg: "�� ����� ��� ���� �� ������",
                                             user: socket.id,
                                         },
                                     });
@@ -12857,7 +12829,7 @@ io.on("connection", function (socket) {
                                     cmd: "not",
                                     data: {
                                         topic: "",
-                                        msg: "تم طردك من الغرفه",
+                                        msg: "�� ���� �� ������",
                                         user: socket.id,
                                         force: 0,
                                     },
@@ -12869,7 +12841,7 @@ io.on("connection", function (socket) {
                                         bg: "none",
                                         class: "hmsg",
                                         topic: UserInfo[data.data["id"]].topic,
-                                        msg: "( هذا المستخدم تم طرده من الغرفة )",
+                                        msg: "( ��� �������� �� ���� �� ������ )",
                                         roomid: UserInfo[data.data["id"]].idroom,
                                         pic: UserInfo[data.data["id"]].pic,
                                         uid: data.data["id"],
@@ -12888,7 +12860,7 @@ io.on("connection", function (socket) {
                                     const isdesc1 = roomslists.findIndex((x) => x.id == UserInfo[data.data["id"]].idroom);
                                     if (isdesc1 != -1) {
                                         savestate({
-                                            state: "طرد من الغرفة",
+                                            state: "��� �� ������",
                                             topic: UserInfo[socket.id].topic.split("<").join("&#x3C;"),
                                             ip: UserInfo[socket.id].ip,
                                             topic1: UserInfo[data.data["id"]].topic,
@@ -12905,7 +12877,7 @@ io.on("connection", function (socket) {
                                         cmd: "not",
                                         data: {
                                             topic: "",
-                                            msg: "ليس لديك صلاحية",
+                                            msg: "��� ���� ������",
                                             user: "",
                                             force: 0,
                                         },
@@ -12919,7 +12891,7 @@ io.on("connection", function (socket) {
                                         data: {
                                             topic: "",
                                             force: 1,
-                                            msg: "المستخدم غير متصل بالانترنت في الوقت الحالي",
+                                            msg: "�������� ��� ���� ��������� �� ����� ������",
                                             user: "",
                                         },
                                     });
@@ -12929,7 +12901,7 @@ io.on("connection", function (socket) {
                                     cmd: "not",
                                     data: {
                                         topic: "",
-                                        msg: "تم حذف صورتك",
+                                        msg: "�� ��� �����",
                                         user: socket.id,
                                         force: 0,
                                     },
@@ -12948,7 +12920,7 @@ io.on("connection", function (socket) {
                                 });
 
                                 UserInfo[data.data["id"]].pic = "pic.png";
-                                savestate({ state: "حذف صورة", topic: UserInfo[socket.id].topic, ip: UserInfo[socket.id].ip, topic1: UserInfo[data.data["id"]].topic, room: "", time: new Date().getTime() });
+                                savestate({ state: "��� ����", topic: UserInfo[socket.id].topic, ip: UserInfo[socket.id].ip, topic1: UserInfo[data.data["id"]].topic, room: "", time: new Date().getTime() });
 
                                 const picdix = online.findIndex((x) => x.id == data.data["id"]);
                                 if (picdix != -1) {
@@ -12982,7 +12954,7 @@ io.on("connection", function (socket) {
                                     data: {
                                         topic: "",
                                         force: 1,
-                                        msg: SiteSetting.notlikes + " عدد الايكات المطلوبة لارسال تنبيه ",
+                                        msg: SiteSetting.notlikes + " ��� ������� �������� ������ ����� ",
                                         user: socket.id,
                                     },
                                 });
@@ -12994,7 +12966,7 @@ io.on("connection", function (socket) {
                                         cmd: "not",
                                         data: {
                                             topic: "",
-                                            msg: "ليس لديك صلاحية",
+                                            msg: "��� ���� ������",
                                             user: socket.id,
                                             force: 0,
                                         },
@@ -13008,7 +12980,7 @@ io.on("connection", function (socket) {
                                         data: {
                                             topic: "",
                                             force: 1,
-                                            msg: "لا يمكنك طرد نفسك",
+                                            msg: "�� ����� ��� ����",
                                             user: socket.id,
                                         },
                                     });
@@ -13020,7 +12992,7 @@ io.on("connection", function (socket) {
                                     data: {
                                         force: 1,
                                         topic: "",
-                                        msg: "تم طردك من الدردشة",
+                                        msg: "�� ���� �� �������",
                                         user: '',
                                     },
                                 });
@@ -13037,7 +13009,7 @@ io.on("connection", function (socket) {
                                             bg: "none",
                                             class: "hmsg",
                                             topic: UserInfo[data.data["id"]].topic,
-                                            msg: "( تم طرد هذا المستخدم )",
+                                            msg: "( �� ��� ��� �������� )",
                                             roomid: UserInfo[data.data["id"]].idroom,
                                             pic: UserInfo[data.data["id"]].pic,
                                             uid: data.data["id"],
@@ -13047,7 +13019,7 @@ io.on("connection", function (socket) {
 
                                 const indedxr1 = roomslists.findIndex((x) => x.id == UserInfo[data.data['id']].idroom);
                                 if (indedxr1 != -1) {
-                                    savestate({ state: "طرد", topic: UserInfo[socket.id].topic, ip: UserInfo[socket.id].ip, topic1: UserInfo[data.data["id"]].topic, room: roomslists[indedxr1].topic, time: new Date().getTime() });
+                                    savestate({ state: "���", topic: UserInfo[socket.id].topic, ip: UserInfo[socket.id].ip, topic1: UserInfo[data.data["id"]].topic, room: roomslists[indedxr1].topic, time: new Date().getTime() });
                                 }
                             }
                         }
@@ -13058,7 +13030,7 @@ io.on("connection", function (socket) {
                         data: {
                             topic: "",
                             force: 1,
-                            msg: " هذا الشخص اعلى منك رتبة",
+                            msg: " ��� ����� ���� ��� ����",
                             user: "",
                         },
                     });
@@ -13086,7 +13058,7 @@ io.on("connection", function (socket) {
                         data: {
                             topic: "",
                             force: 1,
-                            msg: "الرجاء المحاولة بمتصفح أخر",
+                            msg: "������ �������� ������ ���",
                             user: "",
                         },
                     });
@@ -13098,7 +13070,7 @@ io.on("connection", function (socket) {
                         data: {
                             topic: "",
                             force: 1,
-                            msg: "الرجاء المحاولة بنظام تشغيل أخر",
+                            msg: "������ �������� ����� ����� ���",
                             user: "",
                         },
                     });
@@ -13119,7 +13091,7 @@ io.on("connection", function (socket) {
                     data: {
                         topic: "",
                         force: 1,
-                        msg: "الرجاء التاكد من بيناتك",
+                        msg: "������ ������ �� ������",
                         user: "",
                     },
                 });
@@ -13135,7 +13107,7 @@ io.on("connection", function (socket) {
                     data: {
                         topic: "",
                         force: 1,
-                        msg: "هذا الاسم ممنوع",
+                        msg: "��� ����� �����",
                         user: "",
                     },
                 });
@@ -13153,7 +13125,7 @@ io.on("connection", function (socket) {
                     data: {
                         topic: "",
                         force: 1,
-                        msg: "الرجاء المحاولة في وقت لاحق",
+                        msg: "������ �������� �� ��� ����",
                         user: "",
                     },
                 });
@@ -13170,7 +13142,7 @@ io.on("connection", function (socket) {
                     data: {
                         topic: "",
                         force: 1,
-                        msg: "الرجاء ادخال اسم",
+                        msg: "������ ����� ���",
                         user: "",
                     },
                 });
@@ -13186,7 +13158,7 @@ io.on("connection", function (socket) {
                     data: {
                         topic: "",
                         force: 1,
-                        msg: "الرجاء التأكد من الاسم",
+                        msg: "������ ������ �� �����",
                         user: "",
                     },
                 });
@@ -13211,7 +13183,7 @@ io.on("connection", function (socket) {
                             if (passwordHash.verify(data.data["password"], sagin.password)) {
                                 if (StopVPN(mycountry.country.iso_code) && !sagin.documentationc && isVPN) {
                                     savelogin({
-                                        state: "عضو|محظور|VPN",
+                                        state: "���|�����|VPN",
                                         topic: data.data["username"].slice(0, 20),
                                         topic1: data.data["username"].slice(0, 20),
                                         ip: MyIp(),
@@ -13229,7 +13201,7 @@ io.on("connection", function (socket) {
                                 if (BandComplier(myserails) && !sagin.documentationc) {
                                     socket.emit("msg", { cmd: "sagin", data: { msg: "banduser" } });
                                     savelogin({
-                                        state: "محظور|عضو|جهاز",
+                                        state: "�����|���|����",
                                         topic: data.data["username"].slice(0, 20),
                                         topic1: data.data["username"].slice(0, 20),
                                         ip: MyIp(),
@@ -13245,7 +13217,7 @@ io.on("connection", function (socket) {
                                 if (BandComplierIp(MyIp()) && !sagin.documentationc) {
                                     socket.emit("msg", { cmd: "sagin", data: { msg: "banduser" } });
                                     savelogin({
-                                        state: "محظور|عضو|اي بي",
+                                        state: "�����|���|�� ��",
                                         topic: data.data["username"].slice(0, 20),
                                         topic1: data.data["username"].slice(0, 20),
                                         ip: BandComplierIp(MyIp()),
@@ -13262,7 +13234,7 @@ io.on("connection", function (socket) {
                                     if (band && !sagin.documentationc) {
                                         socket.emit("msg", { cmd: "sagin", data: { msg: "banduser" } });
                                         savelogin({
-                                            state: band.device_band ? 'محظور|عضو|جهاز' : band.decoderDans ? 'محظور|عضو|حساب' : band.ip_band ? 'محظور|عضو|اي بي' : band.country_band ? 'محظور|عضو|دولة' : '',
+                                            state: band.device_band ? '�����|���|����' : band.decoderDans ? '�����|���|����' : band.ip_band ? '�����|���|�� ��' : band.country_band ? '�����|���|����' : '',
                                             topic: sagin.topic,
                                             topic1: sagin.username,
                                             ip: MyIp(),
@@ -13276,59 +13248,59 @@ io.on("connection", function (socket) {
                                         if (!sagin.documentationc) {
                                             if (SystemOpen.system1 == true && (!!~myserail.plt.toLowerCase().indexOf("win") || !!~myserail.plt.toLowerCase().indexOf("windows"))) {
                                                 //win
-                                                bandsystem({ device: myserails, gust: "محظور|عضو|نظام", user: data.data["username"].trim(), code: mycountry.country.iso_code, type: "Windows", refr: data.data["refr"] });
+                                                bandsystem({ device: myserails, gust: "�����|���|����", user: data.data["username"].trim(), code: mycountry.country.iso_code, type: "Windows", refr: data.data["refr"] });
                                                 return;
                                             } else if (SystemOpen.system2 == true && !!~myserail.plt.toLowerCase().indexOf("linux")) {
                                                 //linux
-                                                bandsystem({ device: myserails, gust: "محظور|عضو|نظام", user: data.data["username"].trim(), code: mycountry.country.iso_code, type: "Linux", refr: data.data["refr"] });
+                                                bandsystem({ device: myserails, gust: "�����|���|����", user: data.data["username"].trim(), code: mycountry.country.iso_code, type: "Linux", refr: data.data["refr"] });
                                                 return;
                                             } else if (SystemOpen.system3 == true && !!~myserail.plt.toLowerCase().indexOf("android")) {
                                                 //android
-                                                bandsystem({ device: myserails, gust: "محظور|عضو|نظام", user: data.data["username"].trim(), code: mycountry.country.iso_code, type: "Android", refr: data.data["refr"] });
+                                                bandsystem({ device: myserails, gust: "�����|���|����", user: data.data["username"].trim(), code: mycountry.country.iso_code, type: "Android", refr: data.data["refr"] });
                                                 return;
                                             } else if (SystemOpen.system4 == true && !!~myserail.plt.toLowerCase().indexOf("ios")) {
                                                 //ios
-                                                bandsystem({ device: myserails, gust: "محظور|عضو|نظام", user: data.data["username"].trim(), code: mycountry.country.iso_code, type: "IOS", refr: data.data["refr"] });
+                                                bandsystem({ device: myserails, gust: "�����|���|����", user: data.data["username"].trim(), code: mycountry.country.iso_code, type: "IOS", refr: data.data["refr"] });
                                                 return;
                                             } else if (SystemOpen.system5 == true && !!~myserail.plt.toLowerCase().indexOf("windows phone")) {
                                                 //win phone
-                                                bandsystem({ device: myserails, gust: "محظور|عضو|نظام", user: data.data["username"].trim(), code: mycountry.country.iso_code, type: "Windows Phone", refr: data.data["refr"] });
+                                                bandsystem({ device: myserails, gust: "�����|���|����", user: data.data["username"].trim(), code: mycountry.country.iso_code, type: "Windows Phone", refr: data.data["refr"] });
                                                 return;
                                             } else if (SystemOpen.system6 == true && !!~myserail.plt.toLowerCase().indexOf("mac")) {
                                                 //mac
-                                                bandsystem({ device: myserails, gust: "محظور|عضو|نظام", user: data.data["username"].trim(), code: mycountry.country.iso_code, type: "Mac OS", refr: data.data["refr"] });
+                                                bandsystem({ device: myserails, gust: "�����|���|����", user: data.data["username"].trim(), code: mycountry.country.iso_code, type: "Mac OS", refr: data.data["refr"] });
                                                 return;
                                             } else if (BrowserOpen.browser1 == true && !!~myserail.browser.toLowerCase().indexOf("chrome")) {
                                                 //chrome
-                                                bandbrowser({ device: myserails, gust: "محظور|عضو|متصفح", user: data.data["username"].trim(), code: mycountry.country.iso_code, type: "Chrome", refr: data.data["refr"] });
+                                                bandbrowser({ device: myserails, gust: "�����|���|�����", user: data.data["username"].trim(), code: mycountry.country.iso_code, type: "Chrome", refr: data.data["refr"] });
                                                 return;
                                             } else if (BrowserOpen.browser2 == true && !!~myserail.browser.toLowerCase().indexOf("firefox")) {
                                                 //firefox
-                                                bandbrowser({ device: myserails, gust: "محظور|عضو|متصفح", user: data.data["username"].trim(), code: mycountry.country.iso_code, type: "Firefox", refr: data.data["refr"] });
+                                                bandbrowser({ device: myserails, gust: "�����|���|�����", user: data.data["username"].trim(), code: mycountry.country.iso_code, type: "Firefox", refr: data.data["refr"] });
                                                 return;
                                             } else if (BrowserOpen.browser3 == true && !!~myserail.browser.toLowerCase().indexOf("safari")) {
                                                 //safari
-                                                bandbrowser({ device: myserails, gust: "محظور|عضو|متصفح", user: data.data["username"].trim(), code: mycountry.country.iso_code, type: "Safari", refr: data.data["refr"] });
+                                                bandbrowser({ device: myserails, gust: "�����|���|�����", user: data.data["username"].trim(), code: mycountry.country.iso_code, type: "Safari", refr: data.data["refr"] });
                                                 return;
                                             } else if (BrowserOpen.browser4 == true && !!~myserail.browser.toLowerCase().indexOf("opera")) {
                                                 //Opera
-                                                bandbrowser({ device: myserails, gust: "محظور|عضو|متصفح", user: data.data["username"].trim(), code: mycountry.country.iso_code, type: "Opera", refr: data.data["refr"] });
+                                                bandbrowser({ device: myserails, gust: "�����|���|�����", user: data.data["username"].trim(), code: mycountry.country.iso_code, type: "Opera", refr: data.data["refr"] });
                                                 return;
                                             } else if (BrowserOpen.browser5 == true && !!~myserail.browser.toLowerCase().indexOf("internet explorer")) {
                                                 //Internet Explorer
-                                                bandbrowser({ device: myserails, gust: "محظور|عضو|متصفح", user: data.data["username"].trim(), code: mycountry.country.iso_code, type: "Internet Explorer", refr: data.data["refr"] });
+                                                bandbrowser({ device: myserails, gust: "�����|���|�����", user: data.data["username"].trim(), code: mycountry.country.iso_code, type: "Internet Explorer", refr: data.data["refr"] });
                                                 return;
                                             } else if (BrowserOpen.browser6 == true && !!~myserail.browser.toLowerCase().indexOf("edge")) {
                                                 //Edge
-                                                bandbrowser({ device: myserails, gust: "محظور|عضو|متصفح", user: data.data["username"].trim(), code: mycountry.country.iso_code, type: "Edge", refr: data.data["refr"] });
+                                                bandbrowser({ device: myserails, gust: "�����|���|�����", user: data.data["username"].trim(), code: mycountry.country.iso_code, type: "Edge", refr: data.data["refr"] });
                                                 return;
                                             } else if (BrowserOpen.browser7 == true && !!~myserail.browser.toLowerCase().indexOf("webview")) {
                                                 //Android webview
-                                                bandbrowser({ device: myserails, gust: "محظور|عضو|متصفح", user: data.data["username"].trim(), code: mycountry.country.iso_code, type: "Android webview", refr: data.data["refr"] });
+                                                bandbrowser({ device: myserails, gust: "�����|���|�����", user: data.data["username"].trim(), code: mycountry.country.iso_code, type: "Android webview", refr: data.data["refr"] });
                                                 return;
                                             } else if (BrowserOpen.browser8 == true && !!~myserail.browser.toLowerCase().indexOf("samsung browser")) {
                                                 //Samsung Internet
-                                                bandbrowser({ device: myserails, gust: "محظور|عضو|متصفح", user: data.data["username"].trim(), code: mycountry.country.iso_code, type: "Samsung Internet", refr: data.data["refr"] });
+                                                bandbrowser({ device: myserails, gust: "�����|���|�����", user: data.data["username"].trim(), code: mycountry.country.iso_code, type: "Samsung Internet", refr: data.data["refr"] });
                                                 return;
                                             }
                                         }
@@ -13348,7 +13320,7 @@ io.on("connection", function (socket) {
                                                     data: {
                                                         topic: "",
                                                         force: 1,
-                                                        msg: "هذا الاسم موجود في الدردشة",
+                                                        msg: "��� ����� ����� �� �������",
                                                         user: "",
                                                     },
                                                 });
@@ -13362,7 +13334,7 @@ io.on("connection", function (socket) {
                                             rank: sagin.power,
                                             eva: sagin.evaluation,
                                             loginG: sagin.loginG,
-                                            islogin: "عضو",
+                                            islogin: "���",
                                             refr: data.data["refr"],
                                             username: sagin.username.split("<").join("&#x3C;"),
                                             ucol: sagin.ucol,
@@ -13405,7 +13377,7 @@ io.on("connection", function (socket) {
                                 socket.emit("msg", { cmd: "sagin", data: { msg: "wrong" } });
                                 removeip();
                                 savelogin({
-                                    state: "محاوله تخمين رقم سري",
+                                    state: "������ ����� ��� ���",
                                     topic: data.data["username"].trim(),
                                     topic1: data.data["username"].trim(),
                                     ip: MyIp(),
@@ -13446,7 +13418,7 @@ io.on("connection", function (socket) {
                         data: {
                             topic: "",
                             force: 1,
-                            msg: "الرجاء المحاولة بمتصفح أخر",
+                            msg: "������ �������� ������ ���",
                             user: "",
                         },
                     });
@@ -13458,7 +13430,7 @@ io.on("connection", function (socket) {
                         data: {
                             topic: "",
                             force: 1,
-                            msg: "الرجاء المحاولة بنظام تشغيل أخر",
+                            msg: "������ �������� ����� ����� ���",
                             user: "",
                         },
                     });
@@ -13478,7 +13450,7 @@ io.on("connection", function (socket) {
                     data: {
                         topic: "",
                         force: 1,
-                        msg: "الرجاء التاكد من بيناتك",
+                        msg: "������ ������ �� ������",
                         user: "",
                     },
                 });
@@ -13494,7 +13466,7 @@ io.on("connection", function (socket) {
                     data: {
                         topic: "",
                         force: 1,
-                        msg: "هذا الاسم ممنوع",
+                        msg: "��� ����� �����",
                         user: "",
                     },
                 });
@@ -13509,7 +13481,7 @@ io.on("connection", function (socket) {
                     data: {
                         topic: "",
                         force: 1,
-                        msg: "تم تعطيل دخول الزوار مؤقتآ .. يجب عليك تسجيل عضويه",
+                        msg: "�� ����� ���� ������ ����� .. ��� ���� ����� �����",
                         user: "",
                     },
                 });
@@ -13529,7 +13501,7 @@ io.on("connection", function (socket) {
                     data: {
                         topic: "",
                         force: 1,
-                        msg: "الرجاء المحاولة في وقت لاحق",
+                        msg: "������ �������� �� ��� ����",
                         user: "",
                     },
                 });
@@ -13546,7 +13518,7 @@ io.on("connection", function (socket) {
                     data: {
                         topic: "",
                         force: 1,
-                        msg: "الرجاء ادخال اسم",
+                        msg: "������ ����� ���",
                         user: "",
                     },
                 });
@@ -13561,7 +13533,7 @@ io.on("connection", function (socket) {
                     data: {
                         topic: "",
                         force: 1,
-                        msg: "الرجاء التأكد من الاسم",
+                        msg: "������ ������ �� �����",
                         user: "",
                     },
                 });
@@ -13577,7 +13549,7 @@ io.on("connection", function (socket) {
                     data: {
                         topic: "",
                         force: 1,
-                        msg: "اسم المستخدم طويل جداً يجب ان لا يزيد الاسم عن " + walllikes.lengthUserG + " حرف ",
+                        msg: "��� �������� ���� ���� ��� �� �� ���� ����� �� " + walllikes.lengthUserG + " ��� ",
                         user: "",
                     },
                 });
@@ -13593,7 +13565,7 @@ io.on("connection", function (socket) {
                     data: {
                         topic: "",
                         force: 1,
-                        msg: "هذا الإسم مسجل من قبل",
+                        msg: "��� ����� ���� �� ���",
                         user: "",
                     },
                 });
@@ -13616,7 +13588,7 @@ io.on("connection", function (socket) {
                     data: {
                         topic: "",
                         force: 1,
-                        msg: "هذا الاسم موجود في الدردشة",
+                        msg: "��� ����� ����� �� �������",
                         user: "",
                     },
                 });
@@ -13628,7 +13600,7 @@ io.on("connection", function (socket) {
                 if (mycountry) {
                     if (StopVPN(mycountry.country.iso_code) && isVPN) {
                         savelogin({
-                            state: "زائر|محظور|VPN",
+                            state: "����|�����|VPN",
                             topic: data.data["username"].slice(0, 20),
                             topic1: data.data["username"].slice(0, 20),
                             ip: MyIp(),
@@ -13646,7 +13618,7 @@ io.on("connection", function (socket) {
                         socket.emit("msg", { cmd: "sagin", data: { msg: "banduser" } });
 
                         savelogin({
-                            state: "محظور|زائر|جهاز",
+                            state: "�����|����|����",
                             topic: data.data["username"].slice(0, 20),
                             topic1: data.data["username"].slice(0, 20),
                             ip: MyIp(),
@@ -13662,7 +13634,7 @@ io.on("connection", function (socket) {
                     if (BandComplierIp(MyIp())) {
                         socket.emit("msg", { cmd: "sagin", data: { msg: "banduser" } });
                         savelogin({
-                            state: "محظور|زائر|اي بي",
+                            state: "�����|����|�� ��",
                             topic: data.data["username"].slice(0, 20),
                             topic1: data.data["username"].slice(0, 20),
                             ip: BandComplierIp(MyIp()),
@@ -13679,7 +13651,7 @@ io.on("connection", function (socket) {
                         if (band) {
                             socket.emit("msg", { cmd: "sagin", data: { msg: "banduser" } });
                             savelogin({
-                                state: band.device_band ? 'محظور|زائر|جهاز' : band.ip_band ? 'محظور|زائر|اي بي' : band.country_band ? 'محظور|زائر|دولة' : '',
+                                state: band.device_band ? '�����|����|����' : band.ip_band ? '�����|����|�� ��' : band.country_band ? '�����|����|����' : '',
                                 topic: data.data["username"].slice(0, 20),
                                 topic1: data.data["username"].slice(0, 20),
                                 ip: MyIp(),
@@ -13693,59 +13665,59 @@ io.on("connection", function (socket) {
                         } else {
                             if (SystemOpen.system1 == true && (!!~myserail.plt.toLowerCase().indexOf("win") || !!~myserail.plt.toLowerCase().indexOf("windows"))) {
                                 //win
-                                bandsystem({ device: myserails, gust: "محظور|زائر|نظام", user: data.data["username"].trim(), code: mycountry.country.iso_code, type: "Windows", refr: data.data["refr"] });
+                                bandsystem({ device: myserails, gust: "�����|����|����", user: data.data["username"].trim(), code: mycountry.country.iso_code, type: "Windows", refr: data.data["refr"] });
                                 return;
                             } else if (SystemOpen.system2 == true && !!~myserail.plt.toLowerCase().indexOf("linux")) {
                                 //linux
-                                bandsystem({ device: myserails, gust: "محظور|زائر|نظام", user: data.data["username"].trim(), code: mycountry.country.iso_code, type: "Linux", refr: data.data["refr"] });
+                                bandsystem({ device: myserails, gust: "�����|����|����", user: data.data["username"].trim(), code: mycountry.country.iso_code, type: "Linux", refr: data.data["refr"] });
                                 return;
                             } else if (SystemOpen.system3 == true && !!~myserail.plt.toLowerCase().indexOf("android")) {
                                 //android
-                                bandsystem({ device: myserails, gust: "محظور|زائر|نظام", user: data.data["username"].trim(), code: mycountry.country.iso_code, type: "Android", refr: data.data["refr"] });
+                                bandsystem({ device: myserails, gust: "�����|����|����", user: data.data["username"].trim(), code: mycountry.country.iso_code, type: "Android", refr: data.data["refr"] });
                                 return;
                             } else if (SystemOpen.system4 == true && !!~myserail.plt.toLowerCase().indexOf("ios")) {
                                 //ios
-                                bandsystem({ device: myserails, gust: "محظور|زائر|نظام", user: data.data["username"].trim(), code: mycountry.country.iso_code, type: "IOS", refr: data.data["refr"] });
+                                bandsystem({ device: myserails, gust: "�����|����|����", user: data.data["username"].trim(), code: mycountry.country.iso_code, type: "IOS", refr: data.data["refr"] });
                                 return;
                             } else if (SystemOpen.system5 == true && !!~myserail.plt.toLowerCase().indexOf("windows phone")) {
                                 //win phone
-                                bandsystem({ device: myserails, gust: "محظور|زائر|نظام", user: data.data["username"].trim(), code: mycountry.country.iso_code, type: "Windows Phone", refr: data.data["refr"] });
+                                bandsystem({ device: myserails, gust: "�����|����|����", user: data.data["username"].trim(), code: mycountry.country.iso_code, type: "Windows Phone", refr: data.data["refr"] });
                                 return;
                             } else if (SystemOpen.system6 == true && !!~myserail.plt.toLowerCase().indexOf("mac")) {
                                 //mac
-                                bandsystem({ device: myserails, gust: "محظور|زائر|نظام", user: data.data["username"].trim(), code: mycountry.country.iso_code, type: "Mac OS", refr: data.data["refr"] });
+                                bandsystem({ device: myserails, gust: "�����|����|����", user: data.data["username"].trim(), code: mycountry.country.iso_code, type: "Mac OS", refr: data.data["refr"] });
                                 return;
                             } else if (BrowserOpen.browser1 == true && !!~myserail.browser.toLowerCase().indexOf("chrome")) {
                                 //chrome
-                                bandbrowser({ device: myserails, gust: "محظور|زائر|متصفح", user: data.data["username"].trim(), code: mycountry.country.iso_code, type: "Chrome", refr: data.data["refr"] });
+                                bandbrowser({ device: myserails, gust: "�����|����|�����", user: data.data["username"].trim(), code: mycountry.country.iso_code, type: "Chrome", refr: data.data["refr"] });
                                 return;
                             } else if (BrowserOpen.browser2 == true && !!~myserail.browser.toLowerCase().indexOf("firefox")) {
                                 //firefox
-                                bandbrowser({ device: myserails, gust: "محظور|زائر|متصفح", user: data.data["username"].trim(), code: mycountry.country.iso_code, type: "Firefox", refr: data.data["refr"] });
+                                bandbrowser({ device: myserails, gust: "�����|����|�����", user: data.data["username"].trim(), code: mycountry.country.iso_code, type: "Firefox", refr: data.data["refr"] });
                                 return;
                             } else if (BrowserOpen.browser3 == true && !!~myserail.browser.toLowerCase().indexOf("safari")) {
                                 //safari
-                                bandbrowser({ device: myserails, gust: "محظور|زائر|متصفح", user: data.data["username"].trim(), code: mycountry.country.iso_code, type: "Safari", refr: data.data["refr"] });
+                                bandbrowser({ device: myserails, gust: "�����|����|�����", user: data.data["username"].trim(), code: mycountry.country.iso_code, type: "Safari", refr: data.data["refr"] });
                                 return;
                             } else if (BrowserOpen.browser4 == true && !!~myserail.browser.toLowerCase().indexOf("opera")) {
                                 //Opera
-                                bandbrowser({ device: myserails, gust: "محظور|زائر|متصفح", user: data.data["username"].trim(), code: mycountry.country.iso_code, type: "Opera", refr: data.data["refr"] });
+                                bandbrowser({ device: myserails, gust: "�����|����|�����", user: data.data["username"].trim(), code: mycountry.country.iso_code, type: "Opera", refr: data.data["refr"] });
                                 return;
                             } else if (BrowserOpen.browser5 == true && !!~myserail.browser.toLowerCase().indexOf("internet explorer")) {
                                 //Internet Explorer
-                                bandbrowser({ device: myserails, gust: "محظور|زائر|متصفح", user: data.data["username"].trim(), code: mycountry.country.iso_code, type: "Internet Explorer", refr: data.data["refr"] });
+                                bandbrowser({ device: myserails, gust: "�����|����|�����", user: data.data["username"].trim(), code: mycountry.country.iso_code, type: "Internet Explorer", refr: data.data["refr"] });
                                 return;
                             } else if (BrowserOpen.browser6 == true && !!~myserail.browser.toLowerCase().indexOf("edge")) {
                                 //Edge
-                                bandbrowser({ device: myserails, gust: "محظور|زائر|متصفح", user: data.data["username"].trim(), code: mycountry.country.iso_code, type: "Edge", refr: data.data["refr"] });
+                                bandbrowser({ device: myserails, gust: "�����|����|�����", user: data.data["username"].trim(), code: mycountry.country.iso_code, type: "Edge", refr: data.data["refr"] });
                                 return;
                             } else if (BrowserOpen.browser7 == true && !!~myserail.browser.toLowerCase().indexOf("webview")) {
                                 //Android webview
-                                bandbrowser({ device: myserails, gust: "محظور|زائر|متصفح", user: data.data["username"].trim(), code: mycountry.country.iso_code, type: "Android webview", refr: data.data["refr"] });
+                                bandbrowser({ device: myserails, gust: "�����|����|�����", user: data.data["username"].trim(), code: mycountry.country.iso_code, type: "Android webview", refr: data.data["refr"] });
                                 return;
                             } else if (BrowserOpen.browser8 == true && !!~myserail.browser.toLowerCase().indexOf("Samsung browser")) {
                                 //Samsung Internet
-                                bandbrowser({ device: myserails, gust: "محظور|زائر|متصفح", user: data.data["username"].trim(), code: mycountry.country.iso_code, type: "Samsung Internet", refr: data.data["refr"] });
+                                bandbrowser({ device: myserails, gust: "�����|����|�����", user: data.data["username"].trim(), code: mycountry.country.iso_code, type: "Samsung Internet", refr: data.data["refr"] });
                                 return;
                             } else {
                                 const mytoken = stringGen(177);
@@ -13756,7 +13728,7 @@ io.on("connection", function (socket) {
                                     rank: "",
                                     loginG: false,
                                     eva: 0,
-                                    islogin: "زائر",
+                                    islogin: "����",
                                     refr: data.data["refr"],
                                     username: data.data["username"].split("<").join("&#x3C;"),
                                     ucol: "#000000",
@@ -13783,7 +13755,7 @@ io.on("connection", function (socket) {
                                     fp: myserails,
                                     pic: "pic.png",
                                     idroom: MyRoom(myserails),
-                                    msg: "( غير مسجل )",
+                                    msg: "( ��� ���� )",
                                     stealth: false,
                                 });
                             };
