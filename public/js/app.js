@@ -222,14 +222,28 @@ function showDpnlTab(targetSelector) {
     if (!panelRoot) {
         return;
     }
-    var targetEl = panelRoot.querySelector(target);
+    var targetId = target.slice(1);
+    var directTabs = [];
+    for (var i = 0; i < panelRoot.children.length; i++) {
+        var child = panelRoot.children[i];
+        if (child && child.classList && child.classList.contains("tab-pane")) {
+            directTabs.push(child);
+        }
+    }
+    var targetEl = null;
+    for (var j = 0; j < directTabs.length; j++) {
+        if (directTabs[j].id === targetId) {
+            targetEl = directTabs[j];
+            break;
+        }
+    }
     if (!targetEl || !targetEl.classList.contains("tab-pane")) {
         return;
     }
-    $(panelRoot).find(".tab-pane").each(function () {
-        $(this).removeClass("active").addClass("hid");
+    $.each(directTabs, function (_, tabEl) {
+        $(tabEl).removeClass("active").addClass("hid").css("display", "none");
     });
-    $(targetEl).addClass("active").removeClass("hid");
+    $(targetEl).addClass("active").removeClass("hid").css("display", "block");
     if (target === "#wall" || target === "#topWall" || target === "#topWall2" || target === "#topWall3") {
         enforceWallPanelLayout();
     }
@@ -1740,11 +1754,11 @@ function fixSize(again) {
     }
 }
 function startcss() {
-    $.each($(".tab-pane"), function (i, e) {
+    $.each($("#dpnl > .tab-pane"), function (i, e) {
         if ($(e).hasClass("active")) {
-            $(e).removeClass("hid");
+            $(e).removeClass("hid").css("display", "block");
         } else {
-            $(e).addClass("hid");
+            $(e).addClass("hid").css("display", "none");
         }
     });
     $(document).off("click.dpnlTabs", '[data-toggle="tab"]').on("click.dpnlTabs", '[data-toggle="tab"]', function () {
