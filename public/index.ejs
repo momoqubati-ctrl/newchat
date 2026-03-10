@@ -527,7 +527,26 @@
 
 
                 <script>
-                    window.ensureWallPanelsReady = window.ensureWallPanelsReady || function () { };
+                    (function () {
+                        var hydrated = false;
+                        function injectWallPanelTemplate(targetSelector, templateSelector) {
+                            var target = document.querySelector(targetSelector);
+                            var template = document.querySelector(templateSelector);
+                            if (!target || !template || target.children.length > 0) {
+                                return;
+                            }
+                            target.innerHTML = template.innerHTML;
+                        }
+                        window.ensureWallPanelsReady = function () {
+                            if (hydrated) {
+                                return;
+                            }
+                            injectWallPanelTemplate("#topWall", "#tpl-topWall");
+                            injectWallPanelTemplate("#topWall2", "#tpl-topWall2");
+                            injectWallPanelTemplate("#topWall3", "#tpl-topWall3");
+                            hydrated = true;
+                        };
+                    })();
                 </script>
                 <div class="youtubeSearch" style="position: relative; float: right; width: 100%; top: 0;">
                     <div class="youtubeLoad"
