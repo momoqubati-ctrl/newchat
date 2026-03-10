@@ -1734,6 +1734,10 @@ function docss() {
     });
     $.each($(".filh"), function (i, e) {
         var par = $(e).parent();
+        if (e.id === "d2bc" && par.attr("id") === "wall") {
+            $(e).css("height", "");
+            return;
+        }
         var wd = 0;
         $.each(par.children(), function (ii, child) {
             if ($(child).hasClass("filh") || $(child).css("position") == "absolute") {
