@@ -1735,7 +1735,10 @@ function docss() {
     $.each($(".filh"), function (i, e) {
         var par = $(e).parent();
         if (e.id === "d2bc" && par.attr("id") === "wall") {
-            $(e).css("height", "");
+            $(e).css({
+                width: "100%",
+                height: "75%"
+            });
             return;
         }
         var wd = 0;
