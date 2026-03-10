@@ -1980,6 +1980,16 @@ function getRoomBadgeByNameFromCatalog(badgeName) {
     }
     return null;
 }
+function normalizeBadgeIconPath(value) {
+    var icon = String(value || "").trim();
+    if (!icon) {
+        return "";
+    }
+    if (icon.indexOf("/room_badges/") === 0) {
+        return icon.replace("/room_badges/", "/uploads/room_badges/");
+    }
+    return icon;
+}
 function getRoomOwnerBadgeForUser(userObj) {
     if (!userObj) {
         return null;
@@ -2034,7 +2044,7 @@ function getRoomOwnerBadgeForUser(userObj) {
     }
     var name = (badge.name || "").toString().trim();
     var bg = (badge.bg || "").toString().trim();
-    var icon = (badge.icon || "").toString().trim();
+    var icon = normalizeBadgeIconPath(badge.icon || "");
     var bgType = (badge.bg_type || badge.bgType || "").toString().trim().toLowerCase();
     if (!name && !icon) {
         return null;
@@ -2101,7 +2111,13 @@ function applyOwnerBadgeInline(msgEl, userObj) {
     var badgeEl = $("<span class='room-owner-badge-inline'></span>");
     if (badge.icon) {
         var iconWrap = $("<span class='room-owner-badge-inline-icon'></span>");
-        iconWrap.append($("<img alt='badge' />").attr("src", badge.icon));
+        iconWrap.append(
+            $("<img alt='badge' />")
+                .attr("src", normalizeBadgeIconPath(badge.icon))
+                .on("error", function () {
+                    $(this).closest(".room-owner-badge-inline-icon").hide();
+                })
+        );
         badgeEl.append(iconWrap);
     }
     var nameEl = $("<span class='room-owner-badge-inline-name'></span>");
@@ -2143,7 +2159,7 @@ function parseSiteBadgeValue(rawValue) {
 function normalizeSiteBadgeForRender(rawBadge) {
     var b = rawBadge || {};
     var name = String(b.name || "").trim();
-    var icon = String(b.icon || "").trim();
+    var icon = normalizeBadgeIconPath(b.icon || "");
     if (!name && !icon) {
         return null;
     }
@@ -2181,7 +2197,13 @@ function applySiteBadgeInline(msgEl, userObj) {
     var badgeEl = $("<span class='site-badge-inline'></span>");
     if (badge.icon) {
         var iconWrap = $("<span class='site-badge-inline-icon'></span>");
-        iconWrap.append($("<img alt='badge' />").attr("src", badge.icon));
+        iconWrap.append(
+            $("<img alt='badge' />")
+                .attr("src", normalizeBadgeIconPath(badge.icon))
+                .on("error", function () {
+                    $(this).closest(".site-badge-inline-icon").hide();
+                })
+        );
         badgeEl.append(iconWrap);
     }
     var nameEl = $("<span class='site-badge-inline-name'></span>");
@@ -2203,7 +2225,13 @@ function applySiteBadgeToTopicWrap(wrapEl, userObj) {
     var badgeEl = $("<span class='site-badge-inline'></span>");
     if (badge.icon) {
         var iconWrap = $("<span class='site-badge-inline-icon'></span>");
-        iconWrap.append($("<img alt='badge' />").attr("src", badge.icon));
+        iconWrap.append(
+            $("<img alt='badge' />")
+                .attr("src", normalizeBadgeIconPath(badge.icon))
+                .on("error", function () {
+                    $(this).closest(".site-badge-inline-icon").hide();
+                })
+        );
         badgeEl.append(iconWrap);
     }
     var nameEl = $("<span class='site-badge-inline-name'></span>");
