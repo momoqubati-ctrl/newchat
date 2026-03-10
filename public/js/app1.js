@@ -1329,7 +1329,7 @@ function bansIs(){
 		}
 		function roomBadgePickIcon(){
 			sendfilea('.rbg-icon-preview',function(fn){
-				var path = '/uploads/room_badges/' + fn;
+				var path = '/room_badges/' + fn;
 				$('.rbg-icon').val(path);
 				$('.rbg-icon-preview').attr('src',path).show();
 			},'room_badges');
@@ -1502,7 +1502,7 @@ function bansIs(){
 		}
 		function siteBadgePickIcon(){
 			sendfilea('.sbg-icon-preview',function(fn){
-				var path = '/uploads/room_badges/' + fn;
+				var path = '/room_badges/' + fn;
 				$('.sbg-icon').val(path);
 				$('.sbg-icon-preview').attr('src',path).show();
 			},'room_badges');
