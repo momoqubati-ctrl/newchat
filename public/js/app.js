@@ -1193,7 +1193,27 @@ function removegifs(data) {
     }
     return data.indexOf("gif") !== -1 ? data.replace("gif", "jpg") + ".jpg" : data;
 }
+var wallPanelsHydrated = false;
+function injectWallPanelTemplate(targetSelector, templateSelector) {
+    var target = document.querySelector(targetSelector);
+    var template = document.querySelector(templateSelector);
+    if (!target || !template || target.children.length > 0) {
+        return;
+    }
+    target.innerHTML = template.innerHTML;
+}
+function ensureWallPanelsReady() {
+    if (wallPanelsHydrated) {
+        return;
+    }
+    injectWallPanelTemplate("#topWall", "#tpl-topWall");
+    injectWallPanelTemplate("#topWall2", "#tpl-topWall2");
+    injectWallPanelTemplate("#topWall3", "#tpl-topWall3");
+    wallPanelsHydrated = true;
+}
+window.ensureWallPanelsReady = ensureWallPanelsReady;
 function checkTopWall() {
+    ensureWallPanelsReady();
     $.get("top10wall", function (d) {
 
         if (typeof d == "string") {
@@ -1280,6 +1300,7 @@ function remstor(x,a){
     $(".storiesWrapper2").css("display", "none");
 }
 function checkstories() {
+    ensureWallPanelsReady();
     $.get("storieswall", function (d) {
 
         if (typeof d == "string") {
