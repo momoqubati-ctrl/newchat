@@ -128,8 +128,8 @@
         })();
     </script>
     <script type="text/javascript" src="/js/zuck-runtime.js?z1" defer></script>
-    <script type="text/javascript" src="/js/app.js?z35-story-guards" defer></script>
-    <link rel="stylesheet" href="/css/app-inline-extracted.css?z3" />
+    <script type="text/javascript" src="/js/app.js?z36-wall-height" defer></script>
+    <link rel="stylesheet" href="/css/app-inline-extracted.css?z4" />
     <style>
         :root {
             --bt-primary: #<%= colors && colors.btcolor ? colors.btcolor : "40404f" %>;
@@ -410,7 +410,7 @@
                         style="margin-top: -8px; padding: 1px 4px;">0</text>
                 </label>
                 <label title="الحائط" href="#"
-                    onclick="$('.pnhead').text($(this).attr('title'));$('.dpnl').show();setTimeout(function(){$('#d2bc').scrollTop(0);},100);hl($(this),'primary');$(this).find('.bwall').text('0');bcc=0;"
+                    onclick="$('.pnhead').text($(this).attr('title'));$('.dpnl').show();setTimeout(function(){if(window.enforceWallPanelLayout){window.enforceWallPanelLayout();}$('#d2bc').scrollTop(0);},100);hl($(this),'primary');$(this).find('.bwall').text('0');bcc=0;"
                     data-toggle="tab" data-target="#wall" class="ae fa label label-primary "><i class="fa fa-comment" style="
                     font-size: 20px !important;
                 "></i>
@@ -470,7 +470,7 @@
                 <div style="position: relative;float: right;width: 100%;top: 0;">
 
                     <label title="الاكثر نقاط" href="#"
-                        onclick=" $('.pnhead').text($(this).attr('title'));$('.dpnl').show();getop()" data-toggle="tab"
+                        onclick=" $('.pnhead').text($(this).attr('title'));$('.dpnl').show();if(window.enforceWallPanelLayout){setTimeout(window.enforceWallPanelLayout,50);}getop()" data-toggle="tab"
                         data-target="#top10" style="margin: 0px 0px;padding: 2px;width: 50%;line-height: 17px;background-color: white;display: inherit;border-radius: 0;
                     text-transform: uppercase;
                     /* letter-spacing: 1px; */
@@ -490,7 +490,7 @@
                     " class="border btn fl" aria-expanded="true"><span><span class="fa fa-paint-brush"
                                 style="margin-right: 5px;"></span>الاكثر نقاط</span></label>
                     <label title="مبدع الحائط" href="#"
-                        onclick="ensureWallPanelsReady();send('topbarref',{});checkTopWall() ;$('.pnhead').html($(this).attr('title'));$('.pnhead').html($(this).attr('title'));"
+                        onclick="ensureWallPanelsReady();if(window.enforceWallPanelLayout){setTimeout(window.enforceWallPanelLayout,50);}send('topbarref',{});checkTopWall() ;$('.pnhead').html($(this).attr('title'));$('.pnhead').html($(this).attr('title'));"
                         data-toggle="tab" data-target="#topWall" style="margin: 0px 0px;padding: 2px;width: 50%;line-height: 17px;background-color: white;display: inherit;border-radius: 0;
                         text-transform: uppercase;
                         /* letter-spacing: 1px; */
@@ -510,7 +510,7 @@
                         " class="border btn fl" aria-expanded="true"><span><span class="fa fa-paint-brush"
                                 style="margin-right: 5px;"></span>مبدع الحائط</span></label>
                     <label title="القصص" href="#"
-                        onclick="ensureWallPanelsReady();send('topbarref',{});checkTopWall();$('.pnhead').html($(this).attr('title'));$('.pnhead').html($(this).attr('title'));"
+                        onclick="ensureWallPanelsReady();if(window.enforceWallPanelLayout){setTimeout(window.enforceWallPanelLayout,50);}send('topbarref',{});checkTopWall();$('.pnhead').html($(this).attr('title'));$('.pnhead').html($(this).attr('title'));"
                         data-toggle="tab" data-target="#topWall2" style="margin: 0px 0px;padding: 2px;width: 50%;line-height: 17px;background-color: white;display: inherit;border-radius: 0;
                         background: linear-gradient(60deg,#f00,#fff200,#f00);
                         background-size: auto auto;
@@ -545,6 +545,14 @@
                             injectWallPanelTemplate("#topWall2", "#tpl-topWall2");
                             injectWallPanelTemplate("#topWall3", "#tpl-topWall3");
                             hydrated = true;
+                        };
+                        window.enforceWallPanelLayout = function () {
+                            var wallList = document.getElementById("d2bc");
+                            if (!wallList) {
+                                return;
+                            }
+                            wallList.style.width = "100%";
+                            wallList.style.height = "75%";
                         };
                     })();
                 </script>

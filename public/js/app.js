@@ -204,6 +204,15 @@ function forceGlobalPresenceRefresh() {
         socket.emit("sync_presence_all", 1);
     } catch (e) {}
 }
+function enforceWallPanelLayout() {
+    var wallList = document.getElementById("d2bc");
+    if (!wallList) {
+        return;
+    }
+    wallList.style.width = "100%";
+    wallList.style.height = "75%";
+}
+window.enforceWallPanelLayout = enforceWallPanelLayout;
 
 function renderProfileRoomSection(profileModal, targetUserId) {
     if (!profileModal || !profileModal.length) {
@@ -1699,6 +1708,7 @@ function fixSize(again) {
         lonline.css("height", viewportHeight - lonline.position().top - 5 + "px");
     }
     $("#dpnl").css("left", $(".dad").width() - ($("#dpnl").width() + 2) + "px").css("height", $("#room").height() - ($("#d0").height() + 2) + "px").css("top", "0px");
+    enforceWallPanelLayout();
     if (again != 1) {
         setTimeout(function () {
             fixSize(1);
