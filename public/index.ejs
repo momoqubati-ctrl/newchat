@@ -388,21 +388,21 @@
             <div id="d0" onclick=" " class="chroo fl bg" style="padding-left: 1px; margin-top: 1px; width: 100%;">
               
                 <label title="المتواجدين" href="#"
-                    onclick="$('.pnhead').text($(this).attr('title'));showDpnlTab('#users');setTimeout(function(){$('#users').scrollTop(0);},100);$('.dpnl').show();$('#usearch').val('');"
+                    onclick="$('.pnhead').text($(this).attr('title'));setTimeout(function(){$('#users').scrollTop(0);},100);$('.dpnl').show();$('#usearch').val('');"
                     data-toggle="tab" data-target="#users" class="ae fa label label-primary "><i class="fa fa-users" style="
                     font-size: 20px !important;
                 "></i>
                     <span class="busers minix badge border" style="margin-top: -8px;">0</span>
                 </label>
                 <label title="المحادثات الخاصه" href="#"
-                    onclick="$('.pnhead').text($(this).attr('title'));showDpnlTab('#chats');hl($(this),'primary');setTimeout(function(){$('#users').scrollTop(0);},100);$('.dpnl').show();"
+                    onclick="$('.pnhead').text($(this).attr('title'));hl($(this),'primary');setTimeout(function(){$('#users').scrollTop(0);},100);$('.dpnl').show();"
                     data-toggle="tab" data-target="#chats" class="ae fa chats label label-primary "><i class="fa fa-comments-o" style="
                     font-size: 20px !important;
                 "></i>
                     <span class="minix badge border" style="margin-top: -8px; padding: 1px 4px;">0</span>
                 </label>
                 <label title="غرف الدردشه" href="#"
-                    onclick="$('.pnhead').text($(this).attr('title'));showDpnlTab('#rooms');$('.dpnl').show();" data-toggle="tab"
+                    onclick="$('.pnhead').text($(this).attr('title'));$('.dpnl').show();" data-toggle="tab"
                     data-target="#rooms" class="ae fa label label-primary"></span><text> <i class="fa fa-home" style="
                         font-size: 20px !important;
                     "></i>
@@ -410,14 +410,14 @@
                         style="margin-top: -8px; padding: 1px 4px;">0</text>
                 </label>
                 <label title="الحائط" href="#"
-                    onclick="$('.pnhead').text($(this).attr('title'));showDpnlTab('#wall');$('.dpnl').show();setTimeout(function(){$('#d2bc').scrollTop(0);},100);hl($(this),'primary');$(this).find('.bwall').text('0');bcc=0;"
+                    onclick="$('.pnhead').text($(this).attr('title'));$('.dpnl').show();setTimeout(function(){$('#d2bc').scrollTop(0);},100);hl($(this),'primary');$(this).find('.bwall').text('0');bcc=0;"
                     data-toggle="tab" data-target="#wall" class="ae fa label label-primary "><i class="fa fa-comment" style="
                     font-size: 20px !important;
                 "></i>
                     <span class="bwall minix badge border"
                         style="margin-top: -8px; padding: 1px 4px;">0</span><text></text>
                 </label>
-                <label title="الإعدادات" href="#" onclick="$('.pnhead').text($(this).attr('title'));showDpnlTab('#settings');$('.dpnl').show();"
+                <label title="الإعدادات" href="#" onclick="$('.pnhead').text($(this).attr('title'));$('.dpnl').show();"
                     data-toggle="tab" data-target="#settings" class="ae label label-primary bx bx-cog">
                     <text> <i class="fa fa-cog" style="
                         font-size: 20px !important;
@@ -425,7 +425,7 @@
                 </label>
                 <!-- <label style="display: none;" id="pools" title="" href="#" onclick="ShowPool(0);" data-toggle="tab" data-target="#poll" class="ae fa label label-primary fa-bullseye"></label> -->
                 <label style="display: none;" id="tvis" title="البوتات" href="#"
-                    onclick="$('.pnhead').text($(this).attr('title'));showDpnlTab('#mic');hl($(this),'primary');setTimeout(function(){$('#mic').scrollTop(0);},100);$('.dpnl').show();"
+                    onclick="$('.pnhead').text($(this).attr('title'));hl($(this),'primary');setTimeout(function(){$('#mic').scrollTop(0);},100);$('.dpnl').show();"
                     data-toggle="tab" data-target="#mic" class="ae label label-primary brb-bot-trigger">
                     <text><i class="fa fa-android" style="
                         font-size: 20px !important;
@@ -470,7 +470,7 @@
                 <div style="position: relative;float: right;width: 100%;top: 0;">
 
                     <label title="الاكثر نقاط" href="#"
-                        onclick="showDpnlTab('#top10');$('.pnhead').text($(this).attr('title'));$('.dpnl').show();getop()" data-toggle="tab"
+                        onclick=" $('.pnhead').text($(this).attr('title'));$('.dpnl').show();getop()" data-toggle="tab"
                         data-target="#top10" style="margin: 0px 0px;padding: 2px;width: 50%;line-height: 17px;background-color: white;display: inherit;border-radius: 0;
                     text-transform: uppercase;
                     /* letter-spacing: 1px; */
@@ -490,7 +490,7 @@
                     " class="border btn fl" aria-expanded="true"><span><span class="fa fa-paint-brush"
                                 style="margin-right: 5px;"></span>الاكثر نقاط</span></label>
                     <label title="مبدع الحائط" href="#"
-                        onclick="showDpnlTab('#topWall');send('topbarref',{});checkTopWall() ;$('.pnhead').html($(this).attr('title'));$('.pnhead').html($(this).attr('title'));"
+                        onclick="send('topbarref',{});checkTopWall() ;$('.pnhead').html($(this).attr('title'));$('.pnhead').html($(this).attr('title'));"
                         data-toggle="tab" data-target="#topWall" style="margin: 0px 0px;padding: 2px;width: 50%;line-height: 17px;background-color: white;display: inherit;border-radius: 0;
                         text-transform: uppercase;
                         /* letter-spacing: 1px; */
@@ -510,7 +510,7 @@
                         " class="border btn fl" aria-expanded="true"><span><span class="fa fa-paint-brush"
                                 style="margin-right: 5px;"></span>مبدع الحائط</span></label>
                     <label title="القصص" href="#"
-                        onclick="showDpnlTab('#topWall2');send('topbarref',{});checkTopWall();$('.pnhead').html($(this).attr('title'));$('.pnhead').html($(this).attr('title'));"
+                        onclick="send('topbarref',{});checkTopWall();$('.pnhead').html($(this).attr('title'));$('.pnhead').html($(this).attr('title'));"
                         data-toggle="tab" data-target="#topWall2" style="margin: 0px 0px;padding: 2px;width: 50%;line-height: 17px;background-color: white;display: inherit;border-radius: 0;
                         background: linear-gradient(60deg,#f00,#fff200,#f00);
                         background-size: auto auto;
@@ -694,7 +694,7 @@ position: relative;display:flex;text-align:center;color:#fff;">
 
 
 <label title="القصص" href="#"
-onclick="showDpnlTab('#topWall3');checkstories();vis()"
+onclick="checkstories();vis()"
 data-toggle="tab" data-target="#topWall3" class="border btn fl" aria-expanded="true"><span><span class="fa fa-history"
         style="margin-right: 5px;"></span>عرض قصصك</span></label>
 

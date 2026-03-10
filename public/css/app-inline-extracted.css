@@ -446,52 +446,6 @@ body.entry-split #Hchat {
     contain-intrinsic-size: 600px;
 }
 
-/* Keep wall composer pinned to the bottom of the wall panel */
-#wall {
-    display: flex !important;
-    flex-direction: column;
-    height: 100% !important;
-    min-height: 0;
-    overflow: hidden;
-}
-
-#wall > .youtubeSearch,
-#wall > .tablebox {
-    flex: 0 0 auto;
-}
-
-#wall > #d2bc {
-    flex: 0 0 auto;
-    height: 75% !important;
-    min-height: 0;
-    overflow-y: auto;
-    -webkit-overflow-scrolling: touch;
-}
-
-#wall > .tablebox {
-    display: flex !important;
-    align-items: center;
-    gap: 6px;
-    width: 100% !important;
-    margin-top: auto;
-    padding: 4px !important;
-    border-top: 1px solid rgba(0, 0, 0, 0.08);
-    background: #fff;
-}
-
-#wall > .tablebox > .tboxbc {
-    flex: 1 1 auto;
-    min-width: 0;
-    width: auto !important;
-    margin: 0 !important;
-    resize: none;
-}
-
-#wall > .tablebox > .btn,
-#wall > .tablebox > .emobc {
-    flex: 0 0 auto;
-}
-
 body.entry-split .dad > #room,
 body.entry-split .dad > .qzbcx,
 body.entry-split .dad > .pallboll,
