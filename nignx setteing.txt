@@ -1,5 +1,5 @@
 # =========================================
-# alhawia.store - Nginx Tuned Config
+# alhawia.store - Nginx Full Config
 # =========================================
 
 server {
@@ -25,15 +25,16 @@ server {
     include /etc/letsencrypt/options-ssl-nginx.conf;
     ssl_dhparam /etc/letsencrypt/ssl-dhparams.pem;
 
+    # Upload limit
     client_max_body_size 50M;
 
+    # Security headers
     add_header X-Content-Type-Options nosniff always;
     add_header X-Frame-Options SAMEORIGIN always;
     add_header Referrer-Policy strict-origin-when-cross-origin always;
     add_header X-XSS-Protection "1; mode=block" always;
-    add_header X-Cache-Status $upstream_cache_status always;
 
-    # Static assets
+    # ملفات ثابتة
     location ~* \.(?:css|js|mjs|map|jpg|jpeg|png|gif|ico|svg|webp|woff|woff2|ttf|eot)$ {
         expires 30d;
         add_header Cache-Control "public, max-age=2592000, immutable";
@@ -52,29 +53,6 @@ server {
         try_files $uri @node;
     }
 
-    # Health routes: no cache, direct upstream
-    location = /healthz {
-        proxy_pass http://alhawia_upstream;
-        proxy_http_version 1.1;
-        proxy_set_header Host $host;
-        proxy_set_header X-Real-IP $remote_addr;
-        proxy_set_header X-Forwarded-For $remote_addr;
-        proxy_set_header X-Forwarded-Proto $scheme;
-        proxy_cache off;
-        proxy_buffering off;
-    }
-
-    location = /readyz {
-        proxy_pass http://alhawia_upstream;
-        proxy_http_version 1.1;
-        proxy_set_header Host $host;
-        proxy_set_header X-Real-IP $remote_addr;
-        proxy_set_header X-Forwarded-For $remote_addr;
-        proxy_set_header X-Forwarded-Proto $scheme;
-        proxy_cache off;
-        proxy_buffering off;
-    }
-
     # Socket.IO / WebSocket
     location /socket.io/ {
         proxy_pass http://alhawia_upstream;
@@ -85,17 +63,15 @@ server {
         proxy_set_header Host $host;
 
         proxy_set_header X-Real-IP $remote_addr;
-        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
         proxy_set_header X-Forwarded-Proto $scheme;
 
         proxy_connect_timeout 10s;
-        proxy_read_timeout 3600s;
-        proxy_send_timeout 3600s;
+        proxy_read_timeout 3600;
+        proxy_send_timeout 3600;
 
         proxy_buffering off;
-        proxy_cache off;
         proxy_cache_bypass $http_upgrade;
-        proxy_no_cache $http_upgrade;
     }
 
     # Main app
@@ -113,25 +89,16 @@ server {
         proxy_set_header Host $host;
 
         proxy_set_header X-Real-IP $remote_addr;
-        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
         proxy_set_header X-Forwarded-Proto $scheme;
 
         proxy_connect_timeout 10s;
-        proxy_read_timeout 120s;
-        proxy_send_timeout 120s;
+        proxy_read_timeout 300s;
+        proxy_send_timeout 300s;
 
         proxy_buffering on;
-        proxy_buffer_size 32k;
-        proxy_buffers 16 32k;
-        proxy_busy_buffers_size 256k;
-        proxy_temp_file_write_size 256k;
-
-        proxy_cache alhawia_cache;
-        proxy_cache_methods GET HEAD;
-        proxy_cache_valid 200 1s;
-        proxy_cache_valid 301 302 10s;
-        proxy_cache_valid any 1s;
-        proxy_cache_bypass $http_upgrade $http_authorization;
-        proxy_no_cache $http_upgrade $http_authorization;
+        proxy_buffer_size 16k;
+        proxy_buffers 8 16k;
+        proxy_busy_buffers_size 32k;
     }
 }
