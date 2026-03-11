@@ -1,10 +1,17 @@
 <<<<<<< HEAD
 <<<<<<< HEAD
+<<<<<<< HEAD
 /* Removable visual skin only: keeps current app logic intact */
+=======
+/* Removable visual skin only.
+   Scope: login screen + online users cards.
+   Goal: closer to the reference layout without changing current behavior. */
+>>>>>>> 34fa99a6 (Fix removable login skin on correct project path)
 
 body.entry-split .dad {
     max-width: 394px !important;
     width: 100% !important;
+<<<<<<< HEAD
     background: var(--bg-primary) !important;
 }
 
@@ -27,6 +34,20 @@ body.entry-split #Hchat .homeTop {
     float: none !important;
     width: 100% !important;
     background: #fff !important;
+=======
+}
+
+body.entry-split #Hchat {
+    border: 1px solid #2f4f39 !important;
+    border-radius: 0 !important;
+    overflow: hidden !important;
+    background: #fff !important;
+}
+
+body.entry-split #Hchat .homeTop {
+    width: 100% !important;
+    float: none !important;
+>>>>>>> 34fa99a6 (Fix removable login skin on correct project path)
 }
 
 body.entry-split #Hchat > .homeTop > a.label.label-primary.fl {
@@ -35,18 +56,27 @@ body.entry-split #Hchat > .homeTop > a.label.label-primary.fl {
     width: 100% !important;
     min-height: 44px !important;
     padding: 7px 10px !important;
+<<<<<<< HEAD
     background: #808080 !important;
     color: #fff !important;
     border: 0 !important;
     border-radius: 0 !important;
     font-size: inherit !important;
+=======
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: #808080 !important;
+>>>>>>> 34fa99a6 (Fix removable login skin on correct project path)
 }
 
 body.entry-split #Hchat > .homeTop > a.label.label-primary.fl img {
     width: 24px !important;
     height: 24px !important;
     margin-right: 6px !important;
+<<<<<<< HEAD
     border-radius: 0 !important;
+=======
+>>>>>>> 34fa99a6 (Fix removable login skin on correct project path)
 }
 
 body.entry-split #Hchat > .homeTop > a.label.label-primary.fl .btn,
@@ -61,24 +91,75 @@ body.entry-split #Hchat > .homeTop > a.label.label-primary.fl button.btn {
     box-shadow: none !important;
 }
 
+<<<<<<< HEAD
+=======
+/* قواعد للمتواجدين في نافذة تسجيل الدخول */
+#tlogins .u-pic {
+    min-width: 56px;
+    width: 52px;
+    min-height: 48px;
+    max-height: 63px;
+    background-color: #f3f3f3;
+    margin-top: 0px;
+}
+
+#tlogins .u-msg {
+    max-height: 40px;
+    color: #888;
+}
+
+#tlogins .co {
+    width: 20px;
+    height: 20px;
+    border-radius: 1px;
+    margin-top: -2px;
+    margin-left: 1px;
+}
+
+#tlogins .hand.nosel.fl.uzr.borderg {
+    border: 1px solid #e0e0e0;
+}
+
+#tlogins .fa.fa-star {
+    font-weight: 300 !important;
+    color: #9595958f !important;
+    margin-top: 4px;
+    margin-bottom: -2px;
+}
+
+>>>>>>> 34fa99a6 (Fix removable login skin on correct project path)
 body.entry-split #Hchat .isbnr {
     display: block !important;
     width: 100% !important;
     height: auto !important;
     max-height: 200px !important;
+<<<<<<< HEAD
     object-fit: cover !important;
     margin: 0 !important;
     border-top: 1px solid #cfcfcf !important;
     border-bottom: 1px solid #cfcfcf !important;
+=======
+    margin: 0 !important;
+    object-fit: cover !important;
+    border-top: 1px solid #d4d4d4 !important;
+    border-bottom: 1px solid #d4d4d4 !important;
+>>>>>>> 34fa99a6 (Fix removable login skin on correct project path)
 }
 
 body.entry-split #Hchat ul.nav.nav-tabs {
     width: 100% !important;
     margin: 0 !important;
+<<<<<<< HEAD
     background: #fff !important;
     border-bottom: 1px solid #d8d8d8 !important;
     display: flex !important;
     flex-wrap: nowrap !important;
+=======
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    background: #fff !important;
+    border-bottom: 1px solid #d8d8d8 !important;
+>>>>>>> 34fa99a6 (Fix removable login skin on correct project path)
 }
 
 body.entry-split #Hchat .nav-tabs > li {
@@ -90,6 +171,7 @@ body.entry-split #Hchat .nav-tabs > li {
 body.entry-split #Hchat .nav-tabs > li > a {
     margin: 0 !important;
     padding: 12px 4px !important;
+<<<<<<< HEAD
     text-align: center !important;
     color: #3679c5 !important;
     background: #fff !important;
@@ -100,6 +182,18 @@ body.entry-split #Hchat .nav-tabs > li > a {
     overflow: hidden !important;
     text-overflow: ellipsis !important;
     font-size: inherit !important;
+=======
+    border: 0 !important;
+    border-left: 1px solid #dddddd !important;
+    border-radius: 0 !important;
+    background: #fff !important;
+    color: #3679c5 !important;
+    text-align: center !important;
+    font: inherit !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+>>>>>>> 34fa99a6 (Fix removable login skin on correct project path)
 }
 
 body.entry-split #Hchat .nav-tabs > li:first-child > a {
@@ -109,11 +203,19 @@ body.entry-split #Hchat .nav-tabs > li:first-child > a {
 body.entry-split #Hchat .nav-tabs > li.active > a,
 body.entry-split #Hchat .nav-tabs > li.active > a:hover,
 body.entry-split #Hchat .nav-tabs > li.active > a:focus {
+<<<<<<< HEAD
     color: #4a4a4a !important;
     background: #fff !important;
     border: 0 !important;
     border-left: 1px solid #dddddd !important;
     box-shadow: inset 0 -2px 0 #fff !important;
+=======
+    background: #fff !important;
+    color: #4a4a4a !important;
+    border: 0 !important;
+    border-left: 1px solid #dddddd !important;
+    box-shadow: none !important;
+>>>>>>> 34fa99a6 (Fix removable login skin on correct project path)
 }
 
 body.entry-split #Hchat .tab-content.fr {
@@ -123,10 +225,13 @@ body.entry-split #Hchat .tab-content.fr {
     background: #fff !important;
 }
 
+<<<<<<< HEAD
 body.entry-split #Hchat .tab-content .tab-pane {
     width: 100% !important;
 }
 
+=======
+>>>>>>> 34fa99a6 (Fix removable login skin on correct project path)
 body.entry-split #Hchat #u1,
 body.entry-split #Hchat #u2,
 body.entry-split #Hchat #u3,
@@ -140,7 +245,11 @@ body.entry-split #Hchat #pass2 {
     border-radius: 0 !important;
     background: #fff !important;
     box-shadow: none !important;
+<<<<<<< HEAD
     font-size: inherit !important;
+=======
+    font: inherit !important;
+>>>>>>> 34fa99a6 (Fix removable login skin on correct project path)
 }
 
 body.entry-split #Hchat .sagin,
@@ -154,11 +263,15 @@ body.entry-split #Hchat .tab-content .btn.btn-primary {
     background: #31563a !important;
     color: #fff !important;
     box-shadow: none !important;
+<<<<<<< HEAD
     font-size: inherit !important;
 }
 
 body.entry-split #Hchat .checkbox {
     margin: 6px 0 0 !important;
+=======
+    font: inherit !important;
+>>>>>>> 34fa99a6 (Fix removable login skin on correct project path)
 }
 
 body.entry-split #Hchat .label.mini.fl.label-primary {
@@ -184,7 +297,11 @@ body.entry-split #Hchat .label.mini.fl.label-primary .loginstat {
     border-radius: 0 !important;
     background: #73cb57 !important;
     color: #fff !important;
+<<<<<<< HEAD
     font-size: inherit !important;
+=======
+    font: inherit !important;
+>>>>>>> 34fa99a6 (Fix removable login skin on correct project path)
 }
 
 body.entry-split #Hchat .label.mini.fl.label-primary .lusd {
@@ -203,7 +320,11 @@ body.entry-split #Hchat .label.mini.fl.label-primary .s1 {
     border-radius: 0 !important;
     background: #73cb57 !important;
     color: #fff !important;
+<<<<<<< HEAD
     font-size: inherit !important;
+=======
+    font: inherit !important;
+>>>>>>> 34fa99a6 (Fix removable login skin on correct project path)
 }
 
 body.entry-split #Hchat .lonline {
@@ -216,11 +337,18 @@ body.entry-split #Hchat .lonline {
 body.entry-split #Hchat .fr.borderg.bg {
     height: 24px !important;
     padding: 2px 6px !important;
+<<<<<<< HEAD
     color: #6f7d90 !important;
     background: #fff !important;
     border: 0 !important;
     border-top: 1px solid #d9d9d9 !important;
     font-size: small !important;
+=======
+    border: 0 !important;
+    border-top: 1px solid #d9d9d9 !important;
+    background: #fff !important;
+    color: #6f7d90 !important;
+>>>>>>> 34fa99a6 (Fix removable login skin on correct project path)
 }
 
 body.entry-split #Hchat .fr.borderg.bg a {
@@ -231,6 +359,7 @@ div#Hchat .lonline .uhtml,
 #users .uhtml,
 #users .hand.nosel.fl.uzr.borderg,
 #users .fl.hand.nosel.uzr.uhtml {
+<<<<<<< HEAD
     text-align: left !important;
     width: 100% !important;
     margin: 0 !important;
@@ -249,6 +378,24 @@ div#Hchat .lonline .uhtml,
     border: 0 !important;
     cursor: pointer !important;
     background-size: 100% 100% !important;
+=======
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 1px 0 0 !important;
+    border: 0 !important;
+    border-bottom: 1px solid #ececf4 !important;
+    border-radius: 0 !important;
+    background: #fafafa !important;
+    box-shadow: none !important;
+    text-align: left !important;
+}
+
+div#Hchat .lonline .d-flex.fl,
+#users .d-flex.fl {
+    width: 100% !important;
+    align-items: flex-start !important;
+    max-height: none !important;
+>>>>>>> 34fa99a6 (Fix removable login skin on correct project path)
 }
 
 div#Hchat .lonline .u-pic,
@@ -264,10 +411,16 @@ div#Hchat .lonline .u-pic,
     background-color: #f3f3f3 !important;
     background-size: cover !important;
     background-position: center !important;
+<<<<<<< HEAD
     object-fit: cover !important;
 }
 
 div#Hchat .lonline .uhtml .ustat,
+=======
+}
+
+div#Hchat .lonline .ustat,
+>>>>>>> 34fa99a6 (Fix removable login skin on correct project path)
 #users .uhtml .ustat,
 #users .fl.ustat {
     width: 4px !important;
@@ -279,6 +432,7 @@ div#Hchat .lonline .uhtml .ustat,
     padding: 0 !important;
 }
 
+<<<<<<< HEAD
 div#Hchat .lonline .d-flex.fl,
 #users .d-flex.fl {
     width: 100% !important;
@@ -286,6 +440,8 @@ div#Hchat .lonline .d-flex.fl,
     align-items: flex-start !important;
 }
 
+=======
+>>>>>>> 34fa99a6 (Fix removable login skin on correct project path)
 div#Hchat .lonline .u-ico,
 #users .u-ico {
     max-height: 18px !important;
@@ -294,12 +450,31 @@ div#Hchat .lonline .u-ico,
 }
 
 div#Hchat .lonline .u-topic,
+<<<<<<< HEAD
+=======
+#users .u-topic,
+div#Hchat .lonline .u-msg,
+#users .u-msg,
+div#Hchat .lonline .uhash,
+#users .uhash {
+    font-family: inherit !important;
+    font-size: inherit !important;
+    font-weight: inherit !important;
+    line-height: inherit !important;
+    text-shadow: inherit !important;
+}
+
+div#Hchat .lonline .u-topic,
+>>>>>>> 34fa99a6 (Fix removable login skin on correct project path)
 #users .u-topic.dots {
     margin-top: 2px !important;
     margin-left: 1px !important;
     padding: 0 !important;
+<<<<<<< HEAD
     line-height: inherit !important;
     font: inherit !important;
+=======
+>>>>>>> 34fa99a6 (Fix removable login skin on correct project path)
     color: inherit !important;
     background: transparent !important;
 }
@@ -308,8 +483,11 @@ div#Hchat .lonline .u-msg,
 #users .u-msg {
     margin-top: 0 !important;
     max-height: 40px !important;
+<<<<<<< HEAD
     line-height: inherit !important;
     font: inherit !important;
+=======
+>>>>>>> 34fa99a6 (Fix removable login skin on correct project path)
     color: #888 !important;
 }
 
@@ -325,6 +503,7 @@ div#Hchat .lonline .co,
 
 div#Hchat .lonline .uhash,
 #users .uhash {
+<<<<<<< HEAD
     font-size: 70% !important;
     color: grey !important;
 }
@@ -3446,3 +3625,7 @@ git commit -m "Apply visual login template skin"
 git pull origin main --rebase
 git push origin main
 >>>>>>> 8b654197 (Apply visual login template skin)
+=======
+    color: grey !important;
+}
+>>>>>>> 34fa99a6 (Fix removable login skin on correct project path)
