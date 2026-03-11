@@ -1,23 +1,240 @@
-/* Removable customization for login + online cards only */
+/* Removable visual skin only: keeps current app logic intact */
 
-div#Hchat .lonline {
-    padding: 0 !important;
+body.entry-split .dad {
+    max-width: 394px !important;
+    width: 100% !important;
+    background: var(--bg-primary) !important;
 }
 
-#users {
+body.entry-split #Hchat {
+    width: 100% !important;
+    height: 100% !important;
+    min-height: 100% !important;
+    background: #fff !important;
+    border: 1px solid #2f4f39 !important;
+    border-radius: 0 !important;
+    overflow: hidden !important;
+}
+
+body.entry-split #Hchat .divColorLo,
+body.entry-split #Hchat .listHome {
+    display: none !important;
+}
+
+body.entry-split #Hchat .homeTop {
+    float: none !important;
+    width: 100% !important;
+    background: #fff !important;
+}
+
+body.entry-split #Hchat > .homeTop > a.label.label-primary.fl {
+    display: flex !important;
+    align-items: center !important;
+    width: 100% !important;
+    min-height: 44px !important;
+    padding: 7px 10px !important;
+    background: #808080 !important;
+    color: #fff !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    font-size: inherit !important;
+}
+
+body.entry-split #Hchat > .homeTop > a.label.label-primary.fl img {
+    width: 24px !important;
+    height: 24px !important;
+    margin-right: 6px !important;
+    border-radius: 0 !important;
+}
+
+body.entry-split #Hchat > .homeTop > a.label.label-primary.fl .btn,
+body.entry-split #Hchat > .homeTop > a.label.label-primary.fl button.btn {
+    width: 54px !important;
+    height: 44px !important;
+    margin: -7px -10px -7px auto !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: #7ad35e !important;
+    color: #fff !important;
+    box-shadow: none !important;
+}
+
+body.entry-split #Hchat .isbnr {
+    display: block !important;
+    width: 100% !important;
+    height: auto !important;
+    max-height: 200px !important;
+    object-fit: cover !important;
+    margin: 0 !important;
+    border-top: 1px solid #cfcfcf !important;
+    border-bottom: 1px solid #cfcfcf !important;
+}
+
+body.entry-split #Hchat ul.nav.nav-tabs {
+    width: 100% !important;
+    margin: 0 !important;
+    background: #fff !important;
+    border-bottom: 1px solid #d8d8d8 !important;
+    display: flex !important;
+    flex-wrap: nowrap !important;
+}
+
+body.entry-split #Hchat .nav-tabs > li {
+    float: none !important;
+    flex: 1 1 33.333% !important;
+    margin: 0 !important;
+}
+
+body.entry-split #Hchat .nav-tabs > li > a {
+    margin: 0 !important;
+    padding: 12px 4px !important;
+    text-align: center !important;
+    color: #3679c5 !important;
+    background: #fff !important;
+    border: 0 !important;
+    border-left: 1px solid #dddddd !important;
+    border-radius: 0 !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    font-size: inherit !important;
+}
+
+body.entry-split #Hchat .nav-tabs > li:first-child > a {
+    border-left: 0 !important;
+}
+
+body.entry-split #Hchat .nav-tabs > li.active > a,
+body.entry-split #Hchat .nav-tabs > li.active > a:hover,
+body.entry-split #Hchat .nav-tabs > li.active > a:focus {
+    color: #4a4a4a !important;
+    background: #fff !important;
+    border: 0 !important;
+    border-left: 1px solid #dddddd !important;
+    box-shadow: inset 0 -2px 0 #fff !important;
+}
+
+body.entry-split #Hchat .tab-content.fr {
+    width: 100% !important;
+    min-height: 92px !important;
+    padding: 18px 10px 10px !important;
+    background: #fff !important;
+}
+
+body.entry-split #Hchat .tab-content .tab-pane {
+    width: 100% !important;
+}
+
+body.entry-split #Hchat #u1,
+body.entry-split #Hchat #u2,
+body.entry-split #Hchat #u3,
+body.entry-split #Hchat #pass1,
+body.entry-split #Hchat #pass2 {
+    width: calc(100% - 108px) !important;
+    height: 42px !important;
+    margin: 0 8px 8px 0 !important;
+    padding: 5px 10px !important;
+    border: 1px solid #111 !important;
+    border-radius: 0 !important;
+    background: #fff !important;
+    box-shadow: none !important;
+    font-size: inherit !important;
+}
+
+body.entry-split #Hchat .sagin,
+body.entry-split #Hchat .tab-content .btn.btn-primary {
+    min-width: 96px !important;
+    height: 42px !important;
+    margin: 0 !important;
+    padding: 5px 12px !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: #31563a !important;
+    color: #fff !important;
+    box-shadow: none !important;
+    font-size: inherit !important;
+}
+
+body.entry-split #Hchat .checkbox {
+    margin: 6px 0 0 !important;
+}
+
+body.entry-split #Hchat .label.mini.fl.label-primary {
+    display: flex !important;
+    align-items: center !important;
+    width: 100% !important;
+    height: 31px !important;
+    margin: 0 !important;
     padding: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: #7d7d7d !important;
+}
+
+body.entry-split #Hchat .label.mini.fl.label-primary .loginstat {
+    display: inline-flex !important;
+    align-items: center !important;
+    min-width: 130px !important;
+    height: 31px !important;
+    margin: 0 !important;
+    padding: 0 14px !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: #73cb57 !important;
+    color: #fff !important;
+    font-size: inherit !important;
+}
+
+body.entry-split #Hchat .label.mini.fl.label-primary .lusd {
+    margin-left: auto !important;
+}
+
+body.entry-split #Hchat .label.mini.fl.label-primary .s1 {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    min-width: 56px !important;
+    height: 31px !important;
+    margin: 0 !important;
+    padding: 0 10px !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: #73cb57 !important;
+    color: #fff !important;
+    font-size: inherit !important;
+}
+
+body.entry-split #Hchat .lonline {
+    width: 100% !important;
+    padding-left: 1px !important;
+    background: #fafafa !important;
+    outline: 1px solid lightgray !important;
+}
+
+body.entry-split #Hchat .fr.borderg.bg {
+    height: 24px !important;
+    padding: 2px 6px !important;
+    color: #6f7d90 !important;
+    background: #fff !important;
+    border: 0 !important;
+    border-top: 1px solid #d9d9d9 !important;
+    font-size: small !important;
+}
+
+body.entry-split #Hchat .fr.borderg.bg a {
+    color: #4f6ea0 !important;
 }
 
 div#Hchat .lonline .uhtml,
 #users .uhtml,
 #users .hand.nosel.fl.uzr.borderg,
 #users .fl.hand.nosel.uzr.uhtml {
-    text-align: left;
+    text-align: left !important;
     width: 100% !important;
     margin: 0 !important;
-    padding-right: 1px !important;
+    padding: 0 1px 0 0 !important;
     background-color: #fafafa !important;
-    border-bottom: 1px solid #f3f3f3 !important;
+    border-bottom: 1px solid #ececf4 !important;
     border-left: 0 !important;
     border-right: 0 !important;
     border-top: 0 !important;
@@ -26,27 +243,72 @@ div#Hchat .lonline .uhtml,
 }
 
 #users .hand.nosel.fl.uzr.borderg {
-    border: 1px solid #e6e6fa !important;
-    text-align: left !important;
-    width: 107% !important;
-    margin-bottom: -2px !important;
-    cursor: pointer;
+    width: 100% !important;
+    border: 0 !important;
+    cursor: pointer !important;
     background-size: 100% 100% !important;
 }
 
 div#Hchat .lonline .u-pic,
 #users .u-pic,
 #users .fl.u-pic {
-    min-width: 56px !important;
     width: 56px !important;
+    min-width: 56px !important;
+    height: 56px !important;
     min-height: 56px !important;
     max-height: 56px !important;
-    height: 56px !important;
-    background-color: #f3f3f3 !important;
-    margin-top: 0 !important;
+    margin: 0 !important;
     border-radius: 0 !important;
+    background-color: #f3f3f3 !important;
     background-size: cover !important;
     background-position: center !important;
+    object-fit: cover !important;
+}
+
+div#Hchat .lonline .uhtml .ustat,
+#users .uhtml .ustat,
+#users .fl.ustat {
+    width: 4px !important;
+    min-width: 4px !important;
+    height: 56px !important;
+    min-height: 56px !important;
+    max-height: 56px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+}
+
+div#Hchat .lonline .d-flex.fl,
+#users .d-flex.fl {
+    width: 100% !important;
+    max-height: none !important;
+    align-items: flex-start !important;
+}
+
+div#Hchat .lonline .u-ico,
+#users .u-ico {
+    max-height: 18px !important;
+    margin-top: 1px !important;
+    object-fit: scale-down !important;
+}
+
+div#Hchat .lonline .u-topic,
+#users .u-topic.dots {
+    margin-top: 2px !important;
+    margin-left: 1px !important;
+    padding: 0 !important;
+    line-height: inherit !important;
+    font: inherit !important;
+    color: inherit !important;
+    background: transparent !important;
+}
+
+div#Hchat .lonline .u-msg,
+#users .u-msg {
+    margin-top: 0 !important;
+    max-height: 40px !important;
+    line-height: inherit !important;
+    font: inherit !important;
+    color: #888 !important;
 }
 
 div#Hchat .lonline .co,
@@ -54,47 +316,15 @@ div#Hchat .lonline .co,
 #users .uhtml .co.ico {
     width: 18px !important;
     height: 18px !important;
-    border-radius: 1px !important;
     margin-top: -2px !important;
     margin-left: auto !important;
+    border-radius: 1px !important;
 }
 
-div#Hchat .lonline .u-msg,
-#users .u-msg {
-    margin-top: 0 !important;
-    max-height: 40px !important;
-    color: #888 !important;
-    line-height: inherit !important;
-}
-
-div#Hchat .lonline .u-topic,
-#users .u-topic.dots {
-    margin-left: 1px !important;
-    margin-top: 2px !important;
-    line-height: inherit !important;
-}
-
-div#Hchat .lonline .uhtml .ustat,
-#users .uhtml .ustat,
-#users .fl.ustat {
-    width: 4px !important;
-    min-height: 56px !important;
-    max-height: 56px !important;
-    height: 56px !important;
-    padding-top: 0 !important;
-}
-
-div#Hchat .lonline .d-flex.fl,
-#users .d-flex.fl {
-    max-height: 200px;
-    width: 100% !important;
-}
-
-div#Hchat .lonline .u-ico,
-#users .u-ico {
-    padding-right: 2px !important;
-    margin-top: 2px !important;
-    max-height: 20px !important;
+div#Hchat .lonline .uhash,
+#users .uhash {
+    font-size: 70% !important;
+    color: grey !important;
 }
 
 div#Hchat .lonline .uhtml,
@@ -102,9 +332,11 @@ div#Hchat .lonline .uhtml,
 #users .hand.nosel.fl.uzr.borderg,
 #users .fl.hand.nosel.uzr.uhtml,
 div#Hchat .lonline .u-topic,
-#users .u-topic.dots,
+#users .u-topic,
 div#Hchat .lonline .u-msg,
-#users .u-msg {
+#users .u-msg,
+div#Hchat .lonline .u-pic,
+#users .u-pic {
     font-size: inherit !important;
     font-family: inherit !important;
     font-weight: inherit !important;
