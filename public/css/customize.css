@@ -1,4 +1,5 @@
 <<<<<<< HEAD
+<<<<<<< HEAD
 /* Removable visual skin only: keeps current app logic intact */
 
 body.entry-split .dad {
@@ -3438,3 +3439,10 @@ body > div.center-block.bg.dad > div > div.break.fl > img {
     position: relative;
 }
 >>>>>>> 698ea111 (Initial commit)
+=======
+cd C:\xampp\htdocs\chetos216-08-2024
+git add public/css/customize.css public/index.ejs
+git commit -m "Apply visual login template skin"
+git pull origin main --rebase
+git push origin main
+>>>>>>> 8b654197 (Apply visual login template skin)
