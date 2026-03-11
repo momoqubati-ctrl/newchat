@@ -1,0 +1,109 @@
+/* Removable card-size customization for login + online users only */
+
+:root {
+    --custom-card-min-height: 50px;
+    --custom-card-avatar-size: 40px;
+    --custom-card-avatar-radius: 6px;
+    --custom-card-padding-y: 2px;
+    --custom-card-padding-x: 4px;
+    --custom-card-title-size: 12px;
+    --custom-card-msg-size: 10px;
+}
+
+div#Hchat .lonline .theme.hand.nosel.fl.uzr.borderg,
+#users .theme.hand.nosel.fl.uzr.borderg,
+#users .fl.hand.nosel.uzr.uhtml {
+    min-height: var(--custom-card-min-height) !important;
+    padding: var(--custom-card-padding-y) var(--custom-card-padding-x) !important;
+    margin: 0 !important;
+    border-left: 0 !important;
+    border-right: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    overflow: hidden !important;
+    background: #fafafa !important;
+    border-bottom: 1px solid lavender !important;
+}
+
+div#Hchat .lonline .theme.hand.nosel.fl.uzr.borderg .u-pic,
+#users .theme.hand.nosel.fl.uzr.borderg .u-pic,
+#users .fl.hand.nosel.uzr.uhtml .u-pic {
+    width: var(--custom-card-avatar-size) !important;
+    height: var(--custom-card-avatar-size) !important;
+    min-width: var(--custom-card-avatar-size) !important;
+    min-height: var(--custom-card-avatar-size) !important;
+    margin: 2px !important;
+    border-radius: var(--custom-card-avatar-radius) !important;
+    background-size: cover !important;
+    background-position: center !important;
+}
+
+div#Hchat .lonline .theme .u-topic,
+#users .theme .u-topic,
+#users .uhtml .u-topic {
+    margin: 0 !important;
+    padding: 0 2px !important;
+    font-size: var(--custom-card-title-size) !important;
+    line-height: 16px !important;
+    max-width: 100% !important;
+}
+
+div#Hchat .lonline .theme .u-msg,
+#users .theme .u-msg,
+#users .uhtml .u-msg {
+    margin-top: 0 !important;
+    padding: 0 2px !important;
+    font-size: var(--custom-card-msg-size) !important;
+    line-height: 16px !important;
+    color: #777 !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+}
+
+div#Hchat .lonline .theme .d-flex.fl,
+#users .theme .d-flex.fl,
+#users .uhtml .d-flex.fl {
+    width: 100% !important;
+    align-items: center !important;
+    gap: 2px !important;
+}
+
+div#Hchat .lonline .theme .flex-grow-1,
+#users .theme .flex-grow-1,
+#users .uhtml .flex-grow-1 {
+    min-width: 0 !important;
+}
+
+div#Hchat .lonline {
+    padding: 0 !important;
+}
+
+#users {
+    padding: 0 !important;
+}
+
+div#Hchat .lonline .theme .u-ico,
+#users .theme .u-ico,
+#users .uhtml .u-ico {
+    max-height: 14px !important;
+    min-height: 14px !important;
+    margin-top: 1px !important;
+}
+
+div#Hchat .lonline .theme .ustat,
+#users .theme .ustat,
+#users .uhtml .ustat {
+    width: 4px !important;
+    min-width: 4px !important;
+    max-height: 40px !important;
+}
+
+div#Hchat .lonline .theme .u-msg,
+#users .theme .u-msg,
+#users .uhtml .u-msg,
+div#Hchat .lonline .theme .u-topic,
+#users .theme .u-topic,
+#users .uhtml .u-topic {
+    font-weight: 700 !important;
+}
