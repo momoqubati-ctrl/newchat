@@ -1,86 +1,4 @@
-/* Removable card-size customization for login + online users only */
-
-:root {
-    --custom-card-min-height: 74px;
-    --custom-card-avatar-size: 56px;
-    --custom-card-avatar-radius: 0;
-    --custom-card-padding-y: 3px;
-    --custom-card-padding-x: 3px;
-    --custom-card-title-size: 15px;
-    --custom-card-msg-size: 11px;
-}
-
-div#Hchat .lonline .theme.hand.nosel.fl.uzr.borderg,
-#users .theme.hand.nosel.fl.uzr.borderg,
-#users .fl.hand.nosel.uzr.uhtml {
-    min-height: var(--custom-card-min-height) !important;
-    padding: var(--custom-card-padding-y) var(--custom-card-padding-x) !important;
-    margin: 0 !important;
-    border-left: 0 !important;
-    border-right: 0 !important;
-    border-radius: 0 !important;
-    box-shadow: none !important;
-    overflow: hidden !important;
-    background: #f7f7f7 !important;
-    border-bottom: 1px solid #d7d7e2 !important;
-    position: relative !important;
-}
-
-div#Hchat .lonline .theme.hand.nosel.fl.uzr.borderg .u-pic,
-#users .theme.hand.nosel.fl.uzr.borderg .u-pic,
-#users .fl.hand.nosel.uzr.uhtml .u-pic {
-    width: var(--custom-card-avatar-size) !important;
-    height: var(--custom-card-avatar-size) !important;
-    min-width: var(--custom-card-avatar-size) !important;
-    min-height: var(--custom-card-avatar-size) !important;
-    margin: 1px 6px 1px 1px !important;
-    border-radius: var(--custom-card-avatar-radius) !important;
-    background-size: cover !important;
-    background-position: center !important;
-    border: 1px solid #d7d7d7 !important;
-}
-
-div#Hchat .lonline .theme .u-topic,
-#users .theme .u-topic,
-#users .uhtml .u-topic {
-    margin: 2px 0 0 !important;
-    padding: 0 2px !important;
-    font-size: var(--custom-card-title-size) !important;
-    line-height: 20px !important;
-    max-width: 100% !important;
-    color: #111 !important;
-    font-weight: 700 !important;
-    background: transparent !important;
-}
-
-div#Hchat .lonline .theme .u-msg,
-#users .theme .u-msg,
-#users .uhtml .u-msg {
-    margin-top: 0 !important;
-    padding: 0 2px !important;
-    font-size: var(--custom-card-msg-size) !important;
-    line-height: 18px !important;
-    color: #7a7a7a !important;
-    white-space: normal !important;
-    overflow: hidden !important;
-    text-overflow: ellipsis !important;
-    max-height: 36px !important;
-    display: block !important;
-}
-
-div#Hchat .lonline .theme .d-flex.fl,
-#users .theme .d-flex.fl,
-#users .uhtml .d-flex.fl {
-    width: 100% !important;
-    align-items: flex-start !important;
-    gap: 0 !important;
-}
-
-div#Hchat .lonline .theme .flex-grow-1,
-#users .theme .flex-grow-1,
-#users .uhtml .flex-grow-1 {
-    min-width: 0 !important;
-}
+/* Removable customization for login + online cards only */
 
 div#Hchat .lonline {
     padding: 0 !important;
@@ -90,51 +8,94 @@ div#Hchat .lonline {
     padding: 0 !important;
 }
 
-div#Hchat .lonline .theme .u-ico,
-#users .theme .u-ico,
-#users .uhtml .u-ico {
-    max-height: 14px !important;
-    min-height: 14px !important;
-    margin-top: 3px !important;
-    margin-left: 2px !important;
+div#Hchat .lonline .uhtml,
+#users .uhtml,
+#users .hand.nosel.fl.uzr.borderg,
+#users .fl.hand.nosel.uzr.uhtml {
+    text-align: left;
+    width: 100% !important;
+    margin: 0 !important;
+    padding-right: 1px !important;
+    background-color: #fafafa !important;
+    border-bottom: 1px solid #f3f3f3 !important;
+    border-left: 0 !important;
+    border-right: 0 !important;
+    border-top: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
 }
 
-div#Hchat .lonline .theme .ustat,
-#users .theme .ustat,
-#users .uhtml .ustat {
-    width: 4px !important;
-    min-width: 4px !important;
-    max-height: 54px !important;
+#users .hand.nosel.fl.uzr.borderg {
+    border: 1px solid #e6e6fa !important;
+    text-align: left !important;
+    width: 107% !important;
+    margin-bottom: -2px !important;
+    cursor: pointer;
+    background-size: 100% 100% !important;
 }
 
-#users .theme .co,
-#users .uhtml .co,
-div#Hchat .lonline .theme .co {
-    min-width: 22px !important;
-    width: 22px !important;
-    height: 14px !important;
-    margin-top: 4px !important;
-    margin-left: 4px !important;
-    object-fit: cover !important;
+div#Hchat .lonline .u-pic,
+#users .u-pic,
+#users .fl.u-pic {
+    min-width: 55px !important;
+    width: 55px !important;
+    min-height: 48px !important;
+    max-height: 61px !important;
+    height: 56px !important;
+    background-color: #f3f3f3 !important;
+    margin-top: 1px !important;
+    border-radius: 0 !important;
+    background-size: cover !important;
+    background-position: center !important;
 }
 
-#users .theme .uhash,
-#users .uhtml .uhash,
-div#Hchat .lonline .theme .uhash {
-    font-size: 10px !important;
-    color: #666 !important;
+div#Hchat .lonline .co,
+#users .co,
+#users .uhtml .co.ico {
+    width: 18px !important;
+    height: 18px !important;
+    border-radius: 1px !important;
+    margin-top: -2px !important;
+    margin-left: auto !important;
+}
+
+div#Hchat .lonline .u-msg,
+#users .u-msg {
+    margin-top: 0 !important;
+    max-height: 40px !important;
+    color: #888 !important;
+    font-size: 15px !important;
+    line-height: 1.45 !important;
+}
+
+div#Hchat .lonline .u-topic,
+#users .u-topic.dots {
+    margin-left: 1px !important;
     margin-top: 2px !important;
+    font-size: 15.2px !important;
+    font-weight: 700 !important;
+    line-height: 1.4 !important;
 }
 
-#users .theme .c-flex.fr,
-#users .uhtml .c-flex.fr,
-div#Hchat .lonline .theme .c-flex.fr {
-    margin-left: 0 !important;
-    padding-top: 3px !important;
+div#Hchat .lonline .uhtml .ustat,
+#users .uhtml .ustat,
+#users .fl.ustat {
+    width: 4px !important;
+    min-height: 48px !important;
+    max-height: 62px !important;
+    height: auto !important;
+    padding-top: 1px !important;
 }
 
-div#Hchat .lonline .theme .break,
-#users .theme .break,
-#users .uhtml .break {
-    padding-top: 2px !important;
+div#Hchat .lonline .d-flex.fl,
+#users .d-flex.fl {
+    max-height: 200px;
+    width: 100% !important;
+}
+
+div#Hchat .lonline .u-ico,
+#users .u-ico {
+    padding-right: 2px !important;
+    margin-top: 2px !important;
+    max-height: 20px !important;
 }
