@@ -128,6 +128,8 @@ var ListIP = [];
 var isUserEntred = []
 const HOME_PAGE_CACHE_TTL_MS = Math.max(5000, parseInt(process.env.HOME_PAGE_CACHE_TTL_MS || "60000", 10) || 60000);
 const HOME_HTML_CACHE_TTL_MS = Math.max(5000, parseInt(process.env.HOME_HTML_CACHE_TTL_MS || "30000", 10) || 30000);
+const HOME_PAGE_STALE_TTL_MS = Math.max(HOME_PAGE_CACHE_TTL_MS, parseInt(process.env.HOME_PAGE_STALE_TTL_MS || "180000", 10) || 180000);
+const HOME_HTML_STALE_TTL_MS = Math.max(HOME_HTML_CACHE_TTL_MS, parseInt(process.env.HOME_HTML_STALE_TTL_MS || "120000", 10) || 120000);
 const SITE_SCRIPT_CACHE_TTL_MS = Math.max(5000, parseInt(process.env.SITE_SCRIPT_CACHE_TTL_MS || "60000", 10) || 60000);
 const API_SHORT_CACHE_TTL_MS = Math.max(1000, parseInt(process.env.API_SHORT_CACHE_TTL_MS || "8000", 10) || 8000);
 const ONLINE_COUNT_CACHE_TTL_MS = Math.max(500, parseInt(process.env.ONLINE_COUNT_CACHE_TTL_MS || "2000", 10) || 2000);
@@ -3948,11 +3950,15 @@ function getHomeRenderCache(cacheKey) {
     if (!row) {
         return null;
     }
-    if (row.expiresAt <= Date.now()) {
+    if (row.staleUntil <= Date.now()) {
         HomePageRenderCache.delete(cacheKey);
         return null;
     }
-    return row.data || null;
+    return {
+        data: row.data || null,
+        fresh: row.expiresAt > Date.now(),
+        stale: row.expiresAt <= Date.now()
+    };
 }
 
 function setHomeRenderCache(cacheKey, data) {
@@ -3961,7 +3967,8 @@ function setHomeRenderCache(cacheKey, data) {
     }
     HomePageRenderCache.set(cacheKey, {
         data: data,
-        expiresAt: Date.now() + HOME_PAGE_CACHE_TTL_MS
+        expiresAt: Date.now() + HOME_PAGE_CACHE_TTL_MS,
+        staleUntil: Date.now() + HOME_PAGE_STALE_TTL_MS
     });
 }
 
@@ -3970,11 +3977,15 @@ function getHomeHtmlCache(cacheKey) {
     if (!row) {
         return null;
     }
-    if (row.expiresAt <= Date.now()) {
+    if (row.staleUntil <= Date.now()) {
         HomePageHtmlCache.delete(cacheKey);
         return null;
     }
-    return row.html || null;
+    return {
+        html: row.html || null,
+        fresh: row.expiresAt > Date.now(),
+        stale: row.expiresAt <= Date.now()
+    };
 }
 
 function setHomeHtmlCache(cacheKey, html) {
@@ -3983,7 +3994,8 @@ function setHomeHtmlCache(cacheKey, html) {
     }
     HomePageHtmlCache.set(cacheKey, {
         html: html,
-        expiresAt: Date.now() + HOME_HTML_CACHE_TTL_MS
+        expiresAt: Date.now() + HOME_HTML_CACHE_TTL_MS,
+        staleUntil: Date.now() + HOME_HTML_STALE_TTL_MS
     });
 }
 
@@ -4015,8 +4027,8 @@ function ensureDefaultHostRecord(hostnameValue) {
 
 function renderHomeWithCache(res, cacheKey, renderData) {
     const cachedHtml = getHomeHtmlCache(cacheKey);
-    if (cachedHtml) {
-        return res.status(200).send(cachedHtml);
+    if (cachedHtml && cachedHtml.html) {
+        return res.status(200).send(cachedHtml.html);
     }
     return res.render("index", renderData, function (err, html) {
         if (err) {
@@ -4055,13 +4067,29 @@ function getPublicOnlineCount() {
 
 function getOrCreateHomeBase(cacheKey, loader) {
     const cachedBase = getHomeRenderCache(cacheKey);
-    if (cachedBase) {
-        return Promise.resolve({ data: cachedBase, cacheHit: true });
+    if (cachedBase && cachedBase.fresh) {
+        return Promise.resolve({ data: cachedBase.data, cacheHit: true, staleServed: false });
+    }
+    if (cachedBase && cachedBase.stale) {
+        const inflightStale = HomePageBaseInflight.get(cacheKey);
+        if (!inflightStale) {
+            const stalePromise = Promise.resolve()
+                .then(loader)
+                .then(function (data) {
+                    setHomeRenderCache(cacheKey, data);
+                    return data;
+                })
+                .finally(function () {
+                    HomePageBaseInflight.delete(cacheKey);
+                });
+            HomePageBaseInflight.set(cacheKey, stalePromise);
+        }
+        return Promise.resolve({ data: cachedBase.data, cacheHit: true, staleServed: true });
     }
     const inflight = HomePageBaseInflight.get(cacheKey);
     if (inflight) {
         return inflight.then(function (data) {
-            return { data: data, cacheHit: false, shared: true };
+            return { data: data, cacheHit: false, shared: true, staleServed: false };
         });
     }
     const promise = Promise.resolve()
@@ -4075,19 +4103,35 @@ function getOrCreateHomeBase(cacheKey, loader) {
         });
     HomePageBaseInflight.set(cacheKey, promise);
     return promise.then(function (data) {
-        return { data: data, cacheHit: false, shared: false };
+        return { data: data, cacheHit: false, shared: false, staleServed: false };
     });
 }
 
 function getOrCreateHomeHtml(cacheKey, renderFn) {
     const cachedHtml = getHomeHtmlCache(cacheKey);
-    if (cachedHtml) {
-        return Promise.resolve({ html: cachedHtml, cacheHit: true });
+    if (cachedHtml && cachedHtml.fresh) {
+        return Promise.resolve({ html: cachedHtml.html, cacheHit: true, staleServed: false });
+    }
+    if (cachedHtml && cachedHtml.stale) {
+        const inflightStale = HomePageHtmlInflight.get(cacheKey);
+        if (!inflightStale) {
+            const stalePromise = Promise.resolve()
+                .then(renderFn)
+                .then(function (html) {
+                    setHomeHtmlCache(cacheKey, html);
+                    return html;
+                })
+                .finally(function () {
+                    HomePageHtmlInflight.delete(cacheKey);
+                });
+            HomePageHtmlInflight.set(cacheKey, stalePromise);
+        }
+        return Promise.resolve({ html: cachedHtml.html, cacheHit: true, staleServed: true });
     }
     const inflight = HomePageHtmlInflight.get(cacheKey);
     if (inflight) {
         return inflight.then(function (html) {
-            return { html: html, cacheHit: false, shared: true };
+            return { html: html, cacheHit: false, shared: true, staleServed: false };
         });
     }
     const promise = Promise.resolve()
@@ -4101,7 +4145,7 @@ function getOrCreateHomeHtml(cacheKey, renderFn) {
         });
     HomePageHtmlInflight.set(cacheKey, promise);
     return promise.then(function (html) {
-        return { html: html, cacheHit: false, shared: false };
+        return { html: html, cacheHit: false, shared: false, staleServed: false };
     });
 }
 
@@ -8411,9 +8455,9 @@ io.on("connection", function (socket) {
                 return;
             }
 
-			/*if(UserInfo[data.data["id"]]){
-			                   if(UserInfo[data.data["id"]].offline){
-						  socket.emit("msg", {
+            /*if(UserInfo[data.data["id"]]){
+                               if(UserInfo[data.data["id"]].offline){
+                          socket.emit("msg", {
                             cmd: "not",
                             data: {
                                 topic: "",
@@ -8422,9 +8466,9 @@ io.on("connection", function (socket) {
                                 user: "",
                             },
                         });
-						return;
-					};
-			};*/
+                        return;
+                    };
+            };*/
 
             const MyCp = ShowPowers.findIndex((x) => x.name == UserInfo[socket.id].rank);
             if (MyCp != -1) {
@@ -9258,7 +9302,6 @@ io.on("connection", function (socket) {
                                     points: brbGame.scores[playerKey].points
                                 };
                             }
-                            FilterChat(data.data.msg);
                             if (UserInfo[socket.id]) {
                                 UserInfo[socket.id].tikmsg += 1;
                                 clearTimeout(istime);
@@ -9278,24 +9321,6 @@ io.on("connection", function (socket) {
                                 }, 500);
                             }
                             // io.to(UserInfo[socket.id].idroom).emit("tyoff", { id: socket.id });
-                            if (data.data.msg.includes("@")) {
-                                const istag = online.findIndex((x) => x.idreg == "#" + data.data.msg.split("@")[1].split(" ")[0]);
-                                if (istag != -1) {
-                                    if (UserInfo[online[istag].id]) {
-                                        if (UserInfo[online[istag].id].idroom == UserInfo[socket.id].idroom && online[istag].id != socket.id) {
-                                            io.to(online[istag].id).emit("msg", {
-                                                cmd: "not",
-                                                data: {
-                                                    topic: UserInfo[socket.id].topic.split("<").join("&#x3C;"),
-                                                    force: 1,
-                                                    msg: "هذا المستخدم قام بلاشارة اليك",
-                                                    user: socket.id,
-                                                }
-                                            });
-                                        };
-                                    };
-                                };
-                            };
 
                             /*UsersRepo.getAll().then((repu) => {
                             if (repu) {
@@ -9319,19 +9344,49 @@ io.on("connection", function (socket) {
                             const roomRawMsg = String(data.data.msg || "").slice(0, msgRoomLimit);
                             const roomExpandedMsg = ektisara(roomRawMsg);
                             const roomFinalMsg = roomExpandedMsg || roomRawMsg.split("<").join("&#x3C;");
+                            const senderTopic = UserInfo[socket.id].topic.split("<").join("&#x3C;");
                             io.to(UserInfo[socket.id].idroom).emit("msg", {
                                 cmd: "msg",
                                 data: {
                                     bg: UserInfo[socket.id].bg,
                                     mi: idmsg,
+                                    _cid: data.data._cid || "",
+                                    _cts: data.data._cts || 0,
+                                    _sts: Date.now(),
                                     reply: Config.Reply ? data.data.reply : null,
                                     mcol: UserInfo[socket.id].mcol,
                                     uid: UserInfo[socket.id].id,
                                     msg: roomFinalMsg,
                                     pic: UserInfo[socket.id].pic,
-                                    topic: UserInfo[socket.id].topic.split("<").join("&#x3C;"),
+                                    topic: senderTopic,
                                     ucol: UserInfo[socket.id].ucol,
                                 },
+                            });
+                            setImmediate(function () {
+                                FilterChat(data.data.msg);
+                                if (!data.data.msg.includes("@")) {
+                                    return;
+                                }
+                                const istag = online.findIndex((x) => x.idreg == "#" + data.data.msg.split("@")[1].split(" ")[0]);
+                                if (istag == -1) {
+                                    return;
+                                }
+                                const taggedUser = UserInfo[online[istag].id];
+                                if (!taggedUser) {
+                                    return;
+                                }
+                                if (taggedUser.idroom != UserInfo[socket.id].idroom || online[istag].id == socket.id) {
+                                    return;
+                                }
+                                io.to(online[istag].id).emit("msg", {
+                                    cmd: "not",
+                                    data: {
+                                        topic: senderTopic,
+                                        force: 1,
+                                        msg: "هذا المستخدم قام بلاشارة اليك",
+                                        user: socket.id,
+                                    }
+                                });
                             });
                             if (brbRoundWinner) {
                                 emitBrbRoomMessage(
@@ -12302,8 +12357,8 @@ io.on("connection", function (socket) {
                             }
                             /*} else if (data.data["cmd"] == "micro") {
                     const MyCp = ShowPowers.findIndex((x) => x.name == UserInfo[socket.id].rank);
-					if(MyCp != -1){
-						       if (!ShowPowers[MyCp].cp) {
+                    if(MyCp != -1){
+                               if (!ShowPowers[MyCp].cp) {
                             socket.emit("msg", {
                                 cmd: "not",
                                 data: {
@@ -12315,10 +12370,10 @@ io.on("connection", function (socket) {
                             });
                             return;
                         }
-					}else{
+                    }else{
                             return;						
-					};
-						if(UserInfo[data.data["id"]] && UserInfo[socket.id]){
+                    };
+                        if(UserInfo[data.data["id"]] && UserInfo[socket.id]){
                         if (UserInfo[data.data["id"]].istalk == false) {
                             socket.to(data.data["id"]).emit("msg", {
                                 cmd: "not",
@@ -12329,14 +12384,14 @@ io.on("connection", function (socket) {
                                     force: 0
                                 },
                             });
-			 const ismue = online.findIndex((x) => x.id == data.data["id"]);
+             const ismue = online.findIndex((x) => x.id == data.data["id"]);
                 if (ismue != -1) {
                     UserInfo[data.data["id"]].istalk = true;
                     online[ismue].istalk = true;
                     broadcastUserUpdateAllMembers(online[ismue]);
                 }
-				
-				
+                
+                
                         } else {
                             socket.to(data.data["id"]).emit("msg", {
                                 cmd: "not",
@@ -12347,20 +12402,20 @@ io.on("connection", function (socket) {
                                     force: 0
                                 },
                             });
-							const ismi = online.findIndex((x) => x.id == data.data["id"]);
+                            const ismi = online.findIndex((x) => x.id == data.data["id"]);
                         if (ismi != -1) {
                             online[ismi].istalk = false;
                             UserInfo[data.data["id"]].istalk = false;
                             broadcastUserUpdateAllMembers(online[ismi]);
                         }
-							
+                            
                         }
                         socket.to(data.data["id"]).emit("msg", {
                             cmd: "microp",
                             data:  UserInfo[data.data["id"]].istalk
                             });
-						};
-						*/
+                        };
+                        */
                         } else if (data.data["cmd"] == "meiut") {
                             if (MyCp != -1) {
                                 if (!ShowPowers[MyCp].meiut) {
@@ -13286,7 +13341,7 @@ io.on("connection", function (socket) {
                                             });
                                             UserDisconnect({ id: online[islog].id, state: 3 });
                                             /*}else{
-                                            	
+                                                
                                      socket.emit("msg", { cmd: "removede", data: {} });
                                                 socket.emit("msg", {
                                                     cmd: "not",

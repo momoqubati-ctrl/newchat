@@ -17,98 +17,98 @@
 		rommbot:rommbot,
 		msgbot:msgbot,
 		}
-		      $.get('cp.nd?db='+JSON.stringify(isbot)+'&cmd=addbots&token='+token,function(d){
-                            var data = JSON.parse(d)
-                            if(data.err == true ){
+			  $.get('cp.nd?db='+JSON.stringify(isbot)+'&cmd=addbots&token='+token,function(d){
+							var data = JSON.parse(d)
+							if(data.err == true ){
 							alert(data.msg);
 							}else{
 							alert(data.msg);
 							bots();
 							};
-                        });
+						});
 						}else{
 						alert('الرجاء التحقق من البيانات')
 						};
 		};
 
-        function remDefUser(d){
-            var it = confirm('هل انت متاكد من رغبتك في حذف العضويات التي لم تسجل دخولها للموقع خلال '+d+' يوم الماضية')
-            if(it){
-                $.get('cp.nd?d='+d+'&cmd=delloginDay&token='+token,function(d){
-                    var data = JSON.parse(d)
-                    if(data.err == true ){
-                    alert(data.msg);
-                    }else{
-                    alert(data.msg);
-                    logins();
-                    };
-                });
-            }
-        }
+		function remDefUser(d){
+			var it = confirm('هل انت متاكد من رغبتك في حذف العضويات التي لم تسجل دخولها للموقع خلال '+d+' يوم الماضية')
+			if(it){
+				$.get('cp.nd?d='+d+'&cmd=delloginDay&token='+token,function(d){
+					var data = JSON.parse(d)
+					if(data.err == true ){
+					alert(data.msg);
+					}else{
+					alert(data.msg);
+					logins();
+					};
+				});
+			}
+		}
 
 		
-        var browsers = {}
-        var browser = $('#browser').is(":checked");
-        $('#browser9').click(function(){
-            if($(this).is(":checked"))$('#browser input.fa').prop('checked',false);
-            else $('#browser1, #browser2').prop('checked',true);
-        });
-        $('#browser input.fa').click(function(){
-            var ech = false;
-            $('#browser input.fa').each(function(e,x){
-                if($(x).is(":checked"))ech = true
-            })
-            $('#browser9').prop('checked',ech?false:true);
-        });
-        function getBrowsers(){
-            $('#browser input').each(function(e,x){
-                var idThis = $(this).attr('id');
-                browsers[idThis] = $(this).is(":checked")
-            });
-            return browsers;
-        }
-        $('#btnbrowser').click(function(){
-            var idBrowser = $('#browser').attr('name')
-            $.get('cp.nd?type='+ encodeURI(JSON.stringify(getBrowsers()))+'&cmd=ban&token='+token,function(data){
-                var e=JSON.parse(data);
-                if(e){
-                    if(idBrowser)unban(idBrowser);
-                    bans();
-                }
-                //																					console.log(idBrowser)
-            })
-        })
+		var browsers = {}
+		var browser = $('#browser').is(":checked");
+		$('#browser9').click(function(){
+			if($(this).is(":checked"))$('#browser input.fa').prop('checked',false);
+			else $('#browser1, #browser2').prop('checked',true);
+		});
+		$('#browser input.fa').click(function(){
+			var ech = false;
+			$('#browser input.fa').each(function(e,x){
+				if($(x).is(":checked"))ech = true
+			})
+			$('#browser9').prop('checked',ech?false:true);
+		});
+		function getBrowsers(){
+			$('#browser input').each(function(e,x){
+				var idThis = $(this).attr('id');
+				browsers[idThis] = $(this).is(":checked")
+			});
+			return browsers;
+		}
+		$('#btnbrowser').click(function(){
+			var idBrowser = $('#browser').attr('name')
+			$.get('cp.nd?type='+ encodeURI(JSON.stringify(getBrowsers()))+'&cmd=ban&token='+token,function(data){
+				var e=JSON.parse(data);
+				if(e){
+					if(idBrowser)unban(idBrowser);
+					bans();
+				}
+				//																					console.log(idBrowser)
+			})
+		})
 
 
 var systems = {}
 var system = $('#system').is(":checked");
 $('#system7').click(function(){
-    if($(this).is(":checked"))$('#system input.fa').prop('checked',false);
-    else $('#system1, #system2').prop('checked',true);
+	if($(this).is(":checked"))$('#system input.fa').prop('checked',false);
+	else $('#system1, #system2').prop('checked',true);
 });
 $('#system input.fa').click(function(){
-    var ech = false;
-    $('#system input.fa').each(function(e,x){
-        if($(x).is(":checked"))ech = true
-    })
-    $('#system7').prop('checked',ech?false:true);
+	var ech = false;
+	$('#system input.fa').each(function(e,x){
+		if($(x).is(":checked"))ech = true
+	})
+	$('#system7').prop('checked',ech?false:true);
 });
 function getSystems(){
-    $('#system input').each(function(e,x){
-        var idThis = $(this).attr('id');
-        systems[idThis] = $(this).is(":checked")
-    });
-    return systems;
+	$('#system input').each(function(e,x){
+		var idThis = $(this).attr('id');
+		systems[idThis] = $(this).is(":checked")
+	});
+	return systems;
 }
 $('#btnSystem').click(function(){
-    var idStstem = $('#system').attr('name');
-    $.get('cp.nd?type='+ encodeURI(JSON.stringify(getSystems()))+'&cmd=ban&token='+token,function(data){
-        var e=JSON.parse(data);
-        if(e){
-            if(idStstem)unban(idStstem);
-            bans();
-        }
-    })
+	var idStstem = $('#system').attr('name');
+	$.get('cp.nd?type='+ encodeURI(JSON.stringify(getSystems()))+'&cmd=ban&token='+token,function(data){
+		var e=JSON.parse(data);
+		if(e){
+			if(idStstem)unban(idStstem);
+			bans();
+		}
+	})
 })
 
 		var lpop = '',
@@ -508,53 +508,53 @@ $('#btnSystem').click(function(){
 		}
 		
  function sendpic() {
-    var e = $("<input  accept='image/*' type='file' style='display:none;'/>").first();
+	var e = $("<input  accept='image/*' type='file' style='display:none;'/>").first();
 
-    e.trigger('click');
+	e.trigger('click');
 
 
-    var xx;
+	var xx;
 
-    $(e).on('change', function() {
+	$(e).on('change', function() {
 
-        $('.spicbot').attr('src', '/imgs/ajax-loader.gif');
+		$('.spicbot').attr('src', '/imgs/ajax-loader.gif');
 		 var formData = new FormData();
-        formData.append('photo', $(e).prop('files')[0]);
-        xx = $.ajax({
-            xhr: function() {
-                var xhr = new window.XMLHttpRequest();
-                //Upload progress
-                xhr.upload.addEventListener("progress", function(evt) {
-                    if (evt.lengthComputable) {
-                        var percentComplete = evt.loaded / evt.total;
-                        //Do something with upload progress
-                        // $(e).children('p').html( + "%");
+		formData.append('photo', $(e).prop('files')[0]);
+		xx = $.ajax({
+			xhr: function() {
+				var xhr = new window.XMLHttpRequest();
+				//Upload progress
+				xhr.upload.addEventListener("progress", function(evt) {
+					if (evt.lengthComputable) {
+						var percentComplete = evt.loaded / evt.total;
+						//Do something with upload progress
+						// $(e).children('p').html( + "%");
 
-                    }
-                }, false);
+					}
+				}, false);
 
-                return xhr;
-            },
-            timeout: 0,
-            url: '/pic?secid=u&fn=' + $(e).val().split('.').pop(),
-            type: 'POST',
-            data: formData,
+				return xhr;
+			},
+			timeout: 0,
+			url: '/pic?secid=u&fn=' + $(e).val().split('.').pop(),
+			type: 'POST',
+			data: formData,
 			datatype: "json",
-            cache: false,
-            processData: false,
-            contentType: false,
-            success: function(data) {
-                $('.spicbot').attr('src', data);
-            },
-            error: function() { $('.spicbot').attr('src', '');
-                alert('فشل إرسال الصوره تأكد ان حجم الصوره مناسب'); }
-        });
+			cache: false,
+			processData: false,
+			contentType: false,
+			success: function(data) {
+				$('.spicbot').attr('src', data);
+			},
+			error: function() { $('.spicbot').attr('src', '');
+				alert('فشل إرسال الصوره تأكد ان حجم الصوره مناسب'); }
+		});
 
 
 
 
 
-    });
+	});
 }
 
 		function sendfile(id,onsend) {
@@ -666,8 +666,8 @@ $('#btnSystem').click(function(){
 		}
 		
 		
-	     function isflag(data){
-		     return "<img src='/flag/"+data.toLowerCase().replace('il','ps')+".png' style='width: 30px;margin: 5px;border: 1px solid darkgray;'> "+data+" ";
+		 function isflag(data){
+			 return "<img src='/flag/"+data.toLowerCase().replace('il','ps')+".png' style='width: 30px;margin: 5px;border: 1px solid darkgray;'> "+data+" ";
 		 };
 	function fps(){
 			var url = 'cp.nd?cmd=fps&token='+token+'&q='+encodeURIComponent($('#fpsearch').val())
@@ -736,8 +736,8 @@ $('#btnSystem').click(function(){
 
 		function checkuser(data){
 		if(data){
-			                $.get('cp.nd?cmd=chkeduser&id='+data+'&token='+token,function(d){
-							     	if(data.err === true){
+							$.get('cp.nd?cmd=chkeduser&id='+data+'&token='+token,function(d){
+									if(data.err === true){
 					alert('لا تملك صلاحيات');return;
 				}else{
 								alert('تم توثيق العضو');;
@@ -746,105 +746,105 @@ $('#btnSystem').click(function(){
 			};
 		};
 	function readyaction(){
-        var pageSize = 50;
-        $(".hdnActivePages").val(1);
-        var numberOfPages = $('#actions .tablesorter tbody tr').length / pageSize;
-        numberOfPages = numberOfPages.toFixed();
-        $(".nextpages").on('click', function () {
-            $("#actions .tablesorter tbody tr:nth-child(-n+" + (($(".hdnActivePages").val() * pageSize) + pageSize) + ")").show();
-            $("#actions .tablesorter tbody tr:nth-child(-n+" + $(".hdnActivePages").val() * pageSize + ")").hide();
-            var currentPage = Number($(".hdnActivePages").val());
-            $(".hdnActivePages").val(Number($(".hdnActivePages").val()) + 1);
-            if ($(".hdnActivePages").val() != "1") {
-                $(".prevpages").show();
-            }
-            if ($(".hdnActivePages").val() == numberOfPages) {
-                $(".nextpages").hide();
-            }
-        });
+		var pageSize = 50;
+		$(".hdnActivePages").val(1);
+		var numberOfPages = $('#actions .tablesorter tbody tr').length / pageSize;
+		numberOfPages = numberOfPages.toFixed();
+		$(".nextpages").on('click', function () {
+			$("#actions .tablesorter tbody tr:nth-child(-n+" + (($(".hdnActivePages").val() * pageSize) + pageSize) + ")").show();
+			$("#actions .tablesorter tbody tr:nth-child(-n+" + $(".hdnActivePages").val() * pageSize + ")").hide();
+			var currentPage = Number($(".hdnActivePages").val());
+			$(".hdnActivePages").val(Number($(".hdnActivePages").val()) + 1);
+			if ($(".hdnActivePages").val() != "1") {
+				$(".prevpages").show();
+			}
+			if ($(".hdnActivePages").val() == numberOfPages) {
+				$(".nextpages").hide();
+			}
+		});
 
-        $(".prevpages").on('click', function () {
-            var currentPage = Number($(".hdnActivePages").val());
-            $(".hdnActivePages").val(currentPage - 1);
-            $("#actions .tablesorter tbody tr").hide();
-            $("#actions .tablesorter tbody tr:nth-child(-n+" + ($(".hdnActivePages").val() * pageSize) + ")").show();
-            $("#actions .tablesorter tbody tr:nth-child(-n+" + (($(".hdnActivePages").val() * pageSize) - pageSize) + ")").hide();
-            if ($(".hdnActivePages").val() == "1") {
-                $(".prevpages").hide();
-            } 
-            if ($(".hdnActivePages").val() < numberOfPages) {
-                $(".nextpages").show();
-            } 
-        });
+		$(".prevpages").on('click', function () {
+			var currentPage = Number($(".hdnActivePages").val());
+			$(".hdnActivePages").val(currentPage - 1);
+			$("#actions .tablesorter tbody tr").hide();
+			$("#actions .tablesorter tbody tr:nth-child(-n+" + ($(".hdnActivePages").val() * pageSize) + ")").show();
+			$("#actions .tablesorter tbody tr:nth-child(-n+" + (($(".hdnActivePages").val() * pageSize) - pageSize) + ")").hide();
+			if ($(".hdnActivePages").val() == "1") {
+				$(".prevpages").hide();
+			} 
+			if ($(".hdnActivePages").val() < numberOfPages) {
+				$(".nextpages").show();
+			} 
+		});
   };   
   readyaction();
   
   
   function readylogins(){
-        var pageSize = 50;
-        $(".hdnActivePagesu").val(1);
-        var numberOfPages = $('#logins .tablesorter tbody tr').length / pageSize;
-        numberOfPages = numberOfPages.toFixed();
-        $(".nextpagesu").on('click', function () {
-            $("#logins .tablesorter tbody tr:nth-child(-n+" + (($(".hdnActivePagesu").val() * pageSize) + pageSize) + ")").show();
-            $("#logins .tablesorter tbody tr:nth-child(-n+" + $(".hdnActivePagesu").val() * pageSize + ")").hide();
-            var currentPage = Number($(".hdnActivePagesu").val());
-            $(".hdnActivePagesu").val(Number($(".hdnActivePagesu").val()) + 1);
-            if ($(".hdnActivePagesu").val() != "1") {
-                $(".prevpagesu").show();
-            }
-            if ($(".hdnActivePagesu").val() == numberOfPages) {
-                $(".nextpagesu").hide();
-            }
-        });
+		var pageSize = 50;
+		$(".hdnActivePagesu").val(1);
+		var numberOfPages = $('#logins .tablesorter tbody tr').length / pageSize;
+		numberOfPages = numberOfPages.toFixed();
+		$(".nextpagesu").on('click', function () {
+			$("#logins .tablesorter tbody tr:nth-child(-n+" + (($(".hdnActivePagesu").val() * pageSize) + pageSize) + ")").show();
+			$("#logins .tablesorter tbody tr:nth-child(-n+" + $(".hdnActivePagesu").val() * pageSize + ")").hide();
+			var currentPage = Number($(".hdnActivePagesu").val());
+			$(".hdnActivePagesu").val(Number($(".hdnActivePagesu").val()) + 1);
+			if ($(".hdnActivePagesu").val() != "1") {
+				$(".prevpagesu").show();
+			}
+			if ($(".hdnActivePagesu").val() == numberOfPages) {
+				$(".nextpagesu").hide();
+			}
+		});
 
-        $(".prevpagesu").on('click', function () {
-            var currentPage = Number($(".hdnActivePagesu").val());
-            $(".hdnActivePagesu").val(currentPage - 1);
-            $("#logins .tablesorter tbody tr").hide();
-            $("#logins .tablesorter tbody tr:nth-child(-n+" + ($(".hdnActivePagesu").val() * pageSize) + ")").show();
-            $("#logins .tablesorter tbody tr:nth-child(-n+" + (($(".hdnActivePagesu").val() * pageSize) - pageSize) + ")").hide();
-            if ($(".hdnActivePagesu").val() == "1") {
-                $(".prevpagesu").hide();
-            } 
-            if ($(".hdnActivePagesu").val() < numberOfPages) {
-                $(".nextpagesu").show();
-            } 
-        });
+		$(".prevpagesu").on('click', function () {
+			var currentPage = Number($(".hdnActivePagesu").val());
+			$(".hdnActivePagesu").val(currentPage - 1);
+			$("#logins .tablesorter tbody tr").hide();
+			$("#logins .tablesorter tbody tr:nth-child(-n+" + ($(".hdnActivePagesu").val() * pageSize) + ")").show();
+			$("#logins .tablesorter tbody tr:nth-child(-n+" + (($(".hdnActivePagesu").val() * pageSize) - pageSize) + ")").hide();
+			if ($(".hdnActivePagesu").val() == "1") {
+				$(".prevpagesu").hide();
+			} 
+			if ($(".hdnActivePagesu").val() < numberOfPages) {
+				$(".nextpagesu").show();
+			} 
+		});
   };   
 		
 		readylogins();
 	function readyfps(){
-        var pageSize = 50;
-        $(".hdnActivePage").val(1);
-        var numberOfPages = $('#fps .tablesorter tbody tr').length / pageSize;
-        numberOfPages = numberOfPages.toFixed();
-        $(".nextpage").on('click', function () {
-            $("#fps .tablesorter tbody tr:nth-child(-n+" + (($(".hdnActivePage").val() * pageSize) + pageSize) + ")").show();
-            $("#fps .tablesorter tbody tr:nth-child(-n+" + $(".hdnActivePage").val() * pageSize + ")").hide();
-            var currentPage = Number($(".hdnActivePage").val());
-            $(".hdnActivePage").val(Number($(".hdnActivePage").val()) + 1);
-            if ($(".hdnActivePage").val() != "1") {
-                $(".prevpage").show();
-            }
-            if ($(".hdnActivePage").val() == numberOfPages) {
-                $(".nextpage").hide();
-            }
-        });
+		var pageSize = 50;
+		$(".hdnActivePage").val(1);
+		var numberOfPages = $('#fps .tablesorter tbody tr').length / pageSize;
+		numberOfPages = numberOfPages.toFixed();
+		$(".nextpage").on('click', function () {
+			$("#fps .tablesorter tbody tr:nth-child(-n+" + (($(".hdnActivePage").val() * pageSize) + pageSize) + ")").show();
+			$("#fps .tablesorter tbody tr:nth-child(-n+" + $(".hdnActivePage").val() * pageSize + ")").hide();
+			var currentPage = Number($(".hdnActivePage").val());
+			$(".hdnActivePage").val(Number($(".hdnActivePage").val()) + 1);
+			if ($(".hdnActivePage").val() != "1") {
+				$(".prevpage").show();
+			}
+			if ($(".hdnActivePage").val() == numberOfPages) {
+				$(".nextpage").hide();
+			}
+		});
 
-        $(".prevpage").on('click', function () {
-            var currentPage = Number($(".hdnActivePage").val());
-            $(".hdnActivePage").val(currentPage - 1);
-            $("#fps .tablesorter tbody tr").hide();
-            $("#fps .tablesorter tbody tr:nth-child(-n+" + ($(".hdnActivePage").val() * pageSize) + ")").show();
-            $("#fps .tablesorter tbody tr:nth-child(-n+" + (($(".hdnActivePage").val() * pageSize) - pageSize) + ")").hide();
-            if ($(".hdnActivePage").val() == "1") {
-                $(".prevpage").hide();
-            } 
-            if ($(".hdnActivePage").val() < numberOfPages) {
-                $(".nextpage").show();
-            } 
-        });
+		$(".prevpage").on('click', function () {
+			var currentPage = Number($(".hdnActivePage").val());
+			$(".hdnActivePage").val(currentPage - 1);
+			$("#fps .tablesorter tbody tr").hide();
+			$("#fps .tablesorter tbody tr:nth-child(-n+" + ($(".hdnActivePage").val() * pageSize) + ")").show();
+			$("#fps .tablesorter tbody tr:nth-child(-n+" + (($(".hdnActivePage").val() * pageSize) - pageSize) + ")").hide();
+			if ($(".hdnActivePage").val() == "1") {
+				$(".prevpage").hide();
+			} 
+			if ($(".hdnActivePage").val() < numberOfPages) {
+				$(".nextpage").show();
+			} 
+		});
   };   
 		
 		readyfps()
@@ -863,7 +863,7 @@ $('#btnSystem').click(function(){
 				loginsarr=data;
 				$('#logins .tablesorter').remove();
 				var h=createTable(['العضو','الزخرفه','الآي بي','الجهاز','صلاحيات','آخر تواجد','التسجيل','']);
-			    var d=data[data.length-1];
+				var d=data[data.length-1];
 				d = new Date().getTime() ;
 				$('#logins').append(h);
 				$.each(data,function(i,e){
@@ -919,8 +919,8 @@ $('#btnSystem').click(function(){
 		if(data){
 		   const msg = prompt("الرجاء كتابة رسالتك للغرفة " +"("+data.split(",")[1]+")");
 			if (msg != null) {
-			                $.get('cp.nd?cmd=sendmsgbot&id='+data.split(",")[0]+'&msg='+msg+'&token='+token,function(d){
-							     alert('تم إرسال رسالة للغرفة')
+							$.get('cp.nd?cmd=sendmsgbot&id='+data.split(",")[0]+'&msg='+msg+'&token='+token,function(d){
+								 alert('تم إرسال رسالة للغرفة')
 							});
 			};
 			};
@@ -928,24 +928,24 @@ $('#btnSystem').click(function(){
 		function bots(){
 		if(powersarr.length==0){powers();}
 		if(roomslist.length==0){rooms();}
-		    $("#countrybot").empty();
-		    $("#rankbot").empty();
-		    $("#rommbot").empty();
+			$("#countrybot").empty();
+			$("#rankbot").empty();
+			$("#rommbot").empty();
 		  $.each(ufc, function(key, value) {   
-                $('#countrybot').append($("<option></option>").attr("value", key).text(value)); 
-           });
-		       
-			    $('#rankbot').append($("<option></option>").attr("value", "").text(""));
-		   	  $.each(powersarr, function(i, e) {   
-                $('#rankbot').append($("<option></option>").attr("value", e.name).text(e.name)); 
-           });
+				$('#countrybot').append($("<option></option>").attr("value", key).text(value)); 
+		   });
+			   
+				$('#rankbot').append($("<option></option>").attr("value", "").text(""));
+			  $.each(powersarr, function(i, e) {   
+				$('#rankbot').append($("<option></option>").attr("value", e.name).text(e.name)); 
+		   });
 		   
-		      	  $.each(roomslist, function(i, e) {   
-                $('#rommbot').append($("<option></option>").attr("value", e.id).text(e.topic)); 
-           });
+				  $.each(roomslist, function(i, e) {   
+				$('#rommbot').append($("<option></option>").attr("value", e.id).text(e.topic)); 
+		   });
 		   
-        $.get('cp.nd?cmd=bots&token='+token,function(d){
-	    	var data=JSON.parse(d);
+		$.get('cp.nd?cmd=bots&token='+token,function(d){
+			var data=JSON.parse(d);
 				if(data.err === true){
 					$('#bots').text('لا تملك صلاحيات');return;
 				}
@@ -981,8 +981,8 @@ $('#btnSystem').click(function(){
 				if(data.err === true){
 					$('#powers').text('لا تملك صلاحيات');return;
 				}
-                var us = {rank: 999,name: "تلقائي",ico: "",kick: 9999,delbc: false,alert: false,mynick: false,unick: false,ban: false,publicmsg: 9999,forcepm: false,loveu: false,roomowner: false,createroom: false,rooms: 9999,edituser: false,meiut: false,ulike: false,flter: false,subs: false,shrt: false,msgs: false,bootedit: false,brbbot: false,micprovideredit: false,setpower: false,upgrades: 9999,history: false,cp: false,stealth: false,owner: false,grupes: false,delpic: false,delmsg: false}
-                if(data.length<=0)
+				var us = {rank: 999,name: "تلقائي",ico: "",kick: 9999,delbc: false,alert: false,mynick: false,unick: false,ban: false,publicmsg: 9999,forcepm: false,loveu: false,roomowner: false,createroom: false,rooms: 9999,edituser: false,meiut: false,ulike: false,flter: false,subs: false,shrt: false,msgs: false,bootedit: false,brbbot: false,micprovideredit: false,setpower: false,upgrades: 9999,history: false,cp: false,stealth: false,owner: false,grupes: false,delpic: false,delmsg: false}
+				if(data.length<=0)
 				data.push(us)
 				powersarr = data;
 				$(".powerbox").children().remove();  
@@ -1202,7 +1202,7 @@ function bansIs(){
 				}
 			});
 			}else{
-			    alert('الرجاء إظافة كلمة')
+				alert('الرجاء إظافة كلمة')
 			};
 		}
 		function fltrdel(v,id){
@@ -1740,21 +1740,21 @@ return st0.diff(st, "days")
 				if(data.err === true){
 					$('#subs').text('لا تملك صلاحيات');return;
 				}
-                var nsubs = data.data.sub?data.data.sub:data.data;
-                if(data.powers){
-                    for(var i=0;i<nsubs.length;i++){
-                        var it = nsubs[i];
-                        var ip = data.powers.filter((item)=>item.name === it.sub)[0]
-                        if(ip){
-                            nsubs[i].sub = ' ['+ip.rank.toString()+'] '+it.sub
-                            nsubs[i].rank = ip.rank
-                        }
-                    }
-                // <!-- nsubs = nsubs.sort(function (a, b) {return a.rank < b.rank ? 1 : -1}) -->
-                   nsubs =  nsubs.sort(function(a,b){return (b.rank||0) - (a.rank||0)});
+				var nsubs = data.data.sub?data.data.sub:data.data;
+				if(data.powers){
+					for(var i=0;i<nsubs.length;i++){
+						var it = nsubs[i];
+						var ip = data.powers.filter((item)=>item.name === it.sub)[0]
+						if(ip){
+							nsubs[i].sub = ' ['+ip.rank.toString()+'] '+it.sub
+							nsubs[i].rank = ip.rank
+						}
+					}
+				// <!-- nsubs = nsubs.sort(function (a, b) {return a.rank < b.rank ? 1 : -1}) -->
+				   nsubs =  nsubs.sort(function(a,b){return (b.rank||0) - (a.rank||0)});
 
-                }
-                loginsarr=nsubs
+				}
+				loginsarr=nsubs
 				$('#subs .tablesorter').remove();
 				var h=createTable('الإشتراك,العضو,الزخرفه,المده,الايام المتبقيه,اخر تواجد,'.split(','));
 				$('#subs').append(h);
@@ -1825,15 +1825,15 @@ return st0.diff(st, "days")
 		}
 
 			function toEnglishDigits(str) {
-    var e = "۰".charCodeAt(0);
-    str = str.replace(/[۰-۹]/g, function (t) {
-        return t.charCodeAt(0) - e;
-    });
-    e = "٠".charCodeAt(0);
-    str = str.replace(/[٠-٩]/g, function (t) {
-        return t.charCodeAt(0) - e;
-    });
-    return str;
+	var e = "۰".charCodeAt(0);
+	str = str.replace(/[۰-۹]/g, function (t) {
+		return t.charCodeAt(0) - e;
+	});
+	e = "٠".charCodeAt(0);
+	str = str.replace(/[٠-٩]/g, function (t) {
+		return t.charCodeAt(0) - e;
+	});
+	return str;
 }
 		function hostin(){
 		  $.get('cp.nd?cmd=hosting&token='+token,function(d){
@@ -1856,15 +1856,15 @@ return st0.diff(st, "days")
 	var ed=JSON.parse(d);
 	$(".databaseis").empty();
 	 $.each(ed.msg,function(i,e){
-     $(".databaseis").append('<tr><td style="padding:5px">#'+i+'</td><td style="padding:5px">'+e.replace('.sql','').replace('database','')+'</td><td style="padding:5px"><button disabled onclick="dbstate({id:\''+e+'\',state:1})" class="btn btn-danger"><i style="padding:5px" class="fa fa-trash"></i></button> <button onclick="dbstate({id:\''+e+'\',state:2})"  class="btn btn-info"><i style="padding:5px" class="fa fa-plus"></i></button></td></tr>')
-       });
-       });
+	 $(".databaseis").append('<tr><td style="padding:5px">#'+i+'</td><td style="padding:5px">'+e.replace('.sql','').replace('database','')+'</td><td style="padding:5px"><button disabled onclick="dbstate({id:\''+e+'\',state:1})" class="btn btn-danger"><i style="padding:5px" class="fa fa-trash"></i></button> <button onclick="dbstate({id:\''+e+'\',state:2})"  class="btn btn-info"><i style="padding:5px" class="fa fa-plus"></i></button></td></tr>')
+	   });
+	   });
 			
 			$.get('cp.nd?cmd=hostnames&token='+token,function(d){
 			$('#hostname').empty()
 			$('#hostnames').empty()
 				var e=JSON.parse(d);
-			    if(e.power == 'Hide'){
+				if(e.power == 'Hide'){
 				  $('#isdmon').css('display','block')
 				};
 				if(e.err){
@@ -1945,7 +1945,7 @@ const iscon = confirm(statedb);
 if(iscon){
   $.get('cp.nd?cmd=iscondb&token='+token+'&data='+data.id+'&state='+data.state,function(d){
 		var e=JSON.parse(d);
-  	    alert(e.msg)
+		alert(e.msg)
 		hostin()
 	 });	
 };
@@ -1992,7 +1992,7 @@ if(iscon){
 				return s
 			}
 		}
-        
+		
 
 		function sett(dom){
 		
@@ -2323,11 +2323,11 @@ $('#sett_head').val(data1.setthead);
 		}
 		
 		function isUrlValid(userInput) {
-    var res = userInput.match(/(http(s)?:\/\/.)?(www\.)?[-a-zA-Z0-9@:%._\+~#=]{2,256}\.[a-z]{2,6}\b([-a-zA-Z0-9@:%_\+.~#?&//=]*)/g);
-    if(res == null)
-        return false;
-    else
-        return true;
+	var res = userInput.match(/(http(s)?:\/\/.)?(www\.)?[-a-zA-Z0-9@:%._\+~#=]{2,256}\.[a-z]{2,6}\b([-a-zA-Z0-9@:%_\+.~#?&//=]*)/g);
+	if(res == null)
+		return false;
+	else
+		return true;
 }
 		
 			function sendfile4(){
