@@ -4869,6 +4869,44 @@ function keepMessageViewportStable(container, msg, isBroadcast) {
     scrollRoomFeedToLatest(container);
 }
 
+function applyOptimisticProfileLike(targetId) {
+    var user = getuser(targetId);
+    if (!user) {
+        return;
+    }
+    user.rep = Math.max(0, parseInt(user.rep, 10) || 0) + 1;
+    updateu(targetId, user);
+    var profileModal = $("#upro");
+    if (profileModal.length && String(profileModal.attr("data-profile-user-id") || "") === String(targetId)) {
+        profileModal.find(".ulike").text(abbreviateNumber(user.rep || 0) + "");
+        profileModal.find(".pointtop").text((user.evaluation || 0) + " : النقاط | " + (user.rep || 0) + " : اللايكات | " + formatCoinNumber(user.coin || 0) + " : كوين");
+    }
+}
+
+function wallLikeClick(el, bid, state, ev) {
+    if (ev && typeof ev.preventDefault === "function") {
+        ev.preventDefault();
+    }
+    if (ev && typeof ev.stopPropagation === "function") {
+        ev.stopPropagation();
+    }
+    var btn = $(el);
+    if (!btn.length || btn.attr("data-like-pending") === "1") {
+        return false;
+    }
+    btn.attr("data-like-pending", "1").addClass("disabled").css("opacity", "0.8");
+    var currentCount = parseInt($.trim(btn.text()), 10) || 0;
+    btn.text(currentCount + 1);
+    send("likebc", {
+        state: state,
+        bid: bid
+    });
+    setTimeout(function () {
+        btn.removeAttr("data-like-pending").removeClass("disabled").css("opacity", "");
+    }, 1200);
+    return false;
+}
+
 var pendingMessageRenderQueues = {};
 var pendingMessageRenderScheduled = false;
 
@@ -5026,7 +5064,7 @@ function AddMsg(wid, data, options) {
         if (power.delbc || data.lid == getuser(myid).lid) {
             msg.append("<a id='remove' onclick=\"send('delbc',{bid:'" + data.bid + '\'})" style="padding: 1px;padding-left: 3px;border: 2px solid #b01813;background-color: #b01813 !important;border-radius: 6px;margin: 1px 0px 0 1px;" class="btn minix btn-primary fa fa-times ' + (dbcb == false ? "fl" : "fr") + '">&nbsp;</a>');
         }
-        msg.append("<a id='like' onclick=\"send('likebc',{state:2,bid:'" + data.bid + '\'})" style="padding: 2px;border: 2px solid #d9534f;background: #d9534f;border-radius: 4px;margin: 1px 3px 0 1px;" class="like2 btn minix btn-danger fa fa-heart fr">&nbsp;</a>');
+        msg.append("<a id='like' onclick=\"return wallLikeClick(this,'" + data.bid + "',2,event)\" style=\"padding: 2px;border: 2px solid #d9534f;background: #d9534f;border-radius: 4px;margin: 1px 3px 0 1px;\" class=\"like2 btn minix btn-danger fa fa-heart fr\">&nbsp;</a>");
         msg.append('<a id="giftbc" tabindex="0" onclick="wallGiftPop(this,\'' + (data.lid || "") + '\',\'' + (data.uid || "") + '\',event);return false;" style="padding:2px;border:2px solid #3d8b5f;background:#3d8b5f !important;border-radius:5px;margin:1px 0px 0 1px;" class="btn minix btn-primary fa fa-gift fr">&nbsp;</a>');
         if (cooment == true) {
             msg.append('<a id="cooment" onclick="console.log($(this).parent().children(\'.sco\').toggle())"style="padding: 2px;border: 2px solid #47525d;background: #47525d !IMPORTANT;border-radius: 5px;margin: 1px 0px 0 1px;" class="btn minix btn-primary fa fa-comment fr"> ' + vxsa.length || 0 + '</a>')
@@ -5578,18 +5616,34 @@ function upro(id) {
         });
     });
     ht.find(".ffff").css("background-color", "").off().click(function () {
-        $(this).css("background-color", "indianred");
+        var btn = $(this);
+        if (btn.attr("data-like-pending") === "1") {
+            return;
+        }
+        btn.attr("data-like-pending", "1").css("background-color", "indianred");
+        applyOptimisticProfileLike(id);
         send("action", {
             cmd: "like",
             id: id
         });
+        setTimeout(function () {
+            btn.removeAttr("data-like-pending");
+        }, 1200);
     })
     ht.find(".ulike").css("background-color", "").off().click(function () {
-        $(this).css("background-color", "indianred");
+        var btn = $(this);
+        if (btn.attr("data-like-pending") === "1") {
+            return;
+        }
+        btn.attr("data-like-pending", "1").css("background-color", "indianred");
+        applyOptimisticProfileLike(id);
         send("action", {
             cmd: "like",
             id: id
         });
+        setTimeout(function () {
+            btn.removeAttr("data-like-pending");
+        }, 1200);
     }).text(abbreviateNumber(u.rep || 0) + "");
     ht.find(".pointtop").text((u.evaluation || 0) + " : النقاط | " + (u.rep || 0) + " : اللايكات | " + formatCoinNumber(u.coin || 0) + " : كوين");
     ht.find(".ureport").css("background-color", "").off().click(function () {

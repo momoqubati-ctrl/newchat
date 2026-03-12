@@ -11333,11 +11333,7 @@ io.on("connection", function (socket) {
                                             });
                                         }
                                     });
-                                    BarsRepo.getById(data.data.bid).then((islikea) => {
-                                        if (islikea) {
-                                            io.emit("msg", { cmd: "bc^", data: { bid: data.data.bid, likes: islikea.likes } });
-                                        }
-                                    });
+                                    io.emit("msg", { cmd: "bc^", data: { bid: data.data.bid, likes: JSON.stringify(listlike) } });
                                 }
                             });
                         }
