@@ -203,6 +203,109 @@ function getLikeStateCount(likesPayload, stateValue) {
     return count;
 }
 
+function normalizeLikeIdentityValue(value) {
+    return String(value || "").trim().replace(/^#/, "");
+}
+
+function getWallLikeIdentityKeys(user, socketId) {
+    if (!user) {
+        return [];
+    }
+    const keys = [];
+    const lid = String(user.lid || "").trim();
+    const uid = String(user.uid || "").trim();
+    const idreg = normalizeLikeIdentityValue(user.idreg || "");
+    const sid = String(socketId || user.id || "").trim();
+    if (lid) keys.push("lid:" + lid);
+    if (uid) keys.push("uid:" + uid);
+    if (idreg) keys.push("idreg:" + idreg);
+    if (sid) keys.push("id:" + sid);
+    return keys;
+}
+
+function normalizeWallLikeRow(row) {
+    const likeRow = row || {};
+    const state = parseInt(likeRow.state, 10) || 0;
+    const lid = String(likeRow.lid || "").trim();
+    const uid = String(likeRow.uid || "").trim();
+    const idreg = normalizeLikeIdentityValue(likeRow.idreg || likeRow.id || "");
+    const identity = String(likeRow.identity || "").trim();
+    return {
+        state: state,
+        id: idreg ? ("#" + idreg) : "",
+        idreg: idreg ? ("#" + idreg) : "",
+        lid: lid,
+        uid: uid,
+        identity: identity
+    };
+}
+
+function wallLikeRowMatchesUser(row, user, socketId) {
+    const normalized = normalizeWallLikeRow(row);
+    const keys = getWallLikeIdentityKeys(user, socketId);
+    if (!keys.length) {
+        return false;
+    }
+    const rowKeys = [];
+    if (normalized.identity) rowKeys.push(normalized.identity);
+    if (normalized.lid) rowKeys.push("lid:" + normalized.lid);
+    if (normalized.uid) rowKeys.push("uid:" + normalized.uid);
+    const idregNorm = normalizeLikeIdentityValue(normalized.idreg);
+    if (idregNorm) rowKeys.push("idreg:" + idregNorm);
+    for (let i = 0; i < rowKeys.length; i++) {
+        if (keys.indexOf(rowKeys[i]) !== -1) {
+            return true;
+        }
+    }
+    return false;
+}
+
+function buildWallLikeRow(user, socketId, state) {
+    const normalizedState = parseInt(state, 10) || 0;
+    const keys = getWallLikeIdentityKeys(user, socketId);
+    const identity = keys.length ? keys[0] : "";
+    const idreg = normalizeLikeIdentityValue(user && user.idreg ? user.idreg : "");
+    return {
+        state: normalizedState,
+        id: idreg ? ("#" + idreg) : "",
+        idreg: idreg ? ("#" + idreg) : "",
+        lid: String(user && user.lid ? user.lid : "").trim(),
+        uid: String(user && user.uid ? user.uid : "").trim(),
+        identity: identity
+    };
+}
+
+function normalizeWallLikesList(likesPayload) {
+    let list = [];
+    if (Array.isArray(likesPayload)) {
+        list = likesPayload;
+    } else if (typeof likesPayload === "string" && likesPayload.trim() !== "") {
+        try {
+            const parsed = JSON.parse(likesPayload);
+            if (Array.isArray(parsed)) {
+                list = parsed;
+            }
+        } catch (e) {}
+    }
+    return list.map(normalizeWallLikeRow);
+}
+
+function dedupeWallLikesList(likesList) {
+    const source = Array.isArray(likesList) ? likesList : [];
+    const seen = new Set();
+    const output = [];
+    for (let i = 0; i < source.length; i++) {
+        const row = normalizeWallLikeRow(source[i]);
+        const key = row.identity || (row.lid ? ("lid:" + row.lid) : "") || (row.uid ? ("uid:" + row.uid) : "") || (row.idreg ? ("idreg:" + normalizeLikeIdentityValue(row.idreg)) : "");
+        if (!key || seen.has(key)) {
+            continue;
+        }
+        seen.add(key);
+        output.push(row);
+    }
+    return output;
+}
+
 function bumpSenderEvaluation(socketId, amount) {
     const user = UserInfo[socketId];
     const index = getOnlineIndexBySocketId(socketId);
@@ -11314,24 +11417,24 @@ io.on("connection", function (socket) {
             if (typeof data.data["bid"] != "string") {
                 return;
             }
-            var listlike = [];
             if (UserInfo[socket.id]) {
                 BarsRepo.getById(data.data.bid).then((islikea) => {
                     if (islikea) {
-                        if (islikea.likes) {
-                            listlike = JSON.parse(islikea.likes);
-                            if (UserInfo[socket.id]) {
-                                var isliked = listlike.findIndex((x) => x.id == UserInfo[socket.id].idreg);
-                            };
-                        } else {
-                            isliked = -1;
-                        }
+                        const likerUser = UserInfo[socket.id];
+                        var listlike = dedupeWallLikesList(normalizeWallLikesList(islikea.likes));
+                        var isliked = listlike.findIndex((x) => wallLikeRowMatchesUser(x, likerUser, socket.id));
                         if (isliked != -1) {
-                            ////
+                            io.to(socket.id).emit("msg", {
+                                cmd: "bc^",
+                                data: {
+                                    bid: data.data.bid,
+                                    likes: JSON.stringify(listlike),
+                                    like2_count: getLikeStateCount(listlike, 2)
+                                }
+                            });
                         } else {
-                            if (UserInfo[socket.id]) {
-                                listlike.push({ state: data.data["state"], id: UserInfo[socket.id].idreg });
-                            };
+                            listlike.push(buildWallLikeRow(likerUser, socket.id, data.data["state"]));
+                            listlike = dedupeWallLikesList(listlike);
                             BarsRepo.updateLiked({ bid: data.data.bid, likes: JSON.stringify(listlike) }).then((islike) => {
                                 if (islike) {
                                     UsersRepo.getByLid(islikea.lid).then(function (uid) {

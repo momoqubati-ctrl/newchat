@@ -4883,18 +4883,19 @@ function wallLikeClick(el, bid, state, ev) {
         ev.stopPropagation();
     }
     var btn = $(el);
-    if (!btn.length || btn.attr("data-like-pending") === "1") {
+    if (!btn.length || btn.attr("data-like-pending") === "1" || btn.attr("data-liked") === "1") {
         return false;
     }
     btn.attr("data-like-pending", "1").addClass("disabled").css("opacity", "0.8");
     var currentCount = parseInt($.trim(btn.text()), 10) || 0;
+    btn.attr("data-liked", "1");
     btn.text(currentCount + 1);
     send("likebc", {
         state: state,
         bid: bid
     });
     setTimeout(function () {
-        btn.removeAttr("data-like-pending").removeClass("disabled").css("opacity", "");
+        btn.removeAttr("data-like-pending").css("opacity", "");
     }, 1200);
     return false;
 }
@@ -4916,6 +4917,76 @@ function parseArrayPayload(value) {
     return [];
 }
 
+function getCurrentWallLikeIdentityKeys() {
+    var user = getuser(myid);
+    if (!user) {
+        return [];
+    }
+    var keys = [];
+    var lid = String(user.lid || "").trim();
+    var uid = String(user.uid || "").trim();
+    var idreg = normalizeOwnerIdValue(user.idreg || "");
+    var sid = String(user.id || myid || "").trim();
+    if (lid) {
+        keys.push("lid:" + lid);
+    }
+    if (uid) {
+        keys.push("uid:" + uid);
+    }
+    if (idreg) {
+        keys.push("idreg:" + idreg);
+    }
+    if (sid) {
+        keys.push("id:" + sid);
+    }
+    return keys;
+}
+
+function wallLikesContainsCurrentUser(likesList) {
+    var keys = getCurrentWallLikeIdentityKeys();
+    if (!keys.length || !$.isArray(likesList)) {
+        return false;
+    }
+    for (var i = 0; i < likesList.length; i++) {
+        var row = likesList[i] || {};
+        var rowKeys = [];
+        var identity = String(row.identity || "").trim();
+        var lid = String(row.lid || "").trim();
+        var uid = String(row.uid || "").trim();
+        var idreg = normalizeOwnerIdValue(row.idreg || row.id || "");
+        if (identity) {
+            rowKeys.push(identity);
+        }
+        if (lid) {
+            rowKeys.push("lid:" + lid);
+        }
+        if (uid) {
+            rowKeys.push("uid:" + uid);
+        }
+        if (idreg) {
+            rowKeys.push("idreg:" + idreg);
+        }
+        for (var j = 0; j < rowKeys.length; j++) {
+            if ($.inArray(rowKeys[j], keys) !== -1) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+function syncWallLikeButtonState(row, likesList) {
+    var heartBtn = row.find(".like2");
+    if (!heartBtn.length) {
+        return;
+    }
+    if (wallLikesContainsCurrentUser(likesList)) {
+        heartBtn.attr("data-liked", "1").addClass("disabled").css("opacity", "0.85");
+    } else {
+        heartBtn.removeAttr("data-liked").removeClass("disabled").css("opacity", "");
+    }
+}
+
 function applyWallLikeCounts(bid, likesPayload) {
     var bidStr = String(bid || "");
     if (!bidStr) {
@@ -4932,6 +5003,7 @@ function applyWallLikeCounts(bid, likesPayload) {
         var heartCount = filteredArray(likesList, "state", 2).length;
         heartBtn.text(heartCount > 0 ? heartCount : "\u00A0");
     }
+    syncWallLikeButtonState(row, likesList);
     delete pendingWallLikeCounts[bidStr];
     return true;
 }
@@ -4955,6 +5027,7 @@ function applyWallLikeCountsFromData(data) {
         var heartCount = resolveWallHeartCount(data, likesList);
         heartBtn.text(heartCount > 0 ? heartCount : "\u00A0");
     }
+    syncWallLikeButtonState(row, likesList);
     delete pendingWallLikeCounts[bidStr];
     delete pendingWallLikeCounts[bidStr + ":count"];
     return true;
