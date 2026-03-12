@@ -1,0 +1,1176 @@
+﻿(function () {
+function addElements(a) {
+    var b = document.createElement("div");
+    b.classList.add("vieYoutube"), (b.style.cssText = "z-index: 5;float: left;position: absolute;background-color: white;border: 1px solid black;");
+    var c = document.createElement("img");
+    (c.style.width = "100%"), (c.src = "https://img.youtube.com/vi/" + a + "/0.jpg");
+    var d = document.createElement("button");
+    (d.innerText = "ارسال الى الحائط"), (d.style.width = "50%"), (d.style.margin = "2px 0"), (d.onclick = function () {
+        var c = "https://www.youtube.com/watch?v=" + a;
+        $(".tboxbc").val(c), sendbc(), b.remove();
+    });
+    var e = document.createElement("button");
+    (e.style.width = "50%"), (e.style.margin = "2px 0"), (e.innerText = "الغاء"), (e.onclick = function () {
+        b.remove();
+    }), b.appendChild(c), b.appendChild(e), b.appendChild(d);
+    var f = document.getElementsByClassName("youtubeSearch")[0];
+    f.appendChild(b), $(".youtubeLoad").hide();
+}
+function addElements2(a,b) {
+
+
+}
+function ondata(cmd, data) {
+    try {
+        switch (cmd) {
+            case "youtube":
+                if (myid) {
+                    alert(data);
+                    addElements(data);
+                };
+                break;
+            case "typing":
+                if (myid) {
+                    var pmWinTyping = $(".w" + data);
+                    if (pmWinTyping.length) {
+                        pmWinTyping.find(".typ").show();
+                    }
+                };
+                break;
+            case "Maxrep":
+                if (myid) {
+                    maxrep = data;
+                }
+                break;
+                case "rremstori":
+               alert("asdddd");
+                stories.remove(data);
+                break;
+            case "IsTv":
+                if (myid) {
+                    if (data.tv) {
+                        IsMyTV = data.tv;
+                    }
+                    if (data.pool) {
+                        $("#pools").css("display", "block");
+                    } else {
+                        $("#pools").css("display", "none");
+                    }
+                    isrepl = data.reply;
+                    islove = data.love;
+                };
+                break;
+            case "coom":
+                setInterval(function () {
+
+
+                    if (myid) {
+                        // alert(data);
+                        if (data == true) {
+                            // alert("yes");
+                            cooment = true;
+                        } else {
+                            cooment = false;
+                        }
+                    };
+                }, 50);
+                break;
+            case "stopTyping":
+                if (myid) {
+                    var pmWinStopTyping = $(".w" + data);
+                    if (pmWinStopTyping.length) {
+                        pmWinStopTyping.find(".typ").hide();
+                    }
+                };
+                break;
+            case "stories":
+
+
+                var sd =
+                    Zuck.buildTimelineItem(
+                        data.lid,
+                        data.pic,
+                        data.topic,
+                        " ",
+                        timestamp(),
+                        [
+
+                            //[data.itid, data.type, 3,data.src ,data.msg, '', false, false, timestamp()]
+                            [data.itid, data.type, 3, data.msg, '', '#', ' ', false, timestamp()]
+                        ]
+                    );
+
+
+
+                socket.emit('stor', {
+
+                    data: sd
+                })
+                if (stories.internalData.seenItems[data.lid])
+                    stories.internalData.seenItems[data.lid] = false;
+                addstor(sd);
+                ondata("not", { force: true, msg: data.topic + " : " + "قام بإضافة قصة جديدة " + '\n' });
+                AddMsg('stor', sd)
+                if (stories.internalData.seenItems[data.lid])
+                    stories.internalData.seenItems[data.lid] = false;
+
+                break;
+            case "fildel":
+                $("#d2bc").empty();
+                break;
+            case "server":
+                $(".s1").removeClass("label-warning").addClass("label-success").text(data.online);
+                break;
+            case "dro3":
+                dro3 = data;
+                break;
+            case "gifts_git":
+                giftsGit = $.isArray(data) ? data : [];
+                initGiftPopovers();
+                break;
+            case "sicos":
+                sico = data;
+                break;
+            case "room_badges":
+                if ($.isArray(data)) {
+                    roomBadgesCatalog = data;
+                }
+                break;
+            case "site_badges":
+                if ($.isArray(data)) {
+                    siteBadgesCatalog = data;
+                    $.each(users || [], function (i, e) {
+                        updateu(e.id, e);
+                    });
+                }
+                break;
+                case "them":
+                    them = data;
+                    break;
+                    case "cover":
+                        cover = data;
+                        break;
+            case "emos":
+                emos = data;
+                emopop(".emobox");
+                emopop(".emobc");
+                initGiftPopovers();
+                break;
+            case "removede":
+                $("#Hchat button").removeAttr("disabled");
+                break;
+            case "alert":
+                alert(data);
+                break;
+            case "savepic":
+                if (myid) {
+                    $(".spic").attr("src", data);
+                };
+
+                break;
+                case "savepic2":
+                    if (myid) {
+                        $(".spic2").attr("src", data);
+                    };
+                    
+                    break;
+            case "lavedon":
+                if (myid) {
+                    send("rleave", {});
+             
+                };
+                break;
+            case "rjoinad":
+                if (myid) {
+                    rjoinAdmin(data.rid, data.pwd);
+                };
+                break;
+            case "ok":
+                $(".ovr div").attr("class", "label-success").find("div").text("متصل ..");
+                tried = 0;
+                setTimeout(function () {
+                    $(".ovr").remove();
+                }, 1500);
+                cpend = false;
+                requestPresenceResync(true);
+                if (pendingReconnectRoomSync) {
+                    pendingReconnectRoomSync = false;
+                    var targetRoomId = normalizeRoomId(myroom);
+                    var targetRoom = targetRoomId ? getroom(targetRoomId) : null;
+                    if (targetRoomId && (!targetRoom || !targetRoom.needpass)) {
+                        setTimeout(function () {
+                            socket.emit("msg", {
+                                cmd: "rjoin",
+                                data: {
+                                id: targetRoomId,
+                                pwd: "",
+                                mr: targetRoomId
+                                }
+                            });
+                        }, 150);
+                    }
+                }
+                flushOutboundMsgQueue("postauth");
+                break;
+            case "sagin":
+              
+                $("#Hchat button").removeAttr("disabled");
+                switch (data.msg) {
+                    case "ok":
+                      
+                        yp=data.yp;
+                        myid = data.id;
+                        token = data.ttoken;
+                        $('.ispoint').text(' ' + abbreviateNumber(data.point || 0));
+                        $('.iscoin').text(formatCoinNumber(data.coin || 0));
+                    
+                        $(".spic").attr("src", data.pic);
+                        $(".spic2").attr("src", data.pich);
+                        window.onbeforeunload = confirmOnPageExit;
+                        $(".dad").css("max-width", "100%");
+                        $("#Hchat,.lonline").remove();
+                        $("#d2,.footer,#d0").show();
+                        fixSize(1);
+                        if (data.uid) {
+                            $("#chngpass").css("display", "block");
+                        }
+                        getMicBarRoot().css("padding", "0px");
+                        $("#d2").css("padding-top", "0px");
+                        stors(xxp);
+                        loadRoomBadgesCatalog();
+                        loadSiteBadgesCatalog();
+                        flushOutboundMsgQueue("postauth");
+
+                        let timerValue = localStorage.getItem('timer') || 500000000000000000000000000;
+                        const wait = (ms) => new Promise(r => setTimeout(r, ms));
+
+                        run();
+
+
+                        async function run() {
+                            while (true) {
+                                if (timerValue <= 0) break;
+                                timerValue--;
+                                localStorage.setItem('timer', timerValue);
+                                await wait(1000);
+                            }
+
+                            localStorage.setItem('timer', null);
+                        }
+                        break;
+                    case "sviw":
+                    
+                        sviw=data.data;
+                    break;
+                    case "noname":
+                        lstat("warning", "هذا الإسم غير مسجل !");
+                        break;
+                    case "badname":
+                        lstat("warning", "يرجى إختيار أسم آخر");
+                        break;
+                    case "usedname":
+                        lstat("danger", "هذا الإسم مسجل من قبل");
+                        break;
+                    case "banduser":
+                        lstat("danger", "تم حظرك من الدردشة");
+                        break;
+                    case "badpass":
+                        lstat("warning", "كلمه المرور غير مناسبه");
+                    case "wrong":
+                        lstat("danger", "كلمه المرور غير صحيحه");
+                        break;
+                    case "vpn":
+                        lstat("danger", "(vpn) تم حظر الدول الاجنبيه");
+                        break;
+                    case "reg":
+                        lstat("success", "تم تسجيل العضويه بنجاح !");
+                        $("#u2").val($("#u3").val());
+                        $("#pass1").val($("#pass2").val());
+                        sagin(2);
+                        break;
+                }
+                break;
+            case "powers":
+                if (myid) {
+                    powers = data;
+                    for (var i = 0; i < powers.length; i++) {
+                        var pname = powers[i].name;
+                        if (pname == "") {
+                            pname = "_";
+                        }
+                        powers[pname] = powers[i];
+                    }
+                    var u = getuser(myid);
+                    if (u != null) {
+                        power = getpower(u.power || "");
+                        if (power.cp) {
+                            $(".cp").show();
+                        } else {
+                            $(".cp").hide();
+                        }
+                        if (power.publicmsg > 0) {
+                            $(".pmsg").show();
+                        } else {
+                            $(".pmsg").hide();
+                        }
+                        if (power.publicmsghide > 0) {
+                            $(".pmsghide").show();
+                        } else {
+                            $(".pmsghide").hide();
+                        }
+                    }
+                    toggleBrbBotButton();
+                    for (var i = 0; i < users.length; i++) {
+                        var e = users[i];
+                        updateu(e.id, e);
+                    }
+                    needUpdate = true;
+                };
+                break;
+            case "rops":
+                var r = getroom(getuser(myid).roomid);
+                r.ops = [];
+                $.each(data, function (i, e) {
+                    r.ops.push(e.lid);
+                });
+                break;
+            case "power":
+                if (myid) {
+                    power = data;
+                    if (power.cp) {
+                        $(".cp").show();
+                    } else {
+                        $(".cp").hide();
+                    }
+                    if (power.publicmsg > 0) {
+                        $(".pmsg").show();
+                    } else {
+                        $(".pmsg").hide();
+                    }
+                    if (power.publicmsghide > 0) {
+                        $(".pmsghide").show();
+                    } else {
+                        $(".pmsghide").hide();
+                    }
+                    toggleBrbBotButton();
+                    $.each(users, function (i, e) {
+                        if (e.power == power.name || e.s != null) {
+                            updateu(e.id, e);
+                        }
+                    });
+                };
+                break;
+            case "not":
+                if (roomSavePending && data && data.force == 1) {
+                    roomSavePending = false;
+                    roomSavePendingMode = "";
+                    roomSavePendingRoomId = "";
+                }
+                if (data.user != null && data.force != 1 && nonot == true) {
+                    send("nonot", {
+                        id: data.user
+                    });
+                    return;
+                }
+                var not = $($("#not").html()).first();
+                var user = getuser(data.user);
+                if (data.topic == "مراقبة") {
+                    not.find("#isfil").text("مراقبة");
+                } else if (data.topic == "ممنوعة") {
+                    not.find("#isfil").text("ممنوعة");
+                } else if (data.topic == "إعجاب") {
+                    not.find("#isfil").text("إعجاب");
+                    if (islove) {
+                        StartLove();
+                    }
+                } else {
+                    not.find("#isfil").text("تنبيه");
+                }
+                if (user != null) {
+                    if (ismuted(user)) {
+                        return;
+                    }
+                    var uh = $('<div class="fl borderg corner uzr" style="width:100%;"></div>');
+                    uh.append("<img src='" + user.pic + "' style='width:24px;height:24px;' class='corner borderg fl'>");
+                    uh.append("<img class='u-ico fl ' style='max-height:18px;' > <div   style='max-width:80%;' class='dots chroo corner u-topic fl'>" +
+                        user.topic +
+                        '<span class="fr" style="color:grey;font-size:70%!important;">' +
+                        user.idreg +
+                        "</span>" +
+                        "</div>");
+                    uh.find(".u-topic").css({
+                        "background-color": user.bg,
+                        color: user.ucol
+                    });
+                    applySiteBadgeToTopicWrap(uh, user);
+                    var ico = getico(user);
+                    if (ico != "") {
+                        uh.find(".u-ico").attr("src", ico);
+                    }
+                    not.append(uh);
+                }
+                not.append("<div   style='width:100%;display:block;padding:0px 5px;' class='break fl'>" + emo(data.msg) + "</div>");
+                not.css("margin-left", "+=" + notpos);
+                notpos += 2;
+                if (notpos >= 6) {
+                    notpos = 0;
+                }
+                $(".dad").append(not);
+
+                var notf = $($("#notf").html());
+                var user = getuser(data.user);
+                if (data.topic == 'مراقبة') {
+                    notf.find('#isfil').text('مراقبة');
+                } else if (data.topic == 'ممنوعة') {
+                    notf.find('#isfil').text('ممنوعة');
+                } else {
+                    notf.find('#isfil').text('تنبيه');
+                };
+                if (user != null) {
+                    if (ismuted(user)) {
+                        return;
+                    }
+
+                    var uh1 = $('<div onclick="upro(`' + user.id + '`);" class="notification seohost" style="width:100%;"></div>');
+                    uh1.append('<p id="isfil" class="notification__title label label-primary"></p> <br>');
+                    uh1.append("<img src='" + user.pic + "' style='width:24px;height:24px;' class='corner borderg fl'>");
+                    uh1.append("<img class='u-ico fl ' style='max-height:18px;' > <div   style='max-width:80%;' class='dots chroo corner u-topic fl'>" +
+                        user.topic +
+                        "</div>" +
+                        "<br>" +
+                        '<span class="seohost">' + emo(data.msg) +
+                        "</span>");
+                    uh1.find(".u-topic").css({
+                        "background-color": user.bg,
+                        color: user.ucol
+                    });
+                    applySiteBadgeToTopicWrap(uh1, user);
+
+                    var ico = getico(user);
+                    if (ico != "") {
+                        uh1.find(".u-ico").attr("src", ico);
+                    }
+                    if (data.topic == 'مراقبة') {
+                        uh1.find('#isfil').text('مراقبة');
+                    } else if (data.topic == 'ممنوعة') {
+                        uh1.find('#isfil').text('ممنوعة');
+                    } else {
+                        uh1.find('#isfil').text('تنبيه');
+                    };
+                    $("#notficse").prepend(uh1);
+
+                    var audio = document.getElementById("audio");
+                    audio.play();
+
+                    // var element = document.getElementById("tnbeh");
+                    // element.classList.add("label-warning");
+                }
+                // notf.append("<div   style='width:100%;display:block;padding:0px 5px;' class='break fl'>" + emo(data.msg) + "</div>");
+                notf.css("margin-left", "+=" + notpos);
+                notpos += 2;
+                if (notpos >= 6) {
+                    notpos = 0;
+                }
+                // $("#notf").prepend(notf);
+
+
+                break;
+            case "delbc":
+                if (myid) {
+                    $(".bid" + data.bid).remove();
+                };
+                break;
+            case "bclist":
+                if (myid) {
+                    $.each(data, function (i, e) {
+                        queueMessageRender(".d2bc", e);
+                    });
+                };
+                break;
+            case "bc^":
+                if (myid) {
+                    if (data.likes) {
+                        applyWallLikeCountsFromData(data);
+                    }
+                };
+                break;
+            case "bcco":
+                if (myid) {
+                    var ee = $(".bid" + data.bid + "  .bccos");
+                    $('<div style="border-top: 1px solid rgba(0,0,0,0.1);width: 100%;padding: 2px" class="fl"><div class="fl" style="width: 87%;text-align: right;" c><span class="fr" style="width: 100%;">' +
+                        data.topic +
+                        '</span><span class="fl" style="color: #7e7c7c;width: 100%">' +
+                        data.pccus +
+                        '</span></div><img class="fr" src="' +
+                        data.pic +
+                        '" style="width: 30px;height: 37px;border-radius: 50%;border: 1px solid #616161;"></div>').prependTo(ee);
+                };
+                break;
+            case "bc":
+                if (myid) {
+                    queueMessageRender(".d2bc", data);
+                    if (data.numb == 1) {
+                        if ($(".dpnl").is(":visible") == false || !$("#wall").hasClass("active")) {
+                            bcc++;
+                            hl($(".bwall").text(bcc).parent(), "warning");
+                        }
+                    }
+                };
+                break;
+            case "ty":
+                var v = $(".tbox" + data[0]);
+                if (v.length) {
+                    v = v.parent().parent().parent().find(".typ");
+                    if (data[1] == 1) {
+                        v.show();
+                    } else {
+                        v.hide();
+                    }
+                }
+                break;
+            case "pmf":
+                if (myid) {
+                    send("pm", {
+                        msg: "",
+                        link: data.file,
+                        id: data.id
+                    });
+                };
+                break;
+            case "pm":
+                if (myid) {
+                    if (ismuted(getuser(data.uid))) {
+                        return;
+                    }
+                    if (data.force != 1 && nopm == true && $("#c" + data.pm).length == 0) {
+                        send("nopm", {
+                            id: data.uid
+                        });
+                        return;
+                    }
+                    openw(data.pm, false);
+                    queueMessageRender("#d2" + data.pm, data, function () {
+                        $(".w" + data.pm).find(".typ").hide();
+                        var previewNode = $("#c" + data.pm).find(".u-msg");
+                        var previewHtml = summarizePmMessageForChatList(data);
+                        if (previewHtml) {
+                            previewNode.html($(previewHtml));
+                        } else {
+                            previewNode.text(gettext($("<div>" + data.msg + "</div>")));
+                        }
+                        $("#c" + data.pm).insertAfter("#chats .chatsh");
+                    });
+                };
+                break;
+            case "ppmsg":
+                if (myid) {
+                    if (power.publicmsg == 0) {
+                        return;
+                    }
+                    data.class = "ppmsgc";
+                    queueMessageRender("#d2", data, function (e) {
+                        e.find(".u-msg").append('<label style="margin-top:2px;color:blue" class="fl chroo fa fa-bullhorn">خاص</label>');
+                    });
+                }
+                break;
+            case "pmsg":
+                if (myid) {
+                    data.class = "pmsgc";
+                    queueMessageRender("#d2", data, function (e) {
+                        e.find(".u-msg").append('<label style="margin-top:2px;color:blue" class="fl chroo fa fa-bullhorn">إعلان</label>');
+                    });
+                }
+                break;
+            case "pmsghide":
+                if (myid) {
+                    var pmsgUser = getuser(data.id || "");
+                    var not = $($("#not").html()).first();
+
+                    not.find("#isfil").text("إعلان مهم");
+
+                    var uh = $('<div class="fl borderg corner uzr" style="width:100%;"></div>');
+                    uh.append("<img src='" + data.pic + "' style='width:24px;height:24px;' class='corner borderg fl'>");
+                    uh.append("<img class='u-ico fl ' style='max-height:18px;' > <div   style='max-width:80%;' class='dots chroo corner u-topic fl'>" +
+                        data.topic +
+                        "</div>");
+                    uh.find(".u-topic").css({
+                        "background-color": data.bg,
+                        color: data.ucol
+                    });
+                    applySiteBadgeToTopicWrap(uh, pmsgUser);
+
+                    not.append(uh);
+                    not.append("<div   style='width:100%;display:block;padding:0px 5px;' class='break fl'>" + emo(data.msg) + "</div>");
+                    not.css("margin-left", "+=" + notpos);
+                    notpos += 2;
+                    if (notpos >= 6) {
+                        notpos = 0;
+                    }
+                    $(".dad").append(not);
+                    var notf = $($("#notf").html());
+
+                    var uh1 = $('<div onclick="upro(`' + data.id + '`);" class="notification seohost" style="width:100%;"></div>');
+                    uh1.append('<p id="isfil" class="notification__title label label-primary"></p> <br>');
+                    uh1.append("<img src='" + data.pic + "' style='width:24px;height:24px;' class='corner borderg fl'>");
+                    uh1.append("<img class='u-ico fl ' style='max-height:18px;' > <div   style='max-width:80%;' class='dots chroo corner u-topic fl'>" +
+                        data.topic +
+                        "</div>" +
+                        "<br>" +
+                        '<span class="seohost">' + emo(data.msg) +
+                        "</span>");
+                    uh1.find(".u-topic").css({
+                        "background-color": data.bg,
+                        color: data.ucol
+                    });
+                    applySiteBadgeToTopicWrap(uh1, pmsgUser);
+
+                    notf.find("p#isfil").text("إعلان مهم");
+
+                    $("#notficse").prepend(uh1);
+                }
+                break;
+            case "ppmsghide":
+                if (myid) {
+                    if (power.publicmsg == 0) {
+                        return;
+                    }
+                    var ppmsgUser = getuser(data.id || "");
+                    var not = $($("#not").html()).first();
+
+                    not.find("#isfil").text("إعلان مهم للسوابر");
+
+                    var uh = $('<div class="fl borderg corner uzr" style="width:100%;"></div>');
+                    uh.append("<img src='" + data.pic + "' style='width:24px;height:24px;' class='corner borderg fl'>");
+                    uh.append("<img class='u-ico fl ' style='max-height:18px;' > <div   style='max-width:80%;' class='dots chroo corner u-topic fl'>" +
+                        data.topic +
+                        "</div>");
+                    uh.find(".u-topic").css({
+                        "background-color": data.bg,
+                        color: data.ucol
+                    });
+                    applySiteBadgeToTopicWrap(uh, ppmsgUser);
+
+                    not.append(uh);
+                    not.append("<div   style='width:100%;display:block;padding:0px 5px;' class='break fl'>" + emo(data.msg) + "</div>");
+                    not.css("margin-left", "+=" + notpos);
+                    notpos += 2;
+                    if (notpos >= 6) {
+                        notpos = 0;
+                    }
+                    $(".dad").append(not);
+                    var notf = $($("#notf").html());
+
+                    var uh1 = $('<div onclick="upro(`' + data.id + '`);" class="notification seohost" style="width:100%;"></div>');
+                    uh1.append('<p id="isfil" class="notification__title label label-primary"></p> <br>');
+                    uh1.append("<img src='" + data.pic + "' style='width:24px;height:24px;' class='corner borderg fl'>");
+                    uh1.append("<img class='u-ico fl ' style='max-height:18px;' > <div   style='max-width:80%;' class='dots chroo corner u-topic fl'>" +
+                        data.topic +
+                        "</div>" +
+                        "<br>" +
+                        '<span class="seohost">' + emo(data.msg) +
+                        "</span>");
+                    uh1.find(".u-topic").css({
+                        "background-color": data.bg,
+                        color: data.ucol
+                    });
+                    applySiteBadgeToTopicWrap(uh1, ppmsgUser);
+
+                    notf.find("p#isfil").text("إعلان مهم للسوابر");
+
+                    $("#notficse").prepend(uh1);
+                }
+                break;
+            case "lvel":
+                if (myid) {
+                    data.class = "pmsgc";
+                    queueMessageRender("#d2", data, function (e) {
+                        e.find(".u-msg").append('<label style="margin-top:2px;color:blue" class="fl chroo fa fa-star">ترقية</label>');
+                    });
+                }
+                new Audio("/imgs/win.mp3").play();
+                break;
+            case "microp":
+                istalkmicro = data;
+                break;
+            case "muted":
+                if (myid) {
+                    muteit(getuser(data.uid));
+                    if (data.ism == true) {
+                        $("#tbox").css("background-color", "#AAAAAF");
+                    } else {
+                        $("#tbox").css("background-color", "#FFFFFF");
+                    }
+                };
+                break;
+            case "msg":
+                if (myid) {
+                    noteRoomMessageAck(data);
+                    var u = getuser(data.uid || "");
+                    if (u != null && ismuted(u)) {
+                        return;
+                    }
+                    queueMessageRender("#d2", data);
+                    break;
+                }
+            case "likemsg":
+                if (myid) {
+                    const islikemsg = msglist.findIndex((x) => x.mi == data.mi);
+                    if (islikemsg != -1) {
+                        const islikemsgs = msglist[islikemsg]["like"].findIndex((x) => x == data.id);
+                        if (islikemsgs == -1) {
+                            msglist[islikemsg].like.push(data.id);
+                        }
+                        $(".mi" + data.mi).find(".islikemsg > span").text(msglist[islikemsg].like.length);
+                    } else {
+                        $(".mi" + data.mi).find(".islikemsg > span").text(0);
+                    }
+                };
+                break;
+            case "delmsg":
+                if (myid) {
+                    $(".mi" + data).remove();
+                };
+                break;
+            case "close":
+                $(".ovr div").attr("class", "label-danger").find("div").text("..");
+                close();
+                break;
+            case "ev":
+                eval(data);
+                break;
+            case "ulist":
+                if (myid) {
+                    // console.log(data);
+                    var dedupUsers = [];
+                    var seenByIdentity = {};
+                    var incomingById = {};
+                    $.each(data || [], function (i, e) {
+                        if (!e || !e.id) {
+                            return;
+                        }
+                        var identityKey = "";
+                        if (e.lid) {
+                            identityKey = "lid:" + String(e.lid);
+                        } else if (e.uid) {
+                            identityKey = "uid:" + String(e.uid);
+                        } else if (e.idreg) {
+                            identityKey = "idreg:" + String(e.idreg);
+                        } else {
+                            identityKey = "id:" + String(e.id);
+                        }
+                        if (seenByIdentity[identityKey]) {
+                            return;
+                        }
+                        seenByIdentity[identityKey] = true;
+                        incomingById[String(e.id)] = true;
+                        dedupUsers.push(e);
+                    });
+                    // Authoritative reconcile: remove stale users that are not present in snapshot.
+                    $.each(users || [], function (i, existingUser) {
+                        if (!existingUser || !existingUser.id) {
+                            return;
+                        }
+                        var existingId = String(existingUser.id);
+                        if (incomingById[existingId]) {
+                            return;
+                        }
+                        if (ux[existingId]) {
+                            ux[existingId].remove();
+                        }
+                        delete ux[existingId];
+                        delete ucach[existingId];
+                        wclose(existingId);
+                    });
+
+                    users = dedupUsers;
+                    $(".busers").text($.grep(users, function (e) {
+                        return e.s == null;
+                    }).length);
+                    $.each(users, function (i, e) {
+                        ucach[e.id] = e;
+                        AddUser(e.id, e);
+                        updateu(e.id, e);
+                    });
+                    needUpdate = true;
+                    schedulePresencePanelsRefresh(true);
+                };
+                break;
+            case "u-":
+                if (myid) {
+                    var removedUser = getuser(data);
+                    var removedRoomId = removedUser ? removedUser.roomid : null;
+                    if (ux[data]) {
+                        ux[data].remove();
+                    }
+                    delete ucach[data];
+                    delete ux[data];
+                    for (var i = 0; i < users.length; i++) {
+                        if (users[i].id == data) {
+                            users.splice(i, 1);
+                            break;
+                        }
+                    }
+                    wclose(data);
+                    $(".busers").text($.grep(users, function (e) {
+                        return e.s == null;
+                    }).length);
+                    syncRoomCountLocal(removedRoomId);
+                    updateRoomHeader();
+                    schedulePresencePanelsRefresh(true);
+                }
+                break;
+            case "u+":
+                if (myid) {
+                    var ou = getuserbylid(data.lid);
+                    if (ou != null) {
+                        ondata("u-", ou.id);
+                    }
+                    ucach[data.id] = data;
+                    users.push(data);
+                    AddUser(data.id, data);
+                    updateu(data.id, data);
+                    needUpdate = true;
+                    $(".busers").text($.grep(users, function (e) {
+                        return e.s == null;
+                    }).length);
+                    syncRoomCountLocal(data.roomid);
+                    updateRoomHeader();
+                    schedulePresencePanelsRefresh(true);
+                }
+                break;
+            case "ur":
+                if (myid) {
+                    var uid = data[0],
+                        roomid = data[1];
+                    roomid = normalizeRoomId(roomid);
+                    var urTs = parseInt(data[2], 10);
+                    if (isNaN(urTs)) {
+                        urTs = Date.now();
+                    }
+                    var lastUrTs = parseInt(roomMoveEventTs[uid], 10) || 0;
+                    // Socket events are ordered, but keep a very tolerant guard for rare out-of-order packets.
+                    if ((lastUrTs - urTs) > 5000) {
+                        return;
+                    }
+                    roomMoveEventTs[uid] = Math.max(lastUrTs, urTs);
+                    var r = getroom(roomid);
+                    var u = getuser(uid);
+                    if (u == null) {
+                        console.error("ur", data);
+                        return;
+                    }
+                    var orid = normalizeRoomId(u.roomid);
+                    var oroom = getroom(orid);
+                    var changed = uid == myid || roomid == normalizeRoomId(myroom) || orid == normalizeRoomId(myroom);
+                    if (uid == myid) {
+                        myroom = roomid;
+                    }
+                    if (u != null) {
+                        if (normalizeRoomId(myroom) == roomid && (!r || !r.broadcast)) {
+                            getMicBarRoot().html("");
+                            istalkromm = false;
+                            getMicBarRoot().css("padding", "0px");
+                            $("#d2").css("padding-top", "0px");
+                        }
+                        u.roomid = roomid;
+                        refreshOpenProfileRoomInfo(uid);
+                        if (orid && String(orid) !== String(roomid)) {
+                            syncRoomCountLocal(orid);
+                        }
+                        syncRoomCountLocal(roomid);
+                        if (uid == myid) {
+                            needUpdate = true;
+                            setTimeout(function () {
+                                $('label[data-target="#users"]').click();
+                            }, 600);
+                            $("#users .inroom").removeClass("inroom");
+                            $("#rooms .inroom").removeClass("inroom");
+                            $("#rooms .bord").removeClass("bord");
+                            if (r != null) {
+                                $("#tbox").css("background-color", "");
+                                $("#rooms .r" + roomid).addClass("bord");
+                                $(".ninr,.rout").show();
+                                if (r.owner == u.lid || r.owner == u.idreg || power.roomowner == true) {
+                                    $(".redit").show();
+                                } else {
+                                    $(".redit").hide();
+                                }
+                                var nulled = false;
+                                for (var i = 0; i < users.length; i++) {
+                                    var e = users[i];
+                                    if (ux[e.id] == null) { } else if (e.roomid == roomid) {
+                                        ux[e.id].addClass("inroom");
+                                    }
+                                }
+                                if (nulled) { }
+                            } else {
+                                $(".ninr,.rout,.redit").hide();
+                                $("#tbox").css("background-color", "#AAAAAF");
+                            }
+                        } else {
+                            if (changed) {
+                                needUpdate = true;
+                                if (ux[uid] != null) {
+                                    if (roomid == normalizeRoomId(myroom) && normalizeRoomId(myroom) != null) {
+                                        ux[uid].addClass("inroom");
+                                    } else {
+                                        ux[uid].removeClass("inroom");
+                                    }
+                                }
+                            }
+                        }
+                        // Keep room members list authoritative after every room move.
+                        // This avoids stale "inroom" flags when ur events arrive close together.
+                        if (changed) {
+                            roomChanged(uid == myid);
+                            schedulePresencePanelsRefresh(true);
+                        }
+                        // Room counters are now updated from server-side rooms_counts snapshot
+                        // to avoid race conditions when ur events arrive out of order.
+                        if (r != null || oroom != null) {
+                            needSort = true;
+                        }
+                        updateRoomHeader();
+                    }
+                }
+
+                var roomStageCountLegacy = (r && typeof r.stage_count !== "undefined") ? r.stage_count : (r ? r.mic : null);
+                if (myroom == roomid && roomStageCountLegacy) {
+
+
+                    if (roomStageCountLegacy == "4") {
+                        setTimeout(() => {
+                            $(".mic").remove();
+                        }, 10);
+                    } else if (roomStageCountLegacy == "3") {
+                        setTimeout(() => {
+
+
+                            $(".mic").remove();
+                            $(".mic2").remove();
+                        }, 10);
+                    } else if (roomStageCountLegacy == "2") {
+                        setTimeout(() => {
+                            $(".mic").remove();
+                            $(".mic2").remove();
+                            $(".mic3").remove();
+                        }, 10);
+                    } else if (roomStageCountLegacy == "1") {
+                        setTimeout(() => {
+                            $(".mic").remove();
+                            $(".mic2").remove();
+                            $(".mic3").remove();
+                            $(".mic4").remove();
+                        }, 10);
+                    }
+                }
+
+                break;
+            case "rooms_counts":
+                if (myid && data && typeof data === "object") {
+                    roomCountsCache = data || {};
+                    var roomCounts = roomCountsCache;
+                    $.each(rooms, function (i, room) {
+                        if (!room || !room.id) {
+                            return;
+                        }
+                        var count = parseInt(roomCounts[room.id], 10) || 0;
+                        var ht = $("#rooms .r" + room.id);
+                        if (ht.length) {
+                            ht.find(".uc").text(count + "/" + room.max).attr("v", count);
+                            ht.attr("v", count);
+                        }
+                    });
+                    updateRoomHeader();
+                    needSort = true;
+                }
+                break;
+            case "presence_sync":
+                if (myid && data && typeof data === "object") {
+                    applyPresenceSync(data);
+                }
+                break;
+            case "u^":
+                if (myid) {
+                    if (users == null) {
+                        return;
+                    }
+                    if (ux[data.id] == null) {
+                        return;
+                    }
+                    Object.assign(ucach[data.id], data);
+                    if (Object.keys(data).length == 1 && data.rep != null) {
+                        return;
+                    }
+                    var ou = getuser(data.id);
+                    updateu(data.id, ou);
+                    if (ou.topic != data.topic || ou.power != data.power || ou.roomid != data.roomid) {
+                        needUpdate = true;
+                    }
+                    break;
+                }
+            case "r^":
+                if (myid) {
+                    if (data.id == myroom) {
+                        data.ops = getroom(myroom).ops;
+                    }
+                    var or = getroom(data.id);
+                    rcach[data.id] = data;
+                    rooms = $.grep(rooms, function (value) {
+                        return value.id != data.id;
+                    });
+                    if (or.topic != data.topic) {
+                        needUpdate = true;
+                    }
+                    rooms.push(data);
+                    updater(data);
+                    updateRoomHeader();
+                    if (roomSavePending && roomSavePendingMode === "edit" && String(roomSavePendingRoomId || "") === String(data.id || "")) {
+                        roomSavePending = false;
+                        roomSavePendingMode = "";
+                        roomSavePendingRoomId = "";
+                        alert("تم حفظ إعدادات الغرفة بنجاح");
+                    }
+                }
+                break;
+            case "rlist":
+                if (myid) {
+                    rooms = data;
+                    $.each(rooms, function (i, e) {
+                        rcach[e.id] = e;
+                        addroom(e);
+                    });
+                    updateRoomHeader();
+                };
+                break;
+            case "r+":
+                if (myid) {
+                    rcach[data.id] = data;
+                    rooms.push(data);
+                    addroom(data);
+                    updateRoomHeader();
+                    if (roomSavePending && roomSavePendingMode === "create") {
+                        roomSavePending = false;
+                        roomSavePendingMode = "";
+                        roomSavePendingRoomId = "";
+                        alert("تم إنشاء الغرفة وحفظ الإعدادات بنجاح");
+                    }
+                }
+                break;
+            case "r-":
+                if (myid) {
+                    delete rcach[data];
+                    $(".r" + data).remove();
+                    rooms = $.grep(rooms, function (value) {
+                        return value.id != data;
+                    });
+                    updateRoomHeader();
+                }
+                break;
+        }
+    } catch (ero) {
+        console.error(ero.stack);
+        if (getUrlParameter("debug") == "1") {
+            alert(cmd + "\n" + ero.stack);
+        }
+    }
+}
+var notpos = 0;
+function gettext(d) {
+    $.each(d.find("img"), function (i, e) {
+        var alt = $(e).attr("alt");
+        if (alt != null) {
+            $("<x>" + alt + "</x>").insertAfter($(e));
+        }
+        $(e).remove();
+    });
+    return $(d).text();
+}
+function sagin(i) {
+    $("#Hchat button").attr("disabled", "true");
+    switch (i) {
+        case 1:
+            send("g", {
+                username: $("#u1").val(),
+                gh: gh,
+                ss: ccode(),
+                refr: getv("refr"),
+                r: getv("r"),
+                uprofile: loadprofile()
+            });
+            setv("u1", encode($("#u1").val()));
+            setv("isl", "no");
+            break;
+        case 2:
+            send("sagin", {
+                username: $("#u2").val(),
+                stealth: $("#stealth").is(":checked"),
+                password: $("#pass1").val(),
+                gh: gh,
+                ss: ccode(),
+                refr: getv("refr"),
+                r: getv("r")
+            });
+           
+            setv("u2", encode($("#u2").val()));
+            setv("p1", encode($("#pass1").val()));
+            setv("isl", "yes");
+            break;
+        case 3:
+            send("reg", {
+                username: $("#u3").val(),
+                password: $("#pass2").val(),
+                gh: gh,
+                ss: ccode(),
+                refr: getv("refr"),
+                r: getv("r")
+            });
+            break;
+    }
+}
+function hl(e, stat) {
+    e = $(e);
+    var type = "";
+    if (e.hasClass("label")) {
+        type = "label";
+    }
+    if (e.hasClass("btn")) {
+        type = "btn";
+    }
+    if (e.hasClass("panel")) {
+        type = "panel";
+    }
+    $(e).removeClass(type + "-primary " + type + "-danger " + type + "-warning " + type + "-info " + type + "-success ");
+    e.addClass(type + "-" + stat);
+    return e;
+}
+function lstat(stat, msg) {
+    if (typeof msg !== "string") {
+        msg = "";
+    }
+    // Keep the last visible status and ignore blank transient updates.
+    if (msg.trim().length === 0) {
+        return;
+    }
+    hl(".loginstat", stat).text(msg);
+}
+function shouldUseLegacyStageRtc() {
+    return !(typeof livekitLocalTrack !== "undefined" && livekitLocalTrack);
+}
+function getMyStageSlot() {
+    if (!ia || typeof ia !== "object") {
+        return "";
+    }
+    for (var i = 1; i <= 5; i++) {
+        var k = String(i);
+        if (ia[k] && ia[k].ev && ia[k].id === myid) {
+            return k;
+        }
+    }
+    return "";
+}
+window.addElements = addElements;
+window.addElements2 = addElements2;
+window.__appRealOnData = ondata;
+window.__appMessageEventsReady = true;
+})();
