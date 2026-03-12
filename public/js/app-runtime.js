@@ -1,0 +1,550 @@
+(function () {
+const updateTyping = function (id) {
+    if (!typing) {
+        typing = true;
+        socket.emit("typing", id);
+    }
+    lastTypingTime = new Date().getTime();
+    setTimeout(function () {
+        var typingTimer = new Date().getTime();
+        var timeDiff = typingTimer - lastTypingTime;
+        if (timeDiff >= 1000 && typing) {
+            socket.emit("stopTyping", id);
+            typing = false;
+        }
+    }, 1000);
+};
+function logout() {
+    send("logout", {});
+    close(500);
+}
+function refr() {
+    var r = document.referrer || "";
+    if (r.indexOf("http://" + location.hostname) == 0) {
+        return "";
+    }
+    if (r.indexOf("://") != -1) {
+        r = r.replace(/(.*?)\:\/\//g, "").split("/")[0];
+    }
+    return r;
+}
+function onlines() {
+    socket.emit("isstates", 0);
+}
+function puys() {
+    isbust = setTimeout(function () {
+        socket.emit("isstates", 1);
+        puys();
+    }, 60000 * 3);
+}
+function requestPresenceResync(force) {
+    if (!myid || !socket || !socket.connected) {
+        return;
+    }
+    var now = Date.now();
+    if (!force && (now - lastPresenceResyncPullAt) < 5000) {
+        return;
+    }
+    lastPresenceResyncPullAt = now;
+    try {
+        socket.emit("sync_presence", 1);
+    } catch (e) {}
+}
+function forceGlobalPresenceRefresh() {
+    if (!myid || !socket || !socket.connected) {
+        return;
+    }
+    try {
+        socket.emit("sync_presence_all", 1);
+    } catch (e) {}
+}
+function renderProfileRoomSection(profileModal, targetUserId) {
+    if (!profileModal || !profileModal.length) {
+        return;
+    }
+    var profileUser = getuser(targetUserId);
+    if (!profileUser) {
+        profileModal.find(".u-room").hide();
+        return;
+    }
+    var room = getroom(normalizeRoomId(profileUser.roomid));
+    if (!room) {
+        profileModal.find(".u-room").hide();
+        return;
+    }
+    var roomHtml = '<div class="fl btn btn-primary dots roomh border" style="padding:0px 5px;max-width:180px;" onclick="rjoin(\'' + room.id + '\')"><img style="max-width:24px;" src=\'' + room.pic + "'>" + room.topic + "</div>";
+    profileModal.find(".u-room").html(roomHtml).show();
+}
+function refreshOpenProfileRoomInfo(changedUserId) {
+    var profileModal = $("#upro");
+    if (!profileModal.length || !profileModal.is(":visible")) {
+        return;
+    }
+    var profileUserId = String(profileModal.attr("data-profile-user-id") || "").trim();
+    var profileUserLid = String(profileModal.attr("data-profile-user-lid") || "").trim();
+    if (!profileUserId && !profileUserLid) {
+        return;
+    }
+    var profileUser = profileUserId ? getuser(profileUserId) : null;
+    if (!profileUser && profileUserLid) {
+        profileUser = getuserbylid(profileUserLid) || null;
+        if (profileUser && profileUser.id) {
+            profileUserId = String(profileUser.id);
+            profileModal.attr("data-profile-user-id", profileUserId);
+        }
+    }
+    if (changedUserId && profileUserId && String(changedUserId) !== profileUserId) {
+        return;
+    }
+    if (!profileUserId) {
+        return;
+    }
+    renderProfileRoomSection(profileModal, profileUserId);
+}
+function checkupdate() {
+    if (needUpdate && $("#dpnl:visible").find("#users.active,#rooms.active").length > 0) {
+        updateusers();
+        updaterooms();
+        updateRoomHeader();
+        needUpdate = false;
+        needSort = true;
+    }
+    if (myid != null && cpend == false && tbox != null) {
+        var t = $(tbox).find(".tbox:visible");
+        var tl = t.length > 0 ? t.val().length : 0;
+        if (t.length > 0 && tl > 0 && tboxl != 1 && tboxid != null) {
+            tboxl = 1;
+            send("ty", [tboxid, 1]);
+        } else if (tl == 0 && tboxl != 0) {
+            tboxl = 0;
+            send("ty", [tboxid, 0]);
+        }
+    }
+    if (needSort && $("#dpnl:visible").find("#rooms.active").length) {
+        needSort = false;
+        $("#rooms").find(".room").sort(function (a, b) {
+            var av = parseInt($(a).attr("v"));
+            var bv = parseInt($(b).attr("v"));
+            if (av == bv) {
+                return ($(a).find(".u-topic").text() + "").localeCompare($(b).find(".u-topic").text() + "");
+            }
+            return av < bv ? 1 : -1;
+        });
+    }
+    setTimeout(checkupdate, 250);
+}
+function flushPresencePanelsNow(force) {
+    if (!myid) {
+        return;
+    }
+    if (!force) {
+        var panelVisible = $("#dpnl:visible").find("#users.active,#rooms.active").length > 0;
+        if (!panelVisible) {
+            return;
+        }
+    }
+    updateusers();
+    updaterooms();
+    updateRoomHeader();
+    needUpdate = false;
+    needSort = true;
+}
+var presenceRafId = 0;
+var presenceForcePending = false;
+function schedulePresencePanelsRefresh(force) {
+    if (force) {
+        presenceForcePending = true;
+    }
+    if (presenceRafId) {
+        return;
+    }
+    var scheduleFn = window.requestAnimationFrame || function (cb) { return setTimeout(cb, 16); };
+    presenceRafId = scheduleFn(function () {
+        var forceNow = presenceForcePending;
+        presenceRafId = 0;
+        presenceForcePending = false;
+        flushPresencePanelsNow(forceNow);
+    });
+}
+function deviceget() {
+    var clientb = new ClientJS();
+    if (!getv("token01")) {
+        setv("token01", stringGen(9));
+        setv("token02", stringGen(9));
+        return {
+            wk: getv("token01").slice(0, 3) + "." + getv("token01").slice(3, 6) + "." + getv("token01").slice(6, 9),
+            c: getv("token02").slice(0, 3) + "." + getv("token02").slice(3, 6) + "." + getv("token02").slice(6, 9),
+            browser: clientb.getBrowser(),
+            dtoday: new Date().getTime(),
+            plt: clientb.getOS(),
+            version: clientb.getOSVersion(),
+        };
+    }
+    return {
+        wk: getv("token01").slice(0, 3) + "." + getv("token01").slice(3, 6) + "." + getv("token01").slice(6, 9),
+        c: getv("token02").slice(0, 3) + "." + getv("token02").slice(3, 6) + "." + getv("token02").slice(6, 9),
+        browser: clientb.getBrowser(),
+        dtoday: new Date().getTime(),
+        plt: clientb.getOS(),
+        version: clientb.getOSVersion(),
+    };
+}
+function st() {
+}
+function load() {
+    if (window.__appLoadStarted) {
+        return;
+    }
+    window.__appLoadStarted = true;
+    restoreOutboundMsgQueue();
+    lstat("info", "جاري الاتصال...");
+    isIphone = /ipad|iphone|ipod/i.test(navigator.userAgent.toLowerCase());
+    if (typeof $ == "undefined" || typeof io == "undefined") {
+        close(5000);
+        return;
+    }
+    if ($("").tab == null) {
+        close(5000);
+        return;
+    }
+    if (isIphone) {
+        $('img[data-toggle="popover"]').removeClass("chroo");
+        fxi();
+    }
+    newsock();
+    checkupdate();
+    puys();
+    $("#rhtml .utopic").css("margin-left", "6px");
+    umsg = $("#umsg").html();
+    loadpro();
+    loadblocked();
+    if ($(window).width() <= 400) {
+        $("meta[name='viewport']").attr("content", " user-scalable=0, width=400");
+    }
+    if ($(window).width() >= 600) {
+        $("meta[name='viewport']").attr("content", " user-scalable=0, width=600");
+    }
+    $("#d2").click(function () {
+        if (spsh && spsh.css("display") == "block") {
+            spsh.hide();
+        }
+    });
+    $("#tbox").css("background-color", "#AAAAAF");
+    $(".rout").hide();
+    $(".redit").hide();
+    $("#u1").val(decode(getv("u1")));
+    $("#u2").val(decode(getv("u2")));
+    $("#pass1").val(decode(getv("p1")));
+    if (getv("isl") == "yes") {
+        $('.nav-tabs a[href="#l2"]').tab("show");
+    }
+    uhtml = $("#uhtml").html();
+    rhtml = $("#rhtml").html();
+    phtml = getMicTemplateHtml();
+    $(".ae").click(function () {
+        $(".phide").click();
+    });
+    var dbg = getUrlParameter("debug") == "1";
+    if (dbg) {
+        window.onerror = function (errorMsg, url, lineNumber) {
+            alert("Error: " + errorMsg + " Script: " + url + " Line: " + lineNumber);
+        };
+    }
+    function oidbg(ev, data) {
+        if (dbg == false) {
+            return;
+        }
+        if (typeof data == "object") {
+            data = JSON.stringify(data);
+        }
+        alert(ev + "\n" + data);
+    }
+    if (getv("refr") == "") {
+        setv("refr", refr() || "*");
+    }
+    if (getv("r") == "") {
+        setv("r", getUrlParameter("r") || "*");
+    }
+    $(window).on("resize pushclose pushopen", fixSize);
+    $('*[data-toggle="tab"]').on("shown.bs.tab", function (e) {
+        fixSize();
+        var target = ($(e.target).attr("data-target") || $(e.target).attr("href") || "").trim();
+        if (target == "#users") {
+            requestPresenceResync(true);
+            forceGlobalPresenceRefresh();
+            needUpdate = true;
+            schedulePresencePanelsRefresh(true);
+        }
+    });
+    $("#tbox").keyup(function (e) {
+        if (e.keyCode == 13) {
+            e.preventDefault();
+            Tsend();
+        }
+    });
+    $(".tboxbc").keyup(function (e) {
+        if (e.keyCode == 13) {
+            e.preventDefault();
+            sendbc();
+        }
+    });
+    socket.emit("stor", {
+        data: stor
+    });
+    socket.on("stori", function (data) {
+        stori = data;
+        xxp = [];
+        var i = 0;
+        for (i; i < data.data.length; i++) {
+            sd = JSON.parse(data.data[i].item);
+            xxp.push(Zuck.buildTimelineItem(
+                data.data[i].sid,
+                data.data[i].photo,
+                data.data[i].name,
+                data.data[i].link,
+                data.data[i].lastUpdated,
+                [
+                    [sd[0].itid, sd[0].type, 3, sd[0].src, sd[0].src, "", false, false, timestamp()]
+                ]
+            ));
+        }
+        stor = xxp;
+    });
+    $.ajaxSetup({
+        cache: false
+    });
+    fixSize();
+    setTimeout(function () {
+        updateTimes();
+    }, 20000);
+    setTimeout(function () {
+        refreshonline();
+    }, 50);
+}
+function send(cmd, data) {
+    if (cmd === "ty" && (cpend || !socket || !socket.connected)) {
+        return;
+    }
+    if (cpend || !socket || !socket.connected) {
+        if (cmd !== "ty" && shouldQueueOutboundCommand(cmd)) {
+            queueOutboundMessage(cmd, data);
+        }
+        return;
+    }
+    touchPresenceOnSend();
+    socket.emit("msg", {
+        cmd: cmd,
+        data: data
+    });
+}
+function shouldQueueOutboundCommand(cmd) {
+    return [
+        "g",
+        "sagin",
+        "reg",
+        "msg",
+        "msgs",
+        "msgslite",
+        "pm2",
+        "bc",
+        "stori",
+        "botbrb",
+        "rjoin",
+        "rleave",
+        "setprofile"
+    ].indexOf(String(cmd || "")) !== -1;
+}
+function isPreAuthOutboundCommand(cmd) {
+    return ["g", "sagin", "reg"].indexOf(String(cmd || "")) !== -1;
+}
+function persistOutboundMsgQueue() {
+    try {
+        if (!window.__outboundMsgQueue || !window.__outboundMsgQueue.length) {
+            sessionStorage.removeItem(outboundMsgQueueStorageKey);
+            return;
+        }
+        sessionStorage.setItem(outboundMsgQueueStorageKey, JSON.stringify(window.__outboundMsgQueue));
+    } catch (e) {}
+}
+function restoreOutboundMsgQueue() {
+    if (window.__outboundMsgQueue && window.__outboundMsgQueue.length) {
+        return;
+    }
+    try {
+        var raw = sessionStorage.getItem(outboundMsgQueueStorageKey);
+        if (!raw) {
+            window.__outboundMsgQueue = [];
+            return;
+        }
+        var parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) {
+            window.__outboundMsgQueue = parsed;
+        } else {
+            window.__outboundMsgQueue = [];
+        }
+    } catch (e) {
+        window.__outboundMsgQueue = [];
+    }
+}
+function queueOutboundMessage(cmd, data) {
+    restoreOutboundMsgQueue();
+    window.__outboundMsgQueue.push({
+        cmd: cmd,
+        data: data,
+        queuedAt: Date.now()
+    });
+    if (window.__outboundMsgQueue.length > 80) {
+        window.__outboundMsgQueue = window.__outboundMsgQueue.slice(window.__outboundMsgQueue.length - 80);
+    }
+    persistOutboundMsgQueue();
+}
+function touchPresenceOnSend() {
+    var now = Date.now();
+    if ((now - lastSendPresenceAt) > 5000) {
+        onlines();
+        lastSendPresenceAt = now;
+    }
+    clearTimeout(isbust);
+    puys();
+}
+function newsock() {
+    var trans = ["polling", "websocket"];
+    if (socket != null) {
+        try {
+            socket.removeAllListeners();
+            socket.disconnect();
+        } catch (e) {}
+    }
+    socket = io("", {
+        reconnection: false,
+        transports: trans,
+        rememberUpgrade: true,
+        timeout: 20000,
+        query: deviceget()
+    });
+    socket.on("connect", function () {
+        var wasReconnecting = (tried > 0 || cpend === true);
+        resetReconnectState();
+        fixSize();
+        socket.emit("gh", {
+            gh: gh
+        });
+        $(".ovr div").attr("class", "label-info").find("div").text("متصل .. يتم تسجيل الدخول");
+        if (wasReconnecting) {
+            lstat("success", "تم اعادة الاتصال بنجاح");
+        } else {
+            lstat("success", "متصل");
+        }
+        $("#Hchat button").removeAttr("disabled");
+        if (myid != null && cpend) {
+            pendingReconnectRoomSync = true;
+            socket.emit("rc", {
+                token: token,
+                n: lk || ""
+            });
+        } else {
+            flushOutboundMsgQueue("preauth");
+        }
+        if (getUrlParameter("enter") != null && cpend == false) {
+            $("#u1").val(hash([new Date().getTime()], 256) + "_ط²ط§ط¦ط±");
+            sagin(1);
+        }
+    });
+    var o = null;
+    var itv = setInterval(() => {
+        if (o != null && power != null) {
+            if (power.rank != o.rank || power.name != o.name || power.unick != o.unick || power.alert != o.alert || power.ban != o.ban || power.bootedit != o.bootedit || power.brbbot != o.brbbot || power.cp != o.cp || power.createroom != o.createroom || power.delbc != o.delbc || power.delmsg != o.delmsg || power.delpic != o.delpic || power.edituser != o.edituser || power.flter != o.flter || power.forcepm != o.forcepm || power.grupes != o.grupes || power.history != o.history || power.ico != o.ico || power.kick != o.kick || power.loveu != o.loveu || power.meiut != o.meiut || power.msgs != o.msgs || power.mynick != o.mynick || power.owner != o.owner || power.publicmsg != o.publicmsg || power.roomowner != o.roomowner || power.rooms != o.rooms || power.setpower != o.setpower || power.shrt != o.shrt || power.stealth != o.stealth || power.subs != o.subs || power.ulike != o.ulike || power.upgrades != o.upgrades) {
+                document.body.innerHTML = "";
+                close(1);
+            }
+        }
+    }, 1000);
+    var ok = false;
+    socket.on("msg", function (data) {
+        if (data.cmd == "ok") {
+            ok = true;
+        }
+        if (data.cmd == "nok") {
+            ok = false;
+            lk = null;
+        }
+        if (ok && data.cmd == "ok" && typeof data.k !== "undefined" && data.k !== null) {
+            lk = data.k;
+        }
+        if (data.cmd == "power") {
+            o = Object.assign({}, data.data);
+        }
+        if (data.cmd == "powers" && o != null) {
+            for (var i = 0; i < data.data.length; i++) {
+                if (data.data[i].name == o.name) {
+                    o = Object.assign({}, data.data[i]);
+                }
+            }
+        }
+        ondata(data.cmd, data.data);
+    });
+    socket.on("sviw", function (data) {
+        sviw = data;
+    });
+    socket.on("broadcasting", function (e) {
+        fx(e);
+    });
+    socket.on("reconnect", function () {
+        socket.emit("remic");
+    });
+    socket.on("disconnect", function (data) {
+        clearInterval(itv);
+        lstat("danger", "غير متصل");
+        reconnecting = false;
+        if (data === "io client disconnect") {
+            return;
+        }
+        retry();
+    });
+    socket.on("connect_error", function () {
+        clearInterval(itv);
+        $(".ovr div").attr("class", "label-danger").find("div").text("فشل الاتصال ..");
+        lstat("danger", "غير متصل");
+        reconnecting = false;
+        retry();
+    });
+    socket.on("connect_timeout", function () {
+        clearInterval(itv);
+        $(".ovr div").attr("class", "label-danger").find("div").text("فشل الاتصال ..");
+        lstat("danger", "غير متصل");
+        reconnecting = false;
+        retry();
+    });
+    socket.on("error", function () {
+        clearInterval(itv);
+        $(".ovr div").attr("class", "label-danger").find("div").text("فشل الاتصال ..");
+        lstat("danger", "غير متصل");
+        reconnecting = false;
+        retry();
+    });
+}
+window.__appRuntimeUpdateTyping = updateTyping;
+window.__appRuntimeLogout = logout;
+window.__appRuntimeRefr = refr;
+window.__appRuntimeOnlines = onlines;
+window.__appRuntimePuys = puys;
+window.__appRuntimeRequestPresenceResync = requestPresenceResync;
+window.__appRuntimeForceGlobalPresenceRefresh = forceGlobalPresenceRefresh;
+window.__appRuntimeRenderProfileRoomSection = renderProfileRoomSection;
+window.__appRuntimeRefreshOpenProfileRoomInfo = refreshOpenProfileRoomInfo;
+window.__appRuntimeCheckUpdate = checkupdate;
+window.__appRuntimeFlushPresencePanelsNow = flushPresencePanelsNow;
+window.__appRuntimeSchedulePresencePanelsRefresh = schedulePresencePanelsRefresh;
+window.__appRuntimeDeviceGet = deviceget;
+window.__appRuntimeSt = st;
+window.__appRuntimeLoad = load;
+window.__appRuntimeSend = send;
+window.__appRuntimeShouldQueueOutboundCommand = shouldQueueOutboundCommand;
+window.__appRuntimeIsPreAuthOutboundCommand = isPreAuthOutboundCommand;
+window.__appRuntimePersistOutboundMsgQueue = persistOutboundMsgQueue;
+window.__appRuntimeRestoreOutboundMsgQueue = restoreOutboundMsgQueue;
+window.__appRuntimeQueueOutboundMessage = queueOutboundMessage;
+window.__appRuntimeTouchPresenceOnSend = touchPresenceOnSend;
+window.__appRuntimeNewSock = newsock;
+window.__appRuntimeReady = true;
+})();
