@@ -5124,7 +5124,9 @@ function AddMsg(wid, data, options) {
         msg.appendTo(w);
     }
     if (data.bid != null) {
-        applyWallLikeCounts(data.bid, (data.likes != null ? data.likes : pendingWallLikeCounts[String(data.bid)]));
+        var pendingLikesPayload = pendingWallLikeCounts[String(data.bid)];
+        var initialLikesPayload = (typeof pendingLikesPayload !== "undefined") ? pendingLikesPayload : data.likes;
+        applyWallLikeCounts(data.bid, initialLikesPayload);
     }
     trimMessageList(w, isbc);
     if (!options.skipViewportUpdate) {
