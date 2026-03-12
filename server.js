@@ -147,6 +147,74 @@ function normalizeBrbText(text) {
     return String(text || "").replace(/\s+/g, " ").trim();
 }
 
+function getOnlineIndexBySocketId(socketId) {
+    return online.findIndex((x) => x.id == socketId);
+}
+
+function buildSenderMessageBase(user, socketId) {
+    return {
+        bg: user.bg,
+        mcol: user.mcol,
+        pic: user.pic,
+        topic: String(user.topic || "").split("<").join("&#x3C;"),
+        ucol: user.ucol,
+        uid: socketId
+    };
+}
+
+function buildWallTextMessage(rawMsg, link, limit) {
+    const safeText = ektisara(String(rawMsg || "").slice(0, limit));
+    if (safeText) {
+        return safeText;
+    }
+    if (link) {
+        return " <a href=" + link + ' target="_blank"  class="uplink">' + link + "</a>";
+    }
+    return "";
+}
+
+function buildWallCardMessage(rawMsg, link, limit) {
+    return "<div class'ssss' style='padding: 0px;width: 100%;color: rgb(0, 0, 0);border: 1px solid #ddd !important;border-radius: 19px !important;background: #f3f3f3 !important;padding: 10px !important;text-align: center;'>" + "<a href=" + link + ' target="_blank"  class="uplink">' + link + "</a>" + "<br/>" + ektisara(String(rawMsg || "").slice(0, limit)) + "</div>";
+}
+
+function bumpSenderEvaluation(socketId, amount) {
+    const user = UserInfo[socketId];
+    const index = getOnlineIndexBySocketId(socketId);
+    if (!user || index === -1) {
+        return;
+    }
+    const delta = Math.max(0, parseInt(amount, 10) || 0);
+    if (!delta) {
+        return;
+    }
+    online[index].evaluation += delta;
+    user.evaluation += delta;
+    broadcastUserUpdateAllMembers(online[index]);
+    if (user.evaluation == 200) {
+        Newlebvel();
+    } else if (user.evaluation == 350) {
+        Newlebvel();
+    } else if (user.evaluation == 450) {
+        Newlebvel();
+    } else if (user.evaluation == 600) {
+        Newlebvel();
+    } else if (user.evaluation == 700) {
+        Newlebvel();
+    } else if (user.evaluation == 800) {
+        Newlebvel();
+    } else if (user.evaluation == 950) {
+        Newlebvel();
+    } else if (user.evaluation == 1100) {
+        Newlebvel();
+    } else if (user.evaluation == 1350) {
+        Newlebvel();
+    } else if (user.evaluation == 1450) {
+        Newlebvel();
+    } else if (user.evaluation == 2000) {
+        Newlebvel();
+    }
+}
+
 function clearBrbGameTimers(game) {
     if (!game) {
         return;
@@ -9341,25 +9409,25 @@ io.on("connection", function (socket) {
                             };
                             };
                             });*/
+                            const senderBase = buildSenderMessageBase(UserInfo[socket.id], UserInfo[socket.id].id);
                             const roomRawMsg = String(data.data.msg || "").slice(0, msgRoomLimit);
                             const roomExpandedMsg = ektisara(roomRawMsg);
                             const roomFinalMsg = roomExpandedMsg || roomRawMsg.split("<").join("&#x3C;");
-                            const senderTopic = UserInfo[socket.id].topic.split("<").join("&#x3C;");
                             io.to(UserInfo[socket.id].idroom).emit("msg", {
                                 cmd: "msg",
                                 data: {
-                                    bg: UserInfo[socket.id].bg,
+                                    bg: senderBase.bg,
                                     mi: idmsg,
                                     _cid: data.data._cid || "",
                                     _cts: data.data._cts || 0,
                                     _sts: Date.now(),
                                     reply: Config.Reply ? data.data.reply : null,
-                                    mcol: UserInfo[socket.id].mcol,
-                                    uid: UserInfo[socket.id].id,
+                                    mcol: senderBase.mcol,
+                                    uid: senderBase.uid,
                                     msg: roomFinalMsg,
-                                    pic: UserInfo[socket.id].pic,
-                                    topic: senderTopic,
-                                    ucol: UserInfo[socket.id].ucol,
+                                    pic: senderBase.pic,
+                                    topic: senderBase.topic,
+                                    ucol: senderBase.ucol,
                                 },
                             });
                             setImmediate(function () {
@@ -9381,7 +9449,7 @@ io.on("connection", function (socket) {
                                 io.to(online[istag].id).emit("msg", {
                                     cmd: "not",
                                     data: {
-                                        topic: senderTopic,
+                                        topic: senderBase.topic,
                                         force: 1,
                                         msg: "هذا المستخدم قام بلاشارة اليك",
                                         user: socket.id,
@@ -9591,6 +9659,8 @@ io.on("connection", function (socket) {
                            console.log(error) ;
                         }
                        
+                        const senderBase = buildSenderMessageBase(UserInfo[socket.id], socket.id);
+                        const wallMsg = buildWallTextMessage(data.data.msg, data.data.link, bcMsgLimit);
                         const isidbar = stringGen(10);
                         if (BarFix) {
                             try {
@@ -9598,15 +9668,15 @@ io.on("connection", function (socket) {
                                     WaitBarSend[socket.id].bar = true;
                                 }
                                 saves_bar({
-                                    bg: UserInfo[socket.id].bg,
+                                    bg: senderBase.bg,
                                     bid: isidbar,
                                     lid: UserInfo[socket.id].lid,
                                     uid: socket.id,
-                                    mcol: UserInfo[socket.id].mcol,
-                                    pic: UserInfo[socket.id].pic,
-                                    msg: ektisara(data.data.msg.slice(0, bcMsgLimit)) || " <a href=" + data.data.link + ' target="_blank"  class="uplink">' + data.data.link + "</a>",
-                                    topic: UserInfo[socket.id].topic,
-                                    ucol: UserInfo[socket.id].ucol,
+                                    mcol: senderBase.mcol,
+                                    pic: senderBase.pic,
+                                    msg: wallMsg,
+                                    topic: senderBase.topic,
+                                    ucol: senderBase.ucol,
                                 });
                             } catch (error) {
                                console.log(error) ;
@@ -9620,15 +9690,15 @@ io.on("connection", function (socket) {
                                     numb: 1,
                                     bcc: JSON.stringify([]),
                                     likes: JSON.stringify([]),
-                                    bg: UserInfo[socket.id].bg,
+                                    bg: senderBase.bg,
                                     bid: isidbar,
                                     lid: UserInfo[socket.id].lid,
                                     uid: socket.id,
-                                    mcol: UserInfo[socket.id].mcol,
-                                    msg: ektisara(data.data.msg.slice(0, bcMsgLimit)) || " <a href=" + data.data.link + ' target="_blank"  class="uplink">' + data.data.link + "</a>",
-                                    pic: UserInfo[socket.id].pic,
-                                    topic: UserInfo[socket.id].topic.split("<").join("&#x3C;"),
-                                    ucol: UserInfo[socket.id].ucol,
+                                    mcol: senderBase.mcol,
+                                    msg: wallMsg,
+                                    pic: senderBase.pic,
+                                    topic: senderBase.topic,
+                                    ucol: senderBase.ucol,
                                 },
                             });
     
@@ -9660,36 +9730,7 @@ io.on("connection", function (socket) {
                         }
                        
 
-                        const indexa = online.findIndex((x) => x.id == socket.id);
-                        if (indexa != -1) {
-                            online[indexa].evaluation += 1;
-                            UserInfo[socket.id].evaluation += 1;
-                            broadcastUserUpdateAllMembers(online[indexa]);
-                        }
-
-                        if (UserInfo[socket.id].evaluation == 200) {
-                            Newlebvel();
-                        } else if (UserInfo[socket.id].evaluation == 350) {
-                            Newlebvel();
-                        } else if (UserInfo[socket.id].evaluation == 450) {
-                            Newlebvel();
-                        } else if (UserInfo[socket.id].evaluation == 600) {
-                            Newlebvel();
-                        } else if (UserInfo[socket.id].evaluation == 700) {
-                            Newlebvel();
-                        } else if (UserInfo[socket.id].evaluation == 800) {
-                            Newlebvel();
-                        } else if (UserInfo[socket.id].evaluation == 950) {
-                            Newlebvel();
-                        } else if (UserInfo[socket.id].evaluation == 1100) {
-                            Newlebvel();
-                        } else if (UserInfo[socket.id].evaluation == 1350) {
-                            Newlebvel();
-                        } else if (UserInfo[socket.id].evaluation == 1450) {
-                            Newlebvel();
-                        } else if (UserInfo[socket.id].evaluation == 2000) {
-                            Newlebvel();
-                        };
+                        bumpSenderEvaluation(socket.id, 1);
                     };
                 };
             };
@@ -9818,16 +9859,15 @@ io.on("connection", function (socket) {
                                 WaitBarSend[socket.id].bar = true;
                             }
                             saves_bar({
-                                bg: UserInfo[socket.id].bg,
+                                bg: senderBase.bg,
                                 bid: isidbar,
                                 lid: UserInfo[socket.id].lid,
                                 uid: socket.id,
-                                mcol: UserInfo[socket.id].mcol,
-                                pic: UserInfo[socket.id].pic,
-                               // msg: " <a href=" + data.data.link + ' target="_blank"  class="uplink">' + data.data.link + "</a>"  + "<br/>"+ ektisara(data.data.msg.slice(0, walllikes.lengthMsgBc)),
-                               msg:  "<div class'ssss' style='padding: 0px;width: 100%;color: rgb(0, 0, 0);border: 1px solid #ddd !important;border-radius: 19px !important;background: #f3f3f3 !important;padding: 10px !important;text-align: center;'>"+ "<a href=" + data.data.link + ' target="_blank"  class="uplink">' + data.data.link + "</a>"+"<br/>"+ektisara(data.data.msg.slice(0, bc2MsgLimit))+ "</div>",
-                                topic: UserInfo[socket.id].topic,
-                                ucol: UserInfo[socket.id].ucol,
+                                mcol: senderBase.mcol,
+                                pic: senderBase.pic,
+                                msg: wallCardMsg,
+                                topic: senderBase.topic,
+                                ucol: senderBase.ucol,
                             });
                         }
                         FilterChat(data.data.msg);
@@ -9838,49 +9878,20 @@ io.on("connection", function (socket) {
                                 numb: 1,
                                 bcc: JSON.stringify([]),
                                 likes: JSON.stringify([]),
-                                bg: UserInfo[socket.id].bg,
+                                bg: senderBase.bg,
                                 bid: isidbar,
                                 lid: UserInfo[socket.id].lid,
                                 uid: socket.id,
-                                mcol: UserInfo[socket.id].mcol,
-                                msg:  "<div class'ssss' style='padding: 0px;width: 100%;color: rgb(0, 0, 0);border: 1px solid #ddd !important;border-radius: 19px !important;background: #f3f3f3 !important;padding: 10px !important;text-align: center;'>"+ "<a href=" + data.data.link + ' target="_blank"  class="uplink">' + data.data.link + "</a>"+"<br/>"+ektisara(data.data.msg.slice(0, bc2MsgLimit))+ "</div>",
-                                pic: UserInfo[socket.id].pic,
-                                topic: UserInfo[socket.id].topic.split("<").join("&#x3C;"),
-                                ucol: UserInfo[socket.id].ucol,
+                                mcol: senderBase.mcol,
+                                msg: wallCardMsg,
+                                pic: senderBase.pic,
+                                topic: senderBase.topic,
+                                ucol: senderBase.ucol,
                             },
                         });
 
 
-                        const indexa = online.findIndex((x) => x.id == socket.id);
-                        if (indexa != -1) {
-                            online[indexa].evaluation += 1;
-                            UserInfo[socket.id].evaluation += 1;
-                            broadcastUserUpdateAllMembers(online[indexa]);
-                        }
-
-                        if (UserInfo[socket.id].evaluation == 200) {
-                            Newlebvel();
-                        } else if (UserInfo[socket.id].evaluation == 350) {
-                            Newlebvel();
-                        } else if (UserInfo[socket.id].evaluation == 450) {
-                            Newlebvel();
-                        } else if (UserInfo[socket.id].evaluation == 600) {
-                            Newlebvel();
-                        } else if (UserInfo[socket.id].evaluation == 700) {
-                            Newlebvel();
-                        } else if (UserInfo[socket.id].evaluation == 800) {
-                            Newlebvel();
-                        } else if (UserInfo[socket.id].evaluation == 950) {
-                            Newlebvel();
-                        } else if (UserInfo[socket.id].evaluation == 1100) {
-                            Newlebvel();
-                        } else if (UserInfo[socket.id].evaluation == 1350) {
-                            Newlebvel();
-                        } else if (UserInfo[socket.id].evaluation == 1450) {
-                            Newlebvel();
-                        } else if (UserInfo[socket.id].evaluation == 2000) {
-                            Newlebvel();
-                        };
+                        bumpSenderEvaluation(socket.id, 1);
                     };
                 };
             };
@@ -10111,22 +10122,23 @@ io.on("connection", function (socket) {
                             if (NoTikrar() == false) {
                                 return;
                             }
+                            const senderBase = buildSenderMessageBase(UserInfo[socket.id], socket.id);
                             // for(var i=0;i<online.length;i++){
                             // if(online[i].power != ''){
                             io.emit("msg", {
                                 cmd: "ppmsg",
                                 data: {
-                                    bg: UserInfo[socket.id].bg,
+                                    bg: senderBase.bg,
                                     id: UserInfo[socket.id].id,
                                     class: "pmsgc",
-                                    mcol: UserInfo[socket.id].mcol,
-                                    topic: UserInfo[socket.id].topic.split("<").join("&#x3C;"),
+                                    mcol: senderBase.mcol,
+                                    topic: senderBase.topic,
                                     msg: ektisara(data.data.msg.slice(0, walllikes.lengthMsgRoom)),
                                     roomid: UserInfo[socket.id].idroom,
-                                    ucol: UserInfo[socket.id].ucol,
+                                    ucol: senderBase.ucol,
                                     mi: stringGen(20),
-                                    pic: UserInfo[socket.id].pic,
-                                    uid: socket.id,
+                                    pic: senderBase.pic,
+                                    uid: senderBase.uid,
                                 },
                             });
                         }
@@ -10182,20 +10194,21 @@ io.on("connection", function (socket) {
                             if (NoTikrar() == false) {
                                 return;
                             }
+                            const senderBase = buildSenderMessageBase(UserInfo[socket.id], socket.id);
                             io.emit("msg", {
                                 cmd: "pmsg",
                                 data: {
-                                    bg: UserInfo[socket.id].bg,
+                                    bg: senderBase.bg,
                                     id: UserInfo[socket.id].id,
                                     class: "pmsgc",
-                                    mcol: UserInfo[socket.id].mcol,
-                                    topic: UserInfo[socket.id].topic.split("<").join("&#x3C;"),
+                                    mcol: senderBase.mcol,
+                                    topic: senderBase.topic,
                                     msg: ektisara(data.data.msg.slice(0, walllikes.lengthMsgRoom)),
                                     roomid: UserInfo[socket.id].idroom,
-                                    ucol: UserInfo[socket.id].ucol,
+                                    ucol: senderBase.ucol,
                                     mi: stringGen(20),
-                                    pic: UserInfo[socket.id].pic,
-                                    uid: socket.id,
+                                    pic: senderBase.pic,
+                                    uid: senderBase.uid,
                                 },
                             });
                         }
@@ -10617,6 +10630,7 @@ io.on("connection", function (socket) {
                         };
                         });*/
 
+                        const senderBase = buildSenderMessageBase(UserInfo[socket.id], socket.id);
                         const pmSafeMsg = ektisara(data.data.msg.slice(0, pmMsgLimit));
                         const pmLinkMsg = data.data.link ? (" <a href=" + data.data.link + ' target="_blank"  class="uplink">' + data.data.link + "</a>") : "";
                         const pmFinalMsg = pmSafeMsg || pmLinkMsg;
@@ -10626,28 +10640,28 @@ io.on("connection", function (socket) {
                         io.to(data.data["id"]).emit("msg", {
                             cmd: "pm",
                             data: {
-                                bg: UserInfo[socket.id].bg,
-                                mcol: UserInfo[socket.id].mcol,
-                                ucol: UserInfo[socket.id].ucol,
-                                topic: UserInfo[socket.id].topic.split("<").join("&#x3C;"),
+                                bg: senderBase.bg,
+                                mcol: senderBase.mcol,
+                                ucol: senderBase.ucol,
+                                topic: senderBase.topic,
                                 msg: pmFinalMsg,
                                 pm: socket.id,
                                 force: MyOptionpm(UserInfo[socket.id].rank),
-                                pic: UserInfo[socket.id].pic,
-                                uid: socket.id,
+                                pic: senderBase.pic,
+                                uid: senderBase.uid,
                             },
                         });
                         socket.emit("msg", {
                             cmd: "pm",
                             data: {
-                                bg: UserInfo[socket.id].bg,
-                                mcol: UserInfo[socket.id].mcol,
-                                ucol: UserInfo[socket.id].ucol,
-                                topic: UserInfo[socket.id].topic.split("<").join("&#x3C;"),
+                                bg: senderBase.bg,
+                                mcol: senderBase.mcol,
+                                ucol: senderBase.ucol,
+                                topic: senderBase.topic,
                                 msg: pmFinalMsg,
                                 pm: data.data["id"],
-                                pic: UserInfo[socket.id].pic,
-                                uid: socket.id,
+                                pic: senderBase.pic,
+                                uid: senderBase.uid,
                             },
                         });
                     };
