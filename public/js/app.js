@@ -3432,7 +3432,7 @@ function ondata(cmd, data) {
             case "bclist":
                 if (myid) {
                     $.each(data, function (i, e) {
-                        AddMsg(".d2bc", e);
+                        queueMessageRender(".d2bc", e);
                     });
                 };
                 break;
@@ -3465,7 +3465,7 @@ function ondata(cmd, data) {
                 break;
             case "bc":
                 if (myid) {
-                    AddMsg(".d2bc", data);
+                    queueMessageRender(".d2bc", data);
                     if (data.numb == 1) {
                         if ($(".dpnl").is(":visible") == false || !$("#wall").hasClass("active")) {
                             bcc++;
@@ -3506,20 +3506,17 @@ function ondata(cmd, data) {
                         return;
                     }
                     openw(data.pm, false);
-                    AddMsg("#d2" + data.pm, data);
-                    $(".w" + data.pm).find(".typ").hide();
-                    if ((data.msg.includes("gif") || data.msg.includes("jpg") || data.msg.includes("jpeg") || data.msg.includes("tiff") || data.msg.includes("tif") || data.msg.includes("png") || data.msg.includes("webp") || data.msg.includes("bmp") || data.msg.includes("svg")) && data.msg.includes("emo/") == false) {
-                        $("#c" + data.pm).find(".u-msg").html($("<div><i class='fa fa-picture-o'></i> " + "صورة" + "</div>"));
-                    } else if (data.msg.includes("wav")) {
-                        $("#c" + data.pm).find(".u-msg").html($("<div><i class='fa fa-microphone  '></i> " + "تسجيل صوتي" + "</div>"));
-                    } else if (data.msg.includes("mov") || data.msg.includes("mp4") || data.msg.includes("webm") || data.msg.includes("3gpp")) {
-                        $("#c" + data.pm).find(".u-msg").html($("<div><i class='fa fa-file-audio-o'></i> " + "مقطع فيديو" + "</div>"));
-                    } else if (data.msg.includes("x-wav") || data.msg.includes("acc") || data.msg.includes("m4a") || data.msg.includes("mpeg") || data.msg.includes("mp3") || data.msg.includes("midi")) {
-                        $("#c" + data.pm).find(".u-msg").html($("<div><i class='fa fa-file-video-o'></i> " + "مقطع صوت" + "</div>"));
-                    } else {
-                        $("#c" + data.pm).find(".u-msg").text(gettext($("<div>" + data.msg + "</div>")));
-                    }
-                    $("#c" + data.pm).insertAfter("#chats .chatsh");
+                    queueMessageRender("#d2" + data.pm, data, function () {
+                        $(".w" + data.pm).find(".typ").hide();
+                        var previewNode = $("#c" + data.pm).find(".u-msg");
+                        var previewHtml = summarizePmMessageForChatList(data);
+                        if (previewHtml) {
+                            previewNode.html($(previewHtml));
+                        } else {
+                            previewNode.text(gettext($("<div>" + data.msg + "</div>")));
+                        }
+                        $("#c" + data.pm).insertAfter("#chats .chatsh");
+                    });
                 };
                 break;
             case "ppmsg":
@@ -3528,15 +3525,17 @@ function ondata(cmd, data) {
                         return;
                     }
                     data.class = "ppmsgc";
-                    var e = AddMsg("#d2", data);
-                    e.find(".u-msg").append('<label style="margin-top:2px;color:blue" class="fl chroo fa fa-bullhorn">خاص</label>');
+                    queueMessageRender("#d2", data, function (e) {
+                        e.find(".u-msg").append('<label style="margin-top:2px;color:blue" class="fl chroo fa fa-bullhorn">خاص</label>');
+                    });
                 }
                 break;
             case "pmsg":
                 if (myid) {
                     data.class = "pmsgc";
-                    var e = AddMsg("#d2", data);
-                    e.find(".u-msg").append('<label style="margin-top:2px;color:blue" class="fl chroo fa fa-bullhorn">إعلان</label>');
+                    queueMessageRender("#d2", data, function (e) {
+                        e.find(".u-msg").append('<label style="margin-top:2px;color:blue" class="fl chroo fa fa-bullhorn">إعلان</label>');
+                    });
                 }
                 break;
             case "pmsghide":
@@ -3641,8 +3640,9 @@ function ondata(cmd, data) {
             case "lvel":
                 if (myid) {
                     data.class = "pmsgc";
-                    var e = AddMsg("#d2", data);
-                    e.find(".u-msg").append('<label style="margin-top:2px;color:blue" class="fl chroo fa fa-star">ترقية</label>');
+                    queueMessageRender("#d2", data, function (e) {
+                        e.find(".u-msg").append('<label style="margin-top:2px;color:blue" class="fl chroo fa fa-star">ترقية</label>');
+                    });
                 }
                 new Audio("/imgs/win.mp3").play();
                 break;
@@ -3666,7 +3666,7 @@ function ondata(cmd, data) {
                     if (u != null && ismuted(u)) {
                         return;
                     }
-                    AddMsg("#d2", data);
+                    queueMessageRender("#d2", data);
                     break;
                 }
             case "likemsg":
@@ -4869,7 +4869,78 @@ function keepMessageViewportStable(container, msg, isBroadcast) {
     scrollRoomFeedToLatest(container);
 }
 
-function AddMsg(wid, data) {
+var pendingMessageRenderQueues = {};
+var pendingMessageRenderScheduled = false;
+
+function queueMessageRender(target, data, afterRender) {
+    if (!target || !data) {
+        return;
+    }
+    if (!pendingMessageRenderQueues[target]) {
+        pendingMessageRenderQueues[target] = [];
+    }
+    pendingMessageRenderQueues[target].push({
+        data: data,
+        afterRender: afterRender
+    });
+    schedulePendingMessageRender();
+}
+
+function schedulePendingMessageRender() {
+    if (pendingMessageRenderScheduled) {
+        return;
+    }
+    pendingMessageRenderScheduled = true;
+    var scheduleFn = window.requestAnimationFrame || function (cb) { return setTimeout(cb, 16); };
+    scheduleFn(flushPendingMessageRenderQueues);
+}
+
+function flushPendingMessageRenderQueues() {
+    pendingMessageRenderScheduled = false;
+    var queueMap = pendingMessageRenderQueues;
+    pendingMessageRenderQueues = {};
+    var targets = Object.keys(queueMap);
+    for (var ti = 0; ti < targets.length; ti++) {
+        var target = targets[ti];
+        var items = queueMap[target] || [];
+        if (!items.length) {
+            continue;
+        }
+        for (var i = 0; i < items.length; i++) {
+            var entry = items[i];
+            var rendered = AddMsg(target, entry.data, {
+                skipViewportUpdate: i !== items.length - 1
+            });
+            if (typeof entry.afterRender === "function") {
+                try {
+                    entry.afterRender(rendered, entry.data);
+                } catch (e) {}
+            }
+        }
+    }
+}
+
+function summarizePmMessageForChatList(data) {
+    if (!data || typeof data.msg !== "string") {
+        return "";
+    }
+    if ((data.msg.includes("gif") || data.msg.includes("jpg") || data.msg.includes("jpeg") || data.msg.includes("tiff") || data.msg.includes("tif") || data.msg.includes("png") || data.msg.includes("webp") || data.msg.includes("bmp") || data.msg.includes("svg")) && data.msg.includes("emo/") == false) {
+        return "<div><i class='fa fa-picture-o'></i> صورة</div>";
+    }
+    if (data.msg.includes("wav")) {
+        return "<div><i class='fa fa-microphone'></i> تسجيل صوتي</div>";
+    }
+    if (data.msg.includes("mov") || data.msg.includes("mp4") || data.msg.includes("webm") || data.msg.includes("3gpp")) {
+        return "<div><i class='fa fa-file-audio-o'></i> مقطع فيديو</div>";
+    }
+    if (data.msg.includes("x-wav") || data.msg.includes("acc") || data.msg.includes("m4a") || data.msg.includes("mpeg") || data.msg.includes("mp3") || data.msg.includes("midi")) {
+        return "<div><i class='fa fa-file-video-o'></i> مقطع صوت</div>";
+    }
+    return null;
+}
+
+function AddMsg(wid, data, options) {
+    options = options || {};
 
     if (wid == "stor") {
 
@@ -4990,7 +5061,9 @@ function AddMsg(wid, data) {
         msg.appendTo(w);
     }
     trimMessageList(w, isbc);
-    keepMessageViewportStable(w, msg, isbc);
+    if (!options.skipViewportUpdate) {
+        keepMessageViewportStable(w, msg, isbc);
+    }
     return msg;
 }
 var isclose = false;
