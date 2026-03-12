@@ -1,0 +1,778 @@
+﻿(function () {
+function ft(e) {
+    
+
+    // e === myid ? ($.each(ic.peeres, function (e, t) {
+    //     for (var o in t) o && fj(o, t[o].it);
+    // }), (ia = {}), ie && (ie.getTracks().forEach((e) => e.stop()), (ie = null))) : $.each(ic.peeres, function (t, n) {
+    //     for (var o in n) e === o && fj(e, n[o].it);
+    // });
+    var n = $("#prod" + e);
+    n.children().show(), n.find(".ismute").hide(), n.removeClass("is_speaking"), n.find(".evant").hide(), n.find("audio").remove(), n.css("background-image", ""), n.attr("id", "");
+
+    $.each(ia, function (slot, state) {
+        if (state && state.id === e) {
+            ia[slot].id = "";
+            ia[slot].ev = !1;
+        }
+    });
+    istalkromm = false;
+
+    if (myid === e && typeof call !== "undefined" && call) {
+        call.leave();
+        leaveRoom();
+    }
+
+    inmic = false;
+
+}
+
+function isSlotAvailableForJoin(slotId) {
+    var slot = parseInt(slotId, 10);
+    if (!slot || slot < 1 || slot > 5) {
+        return false;
+    }
+    if (slot > roomMicCount) {
+        return false;
+    }
+    return !roomLockedSlots[String(slot)];
+}
+
+function getFirstAvailableSlot(preferredSlot) {
+    var preferred = parseInt(preferredSlot, 10);
+    if (preferred && isSlotAvailableForJoin(preferred)) {
+        return String(preferred);
+    }
+    for (var i = 1; i <= roomMicCount; i++) {
+        if (isSlotAvailableForJoin(i)) {
+            return String(i);
+        }
+    }
+    return "";
+}
+
+function canManageStageMicSlots() {
+    try {
+        if (power && (power.createroom || power.roomowner)) {
+            return true;
+        }
+        var room = getroom(myroom);
+        var me = getuser(myid);
+        if (room && me && room.owner && me.idreg && room.owner == me.idreg) {
+            return true;
+        }
+        return false;
+    } catch (e) {
+        return false;
+    }
+}
+
+function applyMicAvailabilityUI() {
+    getMicBarRoot().find(".prod").each(function () {
+        var prod = $(this);
+        var slot = String(prod.attr("data") || "");
+        var slotNum = parseInt(slot, 10);
+        var outOfRange = !slotNum || slotNum > roomMicCount;
+        var unavailable = outOfRange || !!roomLockedSlots[slot];
+        prod.toggle(!outOfRange);
+        prod.toggleClass("slot-locked", unavailable);
+        var icon = prod.find(".fa-microphone, .fa-lock").first();
+        if (icon && icon.length) {
+            if (unavailable) {
+                icon.removeClass("fa-microphone").addClass("fa-lock");
+            } else {
+                icon.removeClass("fa-lock").addClass("fa-microphone");
+            }
+        }
+        var number = prod.find(".number");
+        if (number && number.length) {
+            if (canManageStageMicSlots() && !outOfRange) {
+                number.attr("title", "Click to lock/unlock this mic");
+                number.css("cursor", "pointer");
+            } else {
+                number.removeAttr("title");
+                number.css("cursor", "");
+            }
+        }
+    });
+}
+function setStageLocalAudioEnabled(enabled) {
+    var desired = !!enabled;
+    var applied = false;
+    
+    try {
+        if (window.call && typeof call.setLocalAudio === "function") {
+            call.setLocalAudio(desired);
+            applied = true;
+        }
+    } catch (err) {
+        console.log("setLocalAudio failed:", err);
+    }
+
+    try {
+        if (ie && typeof ie.getAudioTracks === "function") {
+            var tracks = ie.getAudioTracks();
+            if (tracks && tracks.length) {
+                for (var i = 0; i < tracks.length; i++) {
+                    if (tracks[i].readyState !== "ended") {
+                        tracks[i].enabled = desired;
+                        applied = true;
+                    }
+                }
+            }
+        }
+    } catch (err2) {
+        console.log("legacy mic toggle failed:", err2);
+    }
+
+    try {
+        if (typeof ic !== "undefined" && ic && ic.peeres) {
+            Object.keys(ic.peeres).forEach(function (slotKey) {
+                var peers = ic.peeres[slotKey] || {};
+                Object.keys(peers).forEach(function (peerKey) {
+                    var peerObj = peers[peerKey];
+                    var pc = peerObj && (peerObj.pc || peerObj.peerConnection || peerObj.connection);
+                    if (!pc || typeof pc.getSenders !== "function") {
+                        return;
+                    }
+                    pc.getSenders().forEach(function (sender) {
+                        if (sender && sender.track && sender.track.kind === "audio" && sender.track.readyState !== "ended") {
+                            sender.track.enabled = desired;
+                            applied = true;
+                        }
+                    });
+                });
+            });
+        }
+    } catch (err3) {
+        console.log("sender track toggle failed:", err3);
+    }
+
+    try {
+        if (socket && myid) {
+            socket.emit("broadcasting", {
+                cmd: "mic-state",
+                muted: !desired
+            });
+        }
+    } catch (err4) {
+        console.log("mic-state emit failed:", err4);
+    }
+
+    return applied;
+}
+function fmute(e) {
+    e.preventDefault(), e.stopPropagation();
+    var t = $(this);
+    if (t.hasClass("stopmic")) {
+        var o = t.parent().parent().parent(),
+            n = o.attr("id").replace("prod", "");
+        if (n === myid || power.createroom) {
+            fm({
+                it: o.attr("data"),
+                target: n,
+                type: "hang-up"
+            });
+        }
+        t.parent().parent().parent().find("#showpf").hide();
+    } else if (t.hasClass("sounds")) {
+        var scope = t.parent().parent().parent();
+        var targetId = (scope.attr("id") || "").replace("prod", "");
+        var canControlOtherMic = (targetId === myid);
+        if (!canControlOtherMic) {
+            if (window.__voiceTrace) {
+                window.__voiceTrace("sound:forbidden", { targetId: targetId, actor: myid });
+            }
+            scope.find("#showpf").hide();
+            return;
+        }
+        var isMicOn = t.attr("data-mic-on") === "1";
+        {
+            if (isMicOn) {
+                setStageLocalAudioEnabled(false);
+                t.attr("data-mic-on", "0");
+                t.text("Unmute");
+                scope.find(".ismute").show();
+            } else {
+                setStageLocalAudioEnabled(true);
+                t.attr("data-mic-on", "1");
+                t.text("Mute");
+                scope.find(".ismute").hide();
+            }
+        }
+        scope.find("#showpf").hide();
+    } else if (t.hasClass("profiles")) {
+        var name = t.attr("id");
+        upro(name);
+        t.parent().parent().parent().find("#showpf").hide();
+    }
+}
+function fmutes(e) {
+    e.preventDefault(), e.stopPropagation();
+    var t = $(this);
+    var o = t.parent(),
+        n = o.attr("id").replace("prod", "");
+    name = t.find("#name").attr("class");
+    if (n === myid || power.createroom) {
+        $(".stopmic").css("display", "block");
+    } else {
+        $(".stopmic").css("display", "none");
+    }
+    if (t.find("#showpf").css("display") == "block") {
+        t.find("#showpf").hide();
+    } else {
+        if (spsh) {
+            spsh.hide();
+        }
+        t.find("#showpf").show();
+        spsh = t.find("#showpf");
+    }
+}
+function mutedall() {
+    $(".prod").find("audio").each(function () {
+        if (this.paused) {
+            this.play();
+            clearInterval(isstopmic);
+            $(".ismute").hide();
+        } else {
+            this.pause();
+            isstopmic = setInterval(() => {
+                this.pause();
+            }, 2000);
+            $(".ismute").show();
+        }
+    });
+}
+function fp() {
+    if (isrecorder == false && istalkromm == false) {
+
+        var e = $(phtml);
+      
+        e.find(".sounds").attr("data-mic-on", "0").text("Mute");
+        e.find(".evant").off().click(fmutes), e.find(".evant i").off().click(fmute), e.find(".prod").off().click(function () {
+            var e = $(this),
+                t = e.attr("data"),
+                o = ia[t];
+                var cs,nn=0,mm;
+                // for(e;nn<=5;n++){
+                //     console.log(e.find("id"));
+                //     if(e.find("id")[nn]==myid)
+                //     break
+                // }
+            if (o && o.ev) {
+                var n = e.find("audio")[0];
+                if (o.id === myid) {
+                    if (window.__voiceTrace) {
+                        window.__voiceTrace("stage:duplicateJoinBlocked", { slot: t, user: myid });
+                    }
+                    return;
+                }
+            }
+            t = String(t || "");
+            if (!isSlotAvailableForJoin(t)) {
+                alert("ï؟½ï؟½ï؟½ ï؟½ï؟½ï؟½ï؟½ï؟½ï؟½ ï؟½ï؟½ï؟½ ï؟½ï؟½ï؟½ï؟½ ï؟½ï؟½ ï؟½ï؟½ï؟½ ï؟½ï؟½ï؟½ï؟½ï؟½ï؟½");
+                return;
+            }
+            return getuser(myid).rep >= istalkmicro ? void ( navigator.mediaDevices.getUserMedia(getStageAudioConstraints()).then(function (n) {
+                (ie = n), fq(e, !0, n), socket.emit("broadcasting", {
+                    cmd: "new",
+                    it: t
+                }), (o.ev = !0), (o.id = myid);
+            }).catch(function (e) {
+                fk(e, t, myid);
+            })) : void alert("ï؟½ï؟½ï؟½ ï؟½ï؟½ï؟½ï؟½ï؟½ï؟½ï؟½ ï؟½ï؟½ï؟½ï؟½ï؟½ï؟½ï؟½ï؟½ ï؟½ï؟½ï؟½ï؟½ï؟½ï؟½" + " " + istalkmicro);
+        });
+        e.find(".prod .number").off("click").on("click", function (ev) {
+            ev.preventDefault();
+            ev.stopPropagation();
+            if (!canManageStageMicSlots()) {
+                return;
+            }
+            var prod = $(this).closest(".prod");
+            var slot = String(prod.attr("data") || "");
+            var slotNum = parseInt(slot, 10);
+            if (!slotNum || slotNum < 1 || slotNum > roomMicCount) {
+                return;
+            }
+            var isLocked = !!roomLockedSlots[slot];
+            socket.emit("broadcasting", {
+                cmd: isLocked ? "unlock-slot" : "lock-slot",
+                it: slot
+            });
+        });
+        getMicBarRoot().html(e);
+        getMicBarRoot().css("padding", "3px");
+    } else {
+        alert("الرجاء المحاولة في وقت لاحق");
+    }
+}
+function fq(e, t, o) {
+    var n = document.createElement("audio");
+    (n.srcObject = o), (n.muted = t), (n.autoplay = !0), (n.onpause = function () {
+       // e.removeClass("is_speaking");
+    }), (n.onplay = function () {
+        e.addClass("is_speaking");
+    }), n.addEventListener("ended", () => {
+        //e.removeClass("is_speaking");
+    });
+    n.addEventListener("canplay", () => {
+        e.addClass("is_speaking");
+    });
+    n.addEventListener("canplaythrough", () => {
+        n.play();
+    }), n.play(), $(n).appendTo(e);
+}
+var ib = null;
+
+function clearSpeakingGlow() {
+    getMicBarRoot().find(".prod").removeClass("speaking-gold");
+}
+
+function setSpeakingGlow(userId) {
+    clearSpeakingGlow();
+    if (!userId) {
+        return;
+    }
+    $("#prod" + userId).addClass("speaking-gold");
+}
+function fx(e) {
+    switch (e.cmd) {
+        case "new":
+            if (e.user) {
+            
+                if(ia[e.it].ev === false){
+                 
+                   
+                }
+                (ia[e.it].ev = !0), (ia[e.it].id = e.user);
+                var t = getuser(e.user),
+                    o = getMicBarRoot().find(".prod[data='" + e.it + "']");
+                if (e.user === myid) {
+                    var isMutedByStateNew = !!(micMutedUsers && micMutedUsers[String(myid)]);
+                    setStageLocalAudioEnabled(!isMutedByStateNew);
+                    if (shouldUseLegacyStageRtc()) {
+                        ib = e.it;
+                        for (var uix = 0; uix < users.length; uix++) {
+                            var uu = users[uix];
+                            if (!uu || uu.id === myid || uu.roomid !== myroom) {
+                                continue;
+                            }
+                            fn(uu.id, ib);
+                        }
+                    }
+                    if (window.__voiceTrace) {
+                        window.__voiceTrace("stage:autoAudioState", { slot: e.it, user: e.user, enabled: !isMutedByStateNew });
+                    }
+                }
+                o.attr("id", "prod" + t.id), o.find("#showpf > .sounds").attr("id", t.id), o.find("#showpf > .profiles").attr("id", t.id), o.children().hide(), o.find("#name").text(t.topic.slice(0, 8)), o.css("background-image", "url(" + removegifpic(t.pic) + ")"), o.find(".evant").show();
+                
+            } else {
+
+                ib = e.it;
+                for (var t, n = 0; n < users.length; n++)(t = users[n]), t.id !== myid && t.roomid === myroom && fn(t.id, ib);
+               
+            }
+            break;
+        case "err":
+            fs(e.msg);
+            break;
+        case "speaking":
+            setSpeakingGlow(e.user || "");
+            break;
+        case "send":
+            fo(e.msgString);
+            break;
+        case "rleave":
+           
+            ft(e.user);
+            if (e.user) { delete micMutedUsers[e.user]; setSpeakingGlow(""); }
+            break;
+            case "rleaves":
+             
+           
+                ft(e.user);
+            if (e.user) { delete micMutedUsers[e.user]; setSpeakingGlow(""); }
+                break;
+        case "rjoin":
+            if (shouldUseLegacyStageRtc() && e.user && e.user !== myid && ie) {
+                var mySlot = getMyStageSlot();
+                if (mySlot) {
+                    fn(e.user, mySlot);
+                }
+            }
+            break;
+        case "all":
+            if(   flagsound==0)
+            {
+                main(myroom || null);
+                joinRoom();
+                flagsound=1;
+            }
+            // console.log("brodcast");
+            // console.log(e.data);
+            getMicBarRoot().html(""), fp(), (ia = e.data || {});
+            roomMicCount = parseInt(e.micCount, 10) || 5;
+            if (roomMicCount < 1) roomMicCount = 1;
+            if (roomMicCount > 5) roomMicCount = 5;
+            roomLockedSlots = { "1": 0, "2": 0, "3": 0, "4": 0, "5": 0 };
+            micMutedUsers = {};
+            if (e.mutedUsers && typeof e.mutedUsers === "object") {
+                $.each(e.mutedUsers, function (uid, muted) {
+                    micMutedUsers[String(uid)] = !!muted;
+                });
+            }
+            if (e.lockedSlots && typeof e.lockedSlots === "object") {
+                for (var lk = 1; lk <= 5; lk++) {
+                    var lks = String(lk);
+                    roomLockedSlots[lks] = e.lockedSlots[lks] ? 1 : 0;
+                }
+            }
+            applyMicAvailabilityUI();
+            e.data && $.each(e.data, function (o, e) {
+                if (e.ev) {
+                //   console.log(e.ev);
+                    var t = getuser(e.id),
+                        n = getMicBarRoot().find(".prod[data='" + o + "']");
+                    if (e.id === myid) {
+                        var isMutedByState = !!(micMutedUsers && micMutedUsers[String(myid)]);
+                        setStageLocalAudioEnabled(!isMutedByState);
+                        if (window.__voiceTrace) {
+                            window.__voiceTrace("stage:autoAudioStateFromAll", { slot: o, user: e.id, enabled: !isMutedByState });
+                        }
+                    }
+                    n.attr("id", "prod" + t.id), n.find("#showpf > .sounds").attr("id", t.id), n.find("#showpf > .profiles").attr("id", t.id), n.children().hide(), n.find("#name").text(t.topic.slice(0, 8)), n.css("background-image", "url(" + removegifpic(t.pic) + ")"), n.find(".evant").show();
+            
+                }else{
+                    // console.log(e.ev);
+                }
+            });
+    }
+}
+function fo(t) {
+    var o = JSON.parse(t);
+    switch (o.type) {
+        case "video-offer":
+            fg(o);
+            break;
+        case "video-answer":
+            fh(o);
+            istalkromm = true;
+            break;
+        case "new-ice-candidate":
+            fi(o);
+            break;
+        case "hang-up":
+
+            var n = $("#prod" + o.target);
+            if (myid === o.target) {
+                ia[o.it].id === myid && ((ia[o.it].id = ""), (ia[o.it].ev = !1)), (istalkromm = false);
+                n.children().show(), n.find(".ismute").hide(), n.removeClass("is_speaking"), n.find(".evant").hide(), n.find("audio").remove(), n.css("background-image", ""), n.attr("id", "");
+            
+                if (myid === o.target)
+                setStageLocalAudioEnabled(false);
+
+                inmic=false;
+            }
+            $.each(ic.peeres[o.it], function (e, t) {
+                fj(t.socketId, t.it);
+            });
+    }
+}
+var ic = {
+    peeres: {
+        1: {},
+        2: {},
+        3: {},
+        4: {},
+        5: {}
+    },
+    get: function (e, t) {
+        if (!t || !e) return !1;
+        var o = this.peeres[t];
+        return o[e];
+    },
+    set: function (e, t) {
+        if (!t.it) return !1;
+        var o = this.peeres[t.it];
+        o[e] = t;
+    },
+    delete: function (e, t) {
+        if (!t) return !1;
+        var o = this.peeres[t];
+        delete o[e];
+    },
+};
+function getStageAudioConstraints() {
+    return {
+        audio: {
+            channelCount: 1,
+            sampleRate: 16000,
+            sampleSize: 16,
+            echoCancellation: true,
+            noiseSuppression: true,
+            autoGainControl: true
+        }
+    };
+}
+var iceDisconnectTimers = {};
+async function fr(e, t) {
+    var iceServers = Array.isArray(window.RTC_ICE_SERVERS) && window.RTC_ICE_SERVERS.length
+        ? window.RTC_ICE_SERVERS
+        : [
+            { urls: "stun:stun.l.google.com:19302" },
+            { urls: "stun:stun1.l.google.com:19302" }
+        ];
+    var o = new RTCPeerConnection({
+        iceServers: iceServers,
+    });
+    return (o.socketId = e), (o.it = t), (o.onicecandidate = fa), (o.oniceconnectionstatechange = fb), (o.onicegatheringstatechange = fc), (o.onsignalingstatechange = fd), (o.onnegotiationneeded = fe), (o.ontrack = ff), ic.set(e, o), o;
+}
+function fa(e) {
+    e.candidate && fm({
+        type: "new-ice-candidate",
+        it: e.currentTarget.it,
+        target: e.currentTarget.socketId,
+        candidate: e.candidate
+    });
+}
+function fb(e) {
+    var t = ic.get(e.currentTarget.socketId, e.currentTarget.it);
+    if (!t) {
+        return;
+    }
+    var timerKey = String(t.it || "") + ":" + String(t.socketId || "");
+    if (iceDisconnectTimers[timerKey]) {
+        clearTimeout(iceDisconnectTimers[timerKey]);
+        delete iceDisconnectTimers[timerKey];
+    }
+    switch (t.iceConnectionState) {
+        case "connected":
+        case "completed":
+            return;
+        case "failed":
+            if (typeof t.restartIce === "function") {
+                t.restartIce();
+            } else {
+                fj(e.currentTarget.socketId, t.it);
+            }
+            break;
+        case "closed":
+            fj(e.currentTarget.socketId, t.it);
+            break;
+        case "disconnected":
+            // Weak mobile networks can flap into disconnected briefly.
+            // Give ICE a chance to recover before force-closing.
+            iceDisconnectTimers[timerKey] = setTimeout(function () {
+                var p = ic.get(e.currentTarget.socketId, e.currentTarget.it);
+                if (!p) {
+                    return;
+                }
+                if (p.iceConnectionState === "disconnected") {
+                    if (typeof p.restartIce === "function") {
+                        p.restartIce();
+                    }
+                    setTimeout(function () {
+                        var p2 = ic.get(e.currentTarget.socketId, e.currentTarget.it);
+                        if (p2 && p2.iceConnectionState === "disconnected") {
+                            fj(e.currentTarget.socketId, p2.it);
+                        }
+                    }, 4000);
+                }
+            }, 5000);
+    }
+}
+function fc(e) {
+    ic.get(e.currentTarget.socketId, e.currentTarget.it);
+}
+function fd(e) {
+    var t = ic.get(e.currentTarget.socketId, e.currentTarget.it);
+    switch (t.signalingState) {
+        case "closed":
+            fj(e.currentTarget.socketId, t.it);
+    }
+}
+async function fe(e) {
+    try {
+        var t = ic.get(e.currentTarget.socketId, e.currentTarget.it);
+        const o = await t.createOffer();
+        if ("stable" != t.signalingState) return;
+        await t.setLocalDescription(o), fm({
+            it: t.it,
+            target: t.socketId,
+            type: "video-offer",
+            sdp: t.localDescription
+        });
+    } catch (e) {
+        fl(e);
+    }
+}
+function ff(t) {
+    fq($("#prod" + t.currentTarget.socketId), !1, t.streams[0]);
+}
+function fm(e) {
+    var t = JSON.stringify(e);
+    socket.emit("broadcasting", {
+        cmd: "send",
+        mj: t
+    });
+}
+function fj(t, o) {
+    var n = ic.get(t, o),
+        s = $("#prod" + t + " audio");
+        
+    if (n) {
+        
+        if ((ia[o].id === t && ((ia[o].id = ""), (ia[o].ev = !1)), (n.ontrack = null), (n.onnicecandidate = null), (n.oniceconnectionstatechange = null), (n.onsignalingstatechange = null), (n.onicegatheringstatechange = null), (n.onnotificationneeded = null), n.getTransceivers().forEach((e) => e.stop()), s.length && s.parent().attr("data") === o)) {
+            s.paused = !0;
+            var d = $("#prod" + t);
+            d.children().show(), d.removeClass("is_speaking"), d.find(".ismute").hide(), d.find(".evant").hide(), d.find("audio").remove(), d.css("background-image", ""), d.attr("id", "");
+        }
+        n.close(), ic.delete(t, o);
+    }
+}
+var id = {},
+    ie = null;
+function hangUpCall(e) {
+    fj(), fm({
+        target: e,
+        type: "hang-up"
+    });
+}
+async function fn(e, t) {
+    if (e === myid) return void fs("لايمكنك طلب الاتصال مع نفسك");
+    if (!ie || typeof ie.getTracks !== "function") {
+        return;
+    }
+    var o = ic.get(e, t);
+    o || (o = await fr(e, t));
+    try {
+        ie.getTracks().forEach(function (track) {
+            if (!track || track.readyState === "ended") {
+                return;
+            }
+            var alreadyAdded = false;
+            try {
+                if (typeof o.getSenders === "function") {
+                    var senders = o.getSenders() || [];
+                    for (var si = 0; si < senders.length; si++) {
+                        var st = senders[si] && senders[si].track;
+                        if (st && st.id && track.id && st.id === track.id) {
+                            alreadyAdded = true;
+                            break;
+                        }
+                    }
+                }
+            } catch (senderErr) { }
+            if (alreadyAdded) {
+                return;
+            }
+            try {
+                if (typeof o.addTrack === "function") {
+                    o.addTrack(track, ie);
+                } else if (typeof o.addTransceiver === "function") {
+                    o.addTransceiver(track, {
+                        streams: [ie]
+                    });
+                }
+            } catch (addErr) {
+                try {
+                    if (typeof o.addTransceiver === "function") {
+                        o.addTransceiver(track, {
+                            streams: [ie]
+                        });
+                    }
+                } catch (fallbackErr) {
+                    fl(fallbackErr || addErr);
+                }
+            }
+        });
+    } catch (o) {
+        fk(o, t, e);
+    }
+}
+
+async function fg(e) {
+    try {
+        var t = ic.get(e.user, e.it);
+        t || (t = await fr(e.user, e.it));
+        var o = new RTCSessionDescription(e.sdp);
+        await t.setRemoteDescription(o), await t.setLocalDescription(await t.createAnswer()), fm({
+            it: e.it,
+            target: e.user,
+            type: "video-answer",
+            sdp: t.localDescription
+        });
+    } catch (e) {
+        fl(e);
+    }
+}
+async function fh(e) {
+    var t = ic.get(e.user, e.it);
+    await t.setRemoteDescription(e.sdp).catch(fl);
+}
+async function fi(e) {
+    var t = ic.get(e.user, e.it),
+        o = new RTCIceCandidate(e.candidate);
+    try {
+        await t.addIceCandidate(o);
+    } catch (e) {
+        fl(e);
+    }
+}
+function fk(e, t, o) {
+    switch (e.name) {
+        case "NotFoundError":
+            fs("غير قادر على الانظام الى البث الصوتي بسبب ان هناك مشكله بالوصل الى الميكروفون الخاص بك");
+            break;
+        case "SecurityError":
+        case "PermissionDeniedError":
+            break;
+        default:
+            fs("خطأ في الى الميكروفون");
+    }
+    fj(o, t);
+}
+function fl(e) {
+    console.log(`Error ${e.name}: ${e.message}`);
+}
+function fs(e) {
+    ondata("not", {
+        force: !0,
+        msg: e,
+        user: ""
+    });
+}
+window.__appRealFt = ft;
+window.__appRealIsSlotAvailableForJoin = isSlotAvailableForJoin;
+window.__appRealGetFirstAvailableSlot = getFirstAvailableSlot;
+window.__appRealCanManageStageMicSlots = canManageStageMicSlots;
+window.__appRealApplyMicAvailabilityUI = applyMicAvailabilityUI;
+window.__appRealSetStageLocalAudioEnabled = setStageLocalAudioEnabled;
+window.__appRealFmute = fmute;
+window.__appRealFmutes = fmutes;
+window.__appRealMutedAll = mutedall;
+window.__appRealFp = fp;
+window.__appRealFq = fq;
+window.__appRealClearSpeakingGlow = clearSpeakingGlow;
+window.__appRealSetSpeakingGlow = setSpeakingGlow;
+window.__appRealFx = fx;
+window.__appRealFo = fo;
+window.__appRealGetStageAudioConstraints = getStageAudioConstraints;
+window.__appRealFa = fa;
+window.__appRealFb = fb;
+window.__appRealFc = fc;
+window.__appRealFd = fd;
+window.__appRealFe = fe;
+window.__appRealFf = ff;
+window.__appRealFm = fm;
+window.__appRealFj = fj;
+window.__appRealHangUpCall = hangUpCall;
+window.__appRealFn = fn;
+window.__appRealFg = fg;
+window.__appRealFh = fh;
+window.__appRealFi = fi;
+window.__appRealFk = fk;
+window.__appRealFl = fl;
+window.__appRealFs = fs;
+window.__appStageRtcReady = true;
+})();

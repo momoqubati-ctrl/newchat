@@ -3943,12 +3943,6 @@ async function fi(e) { if (typeof window.__appRealFi === "function") { return wi
 function fk(e, t, o) { ensureAppStageRtcLoaded().then(function(){ if (typeof window.__appRealFk === "function") { window.__appRealFk(e, t, o); } }).catch(function(){}); }
 function fl(e) { ensureAppStageRtcLoaded().then(function(){ if (typeof window.__appRealFl === "function") { window.__appRealFl(e); } }).catch(function(){}); }
 function fs(e) { ensureAppStageRtcLoaded().then(function(){ if (typeof window.__appRealFs === "function") { window.__appRealFs(e); } }).catch(function(){}); }
-    ondata("not", {
-        force: !0,
-        msg: e,
-        user: ""
-    });
-}
 uf = {
     kw: "الكويت",
     et: "إثيوبيا",
