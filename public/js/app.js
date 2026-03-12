@@ -3439,15 +3439,7 @@ function ondata(cmd, data) {
             case "bc^":
                 if (myid) {
                     if (data.likes) {
-                        var islike = JSON.parse(data.likes);
-                        for (var i = 1; i < 7; i++) {
-                            var ee = $(".bid" + data.bid + " .like" + i);
-                            if (ee.length > 0) {
-                                if (filteredArray(islike, "state", i).length > 0) {
-                                    ee.text(filteredArray(islike, "state", i).length);
-                                }
-                            }
-                        }
+                        applyWallLikeCounts(data.bid, data.likes);
                     }
                 };
                 break;
@@ -4907,6 +4899,43 @@ function wallLikeClick(el, bid, state, ev) {
     return false;
 }
 
+var pendingWallLikeCounts = {};
+
+function parseArrayPayload(value) {
+    if ($.isArray(value)) {
+        return value;
+    }
+    if (typeof value === "string" && value.trim() !== "") {
+        try {
+            var parsed = JSON.parse(value);
+            return $.isArray(parsed) ? parsed : [];
+        } catch (e) {
+            return [];
+        }
+    }
+    return [];
+}
+
+function applyWallLikeCounts(bid, likesPayload) {
+    var bidStr = String(bid || "");
+    if (!bidStr) {
+        return false;
+    }
+    var row = $(".bid" + bidStr);
+    if (!row.length) {
+        pendingWallLikeCounts[bidStr] = likesPayload;
+        return false;
+    }
+    var likesList = parseArrayPayload(likesPayload);
+    var heartBtn = row.find(".like2");
+    if (heartBtn.length) {
+        var heartCount = filteredArray(likesList, "state", 2).length;
+        heartBtn.text(heartCount > 0 ? heartCount : "\u00A0");
+    }
+    delete pendingWallLikeCounts[bidStr];
+    return true;
+}
+
 var pendingMessageRenderQueues = {};
 var pendingMessageRenderScheduled = false;
 
@@ -5051,16 +5080,8 @@ function AddMsg(wid, data, options) {
             width: "100%"
         });
         msg.addClass("bid" + data.bid);
-        if (data.bcc) {
-            var vxsa = JSON.parse(data.bcc);
-        } else {
-            var vxsa = data.bcc;
-        }
-        if (data.likes) {
-            var liks = JSON.parse(data.likes);
-        } else {
-            var liks = data.likes;
-        }
+        var vxsa = parseArrayPayload(data.bcc);
+        var liks = parseArrayPayload(data.likes);
         if (power.delbc || data.lid == getuser(myid).lid) {
             msg.append("<a id='remove' onclick=\"send('delbc',{bid:'" + data.bid + '\'})" style="padding: 1px;padding-left: 3px;border: 2px solid #b01813;background-color: #b01813 !important;border-radius: 6px;margin: 1px 0px 0 1px;" class="btn minix btn-primary fa fa-times ' + (dbcb == false ? "fl" : "fr") + '">&nbsp;</a>');
         }
@@ -5101,6 +5122,9 @@ function AddMsg(wid, data, options) {
         msg.prependTo(w);
     } else {
         msg.appendTo(w);
+    }
+    if (data.bid != null) {
+        applyWallLikeCounts(data.bid, (data.likes != null ? data.likes : pendingWallLikeCounts[String(data.bid)]));
     }
     trimMessageList(w, isbc);
     if (!options.skipViewportUpdate) {
