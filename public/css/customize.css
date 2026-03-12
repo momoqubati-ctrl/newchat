@@ -1126,9 +1126,7 @@ button.close {
     overflow: hidden;
 }
 
-#wall .Del_com {
-    margin-top: 8px;
-}
+
 
 #d2 .Del_com, .bgg .Del_com {
     display: none !important;
