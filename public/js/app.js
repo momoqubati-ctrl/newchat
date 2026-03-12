@@ -241,8 +241,27 @@ function deviceget() {
     return {};
 }
 function st() {}
+var __appStartupBundlesPromise = null;
+function ensureAppStartupBundlesLoaded() {
+    if (__appStartupBundlesPromise) {
+        return __appStartupBundlesPromise;
+    }
+    __appStartupBundlesPromise = Promise.all([
+        ensureAppStorageLoaded(),
+        ensureAppBootstrapLoaded(),
+        ensureAppMicProvidersLoaded(),
+        ensureAppLayoutLoaded(),
+        ensureAppRuntimeLoaded()
+    ]).then(function () {
+        return true;
+    }).catch(function (err) {
+        __appStartupBundlesPromise = null;
+        throw err;
+    });
+    return __appStartupBundlesPromise;
+}
 function load() {
-    ensureAppRuntimeLoaded().then(function () {
+    ensureAppStartupBundlesLoaded().then(function () {
         if (typeof window.__appRuntimeLoad === "function") {
             window.__appRuntimeLoad();
         }
@@ -300,7 +319,7 @@ function touchPresenceOnSend() {
     }).catch(function () {});
 }
 function newsock() {
-    ensureAppRuntimeLoaded().then(function () {
+    ensureAppStartupBundlesLoaded().then(function () {
         if (typeof window.__appRuntimeNewSock === "function") {
             window.__appRuntimeNewSock();
         }
