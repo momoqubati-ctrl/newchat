@@ -177,6 +177,32 @@ function buildWallCardMessage(rawMsg, link, limit) {
     return "<div class'ssss' style='padding: 0px;width: 100%;color: rgb(0, 0, 0);border: 1px solid #ddd !important;border-radius: 19px !important;background: #f3f3f3 !important;padding: 10px !important;text-align: center;'>" + "<a href=" + link + ' target="_blank"  class="uplink">' + link + "</a>" + "<br/>" + ektisara(String(rawMsg || "").slice(0, limit)) + "</div>";
 }
 
+function getLikeStateCount(likesPayload, stateValue) {
+    const targetState = parseInt(stateValue, 10) || 0;
+    let list = [];
+    if (Array.isArray(likesPayload)) {
+        list = likesPayload;
+    } else if (typeof likesPayload === "string" && likesPayload.trim() !== "") {
+        try {
+            const parsed = JSON.parse(likesPayload);
+            if (Array.isArray(parsed)) {
+                list = parsed;
+            }
+        } catch (e) {}
+    }
+    if (!list.length) {
+        return 0;
+    }
+    let count = 0;
+    for (let i = 0; i < list.length; i++) {
+        const row = list[i] || {};
+        if ((parseInt(row.state, 10) || 0) === targetState) {
+            count += 1;
+        }
+    }
+    return count;
+}
+
 function bumpSenderEvaluation(socketId, amount) {
     const user = UserInfo[socketId];
     const index = getOnlineIndexBySocketId(socketId);
@@ -7883,8 +7909,12 @@ io.on("connection", function (socket) {
                     BarsRepo.getAll().then((datavb) => {
                         if (datavb && BarFix) {
                             for (var i = 0; i < datavb.length; i++) {
-                                socket.emit("msg", { cmd: "bc", data: datavb[i], numb: 0 });
-                                socket.emit("msg", { cmd: "bc^", data: datavb[i] });
+                                const wallRow = Object.assign({}, datavb[i], {
+                                    numb: 0,
+                                    like2_count: getLikeStateCount(datavb[i].likes, 2)
+                                });
+                                socket.emit("msg", { cmd: "bc", data: wallRow });
+                                socket.emit("msg", { cmd: "bc^", data: wallRow });
                             }
                         }
                     });
@@ -9688,6 +9718,7 @@ io.on("connection", function (socket) {
                                 cmd: "bc",
                                 data: {
                                     numb: 1,
+                                    like2_count: 0,
                                     bcc: JSON.stringify([]),
                                     likes: JSON.stringify([]),
                                     bg: senderBase.bg,
@@ -9876,6 +9907,7 @@ io.on("connection", function (socket) {
                             cmd: "bc",
                             data: {
                                 numb: 1,
+                                like2_count: 0,
                                 bcc: JSON.stringify([]),
                                 likes: JSON.stringify([]),
                                 bg: senderBase.bg,
@@ -11333,7 +11365,7 @@ io.on("connection", function (socket) {
                                             });
                                         }
                                     });
-                                    io.emit("msg", { cmd: "bc^", data: { bid: data.data.bid, likes: JSON.stringify(listlike) } });
+                                    io.emit("msg", { cmd: "bc^", data: { bid: data.data.bid, likes: JSON.stringify(listlike), like2_count: getLikeStateCount(listlike, 2) } });
                                 }
                             });
                         }
