@@ -4807,6 +4807,68 @@ function StartLove() {
     }, 5000);
 }
 var msglist = [];
+function enhanceMessageMediaLinks(msg) {
+    var links = msg.find("a.uplink");
+    if (!links.length) {
+        return;
+    }
+    links.each(function () {
+        var linkEl = $(this);
+        var lnk = linkEl.attr("href") || "";
+        var ext = lnk.split(".").pop().toLowerCase();
+        var mim = mime[ext] || "";
+        var button = null;
+        if (mim.match(/image/i)) {
+            button = $("<button class='btn fl fa fa-image'>عرض الصوره</button>");
+            button.on("click", function () {
+                $("<a href='" + lnk + "' target='_blank'><img style='max-width:240px;max-height:200px; margin-bottom:10px; box-shadow:1px 1px 6px 3px #999;' src='" + lnk + "' class='hand fitimg'></a>").insertAfter(button);
+                button.remove();
+            });
+        } else if (mim.match(/video/i)) {
+            button = $("<button class='btn fl fa fa-youtube-play'>عرض الفيديو</button>");
+            button.on("click", function () {
+                $("<video style='width:95%;max-height:200px;' controls><source src='" + lnk + "'></video>").insertAfter(button);
+                button.remove();
+            });
+        } else if (mim.match(/audio/i)) {
+            button = $("<button class='btn fl fa fa-youtube-play'>مقطع صوت</button>");
+            button.on("click", function () {
+                $("<audio style='width:100%;' controls><source src='" + lnk + "' type='audio/mpeg'></audio>").insertAfter(button);
+                button.remove();
+            });
+        }
+        if (button) {
+            button.insertAfter(linkEl);
+            linkEl.remove();
+        }
+    });
+}
+
+function trimMessageList(container, isBroadcast) {
+    var maxItems = isBroadcast ? 100 : 36;
+    var items = container.children(".mm");
+    var extra = items.length - maxItems;
+    if (extra <= 0) {
+        return;
+    }
+    if (isBroadcast) {
+        items.slice(-extra).remove();
+    } else {
+        items.slice(0, extra).remove();
+    }
+}
+
+function keepMessageViewportStable(container, msg, isBroadcast) {
+    if (isBroadcast) {
+        if (container[0].scrollTop === 0) {
+            container.scrollTop(msg.innerHeight());
+        }
+        container[0].scrollTop = 0;
+        return;
+    }
+    scrollRoomFeedToLatest(container);
+}
+
 function AddMsg(wid, data) {
 
     if (wid == "stor") {
@@ -4815,14 +4877,20 @@ function AddMsg(wid, data) {
         return
     }
     var msg = $(umsg);
+    var msgPic = msg.find(".u-pic");
+    var msgAgo = msg.find(".tago");
+    var msgTopic = msg.find(".u-topic");
+    var msgReply = msg.find(".u-rply");
+    var msgBody = msg.find(".u-msg");
+    var msgIcon = msg.find(".u-ico");
     var u = getuser(data.uid);
-    msg.find(".u-pic").css("background-image", 'url("' + removegifpic(data.pic) + '")').attr("onclick", `upro('${data.uid}');`);
-    msg.find(".tago").attr("ago", data.t);
-    msg.find(".u-topic").html(data.topic).css("color", data.ucol);
+    msgPic.css("background-image", 'url("' + removegifpic(data.pic) + '")').attr("onclick", `upro('${data.uid}');`);
+    msgAgo.attr("ago", data.t);
+    msgTopic.html(data.topic).css("color", data.ucol);
     if (data.reply) {
         msg.css("background", "aliceblue");
-        msg.find(".u-rply").css("display", "block");
-        msg.find(".u-rply").html('<div class="grid-container" style="margin-left:0px;border-radius:0px;border-left:4px solid cornflowerblue">' +
+        msgReply.css("display", "block");
+        msgReply.html('<div class="grid-container" style="margin-left:0px;border-radius:0px;border-left:4px solid cornflowerblue">' +
             '<div class="item3" style="text-align:left">' +
             data.reply.topic +
             "</div>" +
@@ -4844,7 +4912,7 @@ function AddMsg(wid, data) {
     if (data.brbWinner) {
         data.msg = renderBrbWinnerMarkup(data.brbWinner, data.msg || "فائز بوت برب");
     }
-    msg.find(".u-msg").html(data.msg).css("color", data.mcol);
+    msgBody.html(data.msg).css("color", data.mcol);
     if (data.class != null) {
         msg.addClass(data.class);
     }
@@ -4852,15 +4920,15 @@ function AddMsg(wid, data) {
     if (u != null) {
         var ico = getico(u);
         if (ico != "") {
-            msg.find(".u-ico").attr("src", ico);
+            msgIcon.attr("src", ico);
         }
-        msg.find(".u-topic").css({
+        msgTopic.css({
             color: u.ucol,
             "background-color": u.bg
         });
     } else {
-        msg.find(".u-ico").remove();
-        msg.find(".u-topic").css({
+        msgIcon.remove();
+        msgTopic.css({
             color: data.ucol || "#000",
             "background-color": data.bg || ""
         });
@@ -4915,58 +4983,14 @@ function AddMsg(wid, data) {
         }
     }
     var w = $(wid);
+    enhanceMessageMediaLinks(msg);
     if (isbc == true) {
         msg.prependTo(w);
     } else {
         msg.appendTo(w);
     }
-    $.each(msg.find("a.uplink"), function (i, e) {
-        var lnk = $(e).attr("href") || "";
-        var mim = mime[lnk.split(".").pop().toLowerCase()] || "";
-        if (mim.match(/image/i)) {
-            var ob = $("<button class='btn fl fa fa-image'>عرض الصوره</button>");
-            ob.insertAfter(e);
-            $(e).remove();
-            ob.click(function () {
-                $("<a href='" + lnk + "' target='_blank'><img style='max-width:240px;max-height:200px;    margin-bottom: 10px;    box-shadow: 1px 1px 6px 3px #999;' src='" + lnk + "' class='hand fitimg'></a>").insertAfter(ob);
-                ob.remove();
-            });
-        }
-        if (mim.match(/video/i)) {
-            var ob = $("<button class='btn fl fa fa-youtube-play'>عرض الفيديو</button>");
-            ob.insertAfter(e);
-            $(e).remove();
-            ob.click(function () {
-                $("<video style='width:95%;max-height:200px;' controls><source src='" + lnk + "'></video>").insertAfter(ob);
-                ob.remove();
-            });
-        }
-        if (mim.match(/audio/i)) {
-            var ob = $("<button class='btn fl fa fa-youtube-play'>مقطع صوت</button>");
-            ob.insertAfter(e);
-            $(e).remove();
-            ob.click(function () {
-                $("<audio style='width:100%;' controls><source src='" + lnk + "' type='audio/mpeg'></audio>").insertAfter(ob);
-                ob.remove();
-            });
-        }
-    });
-    if (isbc == true) {
-        if (w.find(".mm").length >= 100) {
-            $(wid + " .mm").last().remove();
-        }
-        if (w[0].scrollTop == 0) {
-            w.scrollTop(msg.innerHeight());
-        }
-        w.stop().animate({
-            scrollTop: 0
-        }, 100);
-    } else {
-        if (w.find(".mm").length >= 36) {
-            $(wid + " .mm").first().remove();
-        }
-        scrollRoomFeedToLatest(w);
-    }
+    trimMessageList(w, isbc);
+    keepMessageViewportStable(w, msg, isbc);
     return msg;
 }
 var isclose = false;
