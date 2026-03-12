@@ -5064,7 +5064,11 @@ function AddMsg(wid, data, options) {
         if (power.delbc || data.lid == getuser(myid).lid) {
             msg.append("<a id='remove' onclick=\"send('delbc',{bid:'" + data.bid + '\'})" style="padding: 1px;padding-left: 3px;border: 2px solid #b01813;background-color: #b01813 !important;border-radius: 6px;margin: 1px 0px 0 1px;" class="btn minix btn-primary fa fa-times ' + (dbcb == false ? "fl" : "fr") + '">&nbsp;</a>');
         }
-        msg.append("<a id='like' onclick=\"return wallLikeClick(this,'" + data.bid + "',2,event)\" style=\"padding: 2px;border: 2px solid #d9534f;background: #d9534f;border-radius: 4px;margin: 1px 3px 0 1px;\" class=\"like2 btn minix btn-danger fa fa-heart fr\">&nbsp;</a>");
+        var initialLikeCount = 0;
+        if (liks && typeof liks.length !== "undefined") {
+            initialLikeCount = filteredArray(liks, "state", 2).length;
+        }
+        msg.append("<a id='like' onclick=\"return wallLikeClick(this,'" + data.bid + "',2,event)\" style=\"padding: 2px;border: 2px solid #d9534f;background: #d9534f;border-radius: 4px;margin: 1px 3px 0 1px;\" class=\"like2 btn minix btn-danger fa fa-heart fr\">" + (initialLikeCount > 0 ? initialLikeCount : "&nbsp;") + "</a>");
         msg.append('<a id="giftbc" tabindex="0" onclick="wallGiftPop(this,\'' + (data.lid || "") + '\',\'' + (data.uid || "") + '\',event);return false;" style="padding:2px;border:2px solid #3d8b5f;background:#3d8b5f !important;border-radius:5px;margin:1px 0px 0 1px;" class="btn minix btn-primary fa fa-gift fr">&nbsp;</a>');
         if (cooment == true) {
             msg.append('<a id="cooment" onclick="console.log($(this).parent().children(\'.sco\').toggle())"style="padding: 2px;border: 2px solid #47525d;background: #47525d !IMPORTANT;border-radius: 5px;margin: 1px 0px 0 1px;" class="btn minix btn-primary fa fa-comment fr"> ' + vxsa.length || 0 + '</a>')
