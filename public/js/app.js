@@ -3436,29 +3436,18 @@ function stealthit(u) {
 var uhtml = "*";
 var rhtml = "*";
 function rjoin(rid) {
-    var pwd = "";
-    if (getroom(rid).needpass) {
-        pwd = prompt("كلمه المرور؟", "");
-        if (pwd == "") {
-            return;
+    ensureAppRoomsLoaded().then(function () {
+        if (typeof window.__appRealRoomJoin === "function") {
+            window.__appRealRoomJoin(rid);
         }
-    }
-    send("rjoin", {
-        id: rid,
-        pwd: pwd,
-        mr:myroom
-    });
-    flagsound=0;
+    }).catch(function () {});
 }
 function rjoinAdmin(rid, pass) {
-    if (getroom(rid).needpass) {
-        send("rjoin", {
-            id: rid,
-            pwd: pass
-        });
-    } else {
-        rjoin(rid);
-    }
+    ensureAppRoomsLoaded().then(function () {
+        if (typeof window.__appRealRoomJoinAdmin === "function") {
+            window.__appRealRoomJoinAdmin(rid, pass);
+        }
+    }).catch(function () {});
 }
 var umsg = "*";
 function emo(data) {
@@ -4147,62 +4136,25 @@ function upro(id) {
     }).catch(function () {});
 }
 function updaterooms() {
-    if (needUpdate == false) {
-        return;
-    }
-    var u = getuser(myid);
-    if (u == null) {
-        return;
-    }
-    $(".brooms").text(rooms.length);
-    $.each(rooms, function (i, e) {
-        var ht = $(".r" + e.id);
-        if (e.owner == (u.lid || "") || e.owner == (u.idreg || "")) {
-            ht.css("background-color", "snow");
+    ensureAppRoomsLoaded().then(function () {
+        if (typeof window.__appRealUpdateRooms === "function") {
+            window.__appRealUpdateRooms();
         }
-        var count = parseInt(roomCountsCache[e.id], 10) || 0;
-        ht.find(".uc").html(count + "/" + e.max).attr("v", count);
-        ht.attr("v", count);
-    });
-    updateRoomHeader();
+    }).catch(function () {});
 }
 function updater(r) {
-    var ht = $(".r" + r.id);
-    ht.find(".u-pic").attr("src", r.pic + "?1");
-    ht.find(".u-topic").text(r.topic).css("color", r.color);
-    ht.find(".u-msg").text(r.about);
-
-    if (r.broadcast) {
-        if (ht.find(".istoa").length == 0) {
-            ht.find(".uc").removeClass("fa-user");
-            ht.find(".uc").addClass("fa-microphone");
-            ht.find(".uc").removeClass("label-primary");
-            ht.find(".uc").addClass("label-danger");
+    ensureAppRoomsLoaded().then(function () {
+        if (typeof window.__appRealUpdateRoom === "function") {
+            window.__appRealUpdateRoom(r);
         }
-    } else {
-        $(".r" + r.id + ">span.istoa").remove();
-        ht.find(".uc").removeClass("fa-microphone");
-        ht.find(".uc").addClass("fa-user");
-        ht.find(".uc").removeClass("");
-        ht.find(".uc").addClass("label-primary");
-        getMicBarRoot().html("");
-        istalkromm = false;
-        getMicBarRoot().css("padding", "0px");
-        $("#d2").css("padding-top", "0px");
-    }
-    if (r.needpass) {
-        ht.find(".u-topic").prepend('<img src="imgs/lock.png" style="margin:2px;margin-top:4px;" class="fl">');
-    }
+    }).catch(function () {});
 }
 function addroom(r) {
-    var ht = $(rhtml);
-    ht.addClass("r" + r.id);
-    ht.attr("onclick", "rjoin('" + r.id + "');");
-    var count = parseInt(roomCountsCache[r.id], 10) || 0;
-    ht.find(".uc").text(count + "/" + r.max).attr("v", count);
-    ht.attr("v", count);
-    $("#rooms").append(ht);
-    updater(r);
+    ensureAppRoomsLoaded().then(function () {
+        if (typeof window.__appRealAddRoom === "function") {
+            window.__appRealAddRoom(r);
+        }
+    }).catch(function () {});
 }
 function getuserbylid(id) {
     return $.grep(users, function (value) {
@@ -4218,6 +4170,9 @@ function getuser(id) {
     return ucach[id];
 }
 function getroom(id) {
+    if (typeof window.__appRealGetRoom === "function") {
+        return window.__appRealGetRoom(id);
+    }
     return rcach[id];
 }
 function wclose(id) {
@@ -5304,6 +5259,86 @@ function ensureAppMessageRenderLoaded() {
     return __appMessageRenderLoaderPromise;
 }
 
+var __appRoomsLoaderPromise = null;
+function ensureAppRoomsLoaded() {
+    if (window.__appRoomsReady) {
+        return Promise.resolve(true);
+    }
+    if (__appRoomsLoaderPromise) {
+        return __appRoomsLoaderPromise;
+    }
+    __appRoomsLoaderPromise = new Promise(function (resolve, reject) {
+        var existing = document.querySelector('script[data-app-rooms="1"]');
+        if (existing) {
+            existing.addEventListener("load", function () {
+                window.__appRoomsReady = true;
+                resolve(true);
+            }, { once: true });
+            existing.addEventListener("error", function () {
+                __appRoomsLoaderPromise = null;
+                reject(new Error("Failed to load rooms bundle"));
+            }, { once: true });
+            return;
+        }
+        var script = document.createElement("script");
+        script.src = "/js/app-rooms.js?z1";
+        script.async = true;
+        script.defer = true;
+        script.setAttribute("data-app-rooms", "1");
+        script.onload = function () {
+            window.__appRoomsReady = true;
+            resolve(true);
+        };
+        script.onerror = function () {
+            __appRoomsLoaderPromise = null;
+            reject(new Error("Failed to load rooms bundle"));
+        };
+        document.head.appendChild(script);
+    });
+    return __appRoomsLoaderPromise;
+}
+
+var __appRoomAdminLoaderPromise = null;
+function ensureAppRoomAdminLoaded() {
+    if (window.__appRoomAdminReady) {
+        return Promise.resolve(true);
+    }
+    if (__appRoomAdminLoaderPromise) {
+        return __appRoomAdminLoaderPromise;
+    }
+    __appRoomAdminLoaderPromise = ensureAppRoomsLoaded().then(function () {
+        return new Promise(function (resolve, reject) {
+            var existing = document.querySelector('script[data-app-room-admin="1"]');
+            if (existing) {
+                existing.addEventListener("load", function () {
+                    window.__appRoomAdminReady = true;
+                    resolve(true);
+                }, { once: true });
+                existing.addEventListener("error", function () {
+                    __appRoomAdminLoaderPromise = null;
+                    reject(new Error("Failed to load room admin bundle"));
+                }, { once: true });
+                return;
+            }
+            var script = document.createElement("script");
+            script.src = "/js/app-room-admin.js?z1";
+            script.async = true;
+            script.defer = true;
+            script.setAttribute("data-app-room-admin", "1");
+            script.onload = function () {
+                window.__appRoomAdminReady = true;
+                resolve(true);
+            };
+            script.onerror = function () {
+                __appRoomAdminLoaderPromise = null;
+                reject(new Error("Failed to load room admin bundle"));
+            };
+            document.head.appendChild(script);
+        });
+    });
+    return __appRoomAdminLoaderPromise;
+}
+
 var __appUsersLoaderPromise = null;
 function ensureAppUsersLoaded() {
     if (window.__appUsersReady) {
@@ -5643,3 +5678,5 @@ leaveRoom = __leaveRoomDeferredLoader;
 ensureAppUsersLoaded().catch(function () {});
 ensureAppMessageRenderLoaded().catch(function () {});
 ensureAppMessageEventsLoaded().catch(function () {});
+ensureAppRoomsLoaded().catch(function () {});
+ensureAppRoomAdminLoaded().catch(function () {});
