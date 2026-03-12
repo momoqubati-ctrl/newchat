@@ -4373,235 +4373,41 @@ function addCSSRule(ruleName) {
     return getCSSRule(ruleName);
 }
 function sendpic() {
-    var e = $("<input  accept='image/*' type='file' style='display:none;'/>").first();
-    e.trigger("click");
-    var xx;
-    $(e).on("change", function () {
-        $(".spic").attr("src", "imgs/ajax-loader.gif");
-        var formData = new FormData();
-        formData.append("photo", $(e).prop("files")[0]);
-        xx = $.ajax({
-            xhr: function () {
-                var xhr = new window.XMLHttpRequest();
-                xhr.upload.addEventListener("progress", function (evt) {
-                    if (evt.lengthComputable) {
-                        var percentComplete = evt.loaded / evt.total;
-                    }
-                }, false);
-                return xhr;
-            },
-            timeout: 0,
-            url: "pic?secid=u&fn=" + $(e).val().split(".").pop(),
-            type: "POST",
-            data: formData,
-            datatype: "json",
-            cache: false,
-            processData: false,
-            contentType: false,
-            success: function (data) {
-                $(".spic").attr("src", data);
-                send("setpic", {
-                    pic: data
-                });
-            },
-            error: function (e) {
-                $(".spic").attr("src", "");
-                alert("فشل إرسال الصوره تأكد ان حجم الصوره مناسب");
-            },
-        });
-    });
+    ensureAppUploadLoaded().then(function () {
+        if (typeof window.__appRealSendPic === "function") {
+            window.__appRealSendPic();
+        }
+    }).catch(function () {});
 }
 function sendpic2() {
-    var e = $("<input  accept='image/*' type='file' style='display:none;'/>").first();
-    e.trigger("click");
-    var xx;
-    $(e).on("change", function () {
-        $(".spic2").attr("src", "imgs/ajax-loader.gif");
-        var formData = new FormData();
-        formData.append("photo", $(e).prop("files")[0]);
-        xx = $.ajax({
-            xhr: function () {
-                var xhr = new window.XMLHttpRequest();
-                xhr.upload.addEventListener("progress", function (evt) {
-                    if (evt.lengthComputable) {
-                        var percentComplete = evt.loaded / evt.total;
-                    }
-                }, false);
-                return xhr;
-            },
-            timeout: 0,
-            url: "pic2?secidd=uu&fnn=" + $(e).val().split(".").pop(),
-            type: "POST",
-            data: formData,
-            datatype: "json",
-            cache: false,
-            processData: false,
-            contentType: false,
-            success: function (data) {
-                $(".spic2").attr("src", data);
-                send("setpic2", {
-                    pic2: data
-                });
-            },
-            error: function (e) {
-                $(".spic2").attr("src", "");
-                alert("فشل إرسال الصوره تأكد ان حجم الصوره مناسب");
-            },
-        });
-    });
+    ensureAppUploadLoaded().then(function () {
+        if (typeof window.__appRealSendPic2 === "function") {
+            window.__appRealSendPic2();
+        }
+    }).catch(function () {});
 }
 function sendpicroom(id) {
-    var e = $("<input  accept='image/*' type='file' style='display:none;'/>").first();
-    e.trigger("click");
-    var xx;
-    $(e).on("change", function () {
-        $(".picroom").attr("src", "imgs/ajax-loader.gif");
-        var formData = new FormData();
-        formData.append("photo", $(e).prop("files")[0]);
-        xx = $.ajax({
-            xhr: function () {
-                var xhr = new window.XMLHttpRequest();
-                xhr.upload.addEventListener("progress", function (evt) {
-                    if (evt.lengthComputable) {
-                        var percentComplete = evt.loaded / evt.total;
-                    }
-                }, false);
-                return xhr;
-            },
-            timeout: 0,
-            url: "picroom?secid=u&fn=" + $(e).val().split(".").pop(),
-            //      url: 'pic?secid=room&fo=pic',
-            type: 'POST',
-            data: formData,
-            cache: false,
-            processData: false,
-            contentType: false,
-            success: function (data) {
-                $(".picroom").attr("src", data);
-                picroom = data;
-            },
-            error: function (e) {
-                $(".spic").attr("src", "");
-                alert("فشل إرسال الصوره تأكد ان حجم الصوره مناسب");
-            },
-        });
-    });
+    ensureAppUploadLoaded().then(function () {
+        if (typeof window.__appRealSendPicRoom === "function") {
+            window.__appRealSendPicRoom(id);
+        }
+    }).catch(function () {});
 }
 
 function sendfile(id, onsend) {
-    pickedfile = null;
-    var e = $("<div></div>").first();
-    if (onsend == "startrecorder") {
-        e.append("<input type='file' accept='audio/*' capture style='display:none;'/>");
-    } else {
-        e.append("<input type='file'  accept='image/*, video/*, audio/*' style='display:none;'/>");
-    }
-    e.children("input").trigger("click");
-    var xx;
-    $(e).children("input").on("change", function () {
-        var sp = $("<div class='mm msg fl' style='width:100%;'><a class='fn fl'></a><button style='color:red;border:1px solid red;min-width:40px;' class=' cancl'>X</button></div>");
-        $("#d2" + id).append(sp);
-        var formData = new FormData();
-        formData.append("photo", $(e).children("input").prop("files")[0]);
-        $(sp).find(".cancl").click(function () {
-            $(sp).remove();
-            xx.abort();
-        });
-        xx = $.ajax({
-            xhr: function () {
-                var xhr = new window.XMLHttpRequest();
-                xhr.upload.addEventListener("progress", function (evt) {
-                    if (evt.lengthComputable) {
-                        var percentComplete = evt.loaded / evt.total;
-                        $(sp.find(".fn")).text("%" + parseInt(percentComplete * 100) + " | " + $(e).children("input").val().split("\\").pop());
-                    }
-                }, false);
-                return xhr;
-            },
-            timeout: 0,
-            url: "upload?secid=u&token=" + token + "&fn=" + $(e).children("input").val().split(".").pop(),
-            type: "POST",
-            data: formData,
-            cache: false,
-            processData: false,
-            contentType: false,
-            success: function (data) {
-                pickedfile = data;
-                if (onsend != null && onsend != "startrecorder") {
-                    onsend(data);
-                } else {
-                    send("pm", {
-                        msg: "",
-                        link: data,
-                        id: id
-                    });
-                }
-                $(e).remove();
-                $(sp).remove();
-            },
-            error: function () {
-                $(sp).remove();
-            },
-        });
-    });
+    ensureAppUploadLoaded().then(function () {
+        if (typeof window.__appRealSendFile === "function") {
+            window.__appRealSendFile(id, onsend);
+        }
+    }).catch(function () {});
 }
 
 function sendfile2(id, onsend) {
-    pickedfile = null;
-    var e = $("<div></div>").first();
-    if (onsend == "startrecorder") {
-        e.append("<input type='file' accept='audio/*' capture style='display:none;'/>");
-    } else {
-        e.append("<input type='file'  accept='image/*, video/*, audio/*' style='display:none;'/>");
-    }
-    e.children("input").trigger("click");
-    var xx;
-    $(e).children("input").on("change", function () {
-        var sp = $("<div class='mm msg fl' style='width:100%;'><a class='fn fl'></a><button style='color:red;border:1px solid red;min-width:40px;' class=' cancl'>X</button></div>");
-        $("#d2" + id).append(sp);
-        var formData = new FormData();
-        formData.append("photo", $(e).children("input").prop("files")[0]);
-        $(sp).find(".cancl").click(function () {
-            $(sp).remove();
-            xx.abort();
-        });
-        xx = $.ajax({
-            xhr: function () {
-                var xhr = new window.XMLHttpRequest();
-                xhr.upload.addEventListener("progress", function (evt) {
-                    if (evt.lengthComputable) {
-                        var percentComplete = evt.loaded / evt.total;
-                        $(sp.find(".fn")).text("%" + parseInt(percentComplete * 100) + " | " + $(e).children("input").val().split("\\").pop());
-                    }
-                }, false);
-                return xhr;
-            },
-            timeout: 0,
-            url: "upload?secid=u&token=" + token + "&fn=" + $(e).children("input").val().split(".").pop(),
-            type: "POST",
-            data: formData,
-            cache: false,
-            processData: false,
-            contentType: false,
-            success: function (data) {
-                pickedfile = data;
-                if (onsend != null && onsend != "startrecorder") {
-                    onsend(data);
-                } else {
-                    send("sevf", {
-                        msg: "",
-                        link: data,
-                        id: id
-                    });
-                }
-                $(e).remove();
-                $(sp).remove();
-            },
-            error: function () {
-                $(sp).remove();
-            },
-        });
-    });
+    ensureAppUploadLoaded().then(function () {
+        if (typeof window.__appRealSendFile2 === "function") {
+            window.__appRealSendFile2(id, onsend);
+        }
+    }).catch(function () {});
 }
 function encode(e) {
     return encodeURIComponent(e).split("'").join("%27");
@@ -5055,6 +4861,45 @@ function ensureAppUiLoaded() {
     return __appUiLoaderPromise;
 }
 
+var __appUploadLoaderPromise = null;
+function ensureAppUploadLoaded() {
+    if (window.__appUploadReady) {
+        return Promise.resolve(true);
+    }
+    if (__appUploadLoaderPromise) {
+        return __appUploadLoaderPromise;
+    }
+    __appUploadLoaderPromise = new Promise(function (resolve, reject) {
+        var existing = document.querySelector('script[data-app-upload="1"]');
+        if (existing) {
+            existing.addEventListener("load", function () {
+                window.__appUploadReady = true;
+                resolve(true);
+            }, { once: true });
+            existing.addEventListener("error", function () {
+                __appUploadLoaderPromise = null;
+                reject(new Error("Failed to load upload bundle"));
+            }, { once: true });
+            return;
+        }
+        var script = document.createElement("script");
+        script.src = "/js/app-upload.js?z1";
+        script.async = true;
+        script.defer = true;
+        script.setAttribute("data-app-upload", "1");
+        script.onload = function () {
+            window.__appUploadReady = true;
+            resolve(true);
+        };
+        script.onerror = function () {
+            __appUploadLoaderPromise = null;
+            reject(new Error("Failed to load upload bundle"));
+        };
+        document.head.appendChild(script);
+    });
+    return __appUploadLoaderPromise;
+}
+
 var __appPmUiLoaderPromise = null;
 function ensureAppPmUiLoaded() {
     if (window.__appPmUiReady) {
@@ -5481,3 +5326,4 @@ ensureAppRoomAdminLoaded().catch(function () {});
 ensureAppUiLoaded().catch(function () {});
 ensureAppPmUiLoaded().catch(function () {});
 ensureAppBootstrapLoaded().catch(function () {});
+ensureAppUploadLoaded().catch(function () {});
