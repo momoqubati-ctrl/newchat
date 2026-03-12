@@ -569,19 +569,18 @@ function upro(id) {
     fixSize(1);
 }
 function popdiv(div, title) {
-    if ($("#uh").length) {
-        $("#uh").parent().parent().remove();
-    }
-    newpop(title, div);
+    ensureAppUiLoaded().then(function () {
+        if (typeof window.__appRealPopDiv === "function") {
+            window.__appRealPopDiv(div, title);
+        }
+    }).catch(function () {});
 }
 function newpop(title, body) {
-    var p = $($("#pop").html());
-    p.find(".title").append(title);
-    p.find(".pphide").addClass("phide");
-    p.find(".body").append(body);
-    $(".dad").append(p);
-    p.show();
-    return p;
+    if (typeof window.__appRealNewPop === "function") {
+        return window.__appRealNewPop(title, body);
+    }
+    ensureAppUiLoaded().catch(function () {});
+    return null;
 }
 function rusers(rid) {
     if (typeof window.__appRealRoomUsers === "function") {
