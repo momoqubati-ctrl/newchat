@@ -102,46 +102,13 @@ function toEnglishDigits(str) {
     return str;
 }
 function sendbc(wfile) {
-    if (wfile) {
-        pickedfile = null;
-        sendfile("d2bc", function () {
-            var msg = $(".tboxbc").val();
-            $(".tboxbc").val("");
-            var link = pickedfile;
-            pickedfile = "";
-            if ((msg == "%0A" || msg == "%0a" || msg == "" || msg == "\n") && (link == "" || link == null)) {
-                return;
-            }
-          if(msg ==""){
-            send("bc", {
-                msg: toEnglishDigits(msg),
-                link: link
-            });
-          }else{
-            send("bc2", {
-                msg: toEnglishDigits(msg),
-                link: link
-            });
-          }
-           
-            return;
-        });
-        return;
-    } else {
-        pickedfile = null;
-    }
-    var msg = $(".tboxbc").val();
-    $(".tboxbc").val("");
-    var link = pickedfile;
-    pickedfile = "";
-    if ((msg == "%0A" || msg == "%0a" || msg == "" || msg == "\n") && (link == "" || link == null)) {
-        return;
-    }
-    send("bc", {
-        msg: toEnglishDigits(msg),
-        link: link
-    });
+    ensureAppSendWallLoaded().then(function () {
+        if (sendbc !== window.__sendbcDeferredLoader) {
+            sendbc(wfile);
+        }
+    }).catch(function () {});
 }
+window.__sendbcDeferredLoader = sendbc;
 var isIphone = false,
     isbust;
 function onlines() {
@@ -1194,194 +1161,31 @@ function removegifs(data) {
     return data.indexOf("gif") !== -1 ? data.replace("gif", "jpg") + ".jpg" : data;
 }
 function checkTopWall() {
-    $.get("top10wall", function (d) {
-
-        if (typeof d == "string") {
-            d = JSON.parse(d);
+    ensureAppSocialLoaded().then(function () {
+        if (checkTopWall !== window.__checkTopWallDeferredLoader) {
+            checkTopWall();
         }
+    }).catch(function () {});
+}
+window.__checkTopWallDeferredLoader = checkTopWall;
 
-    var flag = 0;
-    var leng;
-    var Walltop = [10];
-    Walltop = d;
-     Walltop = Walltop.sort((a, b) => b.top - a.top);
-     
-    // console.log("Walltop")
-    // console.log(Walltop)
-    leng = 3;
-    $(".topWall3 div").addClass("toptop").css("backgroundImage", "").find("span").text("")
-    $(".topWall10").html("")
-    Walltop.forEach(function (i, x) {
-        if (x < 3) {
-            var tot2 = i.pc + i.com + i.like;
-            var it = $(".topWall3 .top" + (x + 1));
-            var it2 = $(".to" + (x + 1));
-            it.removeClass("toptop")
-
-            it.css("backgroundImage", "url('" + i.pic + "')")
-            it.find("span").text(i.topic)
-            it2.find("p").text(i.top);
-        } else {
-           
-        
-            var tot = i.pc + i.com + i.like;
-            var it = $(`<div class="fl top" >
-                        <span class="corner fl dots">`+ (x + 1) + `</span>
-                        <img style="background-image:url('`+ i.pic + `');" class="fitimg fl u-pic">
-                        <div class="fl">
-                            <span class="corner dots topic"></span>
-                            <div class="fr">
-                             
-                                <span title="اجمالي عدد منشوراتك" class="fr " style="   margin-top: -11px;width: 19%;    color: #099c0c;border-radius: 4px;  ">`+ i.top + `</span>
-                                <span title="اجمالي عدد منشوراتك" class="fr"  style=" margin-top: -11px;width:15%; ">= </span>
-                                <span title="اجمالي عدد منشوراتك" class="fr fa fa-pencil-square-o"></span>
-                                <span title="اجمالي عدد التعليقات التي حصلت عليها منشوراتك" class="fr fa fa-commenting-o" style="margin: -6px 4px 0;width: 20%;"></span>
-                                <span title="اجمالي عدد الايكات التي حصلت عليها منشوراتك" class="fr fa fa-thumbs-up"></span>
-                               
-                            </div>
-                        </div>
-                    </div>`).appendTo(".topWall10");
-            it.find(".topic").text(i.topic)
-            leng += 1;
+function remstor(x, a) {
+    ensureAppSocialLoaded().then(function () {
+        if (remstor !== window.__remstorDeferredLoader) {
+            remstor(x, a);
         }
-    })
-    for (var i = 0; i < (10 - leng); i++) {
-        var ht = `<div class="fl top toptop" >
-                <span class="corner fl dots">`+ (i + (leng + 1)) + `</span>
-                <img style="" class="fitimg fl u-pic">
-                <div class="fl">
-                    <span class="corner dots topic"></span>
-                    <div class="fr">
-                        <span class="fr fa fa-pencil-square-o"></span>
-                        <span class="fr fa fa-commenting-o" style="margin: -6px 4px 0;width: 33%;"></span>
-                        <span class="fr fa fa-thumbs-up"></span>
-                        <span class="fr fa fa-thumbs-up"></span>
-                    </div>
-                </div>
-            </div>`
-        $(ht).appendTo(".topWall10");
-    }
-    $('.dpnl').show();
-
- });
- 
+    }).catch(function () {});
 }
+window.__remstorDeferredLoader = remstor;
 
-function remstor(x,a){
-   
-    socket.emit('remstorv', {
-
-        sid:x,
-        id:a
-    
-    })
-    stories.remove(x);
-    ondata("not", { force: true, msg: "" + " : " + "تم حذف القصة بنجاح " + '\n' });
-    $(".storiesWrapper2").css("display", "none");
-}
 function checkstories() {
-    $.get("storieswall", function (d) {
-
-        if (typeof d == "string") {
-            d = JSON.parse(d);
+    ensureAppSocialLoaded().then(function () {
+        if (checkstories !== window.__checkstoriesDeferredLoader) {
+            checkstories();
         }
-
-    var flag = 0;
-    var leng;
-    var Walltop = [10];
-    Walltop = d;
-     Walltop = Walltop.sort((a, b) => b.top - a.top);
-     
-    // console.log("Walltop")
-    // console.log(Walltop)
-    leng = 3;
-    $(".topWall3 div").addClass("toptop").css("backgroundImage", "").find("span").text("")
-    $(".storiesWrapper2").html("")
-    
-    Walltop.forEach(function (i, x) {
- 
-           
-        if(i.sid==getuser(myid).lid){
-           
-            var xx= JSON.parse(i.item);
-       
-            if(xx[0].type=="video")
-            {
-                var it = $(`<div class="fl top" >
-                <span class="corner fl dots" style="
-                float: right;
-                margin: 20px;
-            ">`+ (x + 1) + `</span>
-                
-            <video style="width: 50px;height: 50px;border-radius: 50px;float:right;    margin-top: 7px;" class="fitimg fl u-pic" src="`+xx[0].src+`"></video>
-         
-                <div class="fl">
-                    <span class="corner dots topic" style="
-                    float: right;
-                    margin: 20px;
-                "></span>
-                    <div class="fr delsto" onclick="remstor('`+ i.sid+ `','`+ i.id + `')" style="margin: 22px;margin-right: 92px;">
-                     
-    
-                        <span title="قصصك" style="color:red" class="fr fa fa-trash-o"></span>
-                       
-                    </div>
-                </div>
-            </div>`).appendTo(".storiesWrapper2");
-            it.find(".topic").text(i.name)
-            leng += 1;
-            }else{
-                var it = $(`<div class="fl top" >
-                <span class="corner fl dots" style="
-                float: right;
-                margin: 20px;
-            ">`+ (x + 1) + `</span>
-                
-            
-                <img style="background-image:url('`+ xx[0].src+ `');width: 50px;height: 50px;border-radius: 50px;float:right;    margin-top: 7px;" class="fitimg fl u-pic">
-                <div class="fl">
-                    <span class="corner dots topic" style="
-                    float: right;
-                    margin: 20px;
-                "></span>
-                    <div class="fr delsto" onclick="remstor('`+ i.sid+ `','`+ i.id + `')" style="margin: 22px;margin-right: 92px;">
-                     
-    
-                        <span title="قصصك" style="color:red" class="fr fa fa fa-trash-o"></span>
-                       
-                    </div>
-                </div>
-            </div>`).appendTo(".storiesWrapper2");
-            it.find(".topic").text(i.name)
-            leng += 1;
-            }
-       
-        }
-           
-      
-        
-    })
-    for (var i = 0; i < (10 - leng); i++) {
-        var ht = `<div class="fl top toptop" >
-                <span class="corner fl dots">`+ (i + (leng + 1)) + `</span>
-                <img style="" class="fitimg fl u-pic">
-                <div class="fl">
-                    <span class="corner dots topic"></span>
-                    <div class="fr">
-                        <span class="fr fa fa-pencil-square-o"></span>
-                        <span class="fr fa fa-commenting-o" style="margin: -6px 4px 0;width: 33%;"></span>
-                        <span class="fr fa fa-thumbs-up"></span>
-                        <span class="fr fa fa-thumbs-up"></span>
-                    </div>
-                </div>
-            </div>`
-        $(ht).appendTo(".storiesvi");
-    }
-    $('.dpnl').show();
-
- });
- 
+    }).catch(function () {});
 }
+window.__checkstoriesDeferredLoader = checkstories;
 // function checkTopWall() {
 //     $.get("top10wall", function (d) {
 
@@ -1844,6 +1648,13 @@ function updateRoomHeader() {
         }
     }
 }
+var jitsiApi = null;
+var jitsiAudioMuted = true;
+var __jitsiConnectedRoomName = "";
+var __micProviderName = "";
+var livekitRoom = null;
+var livekitLocalTrack = null;
+var __livekitConnectedRoomName = "";
 function getCurrentMicProviderLabel() {
     if (__micProviderName) {
         return __micProviderName;
@@ -2398,75 +2209,29 @@ function emopop(eid) {
     });
 }
 function giftpop(eid, targetBox) {
-    var giftBtn = $(eid);
-    if (!giftBtn.length) return;
-    try {
-        giftBtn.popover("destroy");
-    } catch (e) {}
-    giftBtn.popover({
-        placement: "top",
-        html: true,
-        content: function () {
-            var giftWrap = $("<div style='max-width:340px;' class='break corner'></div>");
-            var me = getuser(myid) || {};
-            var myCoin = Math.max(0, parseInt(me.coin, 10) || 0);
-            giftWrap.append('<div class="label label-info" style="display:block;margin-bottom:6px;">رصيدك: ' + formatCoinNumber(myCoin) + ' كوين</div>');
-            giftWrap.append('<div style="border-top:1px solid #ddd;margin:4px 0 6px 0;"></div>');
-            $.each(giftsGit, function (i, g) {
-                if (!g || !g.file) return;
-                var coin = Math.max(1, parseInt(g.coin, 10) || 1);
-                giftWrap.append(
-                    '<span style="display:inline-block;margin:2px;padding:2px;border:1px solid #ddd;border-radius:6px;">' +
-                    '<img style="width:32px;height:32px;object-fit:cover;cursor:pointer;" src="gifts_git/' + g.file + '" title="إرسال هدية" data-file="' + g.file + '" data-coin="' + coin + '" data-target="' + targetBox + '" onmousedown="pickedgift(this);return false;">' +
-                    '<small style="display:block;text-align:center;color:#444;">' + coin + '</small>' +
-                    '</span>'
-                );
-            });
-            if (!giftWrap.children().length) {
-                giftWrap.append("<span class='label label-default'>لا توجد هدايا</span>");
-            }
-            return giftWrap[0].outerHTML;
-        },
-        title: "",
-    });
+    ensureAppSocialLoaded().then(function () {
+        if (giftpop !== window.__giftpopDeferredLoader) {
+            giftpop(eid, targetBox);
+        }
+    }).catch(function () {});
 }
 function pmgiftpop(eid, targetId) {
-    var giftBtn = $(eid);
-    if (!giftBtn.length) return;
-    try {
-        giftBtn.popover("destroy");
-    } catch (e) {}
-    giftBtn.popover({
-        placement: "top",
-        html: true,
-        content: function () {
-            var giftWrap = $("<div style='max-width:340px;max-height:220px;overflow-y:auto;overflow-x:hidden;' class='break corner'></div>");
-            var me = getuser(myid) || {};
-            var myCoin = Math.max(0, parseInt(me.coin, 10) || 0);
-            giftWrap.append('<div class="label label-info" style="display:block;margin-bottom:6px;">' + "\u0631\u0635\u064a\u062f\u0643" + ': ' + formatCoinNumber(myCoin) + ' \u0643\u0648\u064a\u0646</div>');
-            giftWrap.append('<div style="border-top:1px solid #ddd;margin:4px 0 6px 0;"></div>');
-            $.each(giftsGit, function (i, g) {
-                if (!g || !g.file) return;
-                var coin = Math.max(1, parseInt(g.coin, 10) || 1);
-                giftWrap.append(
-                    '<span style="display:inline-block;margin:2px;padding:2px;border:1px solid #ddd;border-radius:6px;">' +
-                    '<img style="width:32px;height:32px;object-fit:cover;cursor:pointer;" src="gifts_git/' + g.file + '" onmousedown="gift(\'' + targetId + '\',\'' + g.file + '\',\'' + coin + '\');$(\'' + eid + '\').popover(\'hide\');return false;">' +
-                    '<small style="display:block;text-align:center;color:#444;">' + coin + '</small>' +
-                    '</span>'
-                );
-            });
-            if (!giftWrap.children().length) {
-                giftWrap.append("<span class='label label-default'>" + "\u0644\u0627 \u062a\u0648\u062c\u062f \u0647\u062f\u0627\u064a\u0627" + "</span>");
-            }
-            return giftWrap[0].outerHTML;
-        },
-        title: "",
-    });
+    ensureAppSocialLoaded().then(function () {
+        if (pmgiftpop !== window.__pmgiftpopDeferredLoader) {
+            pmgiftpop(eid, targetId);
+        }
+    }).catch(function () {});
 }
 function initGiftPopovers() {
-    giftpop(".giftbox", "#tbox");
-    giftpop(".giftbc", ".tboxbc");
+    ensureAppSocialLoaded().then(function () {
+        if (initGiftPopovers !== window.__initGiftPopoversDeferredLoader) {
+            initGiftPopovers();
+        }
+    }).catch(function () {});
 }
+window.__giftpopDeferredLoader = giftpop;
+window.__pmgiftpopDeferredLoader = pmgiftpop;
+window.__initGiftPopoversDeferredLoader = initGiftPopovers;
 function prs() {
     var vl = isnl(getv("gh")) ? (isnl(window.name) ? "" : window.name) : getv("gh");
     gh = isnl(gh) ? vl : gh;
@@ -4697,321 +4462,53 @@ function updateusers() {
     });
 }
 function sendpm(d) {
-    if (ismuted(getuser(d.data.uid))) {
-        alert("لا يمكنك الدردشه مع شخص قمت بـ تجاهله\nيرجى إلغاء التجاهل");
-        return;
-    }
-    var m = $(".tbox" + d.data.uid).val();
-    $(".tbox" + d.data.uid).val("");
-    $(".tbox" + d.data.uid).focus();
-    if (m == "%0A" || m == "%0a" || m == "" || m == "\n") {
-        return;
-    }
-    send("pm", {
-        msg: toEnglishDigits(m),
-        id: d.data.uid
-    });
+    ensureAppSendPmLoaded().then(function () {
+        if (sendpm !== window.__sendpmDeferredLoader) {
+            sendpm(d);
+        }
+    }).catch(function () {});
 }
 function pmsg1() {
-    var ht = $("#mnot");
-    ht.find(".rsave").show().off().click(function () {
-        ht.modal("hide");
-        var m = ht.find("textarea").val();
-        if (m == "" || m == null) {
-            return;
+    ensureAppSendWallLoaded().then(function () {
+        if (pmsg1 !== window.__pmsg1DeferredLoader) {
+            pmsg1();
         }
-        m = m.split("\n").join(" ");
-        if (m == "%0A" || m == "%0a" || m == "" || m == "\n") {
-            return;
-        }
-        if (ht.find(".ispp").is(":checked")) {
-            send("ppmsghide", {
-                msg: m
-            });
-        } else {
-            send("pmsghide", {
-                msg: m
-            });
-        }
-    });
-    ht.modal({
-        backdrop: "static",
-        title: "ffff"
-    });
-    if (power.publicmsg == 0) {
-        ht.find(".ispp").attr("disabled", true).prop("checked", false);
-    } else {
-        ht.find(".ispp").attr("disabled", false).prop("checked", false);
-    }
-    ht.find("textarea").val("");
+    }).catch(function () {});
 }
 function sendstor(wfile) {
-
-    var typ = '';
-    var msg = $(".tboxbc").val().split('\n').join('');
-    if (msg.includes("script")) {
-        $(".tboxbc").val("");
-        msg = "محاولة اختراق"
-    }
-    if (wfile) {
-        pickedfile = null;
-        sendfile('d2bc2', function () {
-            var msg = $(".tboxbc").val().split('script').join('');
-
-            $(".tboxbc").val('');
-            var link = pickedfile;
-            var xxxc = link.split('.').pop();
-            if (xxxc == "mp4" || xxxc == "mov" || xxxc == "wmv") {
-                typ = 'video';
-            } else {
-                typ = 'photo';
-            }
-            pickedfile = '';
-            if ((msg == "%0A" || msg == "%0a" || msg == '' || msg == '\n') && (link == '' || link == null)) {
-                return;
-            }
-            send('stori', {
-                msg: toEnglishDigits(msg),
-                type: typ,
-                link: link || ""
-            })
-            return;
-        });
-    } else {
-        pickedfile = null;
-    }
-    // var msg = $(".tboxbc").val().split('script').join('');
-    var mt = myBoot.msg.t - new Date().getTime();
-    if (myBoot.msg.msg === msg) {
-        $(".tboxbc").val("");
-        if (mt > 0)
-            return;
-        myBoot.msg.t = new Date().getTime() + 1200;
-    } else {
-        myBoot.msg.t = new Date().getTime() + 1500;
-        myBoot.msg.msg = msg;
-    }
-    $(".tboxbc").val('');
-    var link = pickedfile;
-    var xxxc = link.split('.').pop();
-    if (xxxc == "mp4" || xxxc == "mov" || xxxc == "wmv") {
-        typ = 'video';
-    } else {
-        typ = 'photo';
-    }
-    pickedfile = '';
-    if ((msg == "%0A" || msg == "%0a" || msg == '' || msg == '\n') && (link == '' || link == null)) {
-        return;
-    }
-    send('stori', {
-        msg: toEnglishDigits(msg),
-        type: typ,
-        link: link || ""
-    })
-    strin = strin + msg;
-    var len = strin.length;
-    if (len > 200) {
-
-        send('evu', {
-            stri: len,
-            id: myid
-        })
-        strin = "";
-    }
-    // evu(string,d.data.uid);
+    ensureAppSendWallLoaded().then(function () {
+        if (sendstor !== window.__sendstorDeferredLoader) {
+            sendstor(wfile);
+        }
+    }).catch(function () {});
 }
 function pmsg() {
-    var ht = $("#mnot");
-    ht.find(".rsave").show().off().click(function () {
-        ht.modal("hide");
-        var m = ht.find("textarea").val();
-        if (m == "" || m == null) {
-            return;
+    ensureAppSendWallLoaded().then(function () {
+        if (pmsg !== window.__pmsgDeferredLoader) {
+            pmsg();
         }
-        m = m.split("\n").join(" ");
-        if (m == "%0A" || m == "%0a" || m == "" || m == "\n") {
-            return;
-        }
-        if (ht.find(".ispp").is(":checked")) {
-            send("ppmsg", {
-                msg: m
-            });
-        } else {
-            send("pmsg", {
-                msg: m
-            });
-        }
-    });
-    ht.modal({
-        backdrop: "static",
-        title: "ffff"
-    });
-    if (power.publicmsg == 0) {
-        ht.find(".ispp").attr("disabled", true).prop("checked", false);
-    } else {
-        ht.find(".ispp").attr("disabled", false).prop("checked", false);
-    }
-    ht.find("textarea").val("");
+    }).catch(function () {});
 }
-var pendingRoomMsgAcks = Object.create(null);
-var pendingRoomMsgAckOrder = [];
-window.__roomMsgLatencyDebugEnabled = window.__roomMsgLatencyDebugEnabled === true;
-function normalizeLatencyTrackedMessage(msg) {
-    return String(msg || "").replace(/\s+/g, " ").trim();
-}
-function prunePendingRoomMsgAcks() {
-    var now = Date.now();
-    pendingRoomMsgAckOrder = pendingRoomMsgAckOrder.filter(function (cid) {
-        var item = pendingRoomMsgAcks[cid];
-        if (!item) {
-            return false;
-        }
-        if (now - item.sentAt > 15000) {
-            delete pendingRoomMsgAcks[cid];
-            return false;
-        }
-        return true;
-    });
-}
-function logRoomMessageLatency(result) {
-    if (!window.__roomMsgLatencyDebugEnabled || !window.console || !console.log) {
-        return;
-    }
-    var parts = ["[ROOM-MSG-LATENCY] total=" + result.totalMs + "ms"];
-    if (result.clientToServerMs != null) {
-        parts.push("client->server=" + result.clientToServerMs + "ms");
-    }
-    if (result.serverProcessingMs != null) {
-        parts.push("server=" + result.serverProcessingMs + "ms");
-    }
-    if (result.serverToClientMs != null) {
-        parts.push("server->client=" + result.serverToClientMs + "ms");
-    }
-    console.log(parts.join(" | "), result);
-}
-function createRoomMessageTraceMeta(msg) {
-    prunePendingRoomMsgAcks();
-    var cid = "m" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
-    var cts = Date.now();
-    pendingRoomMsgAcks[cid] = {
-        sentAt: cts,
-        rawMsg: normalizeLatencyTrackedMessage(msg)
-    };
-    pendingRoomMsgAckOrder.push(cid);
-    return {
-        _cid: cid,
-        _cts: cts
-    };
-}
-function resolvePendingRoomMsgAck(data) {
-    prunePendingRoomMsgAcks();
-    if (data && data._cid && pendingRoomMsgAcks[data._cid]) {
-        return {
-            cid: data._cid,
-            item: pendingRoomMsgAcks[data._cid]
-        };
-    }
-    if (!data || String(data.uid || "") !== String(myid || "")) {
-        return null;
-    }
-    var incomingMsg = normalizeLatencyTrackedMessage(data.msg);
-    var matchedCid = null;
-    for (var i = 0; i < pendingRoomMsgAckOrder.length; i++) {
-        var cid = pendingRoomMsgAckOrder[i];
-        var item = pendingRoomMsgAcks[cid];
-        if (!item) {
-            continue;
-        }
-        if (!matchedCid) {
-            matchedCid = cid;
-        }
-        if (!incomingMsg || !item.rawMsg) {
-            continue;
-        }
-        if (incomingMsg === item.rawMsg || incomingMsg.indexOf(item.rawMsg) !== -1 || item.rawMsg.indexOf(incomingMsg) !== -1) {
-            matchedCid = cid;
-            break;
-        }
-    }
-    if (!matchedCid) {
-        return null;
-    }
-    return {
-        cid: matchedCid,
-        item: pendingRoomMsgAcks[matchedCid]
-    };
-}
+window.__sendpmDeferredLoader = sendpm;
+window.__pmsg1DeferredLoader = pmsg1;
+window.__sendstorDeferredLoader = sendstor;
+window.__pmsgDeferredLoader = pmsg;
 function noteRoomMessageAck(data) {
-    var resolved = resolvePendingRoomMsgAck(data);
-    if (!resolved || !resolved.item) {
-        if (window.__roomMsgLatencyDebugEnabled && data && String(data.uid || "") === String(myid || "") && window.console && console.debug) {
-            window.__lastRoomMsgAckMiss = data;
-            console.debug("[ROOM-MSG-LATENCY] ack-miss", data);
+    ensureAppSendRoomLoaded().then(function () {
+        if (noteRoomMessageAck !== window.__noteRoomMessageAckDeferredLoader) {
+            noteRoomMessageAck(data);
         }
-        return;
-    }
-    var sentAt = resolved.item.sentAt;
-    delete pendingRoomMsgAcks[resolved.cid];
-    pendingRoomMsgAckOrder = pendingRoomMsgAckOrder.filter(function (cid) {
-        return cid !== resolved.cid;
-    });
-    var now = Date.now();
-    var total = now - sentAt;
-    var serverStamp = data._sts ? Number(data._sts) : null;
-    var clientStamp = data._cts ? Number(data._cts) : sentAt;
-    var serverTransit = serverStamp ? (now - serverStamp) : null;
-    var clientToServer = serverStamp && clientStamp ? Math.max(0, serverStamp - clientStamp) : null;
-    var serverProcessing = total;
-    if (clientToServer != null) {
-        serverProcessing -= clientToServer;
-    }
-    if (serverTransit != null) {
-        serverProcessing -= serverTransit;
-    }
-    if (serverProcessing != null) {
-        serverProcessing = Math.max(0, serverProcessing);
-    }
-    var result = {
-        totalMs: total,
-        clientToServerMs: clientToServer,
-        serverProcessingMs: serverProcessing,
-        serverToClientMs: serverTransit,
-        serverStamp: serverStamp,
-        clientStamp: clientStamp,
-        clientSentAt: sentAt,
-        receivedAt: now
-    };
-    window.__lastRoomMsgLatency = result;
-    if (!window.__roomMsgLatencyStats) {
-        window.__roomMsgLatencyStats = {
-            count: 0,
-            totalMs: 0,
-            maxMs: 0
-        };
-    }
-    window.__roomMsgLatencyStats.count += 1;
-    window.__roomMsgLatencyStats.totalMs += total;
-    if (total > window.__roomMsgLatencyStats.maxMs) {
-        window.__roomMsgLatencyStats.maxMs = total;
-    }
-    logRoomMessageLatency(result);
+    }).catch(function () {});
 }
+window.__noteRoomMessageAckDeferredLoader = noteRoomMessageAck;
 function Tsend() {
-    var m = $("#tbox").val().split("\n").join("");
-    $("#tbox").val("");
-    $("#tbox").focus();
-    if (m == "%0A" || m == "%0a" || m == "" || m == "\n") {
-        return;
-    }
-    var traceMeta = createRoomMessageTraceMeta(m);
-    send("msg", {
-        msg: toEnglishDigits(m),
-        reply: isreplydone,
-        _cid: traceMeta._cid,
-        _cts: traceMeta._cts
-    });
-    norpl();
+    ensureAppSendRoomLoaded().then(function () {
+        if (Tsend !== window.__TsendDeferredLoader) {
+            Tsend();
+        }
+    }).catch(function () {});
 }
+window.__TsendDeferredLoader = Tsend;
 function getpower(n) {
     var pname = n;
     if (pname == "") {
@@ -5170,12 +4667,13 @@ function updateTimes() {
     prs();
 }
 function addstor(params) {
-    //console.log(params);
-    // //console.log(stories.internalData.seenItems[params[0].id]);
-    // stories.internalData.seenItems[params[0].id]=false;
-
-    stories.update(params);
+    ensureAppSocialLoaded().then(function () {
+        if (addstor !== window.__addstorDeferredLoader) {
+            addstor(params);
+        }
+    }).catch(function () {});
 }
+window.__addstorDeferredLoader = addstor;
 function agoo(d) {
     var dd = new Date().getTime() - d;
     var v = Math.abs(dd) / 1000;
@@ -5473,78 +4971,36 @@ function AddMsg(wid, data) {
 }
 var isclose = false;
 function gift(id, dr3, coin) {
-    var rid = "g" + new Date().getTime() + "_" + stringGen(6);
-    send("action", {
-        cmd: "gift",
-        id: id,
-        gift: dr3,
-        coin: Math.max(1, parseInt(coin || 1, 10) || 1),
-        request_id: rid
-    });
+    ensureAppSocialLoaded().then(function () {
+        if (gift !== window.__giftDeferredLoader) {
+            gift(id, dr3, coin);
+        }
+    }).catch(function () {});
 }
 function giftIcon(id, dr3) {
-    send("action", {
-        cmd: "gift_icon",
-        id: id,
-        gift: dr3 || ""
-    });
+    ensureAppSocialLoaded().then(function () {
+        if (giftIcon !== window.__giftIconDeferredLoader) {
+            giftIcon(id, dr3);
+        }
+    }).catch(function () {});
 }
 function resolveWallGiftTargetId(targetLid, fallbackId) {
-    var lid = String(targetLid || "");
-    if (lid) {
-        var byLid = $.grep(users || [], function (u) {
-            return u && u.id && String(u.id) != String(myid) && String(u.lid || "") === lid && !u.offline;
-        });
-        if (byLid.length) return byLid[0].id;
+    if (window.__appSocialReady && typeof window.resolveWallGiftTargetId === "function" && window.resolveWallGiftTargetId !== resolveWallGiftTargetId) {
+        return window.resolveWallGiftTargetId(targetLid, fallbackId);
     }
-    if (fallbackId && getuser(fallbackId)) return fallbackId;
     return "";
 }
 function wallGiftPop(trigger, targetLid, fallbackId, ev) {
-    if (ev && ev.stopPropagation) ev.stopPropagation();
-    var btn = $(trigger);
-    if (!btn.length) return false;
-    var targetId = resolveWallGiftTargetId(targetLid, fallbackId);
-    if (!targetId) {
-        ondata("not", { force: true, msg: "صاحب المنشور غير متصل الآن" });
-        return false;
-    }
-    try {
-        btn.popover("destroy");
-    } catch (e) {}
-    btn.popover({
-        container: "body",
-        placement: "auto left",
-        trigger: "focus",
-        html: true,
-        template: '<div class="popover wall-gift-pop" role="tooltip"><div class="arrow"></div><div class="popover-content"></div></div>',
-        content: function () {
-            var me = getuser(myid) || {};
-            var myCoin = Math.max(0, parseInt(me.coin, 10) || 0);
-            var dd = $("<div class='break corner' style='max-width:340px;max-height:110px;overflow-y:auto;overflow-x:hidden;'></div>");
-            dd.append('<div class="label label-info" style="display:block;margin-bottom:6px;">رصيدك: ' + formatCoinNumber(myCoin) + ' كوين</div>');
-            dd.append('<div style="border-top:1px solid #ddd;margin:4px 0 6px 0;"></div>');
-            $.each(giftsGit, function (i, g) {
-                if (!g || !g.file) return;
-                var coin = Math.max(1, parseInt(g.coin, 10) || 1);
-                dd.append(
-                    '<span style="display:inline-block;margin:2px;padding:2px;border:1px solid #ddd;border-radius:6px;">' +
-                    '<img style="width:32px;height:32px;object-fit:cover;cursor:pointer;" src="gifts_git/' + g.file + '" onmousedown="gift(\'' + targetId + '\',\'' + g.file + '\',\'' + coin + '\');$(\'.wall-gift-pop\').hide();return false;">' +
-                    '<small style="display:block;text-align:center;color:#444;">' + coin + '</small>' +
-                    '</span>'
-                );
-            });
-            if (!dd.children().length) {
-                dd.append("<span class='label label-default'>لا توجد هدايا</span>");
-            }
-            return dd[0].outerHTML;
+    ensureAppSocialLoaded().then(function () {
+        if (wallGiftPop !== window.__wallGiftPopDeferredLoader) {
+            wallGiftPop(trigger, targetLid, fallbackId, ev);
         }
-    }).popover("show");
-    $(".wall-gift-pop").each(function () {
-    this.style.setProperty("z-index", "100130", "important");
-});
+    }).catch(function () {});
     return false;
 }
+window.__giftDeferredLoader = gift;
+window.__giftIconDeferredLoader = giftIcon;
+window.__wallGiftPopDeferredLoader = wallGiftPop;
 function ubnr(id, bnr) {
     if (bnr == null) {
         return;
@@ -7777,110 +7233,208 @@ mime = {
     "3gp2": "video/3gpp2",
 };
 function stors(stor) {
-    ensureZuckStylesLoaded();
-    var currentSkin = getCurrentSkin();
-    stories = new Zuck('stories', {
-        skin: 'snapgram',      // container class
-        avatars: true,         // shows user photo instead of last story item preview
-        list: true,           // displays a timeline instead of carousel
-        openEffect: true,      // enables effect when opening story
-        cubeEffect: false,     // enables the 3d cube effect when sliding story
-        autoFullScreen: true, // enables fullscreen on mobile browsers
-        backButton: true,      // adds a back button to close the story viewer
-        backNative: true,     // uses window history to enable back button on browsers/android
-        previousTap: true,     // use 1/3 of the screen to navigate to previous item when tap the story
-        localStorage: true,    // set true to save "seen" position. Element must have a id to save properly.
-        // set true if you use frameworks like React to control the timeline (see react.sample.html)
-        rtl: true,
-        callbacks: {
-    onOpen: function (storyId, callback) {
-      callback();
-     
-      socket.emit("sviw");
-
-      
-    },
-    onView: function (storyId) {
-     
-        var sdar =stories.data[storyId].items.length
-
-        alert(sdar);
-        if(sdar ==1){
-            socket.emit('storvi', {
-
-                sid:storyId,
-                item:0
-            
-            })
-            sid1 =storyId;
-        item1=0;
-        }else{
-            socket.emit('storvi', {
-
-                sid:storyId,
-                item:sdar-1
-            
-            })
-            sid1 =storyId;
-        item1=sdar-1;
+    ensureAppSocialLoaded().then(function () {
+        if (stors !== window.__storsDeferredLoader) {
+            stors(stor);
         }
-        
-        
-    
-        if(storyId === getuser(myid).lid){
-         
-            $(".eas").css("display", "block");
-          
-        }else{
-            $(".eas").css("display", "none");
-        }
-    },
-    onEnd: function (storyId, callback) {
-      callback();
-     
-    },
-    onClose: function (storyId, callback) {
-      callback();
-    
-    },
-    onNextItem: function (storyId, nextStoryId, callback) {
-      callback();
-
-    },
-    onNavigateItem: function (storyId, nextStoryId, callback) {
-        callback();
-
-        if(storyId === getuser(myid).lid){
-          
-            $(".eas").css("display", "block");
-         
-        }else{
-            $(".eas").css("display", "none");
-        }
-     
-     
-      var sda= stories.data[storyId].currentItem;
-  
-     sid1 =storyId;
-        item1=sda;
-      socket.emit('storvi', {
-
-        sid:storyId,
-        item:sda
-    
-    })
-    }
-  },
-
-        stories: stor,
-
-    });
+    }).catch(function () {});
 }
-var jitsiApi = null;
-var jitsiAudioMuted = true;
-var __jitsiApiLoaderPromise = null;
-var __micProviderName = "";
-var __jitsiConnectedRoomName = "";
+window.__storsDeferredLoader = stors;
+
+var __appSendPmLoaderPromise = null;
+function ensureAppSendPmLoaded() {
+    if (window.__appSendPmReady) {
+        return Promise.resolve(true);
+    }
+    if (__appSendPmLoaderPromise) {
+        return __appSendPmLoaderPromise;
+    }
+    __appSendPmLoaderPromise = new Promise(function (resolve, reject) {
+        var existing = document.querySelector('script[data-app-send-pm="1"]');
+        if (existing) {
+            existing.addEventListener("load", function () {
+                window.__appSendPmReady = true;
+                resolve(true);
+            }, { once: true });
+            existing.addEventListener("error", function () {
+                __appSendPmLoaderPromise = null;
+                reject(new Error("Failed to load PM sender bundle"));
+            }, { once: true });
+            return;
+        }
+        var script = document.createElement("script");
+        script.src = "/js/app-send-pm.js?z1";
+        script.async = true;
+        script.defer = true;
+        script.setAttribute("data-app-send-pm", "1");
+        script.onload = function () {
+            window.__appSendPmReady = true;
+            resolve(true);
+        };
+        script.onerror = function () {
+            __appSendPmLoaderPromise = null;
+            reject(new Error("Failed to load PM sender bundle"));
+        };
+        document.head.appendChild(script);
+    });
+    return __appSendPmLoaderPromise;
+}
+
+var __appSendWallLoaderPromise = null;
+function ensureAppSendWallLoaded() {
+    if (window.__appSendWallReady) {
+        return Promise.resolve(true);
+    }
+    if (__appSendWallLoaderPromise) {
+        return __appSendWallLoaderPromise;
+    }
+    __appSendWallLoaderPromise = new Promise(function (resolve, reject) {
+        var existing = document.querySelector('script[data-app-send-wall="1"]');
+        if (existing) {
+            existing.addEventListener("load", function () {
+                window.__appSendWallReady = true;
+                resolve(true);
+            }, { once: true });
+            existing.addEventListener("error", function () {
+                __appSendWallLoaderPromise = null;
+                reject(new Error("Failed to load wall sender bundle"));
+            }, { once: true });
+            return;
+        }
+        var script = document.createElement("script");
+        script.src = "/js/app-send-wall.js?z1";
+        script.async = true;
+        script.defer = true;
+        script.setAttribute("data-app-send-wall", "1");
+        script.onload = function () {
+            window.__appSendWallReady = true;
+            resolve(true);
+        };
+        script.onerror = function () {
+            __appSendWallLoaderPromise = null;
+            reject(new Error("Failed to load wall sender bundle"));
+        };
+        document.head.appendChild(script);
+    });
+    return __appSendWallLoaderPromise;
+}
+
+var __appSendRoomLoaderPromise = null;
+function ensureAppSendRoomLoaded() {
+    if (window.__appSendRoomReady) {
+        return Promise.resolve(true);
+    }
+    if (__appSendRoomLoaderPromise) {
+        return __appSendRoomLoaderPromise;
+    }
+    __appSendRoomLoaderPromise = new Promise(function (resolve, reject) {
+        var existing = document.querySelector('script[data-app-send-room="1"]');
+        if (existing) {
+            existing.addEventListener("load", function () {
+                window.__appSendRoomReady = true;
+                resolve(true);
+            }, { once: true });
+            existing.addEventListener("error", function () {
+                __appSendRoomLoaderPromise = null;
+                reject(new Error("Failed to load room sender bundle"));
+            }, { once: true });
+            return;
+        }
+        var script = document.createElement("script");
+        script.src = "/js/app-send-room.js?z1";
+        script.async = true;
+        script.defer = true;
+        script.setAttribute("data-app-send-room", "1");
+        script.onload = function () {
+            window.__appSendRoomReady = true;
+            resolve(true);
+        };
+        script.onerror = function () {
+            __appSendRoomLoaderPromise = null;
+            reject(new Error("Failed to load room sender bundle"));
+        };
+        document.head.appendChild(script);
+    });
+    return __appSendRoomLoaderPromise;
+}
+
+var __appSocialLoaderPromise = null;
+function ensureAppSocialLoaded() {
+    if (window.__appSocialReady) {
+        return Promise.resolve(true);
+    }
+    if (__appSocialLoaderPromise) {
+        return __appSocialLoaderPromise;
+    }
+    __appSocialLoaderPromise = new Promise(function (resolve, reject) {
+        var existing = document.querySelector('script[data-app-social="1"]');
+        if (existing) {
+            existing.addEventListener("load", function () {
+                window.__appSocialReady = true;
+                resolve(true);
+            }, { once: true });
+            existing.addEventListener("error", function () {
+                __appSocialLoaderPromise = null;
+                reject(new Error("Failed to load app social bundle"));
+            }, { once: true });
+            return;
+        }
+        var script = document.createElement("script");
+        script.src = "/js/app-social.js?z1";
+        script.async = true;
+        script.defer = true;
+        script.setAttribute("data-app-social", "1");
+        script.onload = function () {
+            window.__appSocialReady = true;
+            resolve(true);
+        };
+        script.onerror = function () {
+            __appSocialLoaderPromise = null;
+            reject(new Error("Failed to load app social bundle"));
+        };
+        document.head.appendChild(script);
+    });
+    return __appSocialLoaderPromise;
+}
+
+var __appMicProvidersLoaderPromise = null;
+function ensureAppMicProvidersLoaded() {
+    if (window.__appMicProvidersReady) {
+        return Promise.resolve(true);
+    }
+    if (__appMicProvidersLoaderPromise) {
+        return __appMicProvidersLoaderPromise;
+    }
+    __appMicProvidersLoaderPromise = new Promise(function (resolve, reject) {
+        var existing = document.querySelector('script[data-app-mic-providers="1"]');
+        if (existing) {
+            existing.addEventListener("load", function () {
+                window.__appMicProvidersReady = true;
+                resolve(true);
+            }, { once: true });
+            existing.addEventListener("error", function () {
+                __appMicProvidersLoaderPromise = null;
+                reject(new Error("Failed to load app mic providers"));
+            }, { once: true });
+            return;
+        }
+        var script = document.createElement("script");
+        script.src = "/js/app-mic-providers.js?z1";
+        script.async = true;
+        script.defer = true;
+        script.setAttribute("data-app-mic-providers", "1");
+        script.onload = function () {
+            window.__appMicProvidersReady = true;
+            resolve(true);
+        };
+        script.onerror = function () {
+            __appMicProvidersLoaderPromise = null;
+            reject(new Error("Failed to load app mic providers"));
+        };
+        document.head.appendChild(script);
+    });
+    return __appMicProvidersLoaderPromise;
+}
 
 function normalizeMicProviderName(value) {
     var raw = String(value || "").trim().toUpperCase();
@@ -7890,525 +7444,6 @@ function normalizeMicProviderName(value) {
 function getConfiguredMicProviderName() {
     return normalizeMicProviderName(window.MIC_PROVIDER || "LIVEKIT");
 }
-
-function resolveJitsiMeetingUrl(preferredRoomId) {
-    var baseUrl = String(window.JITSI_MEETING_URL || "https://meet.jit.si").trim();
-    var roomId = String(preferredRoomId || (typeof myroom !== "undefined" ? myroom : "") || "").trim();
-    var parsedUrl;
-    try {
-        parsedUrl = new URL(baseUrl);
-    } catch (err) {
-        parsedUrl = new URL("https://meet.jit.si");
-    }
-    if (roomId) {
-        parsedUrl.pathname = "/" + encodeURIComponent("room-" + roomId);
-    } else if (!parsedUrl.pathname || parsedUrl.pathname === "/") {
-        parsedUrl.pathname = "/czpexg0nbw";
-    }
-    return parsedUrl.toString();
-}
-
-function ensureJitsiApiLoaded() {
-    if (typeof window.JitsiMeetExternalAPI !== "undefined") {
-        return Promise.resolve(window.JitsiMeetExternalAPI);
-    }
-    if (__jitsiApiLoaderPromise) {
-        return __jitsiApiLoaderPromise;
-    }
-    __jitsiApiLoaderPromise = new Promise(function (resolve, reject) {
-        var existing = document.querySelector('script[data-jitsi-loader="1"]');
-        if (existing) {
-            existing.addEventListener("load", function () {
-                if (typeof window.JitsiMeetExternalAPI !== "undefined") {
-                    resolve(window.JitsiMeetExternalAPI);
-                } else {
-                    reject(new Error("Jitsi script loaded but API is missing"));
-                }
-            }, { once: true });
-            existing.addEventListener("error", function () {
-                reject(new Error("Failed to load Jitsi API script"));
-            }, { once: true });
-            return;
-        }
-        var script = document.createElement("script");
-        script.src = "https://meet.jit.si/external_api.js";
-        script.async = true;
-        script.defer = true;
-        script.setAttribute("data-jitsi-loader", "1");
-        script.onload = function () {
-            if (typeof window.JitsiMeetExternalAPI !== "undefined") {
-                resolve(window.JitsiMeetExternalAPI);
-            } else {
-                reject(new Error("Jitsi script loaded but API is missing"));
-            }
-        };
-        script.onerror = function () {
-            reject(new Error("Failed to load Jitsi API script"));
-        };
-        document.head.appendChild(script);
-    }).catch(function (err) {
-        __jitsiApiLoaderPromise = null;
-        throw err;
-    });
-    return __jitsiApiLoaderPromise;
-}
-
-async function main(xxx) {
-    if (jitsiApi) {
-        return;
-    }
-    try {
-        await ensureJitsiApiLoaded();
-    } catch (loadErr) {
-        console.error("Jitsi loader error:", loadErr);
-        return;
-    }
-    if (typeof JitsiMeetExternalAPI === "undefined") {
-        console.error("JitsiMeetExternalAPI is not loaded");
-        return;
-    }
-
-    var meetingUrl = resolveJitsiMeetingUrl(xxx);
-    var parsedUrl;
-    try {
-        parsedUrl = new URL(meetingUrl);
-    } catch (err) {
-        parsedUrl = new URL("https://meet.jit.si/czpexg0nbw");
-    }
-
-    var domain = parsedUrl.host || "meet.jit.si";
-    var roomName = (parsedUrl.pathname || "").replace(/^\/+/, "") || "czpexg0nbw";
-    __jitsiConnectedRoomName = roomName;
-
-    var host = document.getElementById("jitsi-hidden-container");
-    if (!host) {
-        host = document.createElement("div");
-        host.id = "jitsi-hidden-container";
-        host.style.cssText = "position:fixed;left:-9999px;top:-9999px;width:1px;height:1px;overflow:hidden;";
-        document.body.appendChild(host);
-    }
-
-    jitsiApi = new JitsiMeetExternalAPI(domain, {
-        roomName: roomName,
-        parentNode: host,
-        width: 1,
-        height: 1,
-        configOverwrite: {
-            startWithAudioMuted: true,
-            startWithVideoMuted: true,
-            prejoinPageEnabled: false,
-            disableDeepLinking: true
-        },
-        interfaceConfigOverwrite: {
-            TOOLBAR_BUTTONS: [],
-            FILM_STRIP_MAX_HEIGHT: 0
-        }
-    });
-
-    jitsiApi.addEventListener("audioMuteStatusChanged", function (evt) {
-        jitsiAudioMuted = !!evt.muted;
-    });
-    jitsiApi.addEventListener("participantJoined", updateParticipants);
-    jitsiApi.addEventListener("participantLeft", updateParticipants);
-    jitsiApi.addEventListener("dominantSpeakerChanged", handleActiveSpeakerChange);
-    jitsiApi.addEventListener("videoConferenceJoined", updateParticipants);
-
-    window.call = {
-        join: async function () {},
-        leave: async function () {
-            if (jitsiApi) {
-                jitsiApi.executeCommand("hangup");
-                jitsiApi.dispose();
-                jitsiApi = null;
-                jitsiAudioMuted = true;
-            }
-            __jitsiConnectedRoomName = "";
-            __micProviderName = "";
-            updateMicProviderLabel();
-        },
-        setLocalAudio: function (enabled) {
-            if (!jitsiApi) {
-                return;
-            }
-            var shouldBeMuted = !enabled;
-            if (jitsiAudioMuted !== shouldBeMuted) {
-                jitsiApi.executeCommand("toggleAudio");
-                jitsiAudioMuted = shouldBeMuted;
-            }
-        }
-    };
-    __micProviderName = "Jitsi";
-    updateMicProviderLabel();
-}
-
-async function joinRoom() {
-    if (!window.call) {
-        return;
-    }
-    await call.join();
-    call.setLocalAudio(false);
-}
-
-async function leaveRoom() {
-    if (window.call) {
-        await call.leave();
-    }
-    let el = document.getElementById("participants");
-    let eln = document.getElementById("participantsn");
-    if (el) {
-        el.innerHTML = ``;
-    }
-    if (eln) {
-        eln.innerHTML = ``;
-    }
-    __jitsiConnectedRoomName = "";
-    __micProviderName = "";
-    updateMicProviderLabel();
-}
-function handleActiveSpeakerChange(evt) {
-    var speakerId = "";
-    if (evt && evt.activeSpeaker) {
-        speakerId = evt.activeSpeaker.peerId || evt.activeSpeaker.identity || evt.activeSpeaker.id || "";
-    }
-    socket.emit('SPEAKER', {
-        data: evt
-    });
-    socket.emit("broadcasting", {
-        cmd: "speaking",
-        user: speakerId || ""
-    });
-}
-// ----
-
-function playTrack(evt) {
-    sessid = evt.participant.session_id;
-    evt.participant.user_name = "mohammed";
-    // sanity check to make sure this is an audio track
-    if (!(evt.track && evt.track.kind === "audio")) {
-        console.error("!!! playTrack called without an audio track !!!", evt);
-        return;
-    }
-    socket.emit('micmicdata', {
-
-    });
-    // don't play the local audio track (echo!)
-    if (evt.participant.local) {
-        return;
-    }
-
-    let audioEl = document.createElement("audio");
-    document.body.appendChild(audioEl);
-    audioEl.srcObject = new MediaStream([evt.track]);
-    audioEl.play();
-}
-
-function updateParticipants(evt) {
-    let el = document.getElementById("participants");
-    let eln = document.getElementById("participantsn");
-
-
-    var count = jitsiApi && jitsiApi.getNumberOfParticipants ? jitsiApi.getNumberOfParticipants() : 0;
-    if (el) {
-        el.innerHTML = `Participant count: ${count}`;
-    }
-    if (eln) {
-        eln.innerHTML = ``;
-    }
-    //   micId
-    //         var ht = "<div id='micHtml'>"
-    //             $("#micItem-"+micId).addClass("green").find('.micName').html("").text(getuser(myid).topic).show()
-    // $("#micItem-"+micId).find('.micWrapper').hide();
-    // $("#micItem-"+micId).find('.micImg').attr("src","/"+getuser(myid).pic).show()
-}
-
-function destroyTrack(evt) {
-    let els = Array.from(document.getElementsByTagName("video")).concat(
-        Array.from(document.getElementsByTagName("audio"))
-    );
-    for (let el of els) {
-        if (el.srcObject && el.srcObject.getTracks()[0] === evt.track) {
-            el.remove();
-        }
-    }
-}
-
-
-
-
-
-
-/* LiveKit integration override */
-var livekitRoom = null;
-var livekitLocalTrack = null;
-var livekitParticipantCount = 0;
-var __livekitSdkLoaderPromise = null;
-var __legacyMain = typeof main === "function" ? main : null;
-var __legacyPlayTrack = typeof playTrack === "function" ? playTrack : null;
-var __legacyDestroyTrack = typeof destroyTrack === "function" ? destroyTrack : null;
-var __legacyUpdateParticipants = typeof updateParticipants === "function" ? updateParticipants : null;
-
-function __normalizeLiveKitGlobal() {
-    if (!window.LivekitClient && window.LiveKitClient) {
-        window.LivekitClient = window.LiveKitClient;
-    }
-    if (!window.LivekitClient && window.livekit) {
-        window.LivekitClient = window.livekit;
-    }
-    return !!window.LivekitClient;
-}
-
-function __ensureLiveKitSdkLoaded() {
-    if (__normalizeLiveKitGlobal()) {
-        return Promise.resolve(true);
-    }
-    if (__livekitSdkLoaderPromise) {
-        return __livekitSdkLoaderPromise;
-    }
-    __livekitSdkLoaderPromise = new Promise(function (resolve) {
-        var script = document.createElement("script");
-        script.src = "https://cdn.jsdelivr.net/npm/livekit-client/dist/livekit-client.umd.min.js";
-        script.defer = true;
-        script.async = true;
-        script.onload = function () {
-            resolve(__normalizeLiveKitGlobal());
-        };
-        script.onerror = function () {
-            console.error("LiveKit SDK failed to load");
-            resolve(false);
-        };
-        document.head.appendChild(script);
-    });
-    return __livekitSdkLoaderPromise;
-}
-
-function setParticipantCountText(count) {
-    var el = document.getElementById("participants");
-    var eln = document.getElementById("participantsn");
-    if (el) {
-        el.innerHTML = "Participant count: " + count;
-    }
-    if (eln) {
-        eln.innerHTML = "";
-    }
-}
-
-async function initLiveKitAudio() {
-    var livekitWsUrl = window.LIVEKIT_WS_URL || "";
-    var livekitToken = window.LIVEKIT_TOKEN || "";
-    var livekitSdk = window.LivekitClient || window.livekit || null;
-
-    if (!livekitWsUrl || !livekitToken || !livekitSdk) {
-        return false;
-    }
-
-    var roomRef = new livekitSdk.Room({
-        adaptiveStream: true,
-        dynacast: true
-    });
-    livekitRoom = roomRef;
-
-    var roomEvent = livekitSdk.RoomEvent || {};
-    roomRef.on(roomEvent.TrackSubscribed || "trackSubscribed", function (track, publication, participant) {
-        playTrack({
-            participant: participant,
-            publication: publication,
-            track: track,
-            source: "livekit"
-        });
-    });
-
-    roomRef.on(roomEvent.TrackUnsubscribed || "trackUnsubscribed", function (track, publication, participant) {
-        destroyTrack({
-            participant: participant,
-            publication: publication,
-            track: track,
-            source: "livekit"
-        });
-    });
-
-    roomRef.on(roomEvent.ParticipantConnected || "participantConnected", function () {
-        updateParticipants();
-    });
-
-    roomRef.on(roomEvent.ParticipantDisconnected || "participantDisconnected", function () {
-        updateParticipants();
-    });
-
-    roomRef.on(roomEvent.ActiveSpeakersChanged || "activeSpeakersChanged", function (speakers) {
-        var firstSpeaker = Array.isArray(speakers) && speakers.length ? speakers[0] : null;
-        handleActiveSpeakerChange({
-            activeSpeaker: {
-                peerId: firstSpeaker ? (firstSpeaker.identity || firstSpeaker.sid || "") : ""
-            },
-            speakers: speakers || [],
-            source: "livekit"
-        });
-    });
-
-    roomRef.on(roomEvent.Disconnected || "disconnected", function () {
-        if (livekitRoom === roomRef) {
-            livekitRoom = null;
-        }
-        if (livekitLocalTrack) {
-            livekitLocalTrack = null;
-        }
-        __micProviderName = "";
-        livekitParticipantCount = 0;
-        setParticipantCountText(0);
-        updateMicProviderLabel();
-    });
-
-    await roomRef.connect(livekitWsUrl, livekitToken, {
-        autoSubscribe: true
-    });
-    if (livekitRoom !== roomRef) {
-        throw new Error("LiveKit disconnected during init");
-    }
-
-    if (typeof livekitSdk.createLocalAudioTrack === "function") {
-        livekitLocalTrack = await livekitSdk.createLocalAudioTrack({
-            channelCount: 1,
-            sampleRate: 16000,
-            echoCancellation: true,
-            noiseSuppression: true,
-            autoGainControl: true
-        });
-        if (!roomRef.localParticipant) {
-            throw new Error("LiveKit localParticipant is unavailable");
-        }
-        await roomRef.localParticipant.publishTrack(livekitLocalTrack);
-        __setLiveKitTrackEnabled(livekitLocalTrack, false);
-    }
-
-    updateParticipants();
-
-    window.call = {
-        join: async function () {},
-        leave: async function () {
-            if (livekitLocalTrack) {
-                livekitLocalTrack.stop();
-                livekitLocalTrack = null;
-            }
-            if (livekitRoom) {
-                livekitRoom.disconnect();
-                livekitRoom = null;
-            }
-            __micProviderName = "";
-            livekitParticipantCount = 0;
-            setParticipantCountText(0);
-            updateMicProviderLabel();
-        },
-        setLocalAudio: function (enabled) {
-            if (livekitLocalTrack) {
-                __setLiveKitTrackEnabled(livekitLocalTrack, !!enabled);
-            }
-        }
-    };
-
-    __micProviderName = "LiveKit";
-    updateMicProviderLabel();
-
-    return true;
-}
-
-main = async function (xxx) {
-    if (jitsiApi || livekitRoom) {
-        return;
-    }
-
-    try {
-        var started = await initLiveKitAudio();
-        if (started) {
-            return;
-        }
-    } catch (err) {
-        console.error("LiveKit init failed, fallback to legacy audio:", err);
-        try {
-            if (livekitRoom) {
-                livekitRoom.disconnect();
-            }
-        } catch (e) {}
-        livekitRoom = null;
-        if (livekitLocalTrack) {
-            livekitLocalTrack.stop();
-            livekitLocalTrack = null;
-        }
-    }
-
-    if (typeof __legacyMain === "function") {
-        return __legacyMain(xxx);
-    }
-};
-
-playTrack = function (evt) {
-    if (evt && evt.track && typeof evt.track.attach === "function") {
-        var attachedEl = evt.track.attach();
-        attachedEl.autoplay = true;
-        attachedEl.muted = false;
-        attachedEl.volume = 1;
-        attachedEl.playsInline = true;
-        attachedEl.setAttribute("data-livekit-audio", "1");
-        if (attachedEl.parentNode !== document.body) {
-            document.body.appendChild(attachedEl);
-        }
-        if (typeof attachedEl.play === "function") {
-            attachedEl.play().catch(function (err) {
-                if (window.__voiceTrace) {
-                    window.__voiceTrace("playTrack:playRejected", {
-                        message: err && err.message ? err.message : String(err)
-                    });
-                }
-            });
-        }
-        if (window.__voiceTrace) {
-            window.__voiceTrace("playTrack:attached", {
-                tag: attachedEl.tagName,
-                paused: !!attachedEl.paused,
-                muted: !!attachedEl.muted,
-                volume: attachedEl.volume
-            });
-        }
-        return;
-    }
-
-    if (typeof __legacyPlayTrack === "function") {
-        return __legacyPlayTrack(evt);
-    }
-};
-
-updateParticipants = function (evt) {
-    if (livekitRoom) {
-        livekitParticipantCount = (livekitRoom.remoteParticipants ? livekitRoom.remoteParticipants.size : 0) + 1;
-        setParticipantCountText(livekitParticipantCount);
-        return;
-    }
-
-    if (typeof __legacyUpdateParticipants === "function") {
-        return __legacyUpdateParticipants(evt);
-    }
-};
-
-destroyTrack = function (evt) {
-    if (evt && evt.track && typeof evt.track.detach === "function") {
-        var detachedEls = evt.track.detach();
-        if (Array.isArray(detachedEls)) {
-            detachedEls.forEach(function (node) {
-                if (node && typeof node.remove === "function") {
-                    node.remove();
-                }
-            });
-        }
-        return;
-    }
-
-    if (typeof __legacyDestroyTrack === "function") {
-        return __legacyDestroyTrack(evt);
-    }
-};
-
-/* LiveKit dynamic room-name sync with app room id */
-var __livekitConnectedRoomName = "";
-var __livekitLastAppRoomId = null;
 
 function resolveLiveKitRoomName(preferredRoomId) {
     var fromApp = preferredRoomId || (typeof myroom !== "undefined" ? myroom : null);
@@ -8421,970 +7456,41 @@ function resolveLiveKitRoomName(preferredRoomId) {
     return "";
 }
 
-var __oldInitLiveKitAudio = typeof initLiveKitAudio === "function" ? initLiveKitAudio : null;
-initLiveKitAudio = async function (preferredRoomId) {
-    var resolvedRoomName = resolveLiveKitRoomName(preferredRoomId);
-    if (resolvedRoomName) {
-        window.LIVEKIT_ROOM_NAME = resolvedRoomName;
-    }
-
-    var started = await __oldInitLiveKitAudio();
-    if (started) {
-        __livekitConnectedRoomName = window.LIVEKIT_ROOM_NAME || resolvedRoomName || "";
-    }
-    return started;
-};
-
-var __oldMainLiveKit = typeof main === "function" ? main : null;
-main = async function (xxx) {
-    var resolvedRoomName = resolveLiveKitRoomName();
-
-    if (livekitRoom && __livekitConnectedRoomName && resolvedRoomName && __livekitConnectedRoomName !== resolvedRoomName) {
-        try {
-            if (window.call && typeof window.call.leave === "function") {
-                await window.call.leave();
-            }
-        } catch (e) {}
-        livekitRoom = null;
-        livekitLocalTrack = null;
-        flagsound = 0;
-    }
-
-    if (resolvedRoomName) {
-        window.LIVEKIT_ROOM_NAME = resolvedRoomName;
-    }
-
-    if (typeof __oldMainLiveKit === "function") {
-        return __oldMainLiveKit(xxx);
+var __mainDeferredLoader = async function (xxx) {
+    await ensureAppMicProvidersLoaded();
+    if (main !== __mainDeferredLoader) {
+        return main(xxx);
     }
 };
+main = __mainDeferredLoader;
 
-setInterval(function () {
-    if (typeof myroom === "undefined") {
-        return;
-    }
-    if (myroom === __livekitLastAppRoomId) {
-        return;
-    }
-
-    __livekitLastAppRoomId = myroom;
-    var roomName = resolveLiveKitRoomName(myroom);
-    if (roomName) {
-        window.LIVEKIT_ROOM_NAME = roomName;
-    }
-
-    if (livekitRoom && __livekitConnectedRoomName && roomName && __livekitConnectedRoomName !== roomName) {
-        Promise.resolve()
-            .then(function () {
-                if (window.call && typeof window.call.leave === "function") {
-                    return window.call.leave();
-                }
-            })
-            .catch(function () {})
-            .finally(function () {
-                livekitRoom = null;
-                livekitLocalTrack = null;
-                flagsound = 0;
-            });
-    }
-}, 400);
-
-/* Force LiveKit only (disable Jitsi fallback) */
-main = async function (xxx) {
-    var resolvedRoomName = resolveLiveKitRoomName();
-
-    if (resolvedRoomName) {
-        window.LIVEKIT_ROOM_NAME = resolvedRoomName;
-    }
-
-    if (livekitRoom && __livekitConnectedRoomName && resolvedRoomName && __livekitConnectedRoomName !== resolvedRoomName) {
-        try {
-            if (window.call && typeof window.call.leave === "function") {
-                await window.call.leave();
-            }
-        } catch (e) {}
-        livekitRoom = null;
-        livekitLocalTrack = null;
-        flagsound = 0;
-    }
-
-    if (livekitRoom) {
-        return;
-    }
-
-    try {
-        var started = await initLiveKitAudio(resolvedRoomName || xxx);
-        if (!started) {
-            console.error("LiveKit did not start; fallback to legacy audio.");
-            flagsound = 0;
-            if (typeof __legacyMain === "function") {
-                return __legacyMain(xxx);
-            }
-            return;
-        }
-        __livekitConnectedRoomName = window.LIVEKIT_ROOM_NAME || resolvedRoomName || "";
-    } catch (err) {
-        console.error("LiveKit init failed; fallback to legacy audio:", err);
-        try {
-            if (livekitRoom) {
-                livekitRoom.disconnect();
-            }
-        } catch (e) {}
-        livekitRoom = null;
-        if (livekitLocalTrack) {
-            livekitLocalTrack.stop();
-            livekitLocalTrack = null;
-        }
-        flagsound = 0;
-        if (typeof __legacyMain === "function") {
-            return __legacyMain(xxx);
-        }
+var __joinRoomDeferredLoader = async function () {
+    await ensureAppMicProvidersLoaded();
+    if (joinRoom !== __joinRoomDeferredLoader) {
+        return joinRoom();
     }
 };
+joinRoom = __joinRoomDeferredLoader;
 
-joinRoom = async function () {
-    var tries = 0;
-    while ((!window.call || typeof call.join !== "function") && tries < 40) {
-        await new Promise(function (resolve) {
-            setTimeout(resolve, 100);
-        });
-        tries++;
-    }
-
-    if (!window.call) {
-        flagsound = 0;
+var __leaveRoomDeferredLoader = async function () {
+    if (!window.__appMicProvidersReady && !__appMicProvidersLoaderPromise) {
+        var el = document.getElementById("participants");
+        var eln = document.getElementById("participantsn");
+        if (el) {
+            el.innerHTML = "";
+        }
+        if (eln) {
+            eln.innerHTML = "";
+        }
+        __jitsiConnectedRoomName = "";
+        __micProviderName = "";
+        __livekitConnectedRoomName = "";
+        updateMicProviderLabel();
         return;
     }
-
-    await call.join();
-    if (typeof call.setLocalAudio === "function") {
-        call.setLocalAudio(false);
+    await ensureAppMicProvidersLoaded();
+    if (leaveRoom !== __leaveRoomDeferredLoader) {
+        return leaveRoom();
     }
 };
-
-var __liveKitForcedMain = typeof main === "function" ? main : null;
-main = async function (xxx) {
-    var provider = getConfiguredMicProviderName();
-    var roomId = String(xxx || (typeof myroom !== "undefined" ? myroom : "") || "").trim();
-
-    if (provider === "JITSI") {
-        if (livekitRoom || livekitLocalTrack) {
-            try {
-                if (window.call && typeof window.call.leave === "function") {
-                    await window.call.leave();
-                }
-            } catch (e) {}
-            livekitRoom = null;
-            livekitLocalTrack = null;
-            __livekitConnectedRoomName = "";
-        }
-
-        var desiredJitsiUrl = resolveJitsiMeetingUrl(roomId);
-        var desiredJitsiRoomName = "";
-        try {
-            desiredJitsiRoomName = new URL(desiredJitsiUrl).pathname.replace(/^\/+/, "");
-        } catch (err) {}
-
-        if (jitsiApi && __jitsiConnectedRoomName && desiredJitsiRoomName && __jitsiConnectedRoomName !== desiredJitsiRoomName) {
-            try {
-                await leaveRoom();
-            } catch (e) {}
-            jitsiApi = null;
-            jitsiAudioMuted = true;
-            __jitsiConnectedRoomName = "";
-        }
-
-        if (typeof __legacyMain === "function") {
-            return __legacyMain(roomId);
-        }
-        return;
-    }
-
-    if (typeof __liveKitForcedMain === "function") {
-        return __liveKitForcedMain(roomId);
-    }
-};
-
-/* LiveKit bootstrap compatibility guard */
-(function () {
-    __normalizeLiveKitGlobal();
-
-    if (!window.LIVEKIT_WS_URL || String(window.LIVEKIT_WS_URL).trim() === "") {
-        window.LIVEKIT_WS_URL = "wss://group-z3b4iud3.livekit.cloud";
-    }
-    if (!window.LIVEKIT_TOKEN || String(window.LIVEKIT_TOKEN).trim() === "") {
-        window.LIVEKIT_TOKEN = "APIcPXnBsqFwFrB";
-    }
-})();
-
-var __initLiveKitAudioRaw = typeof initLiveKitAudio === "function" ? initLiveKitAudio : null;
-initLiveKitAudio = async function (preferredRoomId) {
-    if (!window.LIVEKIT_WS_URL || String(window.LIVEKIT_WS_URL).trim() === "") {
-        window.LIVEKIT_WS_URL = "wss://group-z3b4iud3.livekit.cloud";
-    }
-    if (!window.LIVEKIT_TOKEN || String(window.LIVEKIT_TOKEN).trim() === "") {
-        window.LIVEKIT_TOKEN = "APIcPXnBsqFwFrB";
-    }
-
-    if (typeof __initLiveKitAudioRaw === "function") {
-        return __initLiveKitAudioRaw(preferredRoomId);
-    }
-    return false;
-};
-
-/* LiveKit token auto-fetch from server */
-function __isLikelyJwtToken(value) {
-    return typeof value === "string" && value.split(".").length === 3;
-}
-
-async function __ensureLiveKitToken(roomName) {
-    if (!window.LIVEKIT_WS_URL || String(window.LIVEKIT_WS_URL).trim() === "") {
-        window.LIVEKIT_WS_URL = "wss://group-z3b4iud3.livekit.cloud";
-    }
-
-    if (__isLikelyJwtToken(window.LIVEKIT_TOKEN)) {
-        return true;
-    }
-
-    try {
-        var identity = (typeof myid !== "undefined" && myid) ? String(myid) : ("guest-" + Date.now());
-        var room = String(roomName || window.LIVEKIT_ROOM_NAME || "main");
-        var resp = await fetch("/livekit/token?room=" + encodeURIComponent(room) + "&identity=" + encodeURIComponent(identity), {
-            method: "GET",
-            credentials: "same-origin"
-        });
-        if (!resp.ok) {
-            return false;
-        }
-        var payload = await resp.json();
-        if (payload && payload.ok && __isLikelyJwtToken(payload.token)) {
-            window.LIVEKIT_TOKEN = payload.token;
-            if (payload.wsUrl) {
-                window.LIVEKIT_WS_URL = payload.wsUrl;
-            }
-            if (payload.room) {
-                window.LIVEKIT_ROOM_NAME = payload.room;
-            }
-            return true;
-        }
-    } catch (e) {
-        console.error("LiveKit token fetch failed:", e);
-    }
-
-    return false;
-}
-
-var __initLiveKitAudioWithToken = typeof initLiveKitAudio === "function" ? initLiveKitAudio : null;
-initLiveKitAudio = async function (preferredRoomId) {
-    var roomName = (typeof resolveLiveKitRoomName === "function") ? resolveLiveKitRoomName(preferredRoomId) : (preferredRoomId || window.LIVEKIT_ROOM_NAME || "main");
-    if (roomName) {
-        window.LIVEKIT_ROOM_NAME = String(roomName);
-    }
-
-    var tokenReady = await __ensureLiveKitToken(window.LIVEKIT_ROOM_NAME || roomName || "main");
-    if (!tokenReady) {
-        console.error("LiveKit token is not available from /livekit/token");
-        return false;
-    }
-    var sdkReady = await __ensureLiveKitSdkLoaded();
-    if (!sdkReady) {
-        console.error("LiveKit SDK is not available");
-        return false;
-    }
-
-    if (typeof __initLiveKitAudioWithToken === "function") {
-        return __initLiveKitAudioWithToken(preferredRoomId);
-    }
-
-    return false;
-};
-
-function __setLiveKitTrackEnabled(track, enabled) {
-    if (!track) {
-        return;
-    }
-    if (typeof track.setEnabled === "function") {
-        track.setEnabled(!!enabled);
-        return;
-    }
-    if (enabled) {
-        if (typeof track.unmute === "function") {
-            track.unmute();
-            return;
-        }
-    } else {
-        if (typeof track.mute === "function") {
-            track.mute();
-            return;
-        }
-    }
-    if (track.mediaStreamTrack) {
-        track.mediaStreamTrack.enabled = !!enabled;
-    }
-}
-
-/* VOICE TRACE (console diagnostics) */
-(function () {
-    window.VOICE_TRACE = false;
-
-    function __voiceTrace(label, data) {
-        if (!window.VOICE_TRACE) {
-            return;
-        }
-        try {
-            var ts = new Date().toISOString();
-            if (typeof data === "undefined") {
-                console.log("[VOICE-TRACE]", ts, label);
-            } else {
-                console.log("[VOICE-TRACE]", ts, label, data);
-            }
-        } catch (e) {}
-    }
-
-    window.__voiceTrace = __voiceTrace;
-
-    var __oldEnsureTokenTrace = (typeof __ensureLiveKitToken === "function") ? __ensureLiveKitToken : null;
-    if (__oldEnsureTokenTrace) {
-        __ensureLiveKitToken = async function (roomName) {
-            __voiceTrace("ensureToken:start", {
-                roomName: roomName,
-                ws: window.LIVEKIT_WS_URL,
-                hasJwt: (typeof window.LIVEKIT_TOKEN === "string" && window.LIVEKIT_TOKEN.split(".").length === 3)
-            });
-            var ok = await __oldEnsureTokenTrace(roomName);
-            __voiceTrace("ensureToken:done", {
-                ok: ok,
-                ws: window.LIVEKIT_WS_URL,
-                tokenLen: (window.LIVEKIT_TOKEN || "").length,
-                hasJwt: (typeof window.LIVEKIT_TOKEN === "string" && window.LIVEKIT_TOKEN.split(".").length === 3)
-            });
-            return ok;
-        };
-    }
-
-    var __oldInitTrace = (typeof initLiveKitAudio === "function") ? initLiveKitAudio : null;
-    if (__oldInitTrace) {
-        initLiveKitAudio = async function (preferredRoomId) {
-            __voiceTrace("initLiveKitAudio:start", {
-                preferredRoomId: preferredRoomId,
-                livekitRoomName: window.LIVEKIT_ROOM_NAME,
-                ws: window.LIVEKIT_WS_URL
-            });
-            try {
-                var started = await __oldInitTrace(preferredRoomId);
-                __voiceTrace("initLiveKitAudio:done", {
-                    started: started,
-                    roomExists: !!livekitRoom,
-                    localTrackExists: !!livekitLocalTrack,
-                    participants: livekitRoom && livekitRoom.remoteParticipants ? livekitRoom.remoteParticipants.size : null
-                });
-                return started;
-            } catch (err) {
-                __voiceTrace("initLiveKitAudio:error", {
-                    message: err && err.message ? err.message : String(err)
-                });
-                throw err;
-            }
-        };
-    }
-
-    var __oldMainTrace = (typeof main === "function") ? main : null;
-    if (__oldMainTrace) {
-        main = async function (xxx) {
-            __voiceTrace("main:start", {
-                arg: xxx,
-                myroom: (typeof myroom !== "undefined" ? myroom : null),
-                roomName: window.LIVEKIT_ROOM_NAME,
-                flagsound: (typeof flagsound !== "undefined" ? flagsound : null)
-            });
-            var res = await __oldMainTrace(xxx);
-            __voiceTrace("main:done", {
-                roomExists: !!livekitRoom,
-                localTrackExists: !!livekitLocalTrack
-            });
-            return res;
-        };
-    }
-
-    var __oldJoinTrace = (typeof joinRoom === "function") ? joinRoom : null;
-    if (__oldJoinTrace) {
-        joinRoom = async function () {
-            __voiceTrace("joinRoom:start", {
-                hasCall: !!window.call,
-                hasSetLocalAudio: !!(window.call && window.call.setLocalAudio)
-            });
-            var res = await __oldJoinTrace();
-            __voiceTrace("joinRoom:done", {
-                hasCall: !!window.call,
-                hasSetLocalAudio: !!(window.call && window.call.setLocalAudio),
-                localTrackMutedLike: !!(livekitLocalTrack && livekitLocalTrack.isMuted)
-            });
-            return res;
-        };
-    }
-
-    var __oldPlayTrace = (typeof playTrack === "function") ? playTrack : null;
-    if (__oldPlayTrace) {
-        playTrack = function (evt) {
-            __voiceTrace("playTrack:incoming", {
-                kind: evt && evt.track ? evt.track.kind : null,
-                source: evt && evt.source ? evt.source : null,
-                participant: evt && evt.participant ? (evt.participant.identity || evt.participant.sid || evt.participant.session_id || "") : ""
-            });
-            return __oldPlayTrace(evt);
-        };
-    }
-
-    var __oldSetTrackEnabled = (typeof __setLiveKitTrackEnabled === "function") ? __setLiveKitTrackEnabled : null;
-    if (__oldSetTrackEnabled) {
-        __setLiveKitTrackEnabled = function (track, enabled) {
-            __voiceTrace("trackEnabled:call", {
-                enabled: !!enabled,
-                hasSetEnabled: !!(track && track.setEnabled),
-                hasMute: !!(track && track.mute),
-                hasUnmute: !!(track && track.unmute),
-                hasMediaTrack: !!(track && track.mediaStreamTrack)
-            });
-            return __oldSetTrackEnabled(track, enabled);
-        };
-    }
-
-    setInterval(function () {
-        __voiceTrace("heartbeat", {
-            roomConnected: !!livekitRoom,
-            remoteCount: (livekitRoom && livekitRoom.remoteParticipants) ? livekitRoom.remoteParticipants.size : 0,
-            localTrack: !!livekitLocalTrack,
-            roomName: window.LIVEKIT_ROOM_NAME,
-            myroom: (typeof myroom !== "undefined" ? myroom : null)
-        });
-    }, 5000);
-})();
-
-
-/* VOICE PROBE: detect if incoming audio carries real signal */
-(function () {
-    var __audioProbes = {};
-
-    function __probeAudioElement(audioEl, participantId) {
-        if (!audioEl || !audioEl.srcObject || __audioProbes[audioEl]) {
-            return;
-        }
-        if (!window.AudioContext && !window.webkitAudioContext) {
-            if (window.__voiceTrace) {
-                window.__voiceTrace("probe:noAudioContext", { participant: participantId || "" });
-            }
-            return;
-        }
-
-        var Ctx = window.AudioContext || window.webkitAudioContext;
-        var ctx = new Ctx();
-        var source = ctx.createMediaStreamSource(audioEl.srcObject);
-        var analyser = ctx.createAnalyser();
-        analyser.fftSize = 2048;
-        source.connect(analyser);
-
-        var data = new Uint8Array(analyser.fftSize);
-        var ticks = 0;
-        var loudTicks = 0;
-
-        function sample() {
-            try {
-                analyser.getByteTimeDomainData(data);
-                var sum = 0;
-                for (var i = 0; i < data.length; i++) {
-                    var v = (data[i] - 128) / 128;
-                    sum += v * v;
-                }
-                var rms = Math.sqrt(sum / data.length);
-                ticks++;
-                if (rms > 0.01) {
-                    loudTicks++;
-                }
-
-                if (ticks % 20 === 0 && window.__voiceTrace) {
-                    window.__voiceTrace("probe:rms", {
-                        participant: participantId || "",
-                        rms: Number(rms.toFixed(4)),
-                        loudTicks: loudTicks,
-                        ticks: ticks,
-                        muted: !!audioEl.muted,
-                        volume: audioEl.volume,
-                        paused: !!audioEl.paused,
-                        readyState: audioEl.readyState
-                    });
-                }
-
-                if (!audioEl.isConnected) {
-                    if (window.__voiceTrace) {
-                        window.__voiceTrace("probe:stopped", { participant: participantId || "" });
-                    }
-                    try { source.disconnect(); } catch (e) {}
-                    try { analyser.disconnect(); } catch (e) {}
-                    try { ctx.close(); } catch (e) {}
-                    return;
-                }
-            } catch (err) {
-                if (window.__voiceTrace) {
-                    window.__voiceTrace("probe:error", {
-                        participant: participantId || "",
-                        message: err && err.message ? err.message : String(err)
-                    });
-                }
-            }
-            requestAnimationFrame(sample);
-        }
-
-        __audioProbes[audioEl] = true;
-        if (window.__voiceTrace) {
-            window.__voiceTrace("probe:start", { participant: participantId || "" });
-        }
-        sample();
-    }
-
-    var __oldPlayProbe = typeof playTrack === "function" ? playTrack : null;
-    if (__oldPlayProbe) {
-        playTrack = function (evt) {
-            var out = __oldPlayProbe(evt);
-            try {
-                var participantId = evt && evt.participant ? (evt.participant.identity || evt.participant.sid || evt.participant.session_id || "") : "";
-                var els = document.querySelectorAll('audio[data-livekit-audio="1"]');
-                if (els && els.length) {
-                    var last = els[els.length - 1];
-                    __probeAudioElement(last, participantId);
-                }
-            } catch (e) {}
-            return out;
-        };
-    }
-})();
-
-
-/* Stage sound button state sync */
-(function () {
-    function __livekitTrackIsEnabled(track) {
-        if (!track) {
-            return false;
-        }
-        if (typeof track.isMuted === "function") {
-            return !track.isMuted();
-        }
-        if (typeof track.isMuted === "boolean") {
-            return !track.isMuted;
-        }
-        if (track.mediaStreamTrack && typeof track.mediaStreamTrack.enabled === "boolean") {
-            return !!track.mediaStreamTrack.enabled;
-        }
-        return false;
-    }
-
-    function __syncMySoundButtonState(enabled) {
-        var buttons = getMicBarRoot().find(".prod#prod" + myid + " #showpf > .sounds");
-        if (!buttons || !buttons.length) {
-            return;
-        }
-        buttons.each(function () {
-            var btn = $(this);
-            if (enabled) {
-                btn.attr("data-mic-on", "1");
-                btn.text("Mute");
-                btn.closest(".prod").find(".ismute").hide();
-            } else {
-                btn.attr("data-mic-on", "0");
-                btn.text("Unmute");
-                btn.closest(".prod").find(".ismute").show();
-            }
-        });
-        if (window.__voiceTrace) {
-            window.__voiceTrace("button:sync", { enabled: !!enabled, count: buttons.length });
-        }
-    }
-
-    var __oldSetLocalAudioSync = (window.call && typeof window.call.setLocalAudio === "function") ? window.call.setLocalAudio : null;
-
-    function __patchCallSetLocalAudio() {
-        if (!window.call || typeof window.call.setLocalAudio !== "function") {
-            return;
-        }
-        if (window.call.__stagePatched) {
-            return;
-        }
-        var original = window.call.setLocalAudio;
-        window.call.setLocalAudio = function (enabled) {
-            var r = original.call(window.call, enabled);
-            __syncMySoundButtonState(!!enabled);
-            return r;
-        };
-        window.call.__stagePatched = true;
-    }
-
-    var __oldInitForPatch = typeof initLiveKitAudio === "function" ? initLiveKitAudio : null;
-    if (__oldInitForPatch) {
-        initLiveKitAudio = async function (preferredRoomId) {
-            var started = await __oldInitForPatch(preferredRoomId);
-            __patchCallSetLocalAudio();
-            if (typeof livekitLocalTrack !== "undefined" && livekitLocalTrack) {
-                __syncMySoundButtonState(__livekitTrackIsEnabled(livekitLocalTrack));
-            }
-            return started;
-        };
-    }
-
-    var __oldSetTrackEnabledSync = typeof __setLiveKitTrackEnabled === "function" ? __setLiveKitTrackEnabled : null;
-    if (__oldSetTrackEnabledSync) {
-        __setLiveKitTrackEnabled = function (track, enabled) {
-            var r = __oldSetTrackEnabledSync(track, enabled);
-            if (track && typeof livekitLocalTrack !== "undefined" && track === livekitLocalTrack) {
-                __syncMySoundButtonState(!!enabled);
-            }
-            return r;
-        };
-    }
-
-    setInterval(function () {
-        __patchCallSetLocalAudio();
-        if (typeof livekitLocalTrack !== "undefined" && livekitLocalTrack && typeof myid !== "undefined" && myid) {
-            __syncMySoundButtonState(__livekitTrackIsEnabled(livekitLocalTrack));
-        }
-    }, 1500);
-})();
-
-
-
-
-
-
-
-
-
-
-/* Sync local mute state to room */
-(function () {
-    var __oldSetTrackForMuteSync = typeof __setLiveKitTrackEnabled === "function" ? __setLiveKitTrackEnabled : null;
-    if (!__oldSetTrackForMuteSync) {
-        return;
-    }
-
-    __setLiveKitTrackEnabled = function (track, enabled) {
-        var r = __oldSetTrackForMuteSync(track, enabled);
-        try {
-            if (track && typeof livekitLocalTrack !== "undefined" && track === livekitLocalTrack && socket && myid) {
-                socket.emit("broadcasting", {
-                    cmd: "mic-state",
-                    muted: !enabled
-                });
-                if (window.__voiceTrace) {
-                    window.__voiceTrace("mic-state:emit", { user: myid, muted: !enabled });
-                }
-            }
-        } catch (e) {}
-        return r;
-    };
-})();
-
-
-
-
-/* Mute border sync override */
-(function () {
-    if (typeof micMutedUsers === "undefined") {
-        micMutedUsers = {};
-    }
-
-    function __setMutedBorder(userId, muted) {
-        if (!userId) {
-            return;
-        }
-        micMutedUsers[String(userId)] = !!muted;
-        var prod = $("#prod" + userId);
-        if (!prod.length) {
-            return;
-        }
-        if (muted) {
-            prod.removeClass("speaking-gold").addClass("muted-red");
-        } else {
-            prod.removeClass("muted-red");
-        }
-    }
-
-    function __applyMutedBorders() {
-        getMicBarRoot().find(".prod").each(function () {
-            var prod = $(this);
-            var pid = (prod.attr("id") || "").replace("prod", "");
-            if (!pid) {
-                return;
-            }
-            if (micMutedUsers[String(pid)]) {
-                prod.removeClass("speaking-gold").addClass("muted-red");
-            } else {
-                prod.removeClass("muted-red");
-            }
-        });
-    }
-
-    var __oldSetSpeakingGlow = (typeof setSpeakingGlow === "function") ? setSpeakingGlow : null;
-    if (__oldSetSpeakingGlow) {
-        setSpeakingGlow = function (userId) {
-            if (userId && micMutedUsers[String(userId)]) {
-                clearSpeakingGlow();
-                __setMutedBorder(userId, true);
-                return;
-            }
-            __oldSetSpeakingGlow(userId);
-            __applyMutedBorders();
-        };
-    }
-
-    var __oldFxMuteSync = (typeof fx === "function") ? fx : null;
-    if (__oldFxMuteSync) {
-        fx = function (e) {
-            if (e && e.cmd === "mic-state") {
-                __setMutedBorder(e.user || "", !!e.muted);
-                return;
-            }
-
-            if (e && e.cmd === "all" && e.mutedUsers && typeof e.mutedUsers === "object") {
-                micMutedUsers = {};
-                $.each(e.mutedUsers, function (uid, muted) {
-                    micMutedUsers[String(uid)] = !!muted;
-                });
-            }
-
-            __oldFxMuteSync(e);
-
-            if (e && (e.cmd === "all" || e.cmd === "new" || e.cmd === "rleave" || e.cmd === "rleaves")) {
-                if (e.user && (e.cmd === "rleave" || e.cmd === "rleaves")) {
-                    delete micMutedUsers[String(e.user)];
-                }
-                __applyMutedBorders();
-            }
-        };
-    }
-})();
-
-
-
-
-
-
-
-/* Local listener mute controls (for me only) */
-(function () {
-    function __roomKey() {
-        try {
-            return String((typeof myroom !== "undefined" && myroom) ? myroom : "_global");
-        } catch (e) {
-            return "_global";
-        }
-    }
-
-    if (!window.__listenerMuteByRoom) {
-        window.__listenerMuteByRoom = {};
-    }
-
-    function __ensureRoomState() {
-        var key = __roomKey();
-        if (!window.__listenerMuteByRoom[key]) {
-            window.__listenerMuteByRoom[key] = {
-                allMuted: false,
-                users: {}
-            };
-        }
-        return window.__listenerMuteByRoom[key];
-    }
-
-    function __isMutedForMe(userId) {
-        if (!userId) {
-            return false;
-        }
-        var st = __ensureRoomState();
-        return !!st.allMuted || !!st.users[String(userId)];
-    }
-
-    function __setMutedForMe(userId, muted) {
-        if (!userId) {
-            return;
-        }
-        var st = __ensureRoomState();
-        if (muted) {
-            st.users[String(userId)] = true;
-        } else {
-            delete st.users[String(userId)];
-        }
-    }
-
-    function __setAllMutedForMe(muted) {
-        var st = __ensureRoomState();
-        st.allMuted = !!muted;
-    }
-
-    function __setProdMuteIcon(userId, muted) {
-        if (!userId) {
-            return;
-        }
-        var prod = $("#prod" + userId);
-        if (!prod.length) {
-            return;
-        }
-        if (muted) {
-            prod.find(".ismute").show();
-            prod.addClass("listener-muted-local");
-        } else {
-            prod.find(".ismute").hide();
-            prod.removeClass("listener-muted-local");
-        }
-    }
-
-    function __setAllMuteIcon(on) {
-        var allButtons = getMicBarRoot().find(".prods");
-        allButtons.each(function () {
-            var btn = $(this);
-            if (on) {
-                btn.find(".ismute").show();
-                btn.find(".fa").removeClass("fa-volume-up").addClass("fa-volume-off");
-            } else {
-                btn.find(".ismute").hide();
-                btn.find(".fa").removeClass("fa-volume-off").addClass("fa-volume-up");
-            }
-        });
-    }
-
-    function __applyAudioMuteForUser(userId) {
-        if (!userId) {
-            return;
-        }
-        var muted = __isMutedForMe(userId);
-
-        var scoped = $("#prod" + userId + " audio");
-        scoped.each(function () {
-            this.muted = !!muted;
-        });
-
-        var livekitAudios = document.querySelectorAll('audio[data-livekit-audio="1"][data-participant-id="' + String(userId) + '"]');
-        if (livekitAudios && livekitAudios.length) {
-            for (var i = 0; i < livekitAudios.length; i++) {
-                livekitAudios[i].muted = !!muted;
-                livekitAudios[i].volume = muted ? 0 : 1;
-            }
-        }
-
-        __setProdMuteIcon(userId, muted);
-    }
-
-    function __applyAllLocalMutes() {
-        var st = __ensureRoomState();
-        __setAllMuteIcon(!!st.allMuted);
-
-        getMicBarRoot().find(".prod[id^='prod']").each(function () {
-            var pid = (($(this).attr("id") || "").replace("prod", ""));
-            if (!pid) {
-                return;
-            }
-            __applyAudioMuteForUser(pid);
-        });
-    }
-
-    var __oldPlayTrackLocalMute = (typeof playTrack === "function") ? playTrack : null;
-    if (__oldPlayTrackLocalMute) {
-        playTrack = function (evt) {
-            var out = __oldPlayTrackLocalMute(evt);
-            try {
-                var pid = "";
-                if (evt && evt.participant) {
-                    pid = String(evt.participant.identity || evt.participant.sid || evt.participant.session_id || "");
-                }
-                if (pid) {
-                    var els = document.querySelectorAll('audio[data-livekit-audio="1"]');
-                    if (els && els.length) {
-                        var last = els[els.length - 1];
-                        last.setAttribute("data-participant-id", pid);
-                        last.muted = __isMutedForMe(pid);
-                        last.volume = __isMutedForMe(pid) ? 0 : 1;
-                    }
-                    __setProdMuteIcon(pid, __isMutedForMe(pid));
-                }
-            } catch (e) {}
-            return out;
-        };
-    }
-
-    var __oldFxLocalMute = (typeof fx === "function") ? fx : null;
-    if (__oldFxLocalMute) {
-        fx = function (e) {
-            var r = __oldFxLocalMute(e);
-            if (e && (e.cmd === "all" || e.cmd === "new" || e.cmd === "rleave" || e.cmd === "rleaves")) {
-                __applyAllLocalMutes();
-            }
-            if (e && (e.cmd === "rleave" || e.cmd === "rleaves") && e.user) {
-                var st = __ensureRoomState();
-                delete st.users[String(e.user)];
-                __applyAllLocalMutes();
-            }
-            return r;
-        };
-    }
-
-    var __oldMutedAll = (typeof mutedall === "function") ? mutedall : null;
-    mutedall = function () {
-        var st = __ensureRoomState();
-        st.allMuted = !st.allMuted;
-        __setAllMutedForMe(st.allMuted);
-        __applyAllLocalMutes();
-    };
-
-    var __oldFmuteLocal = (typeof fmute === "function") ? fmute : null;
-    if (__oldFmuteLocal) {
-        fmute = function (e) {
-            var t = $(this);
-            if (t.hasClass("sounds")) {
-                var scope = t.parent().parent().parent();
-                var targetId = (scope.attr("id") || "").replace("prod", "");
-                if (targetId && String(targetId) !== String(myid || "")) {
-                    if (e && typeof e.preventDefault === "function") e.preventDefault();
-                    if (e && typeof e.stopPropagation === "function") e.stopPropagation();
-
-                    var nextMuted = !__isMutedForMe(targetId);
-                    __setMutedForMe(targetId, nextMuted);
-                    __applyAudioMuteForUser(targetId);
-
-                    t.attr("data-local-mute", nextMuted ? "1" : "0");
-                    t.text(nextMuted ? "Unmute for me" : "Mute for me");
-                    scope.find("#showpf").hide();
-                    return;
-                }
-            }
-            return __oldFmuteLocal.call(this, e);
-        };
-    }
-
-    var __oldFmutesLocal = (typeof fmutes === "function") ? fmutes : null;
-    if (__oldFmutesLocal) {
-        fmutes = function (e) {
-            var t = $(this);
-            var o = t.parent();
-            var targetId = (o.attr("id") || "").replace("prod", "");
-            var isSelf = targetId && String(targetId) === String(myid || "");
-
-            var soundsBtn = t.find("#showpf > .sounds");
-            if (soundsBtn && soundsBtn.length) {
-                if (!isSelf && targetId) {
-                    var isMutedNow = __isMutedForMe(targetId);
-                    soundsBtn.attr("data-local-mute", isMutedNow ? "1" : "0");
-                    soundsBtn.text(isMutedNow ? "Unmute for me" : "Mute for me");
-                }
-            }
-
-            var r = __oldFmutesLocal.call(this, e);
-            return r;
-        };
-    }
-
-    setInterval(function () {
-        __applyAllLocalMutes();
-    }, 2000);
-})();
-
-
-
-
-
-
+leaveRoom = __leaveRoomDeferredLoader;
