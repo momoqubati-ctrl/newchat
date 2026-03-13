@@ -1637,13 +1637,19 @@ const storage = multer.diskStorage({
         callback(null, "uploads" + islink);
     },
     filename: (req, file, callback) => {
-        // const name = file.originalname.split(" ").join("_");
         var extension = MIME_TYPES[file.mimetype];
-        if (extension != undefined) {
-            if (MIME_TYPES[file.mimetype].includes('png')) {
-                extension = 'jpg'
-            };
-        };
+        if (!extension && file && typeof file.originalname === "string") {
+            var originalExt = path.extname(file.originalname || "").replace(".", "").toLowerCase();
+            if (originalExt) {
+                extension = originalExt;
+            }
+        }
+        if (!extension) {
+            extension = "jpg";
+        }
+        if (String(extension).includes("png")) {
+            extension = "jpg";
+        }
         callback(null, Date.now() + "." + extension);
     },
 });

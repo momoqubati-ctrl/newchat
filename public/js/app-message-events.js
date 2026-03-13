@@ -1171,6 +1171,8 @@ function getMyStageSlot() {
 }
 window.addElements = addElements;
 window.addElements2 = addElements2;
+window.__appSagin = sagin;
+window.__appLstat = lstat;
 window.__appRealOnData = ondata;
 window.__appMessageEventsReady = true;
 })();

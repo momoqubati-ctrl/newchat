@@ -451,6 +451,7 @@ window.__appRealSetOwnerBadgeIdToForm = setOwnerBadgeIdToForm;
 window.__appRealLoadRoomBadgesCatalog = loadRoomBadgesCatalog;
 window.__appRealPopulateRoomBadgeSelect = populateRoomBadgeSelect;
 window.__appRealPopulateRoomOwnerSelect = populateRoomOwnerSelect;
+window.__appRealChangePassword = ChangePassword;
 window.__appRealOpenCreateRoom = mkr;
 window.__appRealOpenStoriesViewers = mkr2;
 window.__appRealRemoveRoomImage = removeimgroom;

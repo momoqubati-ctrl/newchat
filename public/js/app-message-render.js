@@ -76,14 +76,14 @@ function AddMsg(wid, data, options) {
         var vxsa = parseArrayPayload(data.bcc);
         var liks = parseArrayPayload(data.likes);
         if (power.delbc || data.lid == getuser(myid).lid) {
-            msg.append("<a id='remove' onclick=\"send('delbc',{bid:'" + data.bid + '\'})" style="padding: 1px;padding-left: 3px;border: 2px solid #b01813;background-color: #b01813 !important;border-radius: 6px;margin: 1px 0px 0 1px;" class="btn minix btn-primary fa fa-times ' + (dbcb == false ? "fl" : "fr") + '">&nbsp;</a>');
+            msg.append('<a id="remove" onclick="send(\'delbc\',{bid:\'' + data.bid + '\'})" style="padding:1px;padding-left:3px;border:2px solid #b01813;background-color:#b01813 !important;border-radius:6px;margin:1px 0 0 1px;" class="btn minix btn-primary fa fa-times ' + (dbcb == false ? "fl" : "fr") + '">&nbsp;</a>');
         }
         var initialLikeCount = resolveWallHeartCount(data, liks);
         msg.append("<a id='like' onclick=\"return wallLikeClick(this,'" + data.bid + "',2,event)\" style=\"padding: 2px;border: 2px solid #d9534f;background: #d9534f;border-radius: 4px;margin: 1px 3px 0 1px;\" class=\"like2 btn minix btn-danger fa fa-heart fr\">" + (initialLikeCount > 0 ? initialLikeCount : "&nbsp;") + "</a>");
         msg.append('<a id="giftbc" tabindex="0" onclick="wallGiftPop(this,\'' + (data.lid || "") + '\',\'' + (data.uid || "") + '\',event);return false;" style="padding:2px;border:2px solid #3d8b5f;background:#3d8b5f !important;border-radius:5px;margin:1px 0px 0 1px;" class="btn minix btn-primary fa fa-gift fr">&nbsp;</a>');
         if (cooment == true) {
-            msg.append('<a id="cooment" onclick="console.log($(this).parent().children(\'.sco\').toggle())"style="padding: 2px;border: 2px solid #47525d;background: #47525d !IMPORTANT;border-radius: 5px;margin: 1px 0px 0 1px;" class="btn minix btn-primary fa fa-comment fr"> ' + vxsa.length || 0 + '</a>')
-            msg.append('<div class="sco" style="display: none;width: 100%;"><input class="fl" style="margin-left:10px" placeholder="أكتب تعليقك هنا" type="text" ><button onclick="send(\\\'sco\\\',{bid:\\\'' + data.bid + '\\\',c:$(this).parent().children(\\\'input\\\').val()});$(this).parent().toggle()" style=" margin-top:2px;margin-left:2px;" class="fa fa-send sndbc fl btn btn-primary">إرسال</button><div>')
+            msg.append('<a id="cooment" onclick="$(this).parent().children(\'.sco\').toggle();return false;" style="padding:2px;border:2px solid #47525d;background:#47525d !important;border-radius:5px;margin:1px 0 0 1px;" class="btn minix btn-primary fa fa-comment fr">' + (vxsa.length || 0) + '</a>');
+            msg.append('<div class="sco" style="display: none;width: 100%;"><input class="fl" style="margin-left:10px" placeholder="أكتب تعليقك هنا" type="text" ><button onclick="send(\'sco\',{bid:\'' + data.bid + '\',c:$(this).parent().children(\'input\').val()});$(this).parent().toggle()" style="margin-top:2px;margin-left:2px;" class="fa fa-send sndbc fl btn btn-primary">إرسال</button></div>');
             var mmm = $('<div class="bccos" style="float: right;width: 100%;padding: 2px" ></div>')
             $.each(vxsa, function (i, e) {
                 $('<div style="border: 1px solid;float: right;width: 100%;padding: 2px;margin-bottom: -1px;" class="fl"><div class="fl" style="width: 87%;text-align: right;" c><span class="fr" style="width: 100%;">' + e.topic + '</span><span class="fl" style="color: #7e7c7c;width: 100%">' + e.pccus + '</span></div><img class="fr" src="' + e.pic + '" style="width: 30px;"></div>').prependTo(mmm);
@@ -100,10 +100,10 @@ function AddMsg(wid, data, options) {
         const iksm = msglist.findIndex((x) => x.mi == data.mi);
         if (iksm != -1) { } else { }
         if (power.delmsg) {
-            msg.append("<div onclick=\"send('delmsg', {mi:'" + data.mi + '\',topic:$(this).parent().find(\'.u-topic\').text()});"style="display: inline-flex;margin-top: 25px;padding: 4px;top: -15px;right: -34px;" class="btn minix btn-primary fa fa-times fr">&nbsp;</div>');
+            msg.append('<div onclick="send(\'delmsg\',{mi:\'' + data.mi + '\',topic:$(this).parent().find(\'.u-topic\').text()})" style="display:inline-flex;margin-top:25px;padding:4px;top:-15px;right:-34px;" class="btn minix btn-primary fa fa-times fr">&nbsp;</div>');
         }
         if (!data.reply && isrepl) {
-            msg.append("<div onclick=\"replaymsg({id:'" + data.mi + '\',msg:$(this).parent().find(\'.u-msg\').text(),topic:$(this).parent().find(\'.u-topic\').text()});" style="display:flex;margin-top:25px;margin-right:2px;padding:4px;" class="btn minix btn-primary fa fa-reply fr">&nbsp;</div>');
+            msg.append('<div onclick="replaymsg({id:\'' + data.mi + '\',msg:$(this).parent().find(\'.u-msg\').text(),topic:$(this).parent().find(\'.u-topic\').text()})" style="display:flex;margin-top:25px;margin-right:2px;padding:4px;" class="btn minix btn-primary fa fa-reply fr">&nbsp;</div>');
         }
     }
     var w = $(wid);

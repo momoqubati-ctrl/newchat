@@ -64,6 +64,12 @@ var ybshort=yytu;
 var ybshortimg;
 var inmic=false;
 prs();
+var __appTraceLogs = [];
+function appTrace() {}
+window.__appTrace = appTrace;
+window.__getAppTraceLogs = function () {
+    return __appTraceLogs.slice(0);
+};
 var __appBootstrapLoaderPromise = null;
 function ensureAppStorageLoaded() {
     if (window.__appStorageReady) {
@@ -96,6 +102,7 @@ function ensureAppStorageLoaded() {
         };
         script.onerror = function () {
             window.__appStorageLoaderPromise = null;
+            appTrace("loader:storage:error", script.src, "error");
             reject(new Error("Failed to load storage bundle"));
         };
         document.head.appendChild(script);
@@ -133,6 +140,7 @@ function ensureAppBootstrapLoaded() {
         };
         script.onerror = function () {
             __appBootstrapLoaderPromise = null;
+            appTrace("loader:bootstrap:error", script.src, "error");
             reject(new Error("Failed to load bootstrap bundle"));
         };
         document.head.appendChild(script);
@@ -158,6 +166,15 @@ function logout() {
             window.__appRuntimeLogout();
         }
     }).catch(function () {});
+}
+function sagin(i) {
+    ensureAppMessageEventsLoaded().then(function () {
+        if (typeof window.__appSagin === "function") {
+            window.__appSagin(i);
+        }
+    }).catch(function (err) {
+        appTrace("sagin:error", err && err.message ? err.message : String(err || ""), "error");
+    });
 }
 var isIphone = false,
     isbust;
@@ -241,31 +258,67 @@ function deviceget() {
     return {};
 }
 function st() {}
+function lstat(stat, msg) {
+    if (typeof window.__appLstat === "function") {
+        return window.__appLstat(stat, msg);
+    }
+    ensureAppMessageEventsLoaded().catch(function () {});
+    if (typeof msg === "string" && msg.trim()) {
+        appTrace("lstat:fallback", stat + " :: " + msg, stat === "danger" ? "error" : "info");
+        try {
+            $(".loginstat").text(msg);
+        } catch (e) {}
+    }
+}
+function hl(e, stat) {
+    e = $(e);
+    var type = "";
+    if (e.hasClass("label")) {
+        type = "label";
+    }
+    if (e.hasClass("btn")) {
+        type = "btn";
+    }
+    if (e.hasClass("panel")) {
+        type = "panel";
+    }
+    $(e).removeClass(type + "-primary " + type + "-danger " + type + "-warning " + type + "-info " + type + "-success ");
+    e.addClass(type + "-" + stat);
+    return e;
+}
 var __appStartupBundlesPromise = null;
 function ensureAppStartupBundlesLoaded() {
     if (__appStartupBundlesPromise) {
         return __appStartupBundlesPromise;
     }
+    appTrace("startup:bundles:begin", "Loading core startup bundles");
     __appStartupBundlesPromise = Promise.all([
         ensureAppStorageLoaded(),
         ensureAppBootstrapLoaded(),
         ensureAppMicProvidersLoaded(),
+        ensureAppMessageEventsLoaded(),
         ensureAppLayoutLoaded(),
         ensureAppRuntimeLoaded()
     ]).then(function () {
+        appTrace("startup:bundles:ready", "All startup bundles loaded");
         return true;
     }).catch(function (err) {
         __appStartupBundlesPromise = null;
+        appTrace("startup:bundles:error", err && err.message ? err.message : String(err || ""), "error");
         throw err;
     });
     return __appStartupBundlesPromise;
 }
 function load() {
     ensureAppStartupBundlesLoaded().then(function () {
+        appTrace("startup:load:invoke", "Calling runtime load()");
         if (typeof window.__appRuntimeLoad === "function") {
             window.__appRuntimeLoad();
         }
-    }).catch(function () {});
+    }).catch(function (err) {
+        appTrace("startup:load:error", err && err.message ? err.message : String(err || ""), "error");
+        lstat("danger", "فشل بدء التشغيل");
+    });
 }
 function send(cmd, data) {
     ensureAppRuntimeLoaded().then(function () {
@@ -320,10 +373,13 @@ function touchPresenceOnSend() {
 }
 function newsock() {
     ensureAppStartupBundlesLoaded().then(function () {
+        appTrace("socket:bootstrap:invoke", "Calling runtime newsock()");
         if (typeof window.__appRuntimeNewSock === "function") {
             window.__appRuntimeNewSock();
         }
-    }).catch(function () {});
+    }).catch(function (err) {
+        appTrace("socket:bootstrap:error", err && err.message ? err.message : String(err || ""), "error");
+    });
 }
 (function () {
     function applyLazyImageHints() {
@@ -369,18 +425,23 @@ function ensureZuckStylesLoaded() {
     __zuckStylesReady = true;
 }
 
-function toggleBrbBotButton() {
-    var canUseBrbBot = false;
-    if (power) {
-        canUseBrbBot = Number(power.brbbot || 0) > 0 || Number(power.bootedit || 0) > 0 || power.brbbot === true || power.bootedit === true;
+function canManageBrbBot() {
+    if (!power) {
+        return false;
     }
+    return Number(power.brbbot || 0) > 0 || power.brbbot === true;
+}
+
+function toggleBrbBotButton() {
+    var canUseBrbBot = canManageBrbBot();
     $("#tvis").css("display", canUseBrbBot ? "inline-block" : "none");
     $("#brb-bot-panel-btn").css("display", canUseBrbBot ? "inline-flex" : "none");
     $("#brb-bot-btn").toggle(false);
 }
 
 function openBrbBotPrompt() {
-    if (!power || !power.brbbot) {
+    if (!canManageBrbBot()) {
+        alert("لا تملك صلاحية إدارة بوت برب");
         return;
     }
     if (!myroom) {
@@ -455,7 +516,11 @@ function setBrbBotDialogAction(action) {
 
 function submitBrbBotDialog() {
     var modal = $("#brbBotModal");
-    if (!modal.length || !power || !power.brbbot) {
+    if (!modal.length) {
+        return;
+    }
+    if (!canManageBrbBot()) {
+        alert("لا تملك صلاحية إدارة بوت برب");
         return;
     }
     var action = String(modal.attr("data-action") || "start").trim().toLowerCase();
@@ -758,6 +823,43 @@ function escapeHtml(str) {
         return map[m];
     });
 }
+function getUrlParameter(sParam) {
+    var sPageURL = window.location.search.substring(1);
+    var sURLVariables = sPageURL.split("&");
+    for (var i = 0; i < sURLVariables.length; i++) {
+        var sParameterName = sURLVariables[i].split("=");
+        if (sParameterName[0] == sParam) {
+            return ("" + decodeURIComponent(sParameterName[1])).split("<").join("&#x3C;");
+        }
+    }
+}
+function toEnglishDigits(str) {
+    str = String(str || "");
+    var eastArabicZero = "\u06F0".charCodeAt(0);
+    str = str.replace(/[\u06F0-\u06F9]/g, function (t) {
+        return String(t.charCodeAt(0) - eastArabicZero);
+    });
+    var arabicIndicZero = "\u0660".charCodeAt(0);
+    str = str.replace(/[\u0660-\u0669]/g, function (t) {
+        return String(t.charCodeAt(0) - arabicIndicZero);
+    });
+    return str;
+}
+function rusers(rid) {
+    return $.grep(users || [], function (e) {
+        return e && e.roomid == rid;
+    });
+}
+function gettext(d) {
+    $.each(d.find("img"), function (i, e) {
+        var alt = $(e).attr("alt");
+        if (alt != null) {
+            $("<x>" + alt + "</x>").insertAfter($(e));
+        }
+        $(e).remove();
+    });
+    return $(d).text();
+}
 
 function fxi() {
     ensureAppLayoutLoaded().then(function () {
@@ -781,13 +883,25 @@ function blurI() {
     }).catch(function () {});
 }
 function removegifpic(data) {
-    if (data.includes('png')) {
+    if (typeof data !== "string" || !data) {
+        return "pic.png";
+    }
+    var lower = data.toLowerCase();
+    if (
+        lower.includes(".png") ||
+        lower.includes(".jpg") ||
+        lower.includes(".jpeg") ||
+        lower.includes(".webp") ||
+        lower.includes(".bmp") ||
+        lower.includes(".avif") ||
+        lower.includes("picroom")
+    ) {
         return data;
-    } else if (data.includes('picroom')) {
-        return data;
-    } else {
-        return data.replace('gif', 'jpg') + '.jpg';
-    };
+    }
+    if (lower.includes(".gif")) {
+        return data.replace(/\.gif(\?.*)?$/i, ".gif.jpg");
+    }
+    return data;
 }
 function imageExists(image_url) {
     // Non-blocking check only; never freeze UI waiting for network I/O.
@@ -800,6 +914,15 @@ function removegifs(data) {
         return data;
     }
     return data.indexOf("gif") !== -1 ? data.replace("gif", "jpg") + ".jpg" : data;
+}
+function sendbc(wfile) {
+    ensureAppSendWallLoaded().then(function () {
+        if (typeof window.__sendbcDeferredLoader === "function") {
+            window.__sendbcDeferredLoader(wfile);
+        }
+    }).catch(function (err) {
+        appTrace("sendbc:error", err && err.message ? err.message : String(err || ""), "error");
+    });
 }
 function checkTopWall() {
     ensureAppSocialLoaded().then(function () {
@@ -1222,6 +1345,75 @@ function getRoomBadgeByNameFromCatalog(badgeName) {
     }
     return null;
 }
+function parseRoomOwnerMetaForForm(value) {
+    if (!value) {
+        return null;
+    }
+    if (typeof value === "object") {
+        return value;
+    }
+    if (typeof value === "string") {
+        try {
+            return JSON.parse(value);
+        } catch (e) {
+            return null;
+        }
+    }
+    return null;
+}
+function loadRoomBadgesCatalog(done) {
+    $.get("/room_badges", function (raw) {
+        var parsed = raw;
+        if (typeof parsed === "string") {
+            try {
+                parsed = JSON.parse(parsed);
+            } catch (e) {
+                parsed = {};
+            }
+        }
+        var list = [];
+        if (parsed && parsed.data && $.isArray(parsed.data)) {
+            list = parsed.data;
+        }
+        roomBadgesCatalog = list;
+        if (typeof done === "function") {
+            done(list);
+        }
+    }).fail(function () {
+        roomBadgesCatalog = [];
+        if (typeof done === "function") {
+            done([]);
+        }
+    });
+}
+function loadSiteBadgesCatalog(done) {
+    $.get("/site_badges", function (raw) {
+        var parsed = raw;
+        if (typeof parsed === "string") {
+            try {
+                parsed = JSON.parse(parsed);
+            } catch (e) {
+                parsed = {};
+            }
+        }
+        var list = [];
+        if (parsed && parsed.data && $.isArray(parsed.data)) {
+            list = parsed.data;
+        }
+        siteBadgesCatalog = list;
+        if (typeof done === "function") {
+            done(list);
+        }
+    }).fail(function () {
+        siteBadgesCatalog = [];
+        if (typeof done === "function") {
+            done([]);
+        }
+    });
+}
+window.parseRoomOwnerMetaForForm = parseRoomOwnerMetaForForm;
+window.loadRoomBadgesCatalog = loadRoomBadgesCatalog;
+window.loadSiteBadgesCatalog = loadSiteBadgesCatalog;
 function getRoomOwnerBadgeForUser(userObj) {
     if (!userObj) {
         return null;
@@ -1452,6 +1644,34 @@ function applySiteBadgeToTopicWrap(wrapEl, userObj) {
     applyRoomOwnerBadgeBackground(nameEl, badge.bg, badge.bg_type);
     nameEl.text(badge.name);
     badgeEl.append(nameEl);
+    var bottomToolsEl = wrapEl.find(".u-bottom-tools").first();
+    var youtubeEl = wrapEl.find(".u-yt").first();
+    if (bottomToolsEl.length) {
+        setImportantStyles(bottomToolsEl, {
+            display: "flex",
+            "align-items": "center",
+            "justify-content": "flex-end",
+            gap: "6px",
+            width: "100%",
+            clear: "both",
+            float: "none",
+            margin: "4px 0 0 0"
+        });
+        setImportantStyles(badgeEl, {
+            display: "inline-flex",
+            "align-items": "center",
+            gap: "4px",
+            "max-width": "100%",
+            float: "none",
+            margin: "0"
+        });
+        if (youtubeEl.length) {
+            youtubeEl.before(badgeEl);
+        } else {
+            bottomToolsEl.append(badgeEl);
+        }
+        return;
+    }
     wrapEl.find(".u-topic").after(badgeEl);
 }
 
@@ -1647,9 +1867,19 @@ function roomChanged(isme) {
 }
 function emopop(eid) {
     var emo = $(eid);
+    var isWallEmojiPicker = emo.is(".emobc");
+    try {
+        emo.popover("destroy");
+    } catch (e) {}
     emo.popover({
+        container: "body",
         placement: "top",
+        animation: !isWallEmojiPicker,
         html: true,
+        viewport: {
+            selector: "body",
+            padding: 8
+        },
         content: function () {
             var emosh = $("<div style='max-width:340px;'    class='break corner'></div>");
             $.each(emos, function (i, e) {
@@ -1659,6 +1889,18 @@ function emopop(eid) {
         },
         title: "",
     });
+    if (isWallEmojiPicker) {
+        emo.off("inserted.bs.popover.emobcfix shown.bs.popover.emobcfix").on("inserted.bs.popover.emobcfix", function () {
+            try {
+                var pop = $(".popover").last();
+                if (!pop.length) {
+                    return;
+                }
+                var currentLeft = parseInt(pop.css("left"), 10) || 0;
+                pop.css("left", Math.max(8, currentLeft + 110) + "px");
+            } catch (e) {}
+        });
+    }
 }
 function giftpop(eid, targetBox) {
     ensureAppSocialLoaded().then(function () {
@@ -1928,6 +2170,542 @@ function AddUser(id, user) {
     u.attr("onclick", `upro('${user.id}');`);
     $("#users").append(u);
     ux[id] = $(".uid" + id);
+    applyPresenceCardMeta(ux[id], user);
+}
+function extractYoutubeInfo(value) {
+    var raw = (value == null ? "" : String(value)).trim();
+    if (!raw) {
+        return null;
+    }
+    if (typeof gettext === "function") {
+        raw = gettext($("<div>" + raw + "</div>")).trim();
+    }
+    raw = raw.replace(/<[^>]*>/g, "").trim();
+    if (!raw) {
+        return null;
+    }
+    var text = raw.replace(/["'<>]+/g, " ").trim();
+    var urlMatch = text.match(/((?:https?:\/\/)?(?:www\.|m\.)?(?:youtube\.com|youtu\.be)\/[^\s]+)/i);
+    var matchedText = urlMatch ? urlMatch[1] : text;
+    var safeRaw = matchedText.replace(/[)\],.!?]+$/g, "").trim();
+    if (!safeRaw) {
+        return null;
+    }
+    var normalizedUrl = safeRaw;
+    if (!/^https?:\/\//i.test(normalizedUrl) && /^(www\.)?(youtube\.com|m\.youtube\.com|youtu\.be)\//i.test(normalizedUrl)) {
+        normalizedUrl = "https://" + normalizedUrl.replace(/^\/+/, "");
+    }
+    if (!/^https?:\/\//i.test(normalizedUrl) && /^[A-Za-z0-9_-]{11}$/.test(normalizedUrl)) {
+        normalizedUrl = "https://youtu.be/" + normalizedUrl;
+    }
+    if (!/^https?:\/\//i.test(normalizedUrl) && /^@[\w.-]+$/.test(normalizedUrl)) {
+        normalizedUrl = "https://www.youtube.com/" + normalizedUrl;
+    }
+    if (!/^https?:\/\//i.test(normalizedUrl) && /^[A-Za-z0-9_-]{11}(?:\?.*)?$/i.test(normalizedUrl)) {
+        normalizedUrl = "https://youtu.be/" + normalizedUrl;
+    }
+
+    var videoId = "";
+    try {
+        if (/^https?:\/\//i.test(normalizedUrl)) {
+            var parsedUrl = new URL(normalizedUrl);
+            var host = parsedUrl.hostname.toLowerCase().replace(/^www\./, "");
+            var pathParts = parsedUrl.pathname.split("/").filter(Boolean);
+            if (host === "youtu.be") {
+                videoId = pathParts[0] || "";
+            } else if (host === "youtube.com" || host === "m.youtube.com") {
+                if (pathParts[0] === "watch") {
+                    videoId = parsedUrl.searchParams.get("v") || "";
+                } else if (pathParts[0] === "shorts" || pathParts[0] === "embed" || pathParts[0] === "v" || pathParts[0] === "live") {
+                    videoId = pathParts[1] || "";
+                }
+            }
+        } else if (/^[A-Za-z0-9_-]{11}$/.test(normalizedUrl)) {
+            videoId = normalizedUrl;
+        }
+    } catch (e) {}
+
+    if (!videoId) {
+        var rawIdMatch = safeRaw.match(/^([A-Za-z0-9_-]{11})(?:\?.*)?$/);
+        if (rawIdMatch) {
+            videoId = rawIdMatch[1];
+        }
+    }
+
+    if (!videoId) {
+        var fallbackIdMatch = text.match(/(?:youtu\.be\/|youtube\.com\/(?:shorts\/|embed\/|v\/|watch\?(?:[^\s]*?&)?v=|live\/))([A-Za-z0-9_-]{11})/i);
+        if (fallbackIdMatch) {
+            videoId = fallbackIdMatch[1];
+        }
+    }
+
+    videoId = (videoId || "").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 11);
+    return {
+        raw: text,
+        url: normalizedUrl,
+        id: videoId,
+        matchedText: safeRaw
+    };
+}
+function normalizeUserYoutubeUrl(value) {
+    var info = extractYoutubeInfo(value);
+    if (!info) {
+        return "";
+    }
+    if (/^https?:\/\/(?:www\.|m\.)?(?:youtube\.com|youtu\.be)\//i.test(info.url)) {
+        return info.url;
+    }
+    if (info.id) {
+        return "https://youtu.be/" + info.id;
+    }
+    return "";
+}
+function getUserProfileSongEmbedUrl(value) {
+    var info = extractYoutubeInfo(value);
+    if (!info || !info.id) {
+        return "";
+    }
+    return "https://www.youtube.com/embed/" + info.id + "?autoplay=1&rel=0&modestbranding=1&playsinline=1";
+}
+var __profileSongPlayerInitialized = false;
+function ensureProfileSongPlayer() {
+    var shell = $("#profile-song-player");
+    if (shell.length) {
+        return shell;
+    }
+    shell = $(
+        '<div id="profile-song-player" style="display:none;position:fixed;right:14px;bottom:72px;width:320px;max-width:calc(100vw - 24px);background:#fff;border:1px solid #0e6d85;border-radius:8px;box-shadow:0 10px 24px rgba(0,0,0,.25);z-index:2600;overflow:hidden;direction:rtl;">' +
+            '<div class="psp-head" style="display:flex;align-items:center;justify-content:space-between;background:#0e6d85;color:#fff;padding:8px 10px;cursor:move;user-select:none;">' +
+                '<span class="psp-title" style="font-weight:bold;font-size:13px;">أغنية البروفايل</span>' +
+                '<div style="display:flex;gap:6px;">' +
+                    '<button type="button" class="psp-min" style="width:26px;height:24px;border:0;border-radius:4px;background:#2d9cdb;color:#fff;font-weight:bold;cursor:pointer;">_</button>' +
+                    '<button type="button" class="psp-close" style="width:26px;height:24px;border:0;border-radius:4px;background:#d9534f;color:#fff;font-weight:bold;cursor:pointer;">×</button>' +
+                '</div>' +
+            '</div>' +
+            '<div class="psp-body" style="padding:8px;background:#f6f8fb;">' +
+                '<iframe class="psp-frame" width="100%" height="220" style="border:0;border-radius:6px;background:#111;" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>' +
+            '</div>' +
+        '</div>'
+    );
+    $("body").append(shell);
+    if (__profileSongPlayerInitialized) {
+        return shell;
+    }
+    __profileSongPlayerInitialized = true;
+    var dragging = false;
+    var dragOffsetX = 0;
+    var dragOffsetY = 0;
+    var head = shell.find(".psp-head");
+    function startDrag(clientX, clientY) {
+        var offset = shell.offset();
+        dragging = true;
+        shell.css({ left: offset.left + "px", top: offset.top + "px", right: "auto", bottom: "auto" });
+        dragOffsetX = clientX - offset.left;
+        dragOffsetY = clientY - offset.top;
+    }
+    function moveDrag(clientX, clientY) {
+        if (!dragging) {
+            return;
+        }
+        var maxLeft = Math.max(8, $(window).width() - shell.outerWidth() - 8);
+        var maxTop = Math.max(8, $(window).height() - shell.outerHeight() - 8);
+        var nextLeft = Math.min(maxLeft, Math.max(8, clientX - dragOffsetX));
+        var nextTop = Math.min(maxTop, Math.max(8, clientY - dragOffsetY));
+        shell.css({ left: nextLeft + "px", top: nextTop + "px" });
+    }
+    function endDrag() {
+        dragging = false;
+    }
+    head.on("mousedown", function (ev) {
+        if ($(ev.target).closest("button").length) {
+            return;
+        }
+        startDrag(ev.clientX, ev.clientY);
+        ev.preventDefault();
+    });
+    head.on("touchstart", function (ev) {
+        if ($(ev.target).closest("button").length || !ev.originalEvent.touches.length) {
+            return;
+        }
+        var touch = ev.originalEvent.touches[0];
+        startDrag(touch.clientX, touch.clientY);
+    });
+    $(document).on("mousemove.profileSongPlayer", function (ev) {
+        moveDrag(ev.clientX, ev.clientY);
+    }).on("mouseup.profileSongPlayer", function () {
+        endDrag();
+    }).on("touchmove.profileSongPlayer", function (ev) {
+        if (!ev.originalEvent.touches.length) {
+            return;
+        }
+        var touch = ev.originalEvent.touches[0];
+        moveDrag(touch.clientX, touch.clientY);
+    }).on("touchend.profileSongPlayer touchcancel.profileSongPlayer", function () {
+        endDrag();
+    });
+    shell.find(".psp-close").on("click", function (ev) {
+        ev.preventDefault();
+        shell.hide();
+        shell.find(".psp-frame").attr("src", "about:blank");
+    });
+    shell.find(".psp-min").on("click", function (ev) {
+        ev.preventDefault();
+        var body = shell.find(".psp-body");
+        var minimized = shell.attr("data-minimized") === "1";
+        if (minimized) {
+            shell.attr("data-minimized", "0");
+            body.show();
+            $(this).text("_");
+        } else {
+            shell.attr("data-minimized", "1");
+            body.hide();
+            $(this).text("□");
+        }
+    });
+    return shell;
+}
+function openProfileSongPlayerForUser(userId, ev) {
+    if (ev && typeof ev.preventDefault === "function") {
+        ev.preventDefault();
+    }
+    if (ev && typeof ev.stopPropagation === "function") {
+        ev.stopPropagation();
+    }
+    var user = getuser(userId);
+    if (!user) {
+        return false;
+    }
+    var embedUrl = getUserProfileSongEmbedUrl(user.yp || "");
+    if (!embedUrl) {
+        return false;
+    }
+    var shell = ensureProfileSongPlayer();
+    shell.find(".psp-title").text("أغنية " + gettext($("<div>" + (user.topic || "") + "</div>")));
+    shell.find(".psp-frame").attr("src", embedUrl);
+    shell.attr("data-minimized", "0").show();
+    shell.find(".psp-body").show();
+    shell.find(".psp-min").text("_");
+    return false;
+}
+function setImportantStyles(target, styles) {
+    if (!target || !target.length || !styles) {
+        return;
+    }
+    target.each(function () {
+        var el = this;
+        if (!el || !el.style) {
+            return;
+        }
+        $.each(styles, function (key, value) {
+            var cssName = String(key).replace(/[A-Z]/g, function (m) {
+                return "-" + m.toLowerCase();
+            });
+            if (value === null || value === undefined || value === "") {
+                el.style.removeProperty(cssName);
+                return;
+            }
+            el.style.setProperty(cssName, String(value), "important");
+        });
+    });
+}
+function syncPresenceCardSidebarHeight(card, hasCover) {
+    if (!card || !card.length) {
+        return;
+    }
+    var picEl = card.find(".u-pic");
+    var statusEl = card.find(".ustat");
+    var bodyEl = card.find(".nek");
+    if (!picEl.length || !statusEl.length) {
+        return;
+    }
+    window.requestAnimationFrame(function () {
+        var cardHeight = Math.max(card.outerHeight(), 0);
+        if (!cardHeight) {
+            return;
+        }
+        if (hasCover) {
+            return;
+        }
+        var statusWidth = 4;
+        var imageWidth = 65;
+        var imageLeft = statusWidth;
+        var contentOffset = imageLeft + imageWidth;
+        setImportantStyles(statusEl, {
+            width: statusWidth + "px",
+            height: cardHeight + "px",
+            left: "0px",
+            top: "0px",
+            bottom: ""
+        });
+        setImportantStyles(picEl, {
+            width: imageWidth + "px",
+            "min-width": imageWidth + "px",
+            "max-width": imageWidth + "px",
+            height: cardHeight + "px",
+            top: "0px",
+            bottom: "",
+            left: imageLeft + "px"
+        });
+        setImportantStyles(bodyEl, {
+            width: "calc(100% - " + contentOffset + "px)",
+            "max-width": "calc(100% - " + contentOffset + "px)",
+            "margin-top": "0",
+            "margin-right": "0",
+            "margin-bottom": "0",
+            "margin-left": contentOffset + "px",
+            "padding-left": "4px"
+        });
+    });
+}
+function applyPresenceCardVisualLayout(card, hasCover) {
+    if (!card || !card.length) {
+        return;
+    }
+    var coverSize = 70;
+    var coverInset = 14;
+    var picSizeWithinCover = 56;
+    var picInset = coverInset + Math.round((coverSize - picSizeWithinCover) / 2);
+    var coverEl = card.find(".u-cover");
+    var picEl = card.find(".u-pic");
+    var statusEl = card.find(".ustat");
+    var bodyEl = card.find(".nek");
+    var topicEl = card.find(".u-topic");
+    var msgEl = card.find(".u-msg");
+    var iconEl = card.find(".u-ico");
+    var themEl = card.find(".u-them");
+    if (hasCover) {
+        card.addClass("has-avatar-cover");
+        themEl.addClass("has-avatar-cover");
+        picEl.addClass("has-avatar-cover");
+        coverEl.addClass("has-avatar-cover");
+        setImportantStyles(card, {
+            "min-height": "",
+            "padding-top": "0",
+            "overflow": "hidden",
+            "border-radius": "0"
+        });
+        setImportantStyles(themEl, {
+            "height": "100px",
+            "position": "relative"
+        });
+        setImportantStyles(coverEl, {
+            display: "block",
+            position: "absolute",
+            left: coverInset + "px",
+            top: coverInset + "px",
+            width: coverSize + "px",
+            height: coverSize + "px",
+            margin: "0",
+            "object-fit": "contain",
+            "border-radius": "50%",
+            "z-index": "6",
+            "pointer-events": "none"
+        });
+        setImportantStyles(statusEl, {
+            width: "4px",
+            height: "",
+            margin: "0",
+            left: "0px",
+            top: "0px",
+            bottom: "0px",
+            position: "absolute",
+            "border-radius": "0",
+            "z-index": "3"
+        });
+        setImportantStyles(picEl, {
+            position: "absolute",
+            left: picInset + "px",
+            top: picInset + "px",
+            width: picSizeWithinCover + "px",
+            height: picSizeWithinCover + "px",
+            margin: "0",
+            "border-radius": "50%",
+            border: "0",
+            "box-shadow": "none",
+            "background-size": "cover",
+            "z-index": "4",
+            overflow: "hidden"
+        });
+        setImportantStyles(bodyEl, {
+            width: "calc(100% - 92px)",
+            "max-width": "calc(100% - 92px)",
+            padding: "4px 4px 2px 4px",
+            margin: "6px 0 0 88px",
+            position: "relative",
+            "z-index": "5"
+        });
+        setImportantStyles(topicEl, {
+            margin: "0",
+            "margin-top": "0",
+            display: "",
+            "max-width": ""
+        });
+        setImportantStyles(msgEl, {
+            "margin-top": "2px",
+            "padding-top": "0"
+        });
+        setImportantStyles(iconEl, { "margin-top": "2px" });
+        setImportantStyles(card.find(".u-card-meta"), { "margin-top": "0" });
+    } else {
+        card.removeClass("has-avatar-cover");
+        themEl.removeClass("has-avatar-cover");
+        picEl.removeClass("has-avatar-cover");
+        coverEl.removeClass("has-avatar-cover");
+        setImportantStyles(card, {
+            "min-height": "",
+            "overflow": "",
+            "border-radius": "0"
+        });
+        setImportantStyles(themEl, {
+            height: themEl.css("height"),
+            position: "relative"
+        });
+        setImportantStyles(coverEl, {
+            display: "none",
+            position: "absolute",
+            left: "0",
+            top: "0",
+            width: "",
+            height: "0px",
+            margin: "0",
+            "object-fit": "",
+            "border-radius": "6px",
+            "z-index": ""
+        });
+        setImportantStyles(statusEl, {
+            width: "4px",
+            height: "",
+            margin: "0",
+            left: "0",
+            top: "0",
+            bottom: "0",
+            position: "absolute",
+            "border-radius": "0",
+            "z-index": ""
+        });
+        setImportantStyles(picEl, {
+            position: "absolute",
+            left: "4px",
+            top: "0",
+            bottom: "0",
+            width: "65px",
+            "min-width": "65px",
+            "max-width": "65px",
+            height: "100%",
+            "min-height": "100%",
+            "max-height": "none",
+            margin: "0",
+            "border-radius": "0",
+            border: "",
+            "box-shadow": "",
+            "background-size": "cover",
+            "background-position": "center center",
+            "object-fit": "cover",
+            "z-index": "",
+            overflow: "hidden"
+        });
+        setImportantStyles(bodyEl, {
+            width: "calc(100% - 69px)",
+            "max-width": "calc(100% - 69px)",
+            padding: "2px 4px",
+            "margin-top": "0",
+            "margin-right": "0",
+            "margin-bottom": "0",
+            "margin-left": "69px",
+            "padding-left": "4px",
+            position: "relative",
+            "z-index": ""
+        });
+        setImportantStyles(topicEl, {
+            margin: "0",
+            display: "",
+            "max-width": ""
+        });
+        setImportantStyles(msgEl, {
+            "margin-top": "0",
+            "padding-top": "0"
+        });
+        setImportantStyles(iconEl, { "margin-top": "0" });
+        setImportantStyles(card.find(".u-card-meta"), { "margin-top": "0" });
+    }
+    syncPresenceCardSidebarHeight(card, hasCover);
+}
+function applyPresenceBannerTopicVisibility(card, hasBanner) {
+    if (!card || !card.length) {
+        return;
+    }
+    var topicEl = card.find(".u-topic");
+    var badgeEls = card.find(".site-topic-badge, .room-owner-badge");
+    if (hasBanner) {
+        setImportantStyles(topicEl, {
+            display: "none"
+        });
+        setImportantStyles(badgeEls, {
+            display: "none"
+        });
+        return;
+    }
+    setImportantStyles(topicEl, {
+        display: ""
+    });
+    setImportantStyles(badgeEls, {
+        display: ""
+    });
+}
+function applyPresenceCardMeta(card, user) {
+    if (!card || !card.length || !user) {
+        return;
+    }
+    var flagEl = card.find(".co");
+    var metaWrapEl = card.find(".u-card-meta");
+    var countryCode = (user.co || "").toString().toLowerCase();
+    if (!countryCode || countryCode === "--" || countryCode === "a1" || countryCode === "a2" || countryCode === "eu") {
+        flagEl.hide().removeAttr("src");
+        setImportantStyles(metaWrapEl, {
+            width: "0px",
+            margin: "0",
+            padding: "0",
+            display: "none",
+            overflow: "hidden"
+        });
+    } else {
+        flagEl.attr("src", "flag/" + (countryCode.replace("il", "ps") || "tn") + ".png").show();
+        setImportantStyles(metaWrapEl, {
+            width: "18px",
+            margin: "0 2px 0 1px",
+            padding: "0",
+            display: "flex",
+            overflow: "visible"
+        });
+    }
+    var youtubeEl = card.find(".u-yt");
+    var hasSong = !!getUserProfileSongEmbedUrl(user.yp || "");
+    if (hasSong) {
+        youtubeEl.attr("title", "تشغيل أغنية البروفايل").css("display", "inline-flex");
+        setImportantStyles(youtubeEl, {
+            display: "inline-flex",
+            float: "none",
+            margin: "0"
+        });
+        setImportantStyles(card.find(".u-bottom-tools"), {
+            display: "flex",
+            "align-items": "center",
+            "justify-content": "flex-end",
+            gap: "6px",
+            width: "100%",
+            clear: "both",
+            float: "none",
+            margin: "4px 0 0 0"
+        });
+        youtubeEl.off("click").on("click", function (ev) {
+            return openProfileSongPlayerForUser(user.id, ev);
+        });
+    } else {
+        setImportantStyles(youtubeEl, {
+            display: "none"
+        });
+        youtubeEl.hide().removeAttr("title").off("click");
+    }
 }
 function updateu(id, uuu) {
     var u = uuu || getuser(id);
@@ -1975,59 +2753,17 @@ function updateu(id, uuu) {
         uh.find(".u-them").css( "height", '0px');
         uh.find(".u-them").css("background-image", '');
     }
-    if(cover != ""){
-        if (cover == "cover/undefined" ) {
-            if(them == "them/undefined" ){
-                uh.find(".u-them").css( "height", '0px');
-            }
-            uh.find(".u-cover").css( "height", '0px');
-            uh.find(".u-cover").css(  "margin", '0px');
-           
-            uh.find(".u-pic").css(  "margin", '2px');
-            uh.find(".u-pic").css(  "width", '44px');
-            uh.find(".u-pic").css(  "height", '44px');
-            uh.find(".u-pic").css(  "border-radius", '6%');
-            uh.find(".u-topic").css(  "margin", '0px');
-            uh.find(".u-ico").css(  "margin-top", '0px');
-            uh.find(".ustat").css(  "width", '8px');
-            uh.find(".ustat").css(  "height", '48px');
-            uh.find(".ustat").css(  "margin", '0px');
-            uh.find(".u-msg").css(  "margin-top", '25px');
-        }
-        else {
-            uh.find(".u-cover").attr("src", cover);
-            uh.find(".u-cover").css( "border-radius", '6px%');
-            uh.find(".u-cover").css( "position", 'absolute');
-            uh.find(".u-cover").css(  "left", '0px');
-            uh.find(".u-cover").css(  "top", '0px');
-            uh.find(".u-cover").css(  "height", '70px');
-            uh.find(".u-cover").css(  "margin", '14px');
-            uh.find(".u-them").css( "width", '100%');
-            uh.find(".u-them").css( "height", '100px');
-            uh.find(".u-them").css(  "background-size", 'cover');
-            uh.find(".u-them").css( "background-position", 'center center');
-            uh.find(".u-pic").css(  "margin", '18px');
-             uh.find(".u-pic").css(  "width", '62px');
-             uh.find(".u-pic").css(  "height", '62px');
-             uh.find(".u-pic").css(  "border-radius", '50%');
-            uh.find(".u-topic").css(  "margin", '20px');
-            uh.find(".u-topic").css(  "margin-top", '2px');
-            uh.find(".ustat").css(  "width", '8px');
-            uh.find(".ustat").css(  "height", '8px');
-            uh.find(".ustat").css(  "margin", '8px');
-            uh.find(".u-ico").css(  "margin-top", '2px');
-            uh.find(".u-msg").css(  "margin-top", '-25px');
-        }
-     
-    }else{
-        uh.find(".u-cover").css( "height", '0px');
-    }
-    uh.find(".ustat").attr("src", stat);
-    if (u.co == "--" || u.co == null || u.co == "A1" || u.co == "A2" || u.co == "EU") {
-        uh.find(".co").remove();
+    var hasValidCover = !!cover && cover !== "cover/undefined";
+    var hasValidBanner = !!them && them !== "them/undefined";
+    if (hasValidCover) {
+        uh.find(".u-cover").attr("src", cover);
     } else {
-        uh.find(".co").attr("src", "flag/" + (u.co.toLowerCase().replace("il", "ps") || "tn") + ".png");
+        uh.find(".u-cover").removeAttr("src");
     }
+    applyPresenceCardVisualLayout(uh, hasValidCover);
+    applyPresenceBannerTopicVisibility(uh, hasValidBanner);
+    uh.find(".ustat").attr("src", stat);
+    applyPresenceCardMeta(uh, u);
     if (ismuted(u)) {
         uh.find(".muted").toggleClass("fa-ban", true);
     } else {
@@ -2041,13 +2777,37 @@ function updateu(id, uuu) {
     uh.attr("v", getpower(u.power).rank);
     if (ico != "") {
         uh.find(".u-ico").attr("src", ico);
+        setImportantStyles(uh.find(".u-ico"), {
+            display: "",
+            width: "auto",
+            margin: "0 2px 0 0"
+        });
     } else {
         uh.find(".u-ico").removeAttr("src");
+        setImportantStyles(uh.find(".u-ico"), {
+            display: "none",
+            width: "0px",
+            margin: "0"
+        });
     }
     uh.find(".uhash").text(u.idreg);
     uh.find(".u-topic").html(u.topic).css({
         "background-color": u.bg,
         color: u.ucol
+    });
+    setImportantStyles(uh.find(".u-topic").parent(), {
+        width: "auto",
+        "max-width": "100%",
+        margin: "0",
+        padding: "0",
+        float: "left"
+    });
+    setImportantStyles(uh.find(".u-topic"), {
+        display: "inline-block",
+        margin: "0",
+        "margin-left": "0",
+        padding: "0",
+        "text-align": "left"
     });
     applySiteBadgeToTopicWrap(uh, u);
     uh.find(".u-msg").html(emo(u.msg));
@@ -2056,6 +2816,18 @@ function updateu(id, uuu) {
     if (uh.length) {
         if (ico != "") {
             uh.find(".u-ico").attr("src", ico);
+            setImportantStyles(uh.find(".u-ico"), {
+                display: "",
+                width: "auto",
+                margin: "0 2px 0 0"
+            });
+        } else {
+            uh.find(".u-ico").removeAttr("src");
+            setImportantStyles(uh.find(".u-ico"), {
+                display: "none",
+                width: "0px",
+                margin: "0"
+            });
         }
       
         uh.find(".ustat").attr("src", stat);
@@ -2063,7 +2835,22 @@ function updateu(id, uuu) {
             "background-color": u.bg,
             color: u.ucol
         });
+        setImportantStyles(uh.find(".u-topic").parent(), {
+            width: "auto",
+            "max-width": "100%",
+            margin: "0",
+            padding: "0",
+            float: "left"
+        });
+        setImportantStyles(uh.find(".u-topic"), {
+            display: "inline-block",
+            margin: "0",
+            "margin-left": "0",
+            padding: "0",
+            "text-align": "left"
+        });
         applySiteBadgeToTopicWrap(uh, u);
+        applyPresenceBannerTopicVisibility(uh, !!u.them && u.them !== "them/undefined");
         uh.find(".u-pic").css("background-image", 'url("' + removegifpic(u.pic) + '")');
         uh.find(".u-them").css("background-image", 'url("' + removegifpic(u.them) + '")');
         uh = $(".w" + id).find(".head .uzr");
@@ -2422,8 +3209,14 @@ function agoo(d) {
     return parseInt(v) + "\u0634";
 }
 function ytVidId(url) {
-    var p = /(?:\s+)?(?:^)?(?:https?:\/\/)?(?:http?:\/\/)?(?:www\.)?(?:youtu\.be\/|youtube\.com\/(?:embed\/|v\/|watch\?v=|watch\?.+&v=))((\w|-){11})(\s+|$)/;
-    return url.match(p) ? [RegExp.$1.split("<").join("&#x3C;").split("'").join("").split('"').join("").split("&").join(""), RegExp.lastMatch] : [];
+    var info = extractYoutubeInfo(url);
+    if (!info || !info.id) {
+        return [];
+    }
+    return [
+        info.id.split("<").join("&#x3C;").split("'").join("").split('"').join("").split("&").join(""),
+        info.matchedText
+    ];
 }
 function scrollRoomFeedToLatest(feed) {
     if (!feed || !feed.length || !feed[0]) {
@@ -3056,6 +3849,20 @@ function addroom(r) {
     ensureAppRoomsLoaded().then(function () {
         if (typeof window.__appRealAddRoom === "function") {
             window.__appRealAddRoom(r);
+        }
+    }).catch(function () {});
+}
+function ChangePassword() {
+    ensureAppRoomAdminLoaded().then(function () {
+        if (typeof window.__appRealChangePassword === "function") {
+            window.__appRealChangePassword();
+        }
+    }).catch(function () {});
+}
+function redit(e) {
+    ensureAppRoomAdminLoaded().then(function () {
+        if (typeof window.__appRealEditRoom === "function") {
+            window.__appRealEditRoom(e);
         }
     }).catch(function () {});
 }
@@ -3792,6 +4599,7 @@ function ensureAppRuntimeLoaded() {
         };
         script.onerror = function () {
             __appRuntimeLoaderPromise = null;
+            appTrace("loader:runtime:error", script.src, "error");
             reject(new Error("Failed to load runtime bundle"));
         };
         document.head.appendChild(script);
@@ -3831,6 +4639,7 @@ function ensureAppLayoutLoaded() {
         };
         script.onerror = function () {
             __appLayoutLoaderPromise = null;
+            appTrace("loader:layout:error", script.src, "error");
             reject(new Error("Failed to load layout bundle"));
         };
         document.head.appendChild(script);
@@ -3869,10 +4678,11 @@ function ensureAppPmUiLoaded() {
                 window.__appPmUiReady = true;
                 resolve(true);
             };
-            script.onerror = function () {
-                __appPmUiLoaderPromise = null;
-                reject(new Error("Failed to load PM UI bundle"));
-            };
+        script.onerror = function () {
+            __appPmUiLoaderPromise = null;
+            appTrace("loader:pm-ui:error", script.src, "error");
+            reject(new Error("Failed to load PM UI bundle"));
+        };
             document.head.appendChild(script);
         });
     });

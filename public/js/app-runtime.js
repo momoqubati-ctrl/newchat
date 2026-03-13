@@ -15,8 +15,27 @@ const updateTyping = function (id) {
     }, 1000);
 };
 function logout() {
-    send("logout", {});
-    close(500);
+    try {
+        send("logout", {});
+    } catch (e) {}
+    try {
+        if (socket && typeof socket.disconnect === "function") {
+            socket.disconnect();
+        }
+    } catch (e) {}
+    try {
+        window.onbeforeunload = null;
+    } catch (e) {}
+    try {
+        prs();
+    } catch (e) {}
+    setTimeout(function () {
+        try {
+            window.location.replace("/");
+        } catch (e) {
+            window.location.href = "/";
+        }
+    }, 150);
 }
 function refr() {
     var r = document.referrer || "";
@@ -193,23 +212,40 @@ function st() {
 }
 function load() {
     if (window.__appLoadStarted) {
+        if (typeof appTrace === "function") {
+            appTrace("runtime:load:skip", "__appLoadStarted is already true");
+        }
         return;
     }
     window.__appLoadStarted = true;
+    if (typeof appTrace === "function") {
+        appTrace("runtime:load:start", "Entering runtime load()");
+    }
     restoreOutboundMsgQueue();
     lstat("info", "جاري الاتصال...");
     isIphone = /ipad|iphone|ipod/i.test(navigator.userAgent.toLowerCase());
     if (typeof $ == "undefined" || typeof io == "undefined") {
+        if (typeof appTrace === "function") {
+            appTrace("runtime:load:missing-deps", "jQuery or io is undefined", "error");
+        }
+        window.__appLoadStarted = false;
         close(5000);
         return;
     }
     if ($("").tab == null) {
+        if (typeof appTrace === "function") {
+            appTrace("runtime:load:missing-tab", "Bootstrap tab plugin is missing", "error");
+        }
+        window.__appLoadStarted = false;
         close(5000);
         return;
     }
     if (isIphone) {
         $('img[data-toggle="popover"]').removeClass("chroo");
         fxi();
+    }
+    if (typeof appTrace === "function") {
+        appTrace("runtime:load:newsock", "About to create socket connection");
     }
     newsock();
     checkupdate();
@@ -320,6 +356,9 @@ function load() {
     setTimeout(function () {
         refreshonline();
     }, 50);
+    if (typeof appTrace === "function") {
+        appTrace("runtime:load:done", "Runtime load() completed");
+    }
 }
 function send(cmd, data) {
     if (cmd === "ty" && (cpend || !socket || !socket.connected)) {
@@ -408,12 +447,21 @@ function touchPresenceOnSend() {
     puys();
 }
 function newsock() {
+    if (typeof appTrace === "function") {
+        appTrace("socket:create:start", "Preparing io() call");
+    }
     var trans = ["polling", "websocket"];
     if (socket != null) {
         try {
             socket.removeAllListeners();
             socket.disconnect();
         } catch (e) {}
+    }
+    if (typeof io !== "function") {
+        if (typeof appTrace === "function") {
+            appTrace("socket:create:missing-io", "window.io is not a function", "error");
+        }
+        return;
     }
     socket = io("", {
         reconnection: false,
@@ -422,7 +470,13 @@ function newsock() {
         timeout: 20000,
         query: deviceget()
     });
+    if (typeof appTrace === "function") {
+        appTrace("socket:create:done", "io() returned socket instance");
+    }
     socket.on("connect", function () {
+        if (typeof appTrace === "function") {
+            appTrace("socket:event:connect", "Socket connected successfully");
+        }
         var wasReconnecting = (tried > 0 || cpend === true);
         resetReconnectState();
         fixSize();
@@ -493,6 +547,9 @@ function newsock() {
         socket.emit("remic");
     });
     socket.on("disconnect", function (data) {
+        if (typeof appTrace === "function") {
+            appTrace("socket:event:disconnect", data == null ? "" : String(data), "warn");
+        }
         clearInterval(itv);
         lstat("danger", "غير متصل");
         reconnecting = false;
@@ -501,21 +558,38 @@ function newsock() {
         }
         retry();
     });
-    socket.on("connect_error", function () {
+    socket.on("connect_error", function (data) {
+        if (typeof appTrace === "function") {
+            var errorDetails = "";
+            if (data) {
+                errorDetails = String(data.message || data.description || data.type || data);
+            }
+            appTrace("socket:event:connect_error", errorDetails, "error");
+        }
         clearInterval(itv);
         $(".ovr div").attr("class", "label-danger").find("div").text("فشل الاتصال ..");
         lstat("danger", "غير متصل");
         reconnecting = false;
         retry();
     });
-    socket.on("connect_timeout", function () {
+    socket.on("connect_timeout", function (data) {
+        if (typeof appTrace === "function") {
+            appTrace("socket:event:connect_timeout", data == null ? "" : String(data), "error");
+        }
         clearInterval(itv);
         $(".ovr div").attr("class", "label-danger").find("div").text("فشل الاتصال ..");
         lstat("danger", "غير متصل");
         reconnecting = false;
         retry();
     });
-    socket.on("error", function () {
+    socket.on("error", function (data) {
+        if (typeof appTrace === "function") {
+            var genericError = "";
+            if (data) {
+                genericError = String(data.message || data.description || data.type || data);
+            }
+            appTrace("socket:event:error", genericError, "error");
+        }
         clearInterval(itv);
         $(".ovr div").attr("class", "label-danger").find("div").text("فشل الاتصال ..");
         lstat("danger", "غير متصل");
