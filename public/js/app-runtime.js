@@ -450,7 +450,7 @@ function newsock() {
     if (typeof appTrace === "function") {
         appTrace("socket:create:start", "Preparing io() call");
     }
-    var trans = ["websocket"];
+    var trans = ["polling", "websocket"];
     if (socket != null) {
         try {
             socket.removeAllListeners();
@@ -466,7 +466,7 @@ function newsock() {
     socket = io("", {
         reconnection: false,
         transports: trans,
-        rememberUpgrade: false,
+        rememberUpgrade: true,
         timeout: 20000,
         query: deviceget()
     });
