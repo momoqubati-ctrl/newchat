@@ -91,6 +91,51 @@ function getOwnerBadgeIdFromForm(ht) {
 function setOwnerBadgeIdToForm(ht, badgeId) {
     ht.find(".rbadgeid").val((badgeId || "").toString());
 }
+function getRoomWelcomeTemplateExamples() {
+    return [
+        {
+            label: "ترحيب عام",
+            value: "أهلا {user} في غرفة {room}، نتمنى لك وقتا ممتعا."
+        },
+        {
+            label: "للزوار",
+            value: "أهلا بك {type} في {room}. يمكنك التسجيل لاحقا للاحتفاظ بعضويتك وملفك الشخصي."
+        },
+        {
+            label: "للرتبة",
+            value: "مرحباً {user}، رتبتك الحالية هي {rank}. نورت {room}."
+        },
+        {
+            label: "للزيارات",
+            value: "أهلا {user} في {room}، هذه زيارتك رقم {visits}."
+        }
+    ];
+}
+function ensureRoomWelcomeHelp(ht) {
+    var field = ht.find(".rwelcome");
+    if (!field.length) {
+        return;
+    }
+    var existing = ht.find(".room-welcome-help");
+    if (existing.length) {
+        existing.remove();
+    }
+    var wrap = $('<div class="room-welcome-help" style="margin-top:8px;direction:rtl;text-align:right;font-size:12px;line-height:1.8;"></div>');
+    wrap.append('<div style="color:#1f4e79;font-weight:bold;margin-bottom:4px;">المتغيرات المدعومة: <span style="color:#444;font-weight:normal;">{user} {username} {room} {room_id} {rank} {type} {visits}</span></div>');
+    wrap.append('<div style="color:#666;margin-bottom:6px;">اضغط على أي قالب لإدخاله داخل رسالة الترحيب، ويمكنك تعديله بعد ذلك كما تريد.</div>');
+    var actions = $('<div style="display:flex;flex-wrap:wrap;gap:4px;"></div>');
+    $.each(getRoomWelcomeTemplateExamples(), function (_, example) {
+        var btn = $('<button type="button" class="btn btn-xs btn-primary"></button>');
+        btn.text(example.label);
+        btn.on("click", function () {
+            field.val(example.value).trigger("input");
+            field.focus();
+        });
+        actions.append(btn);
+    });
+    wrap.append(actions);
+    field.after(wrap);
+}
 function loadRoomBadgesCatalog(done) {
     $.get("/room_badges", function (raw) {
         var parsed = raw;
@@ -236,6 +281,7 @@ function mkr() {
     ht.find(".picroom").attr("src", "room.png");
     ht.find(".picroom").attr("onclick", "sendpicroom();");
     ht.find(".rwelcome").val("");
+    ensureRoomWelcomeHelp(ht);
     ht.find(".rmax").val("");
     ht.find(".rlike").val("");
     ht.find(".micnumber").val("");
@@ -392,6 +438,7 @@ function redit(e) {
     ht.find(".rtopic").val(r.topic);
     ht.find(".rabout").val(r.about);
     ht.find(".rwelcome").val(r.welcome);
+    ensureRoomWelcomeHelp(ht);
     ht.find(".broadcast").prop("checked", r.broadcast);
     ht.find(".rmax").val(r.max);
     ht.find(".rlike").val(r.rmli);

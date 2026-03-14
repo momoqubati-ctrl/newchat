@@ -4712,7 +4712,7 @@ function ensureAppRoomAdminLoaded() {
                 return;
             }
             var script = document.createElement("script");
-            script.src = "/js/app-room-admin.js?z1";
+            script.src = "/js/app-room-admin.js?z2-welcome-vars";
             script.async = true;
             script.defer = true;
             script.setAttribute("data-app-room-admin", "1");
