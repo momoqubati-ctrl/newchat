@@ -34,6 +34,7 @@ const GetOwner = require("./router/owners");
 const GetSite = require("./router/site_list");
 const GetUsers = require("./router/users_list");
 const GetRooms = require("./router/rooms_list");
+const GetRoomWelcomeVisits = require("./router/room_welcome_visits_list");
 const GetLogs = require("./router/logs_list");
 const GetNames = require("./router/names_list");
 const GetSetting = require("./router/settings");
@@ -64,6 +65,7 @@ const UsersRepo = new GetUsers(db);
 const SettingRepo = new GetSetting(db);
 const PowersRepo = new GetPowers(db);
 const RoomsRepo = new GetRooms(db);
+const RoomWelcomeVisitsRepo = new GetRoomWelcomeVisits(db);
 const LogsRepo = new GetLogs(db);
 const NamesRepo = new GetNames(db);
 const CutsRepo = new GetCuts(db);
@@ -7502,6 +7504,133 @@ io.on("connection", function (socket) {
         };
     };
 
+    function escapeWelcomeText(value) {
+        return String(value || "").split("<").join("&#x3C;");
+    }
+
+    function getUserWelcomeIdentityKey(user) {
+        if (!user) {
+            return "";
+        }
+        const idreg = String(user.idreg || "").replace(/^#/, "").trim();
+        if (idreg && user.islogin === "عضو") {
+            return "idreg:" + idreg;
+        }
+        const fp = String(user.fp || "").trim();
+        if (fp) {
+            return "fp:" + fp;
+        }
+        const lid = String(user.lid || "").trim();
+        if (lid) {
+            return "lid:" + lid;
+        }
+        return "";
+    }
+
+    function getWelcomePowerLabel(rankName) {
+        const safeRank = String(rankName || "").trim();
+        if (!safeRank) {
+            return "";
+        }
+        const rankIndex = ShowPowers.findIndex((x) => x.name == safeRank);
+        if (rankIndex !== -1) {
+            return String(ShowPowers[rankIndex].name || safeRank);
+        }
+        return safeRank;
+    }
+
+    function renderRoomWelcomeTemplate(template, room, user, extra) {
+        const safeTemplate = String(template || "");
+        if (!safeTemplate.trim()) {
+            return "";
+        }
+        const data = Object.assign({
+            room: room && room.topic ? room.topic : "",
+            room_id: room && room.id ? room.id : "",
+            user: user && user.topic ? user.topic : "",
+            username: user && user.username ? user.username : "",
+            rank: getWelcomePowerLabel(user && user.rank ? user.rank : ""),
+            type: user && user.islogin ? user.islogin : "",
+            visits: extra && extra.visits ? String(extra.visits) : "1"
+        }, extra || {});
+        return escapeWelcomeText(safeTemplate.replace(/\{(room|room_id|user|username|rank|type|visits)\}/g, function (_, key) {
+            return data[key] || "";
+        }));
+    }
+
+    function emitRoomWelcomeBotMessage(room, topic, msg) {
+        if (!UserInfo[socket.id] || !room || !msg) {
+            return;
+        }
+        socket.emit("msg", {
+            cmd: "msg",
+            data: {
+                bg: "none",
+                class: "pmsgc",
+                topic: escapeWelcomeText(topic || (room.topic + " | بوت الترحيب")),
+                msg: renderLinkCardMessageIfPresent(String(msg || ""), 450),
+                ucol: "#0f5c2e",
+                mcol: "#000000",
+                roomid: UserInfo[socket.id].idroom,
+                pic: room.pic || "pic.png",
+                uid: ""
+            }
+        });
+    }
+
+    function emitRoomWelcomeBot(room) {
+        if (!room || !UserInfo[socket.id]) {
+            return Promise.resolve(false);
+        }
+        const user = UserInfo[socket.id];
+        const identityKey = getUserWelcomeIdentityKey(user);
+        const roomTitle = (room.topic || "الغرفة") + " | بوت الترحيب";
+        return RoomWelcomeVisitsRepo.touchVisit(room.id, identityKey, user.islogin !== "عضو").then((visitInfo) => {
+            const messages = [];
+            const roomWelcome = renderRoomWelcomeTemplate(room.welcome, room, user, {
+                visits: visitInfo && visitInfo.visits ? String(visitInfo.visits) : "1"
+            });
+            if (roomWelcome) {
+                messages.push(roomWelcome);
+            }
+
+            if (user.islogin === "زائر") {
+                messages.push("أهلا بك زائرًا في غرفة " + escapeWelcomeText(room.topic || "الغرفة") + ". يمكنك الاستمتاع بالدردشة الآن، وعند التسجيل ستحصل على مزايا العضوية والملف الشخصي الكامل.");
+                messages.push("رسالة تعريفية: التزم بقوانين الغرفة، وتجنب الإزعاج أو التكرار، ويمكنك التسجيل لاحقًا للاحتفاظ باسمك وصورتك.");
+            } else {
+                const rankLabel = getWelcomePowerLabel(user.rank);
+                if (rankLabel) {
+                    messages.push("أهلا بك " + escapeWelcomeText(user.topic || user.username || "") + "، رتبتك الحالية في الموقع: " + escapeWelcomeText(rankLabel) + ".");
+                } else {
+                    messages.push("أهلا بك " + escapeWelcomeText(user.topic || user.username || "") + "، نتمنى لك وقتًا طيبًا في " + escapeWelcomeText(room.topic || "الغرفة") + ".");
+                }
+            }
+
+            if (visitInfo && visitInfo.isFirstVisit) {
+                messages.push("هذه أول زيارة لك إلى " + escapeWelcomeText(room.topic || "هذه الغرفة") + ". نتمنى لك إقامة طيبة بين الأعضاء.");
+            }
+
+            const joinTs = Number(user.joinuser || 0);
+            if (user.islogin === "عضو" && joinTs > 0 && (Date.now() - joinTs) <= (24 * 60 * 60 * 1000)) {
+                messages.push("يبدو أن عضويتك جديدة. إذا احتجت أي مساعدة داخل الغرفة فابدأ بقراءة الرسالة الترحيبية والتعريفية الخاصة بالموقع.");
+            }
+
+            const sent = [];
+            messages.forEach((message) => {
+                const normalized = String(message || "").trim();
+                if (!normalized || sent.indexOf(normalized) !== -1) {
+                    return;
+                }
+                sent.push(normalized);
+                emitRoomWelcomeBotMessage(room, roomTitle, normalized);
+            });
+            return sent.length > 0;
+        }).catch((err) => {
+            console.log("[ROOM-WELCOME-BOT]", err && err.message ? err.message : err);
+            return false;
+        });
+    }
+
     //Bars_Save
     function saves_bar(data) {
         if (data) {
@@ -7790,6 +7919,7 @@ io.on("connection", function (socket) {
                 uid: data.uid,
                 lid: data.lid,
                 token: data.token,
+                joinuser: data.joinuser,
                 documents: data.documents,
                 busy: data.busy,
                 alerts: data.alerts,
@@ -8032,6 +8162,10 @@ io.on("connection", function (socket) {
             setTimeout(function () {
                 socket.join(data.idroom);
                 IsWelcome();
+                const initialRoomIndex = roomslists.findIndex((x) => x.id == data.idroom);
+                if (initialRoomIndex !== -1) {
+                    emitRoomWelcomeBot(roomslists[initialRoomIndex]);
+                }
                 if (UserInfo[socket.id] && data.username != AccountUserName.toLowerCase().trim()) {
                     if (VerStealthPanel(data.rank) && data.stealth) {
                     } else {
@@ -10205,21 +10339,6 @@ io.on("connection", function (socket) {
                                         });
                                     }
                                 }
-                                if (roomslists[isroom].welcome) {
-                                    socket.emit("msg", {
-                                        cmd: "msg",
-                                        data: {
-                                            bg: "none",
-                                            mcol: "#000",
-                                            ucol: "#ff0000",
-                                            id: roomslists[isroom].id,
-                                            topic: roomslists[isroom].topic,
-                                            msg: ektisara(roomslists[isroom].welcome),
-                                            pic: roomslists[isroom].pic,
-                                        },
-                                    });
-                                }
-
                                 socket.leave(UserInfo[socket.id].idroom);
                                 UserInfo[socket.id].idroom = data.data["id"];
 
@@ -10242,6 +10361,7 @@ io.on("connection", function (socket) {
                                 }
                                 io.to(data.data["mr"]).emit("broadcasting", { cmd: "rleaves", user: socket.id });
                                 socket.join(data.data["id"]);
+                                emitRoomWelcomeBot(roomslists[isroom]);
                                 // },1500);
                             }
                         }
@@ -13545,6 +13665,7 @@ io.on("connection", function (socket) {
                                             site_badge_id: sagin.site_badge_id || "",
                                             site_badge: sagin.site_badge || "",
                                             pich: sagin.pich,
+                                            joinuser: sagin.joinuser,
                                             idroom: MyRoom(myserails),
                                             msg: sagin.msg.split("<").join("&#x3C;"),
                                             stealth: data.data["stealth"] || false,
@@ -13933,6 +14054,7 @@ io.on("connection", function (socket) {
                                     documents: 0,
                                     fp: myserails,
                                     pic: "pic.png",
+                                    joinuser: new Date().getTime(),
                                     idroom: MyRoom(myserails),
                                     msg: "( غير مسجل )",
                                     stealth: false,

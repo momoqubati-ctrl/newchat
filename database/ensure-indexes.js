@@ -79,7 +79,10 @@ class EnsureIndexes {
 
             { table: "gift_notifications", name: "idx_to_uid_read", columns: "to_uid, is_read" },
             { table: "gift_notifications", name: "idx_gift_created_at", columns: "created_at" },
-            { table: "gift_notifications", name: "idx_gift_txid", columns: "txid" }
+            { table: "gift_notifications", name: "idx_gift_txid", columns: "txid" },
+
+            { table: "room_welcome_visits", name: "idx_room_welcome_room", columns: "room_id" },
+            { table: "room_welcome_visits", name: "idx_room_welcome_identity", columns: "identity_key" }
         ];
     }
 
