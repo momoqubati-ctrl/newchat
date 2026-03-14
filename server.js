@@ -7562,13 +7562,14 @@ io.on("connection", function (socket) {
         if (!UserInfo[socket.id] || !room || !msg) {
             return;
         }
+        const safeMsg = ektisara(String(msg || "").slice(0, 450)) || escapeWelcomeText(String(msg || "").slice(0, 450));
         socket.emit("msg", {
             cmd: "msg",
             data: {
                 bg: "none",
                 class: "pmsgc",
                 topic: escapeWelcomeText(topic || (room.topic + " | بوت الترحيب")),
-                msg: renderLinkCardMessageIfPresent(String(msg || ""), 450),
+                msg: safeMsg,
                 ucol: "#0f5c2e",
                 mcol: "#000000",
                 roomid: UserInfo[socket.id].idroom,
