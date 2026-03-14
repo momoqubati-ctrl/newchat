@@ -1432,28 +1432,103 @@ function getPresenceIdentityKey(u) {
     return sid ? ("id:" + sid) : "";
 }
 
-function buildRoomCountsSnapshot() {
+function buildPresenceMetaFromUserRow(userRow) {
+    if (!userRow || !userRow.id) {
+        return null;
+    }
+    return {
+        bg: userRow.bg,
+        co: userRow.co,
+        evaluation: userRow.evaluation,
+        ico: userRow.ico,
+        gift_ico: userRow.gift_ico || "",
+        id: userRow.id,
+        idreg: userRow.idreg,
+        lid: userRow.lid,
+        uid: userRow.uid || "",
+        meiut: userRow.meiut,
+        mcol: userRow.mcol,
+        msg: userRow.msg,
+        istolk: userRow.istolk,
+        power: userRow.power,
+        rep: userRow.rep,
+        coin: Math.max(0, parseInt(userRow.coin, 10) || 0),
+        islogin: userRow.islogin,
+        pic: userRow.pic,
+        roomid: userRow.roomid == null || userRow.roomid === "" ? null : String(userRow.roomid),
+        time: userRow.time || null,
+        stat: userRow.stat,
+        s: userRow.s,
+        yp: userRow.yp,
+        them: userRow.them,
+        cover: userRow.cover,
+        site_badge_id: String(userRow.site_badge_id || "").trim(),
+        site_badge: userRow.site_badge || "",
+        pich: userRow.pich,
+        topic: userRow.topic,
+        ucol: userRow.ucol
+    };
+}
+
+function setSocketPresenceMeta(socket, userRow) {
+    if (!socket) {
+        return;
+    }
+    if (!socket.data) {
+        socket.data = {};
+    }
+    const meta = buildPresenceMetaFromUserRow(userRow);
+    if (!meta) {
+        delete socket.data.presenceMeta;
+        return;
+    }
+    socket.data.presenceMeta = meta;
+}
+
+async function getPresenceRowsSnapshot() {
+    if (!SOCKET_REDIS_ENABLED || !io || typeof io.fetchSockets !== "function") {
+        return Array.isArray(online) ? online.slice() : [];
+    }
+    try {
+        const sockets = await io.fetchSockets();
+        const rows = [];
+        for (let i = 0; i < sockets.length; i += 1) {
+            const sock = sockets[i];
+            if (!sock || !sock.data || !sock.data.presenceMeta) {
+                continue;
+            }
+            rows.push(Object.assign({}, sock.data.presenceMeta));
+        }
+        if (rows.length) {
+            return rows;
+        }
+    } catch (error) {
+        console.log("[PRESENCE] fetchSockets failed:", error && error.message ? error.message : error);
+    }
+    return Array.isArray(online) ? online.slice() : [];
+}
+
+async function buildRoomCountsSnapshot() {
     const counts = Object.create(null);
     const validRooms = new Set((Array.isArray(roomslists) ? roomslists : []).map((r) => String(r && r.id || "")));
     const seenUsers = new Set();
-    const rows = Array.isArray(online) ? online : [];
+    const rows = await getPresenceRowsSnapshot();
     for (let i = rows.length - 1; i >= 0; i -= 1) {
         const u = rows[i];
         if (!u || u.s != null || !u.id) continue;
         const ident = getPresenceIdentityKey(u);
         if (!ident || seenUsers.has(ident)) continue;
         seenUsers.add(ident);
-        const uid = String(u.id);
-        const liveRoomId = UserInfo[uid] && UserInfo[uid].idroom ? String(UserInfo[uid].idroom) : String(u.roomid || "");
+        const liveRoomId = String(u.roomid || "");
         if (!liveRoomId || !validRooms.has(liveRoomId)) continue;
         counts[liveRoomId] = (counts[liveRoomId] || 0) + 1;
     }
     return counts;
 }
 
-function flushPendingRoomCounts() {
+async function flushPendingRoomCounts() {
     try {
-        io.emit("msg", { cmd: "rooms_counts", data: buildRoomCountsSnapshot() });
+        io.emit("msg", { cmd: "rooms_counts", data: await buildRoomCountsSnapshot() });
     } catch (error) {
         console.log(error);
     } finally {
@@ -1469,19 +1544,16 @@ function buildOnlineUserSnapshot(userRow) {
     if (!userRow || !userRow.id) {
         return null;
     }
-    const uid = String(userRow.id);
     const payload = Object.assign({}, userRow);
-    const liveRoomId = UserInfo[uid] && typeof UserInfo[uid].idroom !== "undefined"
-        ? UserInfo[uid].idroom
-        : userRow.roomid;
+    const liveRoomId = userRow.roomid;
     payload.roomid = (liveRoomId === undefined || liveRoomId === null || liveRoomId === "")
         ? null
         : String(liveRoomId);
     return payload;
 }
 
-function buildOnlineSnapshotForClient() {
-    const rows = Array.isArray(online) ? online : [];
+async function buildOnlineSnapshotForClient() {
+    const rows = await getPresenceRowsSnapshot();
     const seenUsers = new Set();
     const out = [];
     for (let i = rows.length - 1; i >= 0; i -= 1) {
@@ -1498,8 +1570,8 @@ function buildOnlineSnapshotForClient() {
     return out;
 }
 
-function buildPresenceSyncSnapshot() {
-    const rows = Array.isArray(online) ? online : [];
+async function buildPresenceSyncSnapshot() {
+    const rows = await getPresenceRowsSnapshot();
     const validRooms = new Set((Array.isArray(roomslists) ? roomslists : []).map((r) => String(r && r.id || "")));
     const seenUsers = new Set();
     const usersMap = Object.create(null);
@@ -1510,23 +1582,21 @@ function buildPresenceSyncSnapshot() {
         if (!ident || seenUsers.has(ident)) continue;
         seenUsers.add(ident);
         const uid = String(u.id);
-        const liveRoomId = UserInfo[uid] && typeof UserInfo[uid].idroom !== "undefined"
-            ? UserInfo[uid].idroom
-            : u.roomid;
+        const liveRoomId = u.roomid;
         const rid = liveRoomId == null ? null : String(liveRoomId);
         usersMap[uid] = rid && validRooms.has(rid) ? rid : null;
     }
     return usersMap;
 }
 
-function flushPendingPresenceSync() {
+async function flushPendingPresenceSync() {
     try {
         io.emit("msg", {
             cmd: "presence_sync",
             data: {
                 ver: PresenceSyncVersion,
                 ts: Date.now(),
-                users: buildPresenceSyncSnapshot()
+                users: await buildPresenceSyncSnapshot()
             }
         });
     } catch (error) {
@@ -2110,9 +2180,9 @@ function VerPower(data) {
    
 };
 
-setInterval(function () {
+setInterval(async function () {
     try {
-        io.emit("msg", { cmd: "ulist", data: buildOnlineSnapshotForClient() });
+        io.emit("msg", { cmd: "ulist", data: await buildOnlineSnapshotForClient() });
         ListIPAll = [];
     } catch (error) {
         console.log(error);
@@ -7227,9 +7297,10 @@ io.on("connection", function (socket) {
                         queueRoomCountsBroadcast();
                         delete UserInfo[online[islog].id];
                         online[islog].id = socket.id;
-                        setTimeout(function () {
+                        setTimeout(async function () {
+                            setSocketPresenceMeta(socket, online[islog]);
                             io.emit("msg", { cmd: "u+", data: buildOnlineUserSnapshot(online[islog]) || online[islog] });
-                            io.emit("msg", { cmd: "ulist", data: buildOnlineSnapshotForClient() });
+                            io.emit("msg", { cmd: "ulist", data: await buildOnlineSnapshotForClient() });
                             setTimeout(function () {
                                 // socket.join(online[islog].roomid);
                                 if (online[islog]) {
@@ -7255,18 +7326,23 @@ io.on("connection", function (socket) {
     }
 
     try {
-        socket.on("sync_presence", function () {
+        socket.on("sync_presence", async function () {
             if (!socket || !socket.connected) {
                 return;
             }
-            socket.emit("msg", { cmd: "ulist", data: buildOnlineSnapshotForClient() });
-            socket.emit("msg", { cmd: "rooms_counts", data: buildRoomCountsSnapshot() });
+            const [onlineSnapshot, roomCountsSnapshot, presenceSnapshot] = await Promise.all([
+                buildOnlineSnapshotForClient(),
+                buildRoomCountsSnapshot(),
+                buildPresenceSyncSnapshot()
+            ]);
+            socket.emit("msg", { cmd: "ulist", data: onlineSnapshot });
+            socket.emit("msg", { cmd: "rooms_counts", data: roomCountsSnapshot });
             socket.emit("msg", {
                 cmd: "presence_sync",
                 data: {
                     ver: PresenceSyncVersion,
                     ts: Date.now(),
-                    users: buildPresenceSyncSnapshot()
+                    users: presenceSnapshot
                 }
             });
         });
@@ -7865,7 +7941,7 @@ io.on("connection", function (socket) {
         };
     };
 
-    function EnterUserGust(data) {
+    async function EnterUserGust(data) {
         if (data) {
             if (data.uid && data.islogin == "عضو") {
                 UsersRepo.updateId({ uid: data.uid, ip: data.ip, id: socket.id });
@@ -8120,7 +8196,16 @@ io.on("connection", function (socket) {
                     });
                 }
             }
-            socket.emit("msg", { cmd: "ulist", data: buildOnlineSnapshotForClient() });
+            const selfOnlineIndex = online.findIndex((x) => x.id == socket.id);
+            if (selfOnlineIndex !== -1) {
+                setSocketPresenceMeta(socket, online[selfOnlineIndex]);
+            }
+            const [onlineSnapshot, roomCountsSnapshot, presenceSnapshot] = await Promise.all([
+                buildOnlineSnapshotForClient(),
+                buildRoomCountsSnapshot(),
+                buildPresenceSyncSnapshot()
+            ]);
+            socket.emit("msg", { cmd: "ulist", data: onlineSnapshot });
             socket.emit("msg", { cmd: "powers", data: ShowPowers });
 
             const mypower = ShowPowers.findIndex((x) => x.name == data.power);
@@ -8130,13 +8215,13 @@ io.on("connection", function (socket) {
                 socket.emit("msg", { cmd: "power", data: Config.PowerNon });
             }
             socket.emit("msg", { cmd: "rlist", data: roomsliste });
-            socket.emit("msg", { cmd: "rooms_counts", data: buildRoomCountsSnapshot() });
+            socket.emit("msg", { cmd: "rooms_counts", data: roomCountsSnapshot });
             socket.emit("msg", {
                 cmd: "presence_sync",
                 data: {
                     ver: PresenceSyncVersion,
                     ts: Date.now(),
-                    users: buildPresenceSyncSnapshot()
+                    users: presenceSnapshot
                 }
             });
 
@@ -10347,6 +10432,7 @@ io.on("connection", function (socket) {
                                 const picdiax = online.findIndex((x) => x.id == socket.id);
                                 if (picdiax != -1) {
                                     online[picdiax].roomid = data.data["id"];
+                                    setSocketPresenceMeta(socket, online[picdiax]);
                                     // broadcastUserUpdateAllMembers(online[picdiax]);
                                 }
 
@@ -12028,6 +12114,7 @@ io.on("connection", function (socket) {
                 const inmed = online.findIndex((x) => x.id == socket.id);
                 if (inmed != -1) {
                     online[inmed].roomid = null;
+                    setSocketPresenceMeta(socket, online[inmed]);
                     // broadcastUserUpdateAllMembers(online[inmed]);
                 }
 
@@ -12076,6 +12163,7 @@ io.on("connection", function (socket) {
                             const inmed = online.findIndex((x) => x.id == socket.id);
                             if (inmed != -1) {
                                 online[inmed].roomid = null;
+                                setSocketPresenceMeta(socket, online[inmed]);
                             }
                             emitUserRoomUpdate(socket.id, null);
                             queueRoomCountsBroadcast();
