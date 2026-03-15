@@ -536,7 +536,7 @@ function openCapitalsBotPrompt() {
 
 function populateBrbBotTargets() {
     var modal = $("#brbBotModal");
-    var select = modal.find(".brb-bot-room");
+    var select = modal.find("#brbBotRoom");
     if (!select.length) {
         return;
     }
@@ -595,7 +595,7 @@ function submitBrbBotDialog() {
     if (targetPoints > 20) {
         targetPoints = 20;
     }
-    var targetValue = String(modal.find(".brb-bot-room").val() || "").trim();
+    var targetValue = String(modal.find("#brbBotRoom").val() || "").trim();
     var targetType = targetValue === "__wall__" ? "wall" : "room";
     var targetId = targetType === "wall" ? "wall" : targetValue;
     if (targetType === "room" && !targetId) {
