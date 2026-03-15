@@ -120,6 +120,7 @@ var PeerRoomLocks = {};
 var PeerRoomMuted = {};
 const MIC_SLOT_COUNT = 5;
 const BrbGames = {};
+const CapitalsGames = {};
 var IsTV = "";
 var MaxRep = 3;
 var ListBand = [];
@@ -531,6 +532,207 @@ function startBrbGame(targetType, targetId, targetPoints, starterTopic, isReset)
         "pmsgc"
     );
     scheduleBrbRound(gameKey, 3000);
+}
+
+function normalizeCapitalsText(text) {
+    return String(text || "")
+        .toLowerCase()
+        .replace(/[أإآ]/g, "ا")
+        .replace(/ة/g, "ه")
+        .replace(/[ى]/g, "ي")
+        .replace(/[ؤ]/g, "و")
+        .replace(/[ئ]/g, "ي")
+        .replace(/[ًٌٍَُِّْ]/g, "")
+        .replace(/[^\u0621-\u064A0-9\s]/g, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+}
+
+function buildCapitalsScoreboardText(game) {
+    const items = Object.keys(game.scores || {}).map((key) => game.scores[key]).sort((a, b) => {
+        if (a.points === b.points) {
+            return String(a.topic || "").localeCompare(String(b.topic || ""));
+        }
+        return b.points - a.points;
+    });
+    if (!items.length) {
+        return "لا توجد نقاط مسجلة بعد";
+    }
+    return items.map((item) => item.topic + " (" + item.points + ")").join(" - ");
+}
+
+function emitCapitalsRoomMessage(roomId, message, className, extraData) {
+    if (!roomId) {
+        return;
+    }
+    io.to(roomId).emit("msg", {
+        cmd: "msg",
+        data: Object.assign({
+            bg: "",
+            class: className || "pmsgc",
+            mcol: "#000000",
+            uid: "",
+            msg: String(message || ""),
+            pic: CAPITALS_BOT_PIC,
+            topic: "بوت العواصم",
+            ucol: "#1f6f4a"
+        }, extraData || {})
+    });
+}
+
+function emitCapitalsWallMessage(message, className, extraData) {
+    const payload = Object.assign({
+        numb: 0,
+        bcc: JSON.stringify([]),
+        likes: JSON.stringify([]),
+        bg: "",
+        class: className || "pmsgc",
+        mcol: "#000000",
+        uid: "",
+        lid: "",
+        msg: String(message || ""),
+        pic: CAPITALS_BOT_PIC,
+        topic: "بوت العواصم",
+        ucol: "#1f6f4a"
+    }, extraData || {});
+    io.emit("msg", {
+        cmd: "bc",
+        data: payload
+    });
+}
+
+function emitCapitalsGlobalAnnouncement(message, className, extraData) {
+    const payload = Object.assign({
+        bg: "",
+        class: className || "pmsgc",
+        mcol: "#000000",
+        uid: "",
+        lid: "",
+        msg: String(message || ""),
+        pic: CAPITALS_BOT_PIC,
+        topic: "بوت العواصم",
+        ucol: "#1f6f4a"
+    }, extraData || {});
+    io.emit("msg", {
+        cmd: "pmsg",
+        data: payload
+    });
+}
+
+function emitCapitalsTargetMessage(targetType, targetId, message, className, extraData) {
+    if (String(targetType || "room") === "wall") {
+        emitCapitalsWallMessage(message, className, extraData);
+        return;
+    }
+    emitCapitalsRoomMessage(targetId, message, className, extraData);
+}
+
+function getRandomCapitalsQuestion(game) {
+    const used = Array.isArray(game.usedQuestionIndexes) ? game.usedQuestionIndexes.slice() : [];
+    let available = [];
+    for (let i = 0; i < CAPITALS_QUESTIONS.length; i += 1) {
+        if (used.indexOf(i) === -1) {
+            available.push(i);
+        }
+    }
+    if (!available.length) {
+        game.usedQuestionIndexes = [];
+        available = CAPITALS_QUESTIONS.map((_, index) => index);
+    }
+    const pickedIndex = available[Math.floor(Math.random() * available.length)];
+    game.usedQuestionIndexes.push(pickedIndex);
+    return Object.assign({ index: pickedIndex }, CAPITALS_QUESTIONS[pickedIndex]);
+}
+
+function isCapitalsAnswerCorrect(question, answerText) {
+    if (!question) {
+        return false;
+    }
+    const answer = normalizeCapitalsText(answerText);
+    if (!answer) {
+        return false;
+    }
+    const accepted = [question.capital].concat(Array.isArray(question.aliases) ? question.aliases : []);
+    for (let i = 0; i < accepted.length; i += 1) {
+        if (normalizeCapitalsText(accepted[i]) === answer) {
+            return true;
+        }
+    }
+    return false;
+}
+
+function stopCapitalsGame(gameKey, stopMessage) {
+    const game = CapitalsGames[gameKey];
+    if (!game) {
+        return;
+    }
+    clearBrbGameTimers(game);
+    delete CapitalsGames[gameKey];
+    if (stopMessage) {
+        emitCapitalsTargetMessage(game.targetType, game.targetId, stopMessage, "hmsg");
+    }
+}
+
+function scheduleCapitalsRound(gameKey, delayMs) {
+    const game = CapitalsGames[gameKey];
+    if (!game || !game.enabled) {
+        return;
+    }
+    clearBrbGameTimers(game);
+    game.roundOpen = false;
+    game.startTimer = setTimeout(function () {
+        const activeGame = CapitalsGames[gameKey];
+        if (!activeGame || !activeGame.enabled) {
+            return;
+        }
+        activeGame.startTimer = null;
+        activeGame.roundOpen = true;
+        activeGame.roundNumber += 1;
+        activeGame.currentQuestion = getRandomCapitalsQuestion(activeGame);
+        emitCapitalsTargetMessage(
+            activeGame.targetType,
+            activeGame.targetId,
+            "الجولة " + activeGame.roundNumber + ": ما عاصمة " + activeGame.currentQuestion.country + "؟",
+            "pmsgc"
+        );
+    }, delayMs);
+}
+
+function startCapitalsGame(targetType, targetId, targetPoints, starterTopic, isReset) {
+    const gameKey = getBrbGameKey(targetType, targetId);
+    const game = CapitalsGames[gameKey] || {
+        enabled: false,
+        key: gameKey,
+        targetType: targetType,
+        targetId: targetId,
+        targetPoints: 5,
+        roundNumber: 0,
+        roundOpen: false,
+        scores: {},
+        startTimer: null,
+        currentQuestion: null,
+        usedQuestionIndexes: []
+    };
+    clearBrbGameTimers(game);
+    if (isReset) {
+        game.scores = {};
+        game.roundNumber = 0;
+        game.currentQuestion = null;
+        game.usedQuestionIndexes = [];
+    }
+    game.enabled = true;
+    game.key = gameKey;
+    game.targetType = targetType;
+    game.targetId = targetId;
+    game.targetPoints = Math.max(1, parseInt(targetPoints, 10) || 5);
+    CapitalsGames[gameKey] = game;
+    emitCapitalsTargetMessage(
+        game.targetType,
+        game.targetId,
+        (isReset ? "تمت إعادة " : "تم تشغيل ") + "بوت العواصم بواسطة " + String(starterTopic || "") + ". الفوز عند " + game.targetPoints + " نقاط.",
+        "pmsgc"
+    );
+    scheduleCapitalsRound(gameKey, 3000);
 }
 
 function getApiResponseCache(cacheKey) {
@@ -1224,6 +1426,39 @@ const System = {
     system7: true,
 };
 const BRB_BOT_PIC = "/imgs/brb-bot.svg";
+const CAPITALS_BOT_PIC = "/imgs/brb-bot.svg";
+const CAPITALS_QUESTIONS = [
+    { country: "السعودية", capital: "الرياض" },
+    { country: "اليمن", capital: "صنعاء", aliases: ["صنعا"] },
+    { country: "مصر", capital: "القاهرة" },
+    { country: "سوريا", capital: "دمشق" },
+    { country: "العراق", capital: "بغداد" },
+    { country: "الأردن", capital: "عمان" },
+    { country: "لبنان", capital: "بيروت" },
+    { country: "فلسطين", capital: "القدس" },
+    { country: "الإمارات", capital: "أبوظبي", aliases: ["ابوظبي", "أبو ظبي", "ابو ظبي"] },
+    { country: "قطر", capital: "الدوحة" },
+    { country: "الكويت", capital: "الكويت" },
+    { country: "البحرين", capital: "المنامة" },
+    { country: "عمان", capital: "مسقط" },
+    { country: "الجزائر", capital: "الجزائر" },
+    { country: "المغرب", capital: "الرباط" },
+    { country: "تونس", capital: "تونس" },
+    { country: "ليبيا", capital: "طرابلس" },
+    { country: "السودان", capital: "الخرطوم" },
+    { country: "موريتانيا", capital: "نواكشوط" },
+    { country: "تركيا", capital: "أنقرة", aliases: ["انقرة"] },
+    { country: "فرنسا", capital: "باريس" },
+    { country: "ألمانيا", capital: "برلين", aliases: ["المانيا"] },
+    { country: "إيطاليا", capital: "روما", aliases: ["ايطاليا"] },
+    { country: "إسبانيا", capital: "مدريد", aliases: ["اسبانيا"] },
+    { country: "بريطانيا", capital: "لندن" },
+    { country: "روسيا", capital: "موسكو" },
+    { country: "الصين", capital: "بكين" },
+    { country: "اليابان", capital: "طوكيو" },
+    { country: "الهند", capital: "نيودلهي", aliases: ["نيودلهى", "نيو دلهي"] },
+    { country: "أمريكا", capital: "واشنطن", aliases: ["واشنطن دي سي", "واشنطن العاصمة"] }
+];
 
 const Browser = {
     browser1: false,
@@ -9592,13 +9827,14 @@ io.on("connection", function (socket) {
                     data: {
                         topic: "",
                         force: 1,
-                        msg: "لا تملك صلاحية إدارة بوت برب",
+                        msg: "لا تملك صلاحية إدارة البوتات",
                         user: ""
                     }
                 });
                 return;
             }
 
+            const botKind = String((data.data && data.data.kind) || "brb").trim().toLowerCase() === "capitals" ? "capitals" : "brb";
             const targetType = String((data.data && data.data.targetType) || "room").trim().toLowerCase() === "wall" ? "wall" : "room";
             const targetId = targetType === "wall" ? "wall" : String((data.data && data.data.targetId) || UserInfo[socket.id].idroom || "").trim();
             const gameKey = getBrbGameKey(targetType, targetId);
@@ -9617,6 +9853,33 @@ io.on("connection", function (socket) {
 
             const action = String((data.data && data.data.action) || "start").trim().toLowerCase();
             const targetPoints = Math.max(1, Math.min(20, parseInt(data.data && data.data.targetPoints, 10) || 5));
+
+            if (botKind === "capitals") {
+                if (action === "stop") {
+                    if (!CapitalsGames[gameKey]) {
+                        socket.emit("msg", {
+                            cmd: "not",
+                            data: {
+                                topic: "",
+                                force: 1,
+                                msg: "لا توجد لعبة عواصم مفعلة في هذه الغرفة",
+                                user: ""
+                            }
+                        });
+                        return;
+                    }
+                    stopCapitalsGame(gameKey, "تم إيقاف بوت العواصم بواسطة " + UserInfo[socket.id].topic);
+                    return;
+                }
+
+                if (action === "reset") {
+                    startCapitalsGame(targetType, targetId, targetPoints, UserInfo[socket.id].topic, true);
+                    return;
+                }
+
+                startCapitalsGame(targetType, targetId, targetPoints, UserInfo[socket.id].topic, false);
+                return;
+            }
 
             if (action === "stop") {
                 if (!BrbGames[gameKey]) {
@@ -9710,8 +9973,10 @@ io.on("connection", function (socket) {
                             }
                             const idmsg = stringGen(10);
                             const brbGame = BrbGames[getBrbGameKey("room", UserInfo[socket.id].idroom)];
+                            const capitalsGame = CapitalsGames[getBrbGameKey("room", UserInfo[socket.id].idroom)];
                             const normalizedBrbMsg = normalizeBrbText(data.data.msg);
                             var brbRoundWinner = null;
+                            var capitalsRoundWinner = null;
                             if (brbGame && brbGame.enabled && brbGame.roundOpen && normalizedBrbMsg === "برب") {
                                 brbGame.roundOpen = false;
                                 const playerKey = String(UserInfo[socket.id].lid || socket.id);
@@ -9727,6 +9992,23 @@ io.on("connection", function (socket) {
                                 brbRoundWinner = {
                                     game: brbGame,
                                     points: brbGame.scores[playerKey].points
+                                };
+                            }
+                            if (capitalsGame && capitalsGame.enabled && capitalsGame.roundOpen && capitalsGame.currentQuestion && isCapitalsAnswerCorrect(capitalsGame.currentQuestion, data.data.msg)) {
+                                capitalsGame.roundOpen = false;
+                                const playerKey = String(UserInfo[socket.id].lid || socket.id);
+                                if (!capitalsGame.scores[playerKey]) {
+                                    capitalsGame.scores[playerKey] = {
+                                        id: playerKey,
+                                        topic: UserInfo[socket.id].topic,
+                                        points: 0
+                                    };
+                                }
+                                capitalsGame.scores[playerKey].topic = UserInfo[socket.id].topic;
+                                capitalsGame.scores[playerKey].points += 1;
+                                capitalsRoundWinner = {
+                                    game: capitalsGame,
+                                    points: capitalsGame.scores[playerKey].points
                                 };
                             }
                             if (UserInfo[socket.id]) {
@@ -9837,6 +10119,32 @@ io.on("connection", function (socket) {
                                     );
                                 } else {
                                     scheduleBrbRound(brbRoundWinner.game.key, 3000);
+                                }
+                            }
+                            if (capitalsRoundWinner) {
+                                emitCapitalsTargetMessage(
+                                    capitalsRoundWinner.game.targetType,
+                                    capitalsRoundWinner.game.targetId,
+                                    "إجابة صحيحة من " + UserInfo[socket.id].topic + ". العاصمة هي " + capitalsRoundWinner.game.currentQuestion.capital + ". النقاط: " + capitalsRoundWinner.points + "/" + capitalsRoundWinner.game.targetPoints,
+                                    "pmsgc"
+                                );
+                                emitCapitalsTargetMessage(
+                                    capitalsRoundWinner.game.targetType,
+                                    capitalsRoundWinner.game.targetId,
+                                    "الترتيب الحالي: " + buildCapitalsScoreboardText(capitalsRoundWinner.game),
+                                    "hmsg"
+                                );
+                                if (capitalsRoundWinner.points >= capitalsRoundWinner.game.targetPoints) {
+                                    emitCapitalsGlobalAnnouncement(
+                                        "الفائز النهائي في بوت العواصم هو " + UserInfo[socket.id].topic + " بعدد " + capitalsRoundWinner.game.targetPoints + " نقاط.",
+                                        "pmsgc"
+                                    );
+                                    stopCapitalsGame(
+                                        capitalsRoundWinner.game.key,
+                                        "انتهت اللعبة. الفائز هو " + UserInfo[socket.id].topic + " بعدد " + capitalsRoundWinner.game.targetPoints + " نقاط."
+                                    );
+                                } else {
+                                    scheduleCapitalsRound(capitalsRoundWinner.game.key, 3000);
                                 }
                             }
                         };
@@ -9962,8 +10270,10 @@ io.on("connection", function (socket) {
                     }
                     if (ektisara(data.data.msg) || data.data.link) {
                         const wallBrbGame = BrbGames[getBrbGameKey("wall", "wall")];
+                        const wallCapitalsGame = CapitalsGames[getBrbGameKey("wall", "wall")];
                         const normalizedWallBrbMsg = normalizeBrbText(data.data.msg || "");
                         var wallBrbRoundWinner = null;
+                        var wallCapitalsRoundWinner = null;
                         if (wallBrbGame && wallBrbGame.enabled && wallBrbGame.roundOpen && normalizedWallBrbMsg === "برب") {
                             wallBrbGame.roundOpen = false;
                             const playerKey = String(UserInfo[socket.id].lid || socket.id);
@@ -9979,6 +10289,23 @@ io.on("connection", function (socket) {
                             wallBrbRoundWinner = {
                                 game: wallBrbGame,
                                 points: wallBrbGame.scores[playerKey].points
+                            };
+                        }
+                        if (wallCapitalsGame && wallCapitalsGame.enabled && wallCapitalsGame.roundOpen && wallCapitalsGame.currentQuestion && isCapitalsAnswerCorrect(wallCapitalsGame.currentQuestion, data.data.msg || "")) {
+                            wallCapitalsGame.roundOpen = false;
+                            const playerKey = String(UserInfo[socket.id].lid || socket.id);
+                            if (!wallCapitalsGame.scores[playerKey]) {
+                                wallCapitalsGame.scores[playerKey] = {
+                                    id: playerKey,
+                                    topic: UserInfo[socket.id].topic,
+                                    points: 0
+                                };
+                            }
+                            wallCapitalsGame.scores[playerKey].topic = UserInfo[socket.id].topic;
+                            wallCapitalsGame.scores[playerKey].points += 1;
+                            wallCapitalsRoundWinner = {
+                                game: wallCapitalsGame,
+                                points: wallCapitalsGame.scores[playerKey].points
                             };
                         }
                         if (UserInfo[socket.id]) {
@@ -10086,6 +10413,32 @@ io.on("connection", function (socket) {
                                 );
                             } else {
                                 scheduleBrbRound(wallBrbRoundWinner.game.key, 3000);
+                            }
+                        }
+                        if (wallCapitalsRoundWinner) {
+                            emitCapitalsTargetMessage(
+                                "wall",
+                                "wall",
+                                "إجابة صحيحة من " + UserInfo[socket.id].topic + ". العاصمة هي " + wallCapitalsRoundWinner.game.currentQuestion.capital + ". النقاط: " + wallCapitalsRoundWinner.points + "/" + wallCapitalsRoundWinner.game.targetPoints,
+                                "pmsgc"
+                            );
+                            emitCapitalsTargetMessage(
+                                "wall",
+                                "wall",
+                                "الترتيب الحالي: " + buildCapitalsScoreboardText(wallCapitalsRoundWinner.game),
+                                "hmsg"
+                            );
+                            if (wallCapitalsRoundWinner.points >= wallCapitalsRoundWinner.game.targetPoints) {
+                                emitCapitalsGlobalAnnouncement(
+                                    "الفائز النهائي في بوت العواصم هو " + UserInfo[socket.id].topic + " بعدد " + wallCapitalsRoundWinner.game.targetPoints + " نقاط.",
+                                    "pmsgc"
+                                );
+                                stopCapitalsGame(
+                                    wallCapitalsRoundWinner.game.key,
+                                    "انتهت اللعبة. الفائز هو " + UserInfo[socket.id].topic + " بعدد " + wallCapitalsRoundWinner.game.targetPoints + " نقاط."
+                                );
+                            } else {
+                                scheduleCapitalsRound(wallCapitalsRoundWinner.game.key, 3000);
                             }
                         }
                        

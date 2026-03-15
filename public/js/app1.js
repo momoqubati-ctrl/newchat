@@ -400,7 +400,7 @@ $('#btnSystem').click(function(){
 									['shrt','الاختصارات'], 
 									['msgs','رسائل الدردشة'],
 									['bootedit','فلتر المراقبة'],
-									['brbbot','بوت برب'],
+									['brbbot','إدارة البوتات'],
 									['micprovideredit','تحديد مزود المايكات'],
 									['setpower','تعديل الصلاحيات'], 
 									['upgrades','الهدايا'],

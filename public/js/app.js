@@ -432,6 +432,35 @@ function canManageBrbBot() {
     return Number(power.brbbot || 0) > 0 || power.brbbot === true;
 }
 
+function getSelectedBotKind() {
+    var modal = $("#brbBotModal");
+    if (!modal.length) {
+        return "brb";
+    }
+    var kind = String(modal.find(".brb-bot-kind").val() || "brb").trim().toLowerCase();
+    return kind === "capitals" ? "capitals" : "brb";
+}
+
+function refreshBrbBotDialogState() {
+    var modal = $("#brbBotModal");
+    if (!modal.length) {
+        return;
+    }
+    var kind = getSelectedBotKind();
+    var action = String(modal.attr("data-action") || "start").trim().toLowerCase();
+    var botLabel = kind === "capitals" ? "بوت العواصم" : "بوت برب";
+    modal.find(".brb-bot-title").text("إدارة البوتات");
+    modal.find(".brb-bot-subtitle").text(kind === "capitals" ? "اختبر معرفة الأعضاء بالعواصم" : "ابدأ لعبة برب أو أعدها أو أوقفها");
+    modal.find(".brb-bot-points").prop("disabled", action === "stop");
+    modal.find(".brb-bot-status").text(
+        action === "stop"
+            ? "سيتم إيقاف " + botLabel + " مباشرة"
+            : (action === "reset"
+                ? "سيتم تصفير النقاط وبدء لعبة جديدة في " + botLabel
+                : "سيتم بدء لعبة جديدة في " + botLabel)
+    );
+}
+
 function toggleBrbBotButton() {
     var canUseBrbBot = canManageBrbBot();
     $("#tvis").css("display", canUseBrbBot ? "inline-block" : "none");
@@ -441,7 +470,7 @@ function toggleBrbBotButton() {
 
 function openBrbBotPrompt() {
     if (!canManageBrbBot()) {
-        alert("لا تملك صلاحية إدارة بوت برب");
+        alert("لا تملك صلاحية إدارة البوتات");
         return;
     }
     if (!myroom) {
@@ -453,11 +482,12 @@ function openBrbBotPrompt() {
         return;
     }
     populateBrbBotTargets();
+    modal.find(".brb-bot-kind").val("brb");
     modal.attr("data-action", "start");
     modal.find(".brb-bot-action").removeClass("active");
     modal.find('.brb-bot-action[data-action="start"]').addClass("active");
     modal.find(".brb-bot-points").val("5").prop("disabled", false);
-    modal.find(".brb-bot-status").text("اختر الإجراء ثم اضغط تنفيذ");
+    refreshBrbBotDialogState();
     modal.modal({
         backdrop: true,
         keyboard: true,
@@ -506,12 +536,7 @@ function setBrbBotDialogAction(action) {
     modal.attr("data-action", nextAction);
     modal.find(".brb-bot-action").removeClass("active");
     modal.find('.brb-bot-action[data-action="' + nextAction + '"]').addClass("active");
-    modal.find(".brb-bot-points").prop("disabled", nextAction === "stop");
-    modal.find(".brb-bot-status").text(
-        nextAction === "stop"
-            ? "سيتم إيقاف البوت مباشرة"
-            : (nextAction === "reset" ? "سيتم تصفير النقاط وبدء لعبة جديدة" : "سيتم بدء لعبة جديدة في الغرفة")
-    );
+    refreshBrbBotDialogState();
 }
 
 function submitBrbBotDialog() {
@@ -520,7 +545,7 @@ function submitBrbBotDialog() {
         return;
     }
     if (!canManageBrbBot()) {
-        alert("لا تملك صلاحية إدارة بوت برب");
+        alert("لا تملك صلاحية إدارة البوتات");
         return;
     }
     var action = String(modal.attr("data-action") || "start").trim().toLowerCase();
@@ -538,7 +563,9 @@ function submitBrbBotDialog() {
         alert("اختر غرفة لتشغيل البوت");
         return;
     }
+    var kind = getSelectedBotKind();
     send("botbrb", {
+        kind: kind,
         action: action,
         targetPoints: targetPoints,
         targetType: targetType,
@@ -550,6 +577,7 @@ function submitBrbBotDialog() {
 window.toggleBrbBotButton = toggleBrbBotButton;
 window.openBrbBotPrompt = openBrbBotPrompt;
 window.setBrbBotDialogAction = setBrbBotDialogAction;
+window.refreshBrbBotDialogState = refreshBrbBotDialogState;
 window.submitBrbBotDialog = submitBrbBotDialog;
 
 (function keepBrbBotButtonSynced() {
