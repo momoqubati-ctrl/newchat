@@ -355,6 +355,10 @@ function clearBrbGameTimers(game) {
         clearTimeout(game.startTimer);
         game.startTimer = null;
     }
+    if (game.roundTimer) {
+        clearTimeout(game.roundTimer);
+        game.roundTimer = null;
+    }
 }
 
 function buildBrbScoreboardText(game) {
@@ -548,6 +552,15 @@ function normalizeCapitalsText(text) {
         .trim();
 }
 
+function escapeCapitalsHtml(text) {
+    return String(text || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+}
+
 function buildCapitalsScoreboardText(game) {
     const items = Object.keys(game.scores || {}).map((key) => game.scores[key]).sort((a, b) => {
         if (a.points === b.points) {
@@ -556,9 +569,34 @@ function buildCapitalsScoreboardText(game) {
         return b.points - a.points;
     });
     if (!items.length) {
-        return "لا توجد نقاط مسجلة بعد";
+        return [
+            "<div style=\"padding:10px 12px;border:1px dashed #d9e9db;border-radius:14px;background:#f7fbf8;color:#355f45;text-align:right;\">",
+            "<div style=\"font-weight:bold;color:#1f6f4a;\">ترتيب بوت العواصم</div>",
+            "<div style=\"margin-top:6px;\">لا توجد نقاط مسجلة بعد</div>",
+            "</div>"
+        ].join("");
     }
-    return items.map((item) => item.topic + " (" + item.points + ")").join(" - ");
+    return [
+        "<div style=\"padding:10px 12px;border:1px solid #d9e9db;border-radius:14px;background:#f7fbf8;text-align:right;\">",
+        "<div style=\"font-weight:bold;color:#1f6f4a;margin-bottom:8px;\">ترتيب بوت العواصم</div>",
+        items.slice(0, 5).map((item, index) => {
+            return [
+                "<div style=\"display:flex;align-items:center;justify-content:space-between;gap:8px;",
+                index ? "border-top:1px dashed #d9e9db;" : "",
+                "padding:6px 0;color:#244534;\">",
+                "<span style=\"font-weight:bold;\">",
+                (index + 1),
+                ". ",
+                escapeCapitalsHtml(item.topic),
+                "</span>",
+                "<span style=\"background:#e8f5eb;color:#1f6f4a;border-radius:999px;padding:2px 10px;font-weight:bold;white-space:nowrap;\">",
+                item.points,
+                " نقطة</span>",
+                "</div>"
+            ].join("");
+        }).join(""),
+        "</div>"
+    ].join("");
 }
 
 function emitCapitalsRoomMessage(roomId, message, className, extraData) {
@@ -659,18 +697,35 @@ function emitCapitalsTargetMessage(targetType, targetId, message, className, ext
 
 function getRandomCapitalsQuestion(game) {
     const used = Array.isArray(game.usedQuestionIndexes) ? game.usedQuestionIndexes.slice() : [];
+    const recent = Array.isArray(game.recentQuestionIndexes) ? game.recentQuestionIndexes.slice() : [];
+    const recentLimit = Math.max(4, Math.min(8, Math.floor(CAPITALS_QUESTIONS.length / 4) || 4));
     let available = [];
     for (let i = 0; i < CAPITALS_QUESTIONS.length; i += 1) {
-        if (used.indexOf(i) === -1) {
+        if (used.indexOf(i) === -1 && recent.indexOf(i) === -1) {
             available.push(i);
         }
     }
     if (!available.length) {
+        for (let i = 0; i < CAPITALS_QUESTIONS.length; i += 1) {
+            if (recent.indexOf(i) === -1) {
+                available.push(i);
+            }
+        }
+    }
+    if (!available.length) {
         game.usedQuestionIndexes = [];
+        game.recentQuestionIndexes = [];
         available = CAPITALS_QUESTIONS.map((_, index) => index);
     }
     const pickedIndex = available[Math.floor(Math.random() * available.length)];
     game.usedQuestionIndexes.push(pickedIndex);
+    if (!Array.isArray(game.recentQuestionIndexes)) {
+        game.recentQuestionIndexes = [];
+    }
+    game.recentQuestionIndexes.push(pickedIndex);
+    if (game.recentQuestionIndexes.length > recentLimit) {
+        game.recentQuestionIndexes = game.recentQuestionIndexes.slice(game.recentQuestionIndexes.length - recentLimit);
+    }
     return Object.assign({ index: pickedIndex }, CAPITALS_QUESTIONS[pickedIndex]);
 }
 
@@ -719,12 +774,34 @@ function scheduleCapitalsRound(gameKey, delayMs) {
         activeGame.roundOpen = true;
         activeGame.roundNumber += 1;
         activeGame.currentQuestion = getRandomCapitalsQuestion(activeGame);
+        activeGame.questionStartedAt = Date.now();
         emitCapitalsTargetMessage(
             activeGame.targetType,
             activeGame.targetId,
-            "الجولة " + activeGame.roundNumber + ": ما عاصمة " + activeGame.currentQuestion.country + "؟",
+            "الجولة " + activeGame.roundNumber + ": ما عاصمة " + activeGame.currentQuestion.country + "؟ لديك " + Math.floor((activeGame.questionTimeoutMs || 15000) / 1000) + " ثانية.",
             "pmsgc"
         );
+        activeGame.roundTimer = setTimeout(function () {
+            const timedGame = CapitalsGames[gameKey];
+            if (!timedGame || !timedGame.enabled || !timedGame.roundOpen || !timedGame.currentQuestion) {
+                return;
+            }
+            timedGame.roundOpen = false;
+            timedGame.roundTimer = null;
+            emitCapitalsTargetMessage(
+                timedGame.targetType,
+                timedGame.targetId,
+                "انتهى الوقت. الإجابة الصحيحة: " + timedGame.currentQuestion.capital,
+                "hmsg"
+            );
+            emitCapitalsTargetMessage(
+                timedGame.targetType,
+                timedGame.targetId,
+                buildCapitalsScoreboardText(timedGame),
+                "hmsg"
+            );
+            scheduleCapitalsRound(gameKey, 3500);
+        }, activeGame.questionTimeoutMs || 15000);
     }, delayMs);
 }
 
@@ -740,8 +817,12 @@ function startCapitalsGame(targetType, targetId, targetPoints, starterTopic, isR
         roundOpen: false,
         scores: {},
         startTimer: null,
+        roundTimer: null,
         currentQuestion: null,
-        usedQuestionIndexes: []
+        usedQuestionIndexes: [],
+        recentQuestionIndexes: [],
+        questionTimeoutMs: 15000,
+        questionStartedAt: 0
     };
     clearBrbGameTimers(game);
     if (isReset) {
@@ -749,12 +830,14 @@ function startCapitalsGame(targetType, targetId, targetPoints, starterTopic, isR
         game.roundNumber = 0;
         game.currentQuestion = null;
         game.usedQuestionIndexes = [];
+        game.recentQuestionIndexes = [];
     }
     game.enabled = true;
     game.key = gameKey;
     game.targetType = targetType;
     game.targetId = targetId;
     game.targetPoints = Math.max(1, parseInt(targetPoints, 10) || 5);
+    game.questionTimeoutMs = 15000;
     CapitalsGames[gameKey] = game;
     emitCapitalsTargetMessage(
         game.targetType,
@@ -10168,7 +10251,7 @@ io.on("connection", function (socket) {
                                 emitCapitalsTargetMessage(
                                     capitalsRoundWinner.game.targetType,
                                     capitalsRoundWinner.game.targetId,
-                                    "الترتيب الحالي: " + buildCapitalsScoreboardText(capitalsRoundWinner.game),
+                                    buildCapitalsScoreboardText(capitalsRoundWinner.game),
                                     "hmsg"
                                 );
                                 if (capitalsRoundWinner.points >= capitalsRoundWinner.game.targetPoints) {
@@ -10472,7 +10555,7 @@ io.on("connection", function (socket) {
                             emitCapitalsTargetMessage(
                                 "wall",
                                 "wall",
-                                "الترتيب الحالي: " + buildCapitalsScoreboardText(wallCapitalsRoundWinner.game),
+                                buildCapitalsScoreboardText(wallCapitalsRoundWinner.game),
                                 "hmsg"
                             );
                             if (wallCapitalsRoundWinner.points >= wallCapitalsRoundWinner.game.targetPoints) {
