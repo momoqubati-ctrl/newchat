@@ -437,8 +437,23 @@ function getSelectedBotKind() {
     if (!modal.length) {
         return "brb";
     }
-    var kind = String(modal.find(".brb-bot-kind").val() || "brb").trim().toLowerCase();
+    var kind = String(modal.attr("data-kind") || "brb").trim().toLowerCase();
     return kind === "capitals" ? "capitals" : "brb";
+}
+
+function setBrbBotKind(kind) {
+    var modal = $("#brbBotModal");
+    if (!modal.length) {
+        return;
+    }
+    var nextKind = String(kind || "brb").trim().toLowerCase();
+    if (["brb", "capitals"].indexOf(nextKind) === -1) {
+        nextKind = "brb";
+    }
+    modal.attr("data-kind", nextKind);
+    modal.find(".brb-bot-kind-btn").removeClass("active");
+    modal.find('.brb-bot-kind-btn[data-kind="' + nextKind + '"]').addClass("active");
+    refreshBrbBotDialogState();
 }
 
 function refreshBrbBotDialogState() {
@@ -482,7 +497,7 @@ function openBrbBotPrompt() {
         return;
     }
     populateBrbBotTargets();
-    modal.find(".brb-bot-kind").val("brb");
+    setBrbBotKind("brb");
     modal.attr("data-action", "start");
     modal.find(".brb-bot-action").removeClass("active");
     modal.find('.brb-bot-action[data-action="start"]').addClass("active");
@@ -576,6 +591,7 @@ function submitBrbBotDialog() {
 
 window.toggleBrbBotButton = toggleBrbBotButton;
 window.openBrbBotPrompt = openBrbBotPrompt;
+window.setBrbBotKind = setBrbBotKind;
 window.setBrbBotDialogAction = setBrbBotDialogAction;
 window.refreshBrbBotDialogState = refreshBrbBotDialogState;
 window.submitBrbBotDialog = submitBrbBotDialog;

@@ -619,6 +619,36 @@ function emitCapitalsGlobalAnnouncement(message, className, extraData) {
     });
 }
 
+function emitCapitalsWinnerMessage(targetType, targetId, winnerUser, game, isFinal) {
+    if (!winnerUser || !game) {
+        return;
+    }
+    const playerKey = String(winnerUser.lid || winnerUser.id || "");
+    const scoreRow = (game.scores && game.scores[playerKey]) ? game.scores[playerKey] : { points: 0 };
+    const winnerSourceName = String(targetType || "room") === "wall" ? "الحائط" : String(getname(targetId) || targetId || "");
+    const winnerPayload = {
+        class: isFinal ? "brb-winner-msg brb-winner-final" : "brb-winner-msg",
+        brbWinner: {
+            id: String(winnerUser.id || ""),
+            topic: String(winnerUser.topic || ""),
+            pic: String(winnerUser.pic || "pic.png"),
+            ico: String(winnerUser.ico || ""),
+            them: String(winnerUser.them || ""),
+            cover: String(winnerUser.cover || ""),
+            points: Math.max(0, parseInt(scoreRow.points, 10) || 0),
+            targetPoints: Math.max(1, parseInt(game.targetPoints, 10) || 1),
+            roundNumber: Math.max(1, parseInt(game.roundNumber, 10) || 1),
+            sourceName: winnerSourceName,
+            final: !!isFinal
+        }
+    };
+    if (isFinal) {
+        emitCapitalsGlobalAnnouncement("الفائز النهائي في بوت العواصم", winnerPayload.class, winnerPayload);
+        return;
+    }
+    emitCapitalsTargetMessage(targetType, targetId, "الفائز في هذه الجولة", winnerPayload.class, winnerPayload);
+}
+
 function emitCapitalsTargetMessage(targetType, targetId, message, className, extraData) {
     if (String(targetType || "room") === "wall") {
         emitCapitalsWallMessage(message, className, extraData);
@@ -10122,6 +10152,13 @@ io.on("connection", function (socket) {
                                 }
                             }
                             if (capitalsRoundWinner) {
+                                emitCapitalsWinnerMessage(
+                                    capitalsRoundWinner.game.targetType,
+                                    capitalsRoundWinner.game.targetId,
+                                    UserInfo[socket.id],
+                                    capitalsRoundWinner.game,
+                                    false
+                                );
                                 emitCapitalsTargetMessage(
                                     capitalsRoundWinner.game.targetType,
                                     capitalsRoundWinner.game.targetId,
@@ -10135,9 +10172,12 @@ io.on("connection", function (socket) {
                                     "hmsg"
                                 );
                                 if (capitalsRoundWinner.points >= capitalsRoundWinner.game.targetPoints) {
-                                    emitCapitalsGlobalAnnouncement(
-                                        "الفائز النهائي في بوت العواصم هو " + UserInfo[socket.id].topic + " بعدد " + capitalsRoundWinner.game.targetPoints + " نقاط.",
-                                        "pmsgc"
+                                    emitCapitalsWinnerMessage(
+                                        capitalsRoundWinner.game.targetType,
+                                        capitalsRoundWinner.game.targetId,
+                                        UserInfo[socket.id],
+                                        capitalsRoundWinner.game,
+                                        true
                                     );
                                     stopCapitalsGame(
                                         capitalsRoundWinner.game.key,
@@ -10416,6 +10456,13 @@ io.on("connection", function (socket) {
                             }
                         }
                         if (wallCapitalsRoundWinner) {
+                            emitCapitalsWinnerMessage(
+                                "wall",
+                                "wall",
+                                UserInfo[socket.id],
+                                wallCapitalsRoundWinner.game,
+                                false
+                            );
                             emitCapitalsTargetMessage(
                                 "wall",
                                 "wall",
@@ -10429,9 +10476,12 @@ io.on("connection", function (socket) {
                                 "hmsg"
                             );
                             if (wallCapitalsRoundWinner.points >= wallCapitalsRoundWinner.game.targetPoints) {
-                                emitCapitalsGlobalAnnouncement(
-                                    "الفائز النهائي في بوت العواصم هو " + UserInfo[socket.id].topic + " بعدد " + wallCapitalsRoundWinner.game.targetPoints + " نقاط.",
-                                    "pmsgc"
+                                emitCapitalsWinnerMessage(
+                                    "wall",
+                                    "wall",
+                                    UserInfo[socket.id],
+                                    wallCapitalsRoundWinner.game,
+                                    true
                                 );
                                 stopCapitalsGame(
                                     wallCapitalsRoundWinner.game.key,

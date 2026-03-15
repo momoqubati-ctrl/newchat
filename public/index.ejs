@@ -128,7 +128,7 @@
         })();
     </script>
     <script type="text/javascript" src="/js/zuck-runtime.js?z1" defer></script>
-    <script type="text/javascript" src="/js/app.js?z40-capitals-bot" defer></script>
+    <script type="text/javascript" src="/js/app.js?z41-capitals-bot-buttons" defer></script>
     <link rel="stylesheet" href="/css/app-inline-extracted.css?z5" />
     <link rel="stylesheet" href="/css/customize.css?z3" />
     <style>
@@ -1735,11 +1735,11 @@ data-toggle="tab" data-target="#topWall3" class="border btn fl" aria-expanded="t
                     </div>
                 </div>
                 <div class="brb-bot-body">
-                    <label class="brb-bot-field-label" for="brbBotKind">نوع البوت</label>
-                    <select id="brbBotKind" class="brb-bot-kind" onchange="refreshBrbBotDialogState()">
-                        <option value="brb">بوت برب</option>
-                        <option value="capitals">بوت العواصم</option>
-                    </select>
+                    <label class="brb-bot-field-label">نوع البوت</label>
+                    <div class="brb-bot-grid">
+                        <button type="button" class="brb-bot-kind-btn active" data-kind="brb" onclick="setBrbBotKind('brb')">بوت برب</button>
+                        <button type="button" class="brb-bot-kind-btn" data-kind="capitals" onclick="setBrbBotKind('capitals')">بوت العواصم</button>
+                    </div>
                     <div class="brb-bot-grid">
                         <button type="button" class="brb-bot-action active" data-action="start" onclick="setBrbBotDialogAction('start')">بدء</button>
                         <button type="button" class="brb-bot-action" data-action="reset" onclick="setBrbBotDialogAction('reset')">إعادة</button>
