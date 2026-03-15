@@ -378,6 +378,18 @@ function getBrbGameKey(targetType, targetId) {
     return String(targetType || "room") === "wall" ? "wall" : ("room:" + String(targetId || ""));
 }
 
+function normalizeBotPicturePath(pathValue, fallbackValue) {
+    const fallback = String(fallbackValue || "");
+    const value = String(pathValue || "").trim();
+    if (!value) {
+        return fallback;
+    }
+    if (value.indexOf("http://") === 0 || value.indexOf("https://") === 0 || value.indexOf("/") === 0) {
+        return value;
+    }
+    return "/" + value.replace(/^\/+/, "");
+}
+
 function emitBrbRoomMessage(roomId, message, className, extraData) {
     if (!roomId) {
         return;
@@ -437,11 +449,16 @@ function emitBrbGlobalAnnouncement(message, className, extraData) {
 }
 
 function emitBrbTargetMessage(targetType, targetId, message, className, extraData) {
+    const game = BrbGames[getBrbGameKey(targetType, targetId)];
+    const payloadExtra = Object.assign({}, extraData || {});
+    if (!payloadExtra.pic && game && game.botPic) {
+        payloadExtra.pic = game.botPic;
+    }
     if (String(targetType || "room") === "wall") {
-        emitBrbWallMessage(message, className, extraData);
+        emitBrbWallMessage(message, className, payloadExtra);
         return;
     }
-    emitBrbRoomMessage(targetId, message, className, extraData);
+    emitBrbRoomMessage(targetId, message, className, payloadExtra);
 }
 
 function emitBrbWinnerMessage(targetType, targetId, winnerUser, game, isFinal) {
@@ -505,7 +522,7 @@ function scheduleBrbRound(gameKey, delayMs) {
     }, delayMs);
 }
 
-function startBrbGame(targetType, targetId, targetPoints, starterTopic, isReset) {
+function startBrbGame(targetType, targetId, targetPoints, starterTopic, isReset, botPic) {
     const gameKey = getBrbGameKey(targetType, targetId);
     const game = BrbGames[gameKey] || {
         enabled: false,
@@ -516,7 +533,8 @@ function startBrbGame(targetType, targetId, targetPoints, starterTopic, isReset)
         roundNumber: 0,
         roundOpen: false,
         scores: {},
-        startTimer: null
+        startTimer: null,
+        botPic: BRB_BOT_PIC
     };
     clearBrbGameTimers(game);
     if (isReset) {
@@ -528,6 +546,7 @@ function startBrbGame(targetType, targetId, targetPoints, starterTopic, isReset)
     game.targetType = targetType;
     game.targetId = targetId;
     game.targetPoints = Math.max(1, parseInt(targetPoints, 10) || 5);
+    game.botPic = normalizeBotPicturePath(botPic, game.botPic || BRB_BOT_PIC);
     BrbGames[gameKey] = game;
     emitBrbTargetMessage(
         game.targetType,
@@ -688,11 +707,16 @@ function emitCapitalsWinnerMessage(targetType, targetId, winnerUser, game, isFin
 }
 
 function emitCapitalsTargetMessage(targetType, targetId, message, className, extraData) {
+    const game = CapitalsGames[getBrbGameKey(targetType, targetId)];
+    const payloadExtra = Object.assign({}, extraData || {});
+    if (!payloadExtra.pic && game && game.botPic) {
+        payloadExtra.pic = game.botPic;
+    }
     if (String(targetType || "room") === "wall") {
-        emitCapitalsWallMessage(message, className, extraData);
+        emitCapitalsWallMessage(message, className, payloadExtra);
         return;
     }
-    emitCapitalsRoomMessage(targetId, message, className, extraData);
+    emitCapitalsRoomMessage(targetId, message, className, payloadExtra);
 }
 
 function getRandomCapitalsQuestion(game) {
@@ -805,7 +829,7 @@ function scheduleCapitalsRound(gameKey, delayMs) {
     }, delayMs);
 }
 
-function startCapitalsGame(targetType, targetId, targetPoints, starterTopic, isReset) {
+function startCapitalsGame(targetType, targetId, targetPoints, starterTopic, isReset, botPic) {
     const gameKey = getBrbGameKey(targetType, targetId);
     const game = CapitalsGames[gameKey] || {
         enabled: false,
@@ -822,7 +846,8 @@ function startCapitalsGame(targetType, targetId, targetPoints, starterTopic, isR
         usedQuestionIndexes: [],
         recentQuestionIndexes: [],
         questionTimeoutMs: 15000,
-        questionStartedAt: 0
+        questionStartedAt: 0,
+        botPic: CAPITALS_BOT_PIC
     };
     clearBrbGameTimers(game);
     if (isReset) {
@@ -838,6 +863,7 @@ function startCapitalsGame(targetType, targetId, targetPoints, starterTopic, isR
     game.targetId = targetId;
     game.targetPoints = Math.max(1, parseInt(targetPoints, 10) || 5);
     game.questionTimeoutMs = 15000;
+    game.botPic = normalizeBotPicturePath(botPic, game.botPic || CAPITALS_BOT_PIC);
     CapitalsGames[gameKey] = game;
     emitCapitalsTargetMessage(
         game.targetType,
@@ -9951,6 +9977,7 @@ io.on("connection", function (socket) {
             const targetType = String((data.data && data.data.targetType) || "room").trim().toLowerCase() === "wall" ? "wall" : "room";
             const targetId = targetType === "wall" ? "wall" : String((data.data && data.data.targetId) || UserInfo[socket.id].idroom || "").trim();
             const gameKey = getBrbGameKey(targetType, targetId);
+            const botPic = normalizeBotPicturePath((data.data && data.data.botPic) || "", botKind === "capitals" ? CAPITALS_BOT_PIC : BRB_BOT_PIC);
             if (targetType === "room" && !targetId) {
                 socket.emit("msg", {
                     cmd: "not",
@@ -9986,11 +10013,11 @@ io.on("connection", function (socket) {
                 }
 
                 if (action === "reset") {
-                    startCapitalsGame(targetType, targetId, targetPoints, UserInfo[socket.id].topic, true);
+                    startCapitalsGame(targetType, targetId, targetPoints, UserInfo[socket.id].topic, true, botPic);
                     return;
                 }
 
-                startCapitalsGame(targetType, targetId, targetPoints, UserInfo[socket.id].topic, false);
+                startCapitalsGame(targetType, targetId, targetPoints, UserInfo[socket.id].topic, false, botPic);
                 return;
             }
 
@@ -10012,11 +10039,11 @@ io.on("connection", function (socket) {
             }
 
             if (action === "reset") {
-                startBrbGame(targetType, targetId, targetPoints, UserInfo[socket.id].topic, true);
+                startBrbGame(targetType, targetId, targetPoints, UserInfo[socket.id].topic, true, botPic);
                 return;
             }
 
-            startBrbGame(targetType, targetId, targetPoints, UserInfo[socket.id].topic, false);
+            startBrbGame(targetType, targetId, targetPoints, UserInfo[socket.id].topic, false, botPic);
         } else if (data.cmd == "msg") {
             if (typeof data.data != "object") {
                 return;

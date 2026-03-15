@@ -441,6 +441,22 @@ function getSelectedBotKind() {
     return kind === "capitals" ? "capitals" : "brb";
 }
 
+function getDefaultBotImageForKind(kind) {
+    return kind === "capitals" ? "/imgs/brb-bot.svg" : "/imgs/brb-bot.svg";
+}
+
+function updateBrbBotPicPreview() {
+    var modal = $("#brbBotModal");
+    if (!modal.length) {
+        return;
+    }
+    var kind = getSelectedBotKind();
+    var fallback = getDefaultBotImageForKind(kind);
+    var value = $.trim(modal.find("#brbBotPicInput").val() || "");
+    modal.find("#brbBotPicPreview").attr("src", value || fallback);
+    modal.find(".brb-bot-head-pic").attr("src", value || fallback);
+}
+
 function setBrbBotKind(kind) {
     var modal = $("#brbBotModal");
     if (!modal.length) {
@@ -451,9 +467,10 @@ function setBrbBotKind(kind) {
         nextKind = "brb";
     }
     modal.attr("data-kind", nextKind);
-    modal.find(".brb-bot-kind-btn").removeClass("active");
-    modal.find('.brb-bot-kind-btn[data-kind="' + nextKind + '"]').addClass("active");
+    var savedPic = modal.attr("data-pic-" + nextKind) || "";
+    modal.find("#brbBotPicInput").val(savedPic);
     refreshBrbBotDialogState();
+    updateBrbBotPicPreview();
 }
 
 function refreshBrbBotDialogState() {
@@ -466,6 +483,7 @@ function refreshBrbBotDialogState() {
     var botLabel = kind === "capitals" ? "بوت العواصم" : "بوت برب";
     modal.find(".brb-bot-title").text("إدارة البوتات");
     modal.find(".brb-bot-subtitle").text(kind === "capitals" ? "اختبر معرفة الأعضاء بالعواصم" : "ابدأ لعبة برب أو أعدها أو أوقفها");
+    modal.find(".brb-bot-head-pic").attr("alt", botLabel);
     modal.find(".brb-bot-points").prop("disabled", action === "stop");
     modal.find(".brb-bot-status").text(
         action === "stop"
@@ -480,10 +498,11 @@ function toggleBrbBotButton() {
     var canUseBrbBot = canManageBrbBot();
     $("#tvis").css("display", canUseBrbBot ? "inline-block" : "none");
     $("#brb-bot-panel-btn").css("display", canUseBrbBot ? "inline-flex" : "none");
+    $("#capitals-bot-panel-btn").css("display", canUseBrbBot ? "inline-flex" : "none");
     $("#brb-bot-btn").toggle(false);
 }
 
-function openBrbBotPrompt() {
+function openBrbBotPrompt(kind) {
     if (!canManageBrbBot()) {
         alert("لا تملك صلاحية إدارة البوتات");
         return;
@@ -497,17 +516,22 @@ function openBrbBotPrompt() {
         return;
     }
     populateBrbBotTargets();
-    setBrbBotKind("brb");
+    setBrbBotKind(kind || "brb");
     modal.attr("data-action", "start");
     modal.find(".brb-bot-action").removeClass("active");
     modal.find('.brb-bot-action[data-action="start"]').addClass("active");
     modal.find(".brb-bot-points").val("5").prop("disabled", false);
     refreshBrbBotDialogState();
+    updateBrbBotPicPreview();
     modal.modal({
         backdrop: true,
         keyboard: true,
         show: true
     });
+}
+
+function openCapitalsBotPrompt() {
+    openBrbBotPrompt("capitals");
 }
 
 function populateBrbBotTargets() {
@@ -579,22 +603,74 @@ function submitBrbBotDialog() {
         return;
     }
     var kind = getSelectedBotKind();
+    var botPic = $.trim(modal.find("#brbBotPicInput").val() || "");
+    modal.attr("data-pic-" + kind, botPic);
     send("botbrb", {
         kind: kind,
         action: action,
         targetPoints: targetPoints,
         targetType: targetType,
-        targetId: targetId
+        targetId: targetId,
+        botPic: botPic
     });
     modal.modal("hide");
 }
 
+function uploadBrbBotImageFile(file) {
+    if (!file) {
+        return;
+    }
+    var formData = new FormData();
+    formData.append("photo", file);
+    $.ajax({
+        url: "/pic",
+        data: formData,
+        type: "POST",
+        contentType: false,
+        processData: false,
+        success: function (data) {
+            var modal = $("#brbBotModal");
+            if (!modal.length) {
+                return;
+            }
+            modal.find("#brbBotPicInput").val(String(data || ""));
+            updateBrbBotPicPreview();
+        },
+        error: function () {
+            alert("فشل رفع صورة البوت");
+        }
+    });
+}
+
+function pickBrbBotImage() {
+    var picker = $('<input type="file" accept="image/*" style="display:none;">');
+    $("body").append(picker);
+    picker.on("change", function () {
+        var file = this.files && this.files[0] ? this.files[0] : null;
+        uploadBrbBotImageFile(file);
+        picker.remove();
+    });
+    picker.trigger("click");
+}
+
+function resetBrbBotImage() {
+    var modal = $("#brbBotModal");
+    if (!modal.length) {
+        return;
+    }
+    modal.find("#brbBotPicInput").val("");
+    updateBrbBotPicPreview();
+}
+
 window.toggleBrbBotButton = toggleBrbBotButton;
 window.openBrbBotPrompt = openBrbBotPrompt;
+window.openCapitalsBotPrompt = openCapitalsBotPrompt;
 window.setBrbBotKind = setBrbBotKind;
 window.setBrbBotDialogAction = setBrbBotDialogAction;
 window.refreshBrbBotDialogState = refreshBrbBotDialogState;
 window.submitBrbBotDialog = submitBrbBotDialog;
+window.pickBrbBotImage = pickBrbBotImage;
+window.resetBrbBotImage = resetBrbBotImage;
 
 (function keepBrbBotButtonSynced() {
     if (document.readyState === "loading") {
@@ -604,6 +680,10 @@ window.submitBrbBotDialog = submitBrbBotDialog;
     }
     setInterval(toggleBrbBotButton, 1500);
 })();
+
+$(document).on("input", "#brbBotPicInput", function () {
+    updateBrbBotPicPreview();
+});
 
 function brbEscapeHtml(value) {
     return $("<div>").text(value == null ? "" : String(value)).html();
