@@ -445,6 +445,29 @@ function getDefaultBotImageForKind(kind) {
     return kind === "capitals" ? "/imgs/brb-bot.svg" : "/imgs/brb-bot.svg";
 }
 
+function getBotImageStorageKey(kind) {
+    return "bot-manager-pic-" + (kind === "capitals" ? "capitals" : "brb");
+}
+
+function loadStoredBotImage(kind) {
+    try {
+        return String(window.localStorage.getItem(getBotImageStorageKey(kind)) || "").trim();
+    } catch (e) {
+        return "";
+    }
+}
+
+function saveStoredBotImage(kind, value) {
+    try {
+        var nextValue = String(value || "").trim();
+        if (nextValue) {
+            window.localStorage.setItem(getBotImageStorageKey(kind), nextValue);
+        } else {
+            window.localStorage.removeItem(getBotImageStorageKey(kind));
+        }
+    } catch (e) {}
+}
+
 function updateBrbBotPicPreview() {
     var modal = $("#brbBotModal");
     if (!modal.length) {
@@ -467,7 +490,7 @@ function setBrbBotKind(kind) {
         nextKind = "brb";
     }
     modal.attr("data-kind", nextKind);
-    var savedPic = modal.attr("data-pic-" + nextKind) || "";
+    var savedPic = modal.attr("data-pic-" + nextKind) || loadStoredBotImage(nextKind);
     modal.find("#brbBotPicInput").val(savedPic);
     refreshBrbBotDialogState();
     updateBrbBotPicPreview();
@@ -605,6 +628,7 @@ function submitBrbBotDialog() {
     var kind = getSelectedBotKind();
     var botPic = $.trim(modal.find("#brbBotPicInput").val() || "");
     modal.attr("data-pic-" + kind, botPic);
+    saveStoredBotImage(kind, botPic);
     send("botbrb", {
         kind: kind,
         action: action,
@@ -633,7 +657,9 @@ function uploadBrbBotImageFile(file) {
             if (!modal.length) {
                 return;
             }
+            var kind = getSelectedBotKind();
             modal.find("#brbBotPicInput").val(String(data || ""));
+            saveStoredBotImage(kind, String(data || ""));
             updateBrbBotPicPreview();
         },
         error: function () {
@@ -658,7 +684,10 @@ function resetBrbBotImage() {
     if (!modal.length) {
         return;
     }
+    var kind = getSelectedBotKind();
     modal.find("#brbBotPicInput").val("");
+    modal.attr("data-pic-" + kind, "");
+    saveStoredBotImage(kind, "");
     updateBrbBotPicPreview();
 }
 
