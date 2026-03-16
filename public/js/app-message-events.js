@@ -523,6 +523,10 @@ function ondata(cmd, data) {
                 break;
             case "bc":
                 if (myid) {
+                    var pendingWallCid = (typeof resolvePendingWallLocalEcho === "function") ? resolvePendingWallLocalEcho(data) : null;
+                    if (pendingWallCid && typeof removePendingWallLocalEcho === "function") {
+                        removePendingWallLocalEcho(pendingWallCid);
+                    }
                     queueMessageRender(".d2bc", data);
                     if (data.numb == 1) {
                         if ($(".dpnl").is(":visible") == false || !$("#wall").hasClass("active")) {
@@ -556,6 +560,10 @@ function ondata(cmd, data) {
                 if (myid) {
                     if (ismuted(getuser(data.uid))) {
                         return;
+                    }
+                    var pendingPmCid = (typeof resolvePendingPmLocalEcho === "function") ? resolvePendingPmLocalEcho(data) : null;
+                    if (pendingPmCid && typeof removePendingPmLocalEcho === "function") {
+                        removePendingPmLocalEcho(pendingPmCid);
                     }
                     if (data.force != 1 && nopm == true && $("#c" + data.pm).length == 0) {
                         send("nopm", {

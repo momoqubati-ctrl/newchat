@@ -11964,6 +11964,9 @@ io.on("connection", function (socket) {
                         try {
                             const wallPayload = {
                                 numb: 1,
+                                _cid: data.data._cid || "",
+                                _cts: data.data._cts || 0,
+                                _sts: Date.now(),
                                 like2_count: 0,
                                 bcc: JSON.stringify([]),
                                 likes: JSON.stringify([]),
@@ -12195,6 +12198,9 @@ io.on("connection", function (socket) {
 
                         const wallCardPayload = {
                             numb: 1,
+                            _cid: data.data._cid || "",
+                            _cts: data.data._cts || 0,
+                            _sts: Date.now(),
                             like2_count: 0,
                             bcc: JSON.stringify([]),
                             likes: JSON.stringify([]),
@@ -12947,6 +12953,9 @@ io.on("connection", function (socket) {
                         }
                         const pmReceiverPayload = {
                             bg: senderBase.bg,
+                            _cid: data.data._cid || "",
+                            _cts: data.data._cts || 0,
+                            _sts: Date.now(),
                             mcol: senderBase.mcol,
                             ucol: senderBase.ucol,
                             topic: senderBase.topic,
@@ -12958,6 +12967,9 @@ io.on("connection", function (socket) {
                         };
                         const pmSenderPayload = {
                             bg: senderBase.bg,
+                            _cid: data.data._cid || "",
+                            _cts: data.data._cts || 0,
+                            _sts: Date.now(),
                             mcol: senderBase.mcol,
                             ucol: senderBase.ucol,
                             topic: senderBase.topic,

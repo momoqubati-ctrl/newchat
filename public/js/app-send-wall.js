@@ -1,3 +1,74 @@
+var pendingWallMsgAcks = Object.create(null);
+
+function createWallMessageTraceMeta(msg, link) {
+    var cid = "w" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+    pendingWallMsgAcks[cid] = {
+        msg: String(msg || ""),
+        link: String(link || "")
+    };
+    return {
+        _cid: cid,
+        _cts: Date.now()
+    };
+}
+
+function renderPendingWallLocalEcho(msg, link, traceMeta) {
+    var me = typeof getuser === "function" ? getuser(myid) : null;
+    var pendingMsg = String(msg || "");
+    if (link) {
+        pendingMsg += ' <a href="' + link + '" target="_blank" class="uplink">' + link + "</a>";
+    }
+    pendingMsg = '<span class="wall-local-pending-note" style="display:inline-block;margin-left:6px;color:rgba(49,112,143,.42);font-size:12px;vertical-align:middle;"><i class="fa fa-clock-o" title="بانتظار تأكيد السيرفر"></i></span>' + pendingMsg;
+    var rendered = AddMsg(".d2bc", {
+        _cid: traceMeta._cid,
+        uid: myid,
+        topic: me && me.topic ? me.topic : "",
+        pic: me && me.pic ? me.pic : "",
+        ucol: me && me.ucol ? me.ucol : "#000",
+        bg: me && me.bg ? me.bg : "",
+        mcol: me && me.mcol ? me.mcol : "",
+        msg: pendingMsg,
+        t: Date.now(),
+        bid: "pending_" + traceMeta._cid,
+        bcc: JSON.stringify([]),
+        likes: JSON.stringify([]),
+        like2_count: 0,
+        numb: 1,
+        lid: me && me.lid ? me.lid : ""
+    });
+    if (rendered && rendered.length) {
+        rendered.addClass("wall-local-pending").attr("data-cid", traceMeta._cid);
+    }
+}
+
+function removePendingWallLocalEcho(cid) {
+    $(".wall-local-pending[data-cid='" + cid + "']").remove();
+    delete pendingWallMsgAcks[cid];
+}
+
+function resolvePendingWallLocalEcho(data) {
+    if (data && data._cid && pendingWallMsgAcks[data._cid]) {
+        return data._cid;
+    }
+    if (!data || String(data.uid || "") !== String(myid || "")) {
+        return null;
+    }
+    var incomingMsg = String(data.msg || "");
+    var keys = Object.keys(pendingWallMsgAcks);
+    for (var i = 0; i < keys.length; i++) {
+        var cid = keys[i];
+        var item = pendingWallMsgAcks[cid];
+        if (!item) continue;
+        if (item.link && incomingMsg.indexOf(item.link) !== -1) {
+            return cid;
+        }
+        if (item.msg && incomingMsg.indexOf(item.msg) !== -1) {
+            return cid;
+        }
+    }
+    return null;
+}
+
 function sendbc(wfile) {
     if (wfile) {
         pickedfile = null;
@@ -10,14 +81,22 @@ function sendbc(wfile) {
                 return;
             }
           if(msg ==""){
+            var traceMeta = createWallMessageTraceMeta(msg, link);
+            renderPendingWallLocalEcho(msg, link, traceMeta);
             send("bc", {
                 msg: toEnglishDigits(msg),
-                link: link
+                link: link,
+                _cid: traceMeta._cid,
+                _cts: traceMeta._cts
             });
           }else{
+            var traceMeta2 = createWallMessageTraceMeta(msg, link);
+            renderPendingWallLocalEcho(msg, link, traceMeta2);
             send("bc2", {
                 msg: toEnglishDigits(msg),
-                link: link
+                link: link,
+                _cid: traceMeta2._cid,
+                _cts: traceMeta2._cts
             });
           }
            
@@ -34,9 +113,13 @@ function sendbc(wfile) {
     if ((msg == "%0A" || msg == "%0a" || msg == "" || msg == "\n") && (link == "" || link == null)) {
         return;
     }
+    var traceMeta3 = createWallMessageTraceMeta(msg, link);
+    renderPendingWallLocalEcho(msg, link, traceMeta3);
     send("bc", {
         msg: toEnglishDigits(msg),
-        link: link
+        link: link,
+        _cid: traceMeta3._cid,
+        _cts: traceMeta3._cts
     });
 }
 
@@ -182,4 +265,6 @@ function pmsg() {
     ht.find("textarea").val("");
 }
 
+window.removePendingWallLocalEcho = removePendingWallLocalEcho;
+window.resolvePendingWallLocalEcho = resolvePendingWallLocalEcho;
 window.__appSendWallReady = true;
