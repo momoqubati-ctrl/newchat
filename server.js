@@ -91,6 +91,9 @@ const SHARED_STATE_ENABLED = !!REDIS_URL;
 const SOCKET_REDIS_ENABLED = /^(1|true|yes)$/i.test(String(process.env.SOCKET_REDIS_ENABLED || ""));
 const SOCKET_REDIS_REQUESTS_TIMEOUT = Math.max(2000, parseInt(process.env.SOCKET_REDIS_REQUESTS_TIMEOUT || "5000", 10) || 5000);
 const SOCKET_REDIS_SPECIFIC_CHANNEL = !/^(0|false|no)$/i.test(String(process.env.SOCKET_REDIS_SPECIFIC_CHANNEL || "1"));
+const CHAT_HISTORY_REDIS_LIMIT = Math.max(10, parseInt(process.env.CHAT_HISTORY_REDIS_LIMIT || "60", 10) || 60);
+const CHAT_HISTORY_REDIS_TTL_SEC = Math.max(300, parseInt(process.env.CHAT_HISTORY_REDIS_TTL_SEC || "21600", 10) || 21600);
+const TYPING_THROTTLE_MS = Math.max(250, parseInt(process.env.TYPING_THROTTLE_MS || "900", 10) || 900);
 const SOCKET_DIAG_ENABLED = /^(1|true|yes)$/i.test(String(process.env.SOCKET_DIAG_ENABLED || ""));
 const SOCKET_DIAG_INTERVAL_MS = Math.max(5000, parseInt(process.env.SOCKET_DIAG_INTERVAL_MS || "10000", 10) || 10000);
 const SECRET_COINS_SESSION_TTL_MS = 10 * 60 * 1000;
@@ -190,6 +193,67 @@ function buildWallTextMessage(rawMsg, link, limit) {
 
 function buildWallCardMessage(rawMsg, link, limit) {
     return "<div class'ssss' style='padding: 0px;width: 100%;color: rgb(0, 0, 0);border: 1px solid #ddd !important;border-radius: 19px !important;background: #f3f3f3 !important;padding: 10px !important;text-align: center;'>" + "<a href=" + link + ' target="_blank"  class="uplink">' + link + "</a>" + "<br/>" + ektisara(String(rawMsg || "").slice(0, limit)) + "</div>";
+}
+
+function compactMessageData(data) {
+    const source = data && typeof data === "object" ? data : {};
+    const compacted = {};
+    Object.keys(source).forEach((key) => {
+        const value = source[key];
+        if (value === undefined || value === null) {
+            return;
+        }
+        if ((key === "_cid" || key === "reply" || key === "class") && value === "") {
+            return;
+        }
+        if ((key === "_cts" || key === "_sts") && !value) {
+            return;
+        }
+        if ((key === "bg" || key === "mcol" || key === "ucol") && value === "") {
+            return;
+        }
+        compacted[key] = value;
+    });
+    return compacted;
+}
+
+function emitSocketMessage(target, cmd, data) {
+    if (!target || typeof target.emit !== "function") {
+        return null;
+    }
+    const payload = compactMessageData(data);
+    target.emit("msg", { cmd: cmd, data: payload });
+    return payload;
+}
+
+function getChatHistoryRedisKey(scope, targetId) {
+    return "alhawia:chat:" + String(scope || "room").trim() + ":" + String(targetId || "global").trim();
+}
+
+async function cacheRecentChatMessage(scope, targetId, payload) {
+    if (!SharedStateRedisClient || CHAT_HISTORY_REDIS_LIMIT <= 0) {
+        return false;
+    }
+    try {
+        const key = getChatHistoryRedisKey(scope, targetId);
+        const serialized = JSON.stringify({
+            ts: Date.now(),
+            data: compactMessageData(payload)
+        });
+        const pipeline = SharedStateRedisClient.multi();
+        pipeline.lPush(key, serialized);
+        pipeline.lTrim(key, 0, CHAT_HISTORY_REDIS_LIMIT - 1);
+        pipeline.expire(key, CHAT_HISTORY_REDIS_TTL_SEC);
+        await pipeline.exec();
+        return true;
+    } catch (error) {
+        console.log("[STATE-REDIS] chat history set failed:", error && error.message ? error.message : error);
+        return false;
+    }
+}
+
+function queueRecentChatMessageCache(scope, targetId, payload) {
+    cacheRecentChatMessage(scope, targetId, payload).catch(() => {});
 }
 
 function getLikeStateCount(likesPayload, stateValue) {
@@ -2511,6 +2575,7 @@ var UserEntre = [];
 var UserMuted = [];
 var WaitRecon = [];
 var WaitBarSend = {};
+var TypingThrottleMap = new Map();
 var emos = [];
 var BandRoom = [];
 var dro3s = [];
@@ -2699,6 +2764,30 @@ function getPresenceIdentityKey(u) {
     if (idreg) return "idreg:" + idreg;
     const sid = String(u.id || "").trim();
     return sid ? ("id:" + sid) : "";
+}
+
+function shouldThrottleTyping(socketId, targetId, action, throttleMs) {
+    const key = String(socketId || "") + ":" + String(targetId || "") + ":" + String(action || "typing");
+    const now = Date.now();
+    const waitMs = Math.max(100, parseInt(throttleMs, 10) || TYPING_THROTTLE_MS);
+    const lastAt = TypingThrottleMap.get(key) || 0;
+    if (lastAt && (now - lastAt) < waitMs) {
+        return true;
+    }
+    TypingThrottleMap.set(key, now);
+    return false;
+}
+
+function clearSocketTransientState(socketId) {
+    const prefix = String(socketId || "") + ":";
+    if (!prefix) {
+        return;
+    }
+    Array.from(TypingThrottleMap.keys()).forEach((key) => {
+        if (String(key || "").indexOf(prefix) === 0) {
+            TypingThrottleMap.delete(key);
+        }
+    });
 }
 
 function buildPresenceMetaFromUserRow(userRow) {
@@ -8918,14 +9007,20 @@ io.on("connection", function (socket) {
         if (typeof data != "string") {
             return;
         }
-        io.to(data).emit("msg", { cmd: "typing", data: socket.id });
+        if (shouldThrottleTyping(socket.id, data, "typing", TYPING_THROTTLE_MS)) {
+            return;
+        }
+        io.to(data).volatile.emit("msg", { cmd: "typing", data: socket.id });
     });
 
     socket.on("stopTyping", function (data) {
         if (typeof data != "string") {
             return;
         }
-        io.to(data).emit("msg", { cmd: "stopTyping", data: socket.id });
+        if (shouldThrottleTyping(socket.id, data, "stopTyping", Math.max(100, Math.floor(TYPING_THROTTLE_MS / 2)))) {
+            return;
+        }
+        io.to(data).volatile.emit("msg", { cmd: "stopTyping", data: socket.id });
     });
 
     function removeip() {
@@ -9252,6 +9347,7 @@ io.on("connection", function (socket) {
     };
 
     socket.on("disconnect", function (e) {
+        clearSocketTransientState(socket.id);
         removeUserFromCarromGames(socket.id, UserInfo[socket.id] && UserInfo[socket.id].idroom ? UserInfo[socket.id].idroom : "");
         clearSocketUserSessionMeta(socket.id).catch(() => {});
         UserDisconnect({ id: socket.id, state: 1 });
@@ -11431,23 +11527,22 @@ io.on("connection", function (socket) {
                             const roomRawMsg = String(data.data.msg || "").slice(0, msgRoomLimit);
                             const roomExpandedMsg = ektisara(roomRawMsg);
                             const roomFinalMsg = roomExpandedMsg || roomRawMsg.split("<").join("&#x3C;");
-                            io.to(UserInfo[socket.id].idroom).emit("msg", {
-                                cmd: "msg",
-                                data: {
-                                    bg: senderBase.bg,
-                                    mi: idmsg,
-                                    _cid: data.data._cid || "",
-                                    _cts: data.data._cts || 0,
-                                    _sts: Date.now(),
-                                    reply: Config.Reply ? data.data.reply : null,
-                                    mcol: senderBase.mcol,
-                                    uid: senderBase.uid,
-                                    msg: roomFinalMsg,
-                                    pic: senderBase.pic,
-                                    topic: senderBase.topic,
-                                    ucol: senderBase.ucol,
-                                },
-                            });
+                            const roomPayload = {
+                                bg: senderBase.bg,
+                                mi: idmsg,
+                                _cid: data.data._cid || "",
+                                _cts: data.data._cts || 0,
+                                _sts: Date.now(),
+                                reply: Config.Reply ? data.data.reply : null,
+                                mcol: senderBase.mcol,
+                                uid: senderBase.uid,
+                                msg: roomFinalMsg,
+                                pic: senderBase.pic,
+                                topic: senderBase.topic,
+                                ucol: senderBase.ucol
+                            };
+                            emitSocketMessage(io.to(UserInfo[socket.id].idroom), "msg", roomPayload);
+                            queueRecentChatMessageCache("room", UserInfo[socket.id].idroom, roomPayload);
                             setImmediate(function () {
                                 FilterChat(data.data.msg);
                                 if (!data.data.msg.includes("@")) {
@@ -11761,24 +11856,23 @@ io.on("connection", function (socket) {
                         }
                         FilterChat(data.data.msg);
                         try {
-                            io.emit("msg", {
-                                cmd: "bc",
-                                data: {
-                                    numb: 1,
-                                    like2_count: 0,
-                                    bcc: JSON.stringify([]),
-                                    likes: JSON.stringify([]),
-                                    bg: senderBase.bg,
-                                    bid: isidbar,
-                                    lid: UserInfo[socket.id].lid,
-                                    uid: socket.id,
-                                    mcol: senderBase.mcol,
-                                    msg: wallMsg,
-                                    pic: senderBase.pic,
-                                    topic: senderBase.topic,
-                                    ucol: senderBase.ucol,
-                                },
-                            });
+                            const wallPayload = {
+                                numb: 1,
+                                like2_count: 0,
+                                bcc: JSON.stringify([]),
+                                likes: JSON.stringify([]),
+                                bg: senderBase.bg,
+                                bid: isidbar,
+                                lid: UserInfo[socket.id].lid,
+                                uid: socket.id,
+                                mcol: senderBase.mcol,
+                                msg: wallMsg,
+                                pic: senderBase.pic,
+                                topic: senderBase.topic,
+                                ucol: senderBase.ucol
+                            };
+                            emitSocketMessage(io, "bc", wallPayload);
+                            queueRecentChatMessageCache("wall", "wall", wallPayload);
     
                         } catch (error) {
                            console.log(error) ;
@@ -11969,6 +12063,8 @@ io.on("connection", function (socket) {
                                 return;
                             }
                         }
+                        const senderBase = buildSenderMessageBase(UserInfo[socket.id], socket.id);
+                        const wallCardMsg = buildWallCardMessage(data.data.msg, data.data.link, bc2MsgLimit);
                         const isidbar = stringGen(10);
                         if (BarFix) {
                             if (WaitBarSend[socket.id]) {
@@ -11988,24 +12084,23 @@ io.on("connection", function (socket) {
                         }
                         FilterChat(data.data.msg);
 
-                        io.emit("msg", {
-                            cmd: "bc",
-                            data: {
-                                numb: 1,
-                                like2_count: 0,
-                                bcc: JSON.stringify([]),
-                                likes: JSON.stringify([]),
-                                bg: senderBase.bg,
-                                bid: isidbar,
-                                lid: UserInfo[socket.id].lid,
-                                uid: socket.id,
-                                mcol: senderBase.mcol,
-                                msg: wallCardMsg,
-                                pic: senderBase.pic,
-                                topic: senderBase.topic,
-                                ucol: senderBase.ucol,
-                            },
-                        });
+                        const wallCardPayload = {
+                            numb: 1,
+                            like2_count: 0,
+                            bcc: JSON.stringify([]),
+                            likes: JSON.stringify([]),
+                            bg: senderBase.bg,
+                            bid: isidbar,
+                            lid: UserInfo[socket.id].lid,
+                            uid: socket.id,
+                            mcol: senderBase.mcol,
+                            msg: wallCardMsg,
+                            pic: senderBase.pic,
+                            topic: senderBase.topic,
+                            ucol: senderBase.ucol
+                        };
+                        emitSocketMessage(io, "bc", wallCardPayload);
+                        queueRecentChatMessageCache("wall", "wall", wallCardPayload);
 
 
                         bumpSenderEvaluation(socket.id, 1);
@@ -12741,32 +12836,36 @@ io.on("connection", function (socket) {
                         if (!pmFinalMsg || !pmFinalMsg.trim()) {
                             return;
                         }
-                        io.to(data.data["id"]).emit("msg", {
-                            cmd: "pm",
-                            data: {
-                                bg: senderBase.bg,
-                                mcol: senderBase.mcol,
-                                ucol: senderBase.ucol,
-                                topic: senderBase.topic,
-                                msg: pmFinalMsg,
-                                pm: socket.id,
-                                force: MyOptionpm(UserInfo[socket.id].rank),
-                                pic: senderBase.pic,
-                                uid: senderBase.uid,
-                            },
-                        });
-                        socket.emit("msg", {
-                            cmd: "pm",
-                            data: {
-                                bg: senderBase.bg,
-                                mcol: senderBase.mcol,
-                                ucol: senderBase.ucol,
-                                topic: senderBase.topic,
-                                msg: pmFinalMsg,
-                                pm: data.data["id"],
-                                pic: senderBase.pic,
-                                uid: senderBase.uid,
-                            },
+                        const pmReceiverPayload = {
+                            bg: senderBase.bg,
+                            mcol: senderBase.mcol,
+                            ucol: senderBase.ucol,
+                            topic: senderBase.topic,
+                            msg: pmFinalMsg,
+                            pm: socket.id,
+                            force: MyOptionpm(UserInfo[socket.id].rank),
+                            pic: senderBase.pic,
+                            uid: senderBase.uid
+                        };
+                        const pmSenderPayload = {
+                            bg: senderBase.bg,
+                            mcol: senderBase.mcol,
+                            ucol: senderBase.ucol,
+                            topic: senderBase.topic,
+                            msg: pmFinalMsg,
+                            pm: data.data["id"],
+                            pic: senderBase.pic,
+                            uid: senderBase.uid
+                        };
+                        emitSocketMessage(io.to(data.data["id"]), "pm", pmReceiverPayload);
+                        emitSocketMessage(socket, "pm", pmSenderPayload);
+                        queueRecentChatMessageCache("pm", [String(socket.id), String(data.data["id"])].sort().join(":"), {
+                            from: socket.id,
+                            to: data.data["id"],
+                            msg: pmFinalMsg,
+                            topic: senderBase.topic,
+                            pic: senderBase.pic,
+                            uid: senderBase.uid
                         });
                     };
                 } else {
