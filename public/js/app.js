@@ -761,6 +761,25 @@ function getCarromCurrentRoomId() {
     return String(myroom || "").trim();
 }
 
+function shouldFlipCarromPerspective() {
+    return getCarromPlayerSeat(carromState, myid) === 1;
+}
+
+function carromProjectPoint(point, boardSize) {
+    var size = Number(boardSize || 620);
+    if (!point || !shouldFlipCarromPerspective()) {
+        return point ? { x: Number(point.x || 0), y: Number(point.y || 0) } : point;
+    }
+    return {
+        x: size - Number(point.x || 0),
+        y: size - Number(point.y || 0)
+    };
+}
+
+function carromUnprojectPoint(point, boardSize) {
+    return carromProjectPoint(point, boardSize);
+}
+
 function queueCarromBoardRedraw() {
     if (carromFxState.rafPending) {
         return;
@@ -1432,10 +1451,10 @@ function getCarromCanvasPoint(evt) {
     var rect = canvas.getBoundingClientRect();
     var scaleX = canvas.width / rect.width;
     var scaleY = canvas.height / rect.height;
-    return {
+    return carromUnprojectPoint({
         x: (evt.clientX - rect.left) * scaleX,
         y: (evt.clientY - rect.top) * scaleY
-    };
+    }, canvas.width);
 }
 
 function applyCarromAimFromPoint(point) {
@@ -1747,8 +1766,9 @@ function drawCarromBoard() {
             } else if (piece.kind === "striker") {
                 fill = "#3042b8";
             }
-            var px = parseFloat(piece.x) || center;
-            var py = parseFloat(piece.y) || center;
+            var projectedPiece = carromProjectPoint({ x: parseFloat(piece.x) || center, y: parseFloat(piece.y) || center }, size);
+            var px = projectedPiece.x;
+            var py = projectedPiece.y;
             var pr = Math.max(8, parseFloat(piece.r) || 15);
             var shadowScale = piece.kind === "striker" ? 1.08 : 0.92;
             ctx.beginPath();
@@ -1799,19 +1819,34 @@ function drawCarromBoard() {
 
     if (carromState && carromState.status === "active" && !carromState.shotInProgress && getCarromPlayerSeat(carromState, myid) === (parseInt(carromState.turnSeat, 10) || 0)) {
         var preview = getCarromPreviewStrikerPosition();
+        var previewDraw = carromProjectPoint(preview, size);
         var angle = (parseFloat($("#carromAngle").val()) || -90) * (Math.PI / 180);
+        var displayAngle = shouldFlipCarromPerspective() ? (angle + Math.PI) : angle;
         var power = parseFloat($("#carromPower").val()) || 64;
         var lineLength = 70 + (power * 1.8);
-        var endX = preview.x + Math.cos(angle) * lineLength;
-        var endY = preview.y + Math.sin(angle) * lineLength;
+        var endPoint = carromProjectPoint({
+            x: preview.x + Math.cos(angle) * lineLength,
+            y: preview.y + Math.sin(angle) * lineLength
+        }, size);
+        var endX = endPoint.x;
+        var endY = endPoint.y;
         var backLength = 24 + (power * 0.75);
-        var cueStartX = preview.x - Math.cos(angle) * backLength;
-        var cueStartY = preview.y - Math.sin(angle) * backLength;
-        var cueTailX = preview.x - Math.cos(angle) * (backLength + 118);
-        var cueTailY = preview.y - Math.sin(angle) * (backLength + 118);
+        var cueStartPoint = carromProjectPoint({
+            x: preview.x - Math.cos(angle) * backLength,
+            y: preview.y - Math.sin(angle) * backLength
+        }, size);
+        var cueTailPoint = carromProjectPoint({
+            x: preview.x - Math.cos(angle) * (backLength + 118),
+            y: preview.y - Math.sin(angle) * (backLength + 118)
+        }, size);
+        var cueStartX = cueStartPoint.x;
+        var cueStartY = cueStartPoint.y;
+        var cueTailX = cueTailPoint.x;
+        var cueTailY = cueTailPoint.y;
         if (carromDragState.pullPoint) {
-            cueTailX = carromDragState.pullPoint.x;
-            cueTailY = carromDragState.pullPoint.y;
+            var dragTail = carromProjectPoint({ x: carromDragState.pullPoint.x, y: carromDragState.pullPoint.y }, size);
+            cueTailX = dragTail.x;
+            cueTailY = dragTail.y;
         }
         if (carromDragState.pullPoint) {
             var pullDx = cueTailX - cueStartX;
@@ -1881,57 +1916,64 @@ function drawCarromBoard() {
         ctx.fill();
         ctx.beginPath();
         ctx.fillStyle = "rgba(58,110,206,0.12)";
-        ctx.arc(preview.x, preview.y, 30 + (power * 0.22), 0, Math.PI * 2);
+        ctx.arc(previewDraw.x, previewDraw.y, 30 + (power * 0.22), 0, Math.PI * 2);
         ctx.fill();
         ctx.beginPath();
         ctx.strokeStyle = "rgba(58, 110, 206, 0.92)";
         ctx.lineWidth = 4;
-        ctx.moveTo(preview.x, preview.y);
+        ctx.moveTo(previewDraw.x, previewDraw.y);
         ctx.lineTo(endX, endY);
         ctx.stroke();
         ctx.beginPath();
         ctx.moveTo(endX, endY);
-        ctx.lineTo(endX - Math.cos(angle - 0.42) * 18, endY - Math.sin(angle - 0.42) * 18);
-        ctx.lineTo(endX - Math.cos(angle + 0.42) * 18, endY - Math.sin(angle + 0.42) * 18);
+        ctx.lineTo(endX - Math.cos(displayAngle - 0.42) * 18, endY - Math.sin(displayAngle - 0.42) * 18);
+        ctx.lineTo(endX - Math.cos(displayAngle + 0.42) * 18, endY - Math.sin(displayAngle + 0.42) * 18);
         ctx.closePath();
         ctx.fillStyle = "rgba(58, 110, 206, 0.92)";
         ctx.fill();
         ctx.beginPath();
         ctx.strokeStyle = "rgba(58,110,206,0.22)";
         ctx.lineWidth = 10;
-        ctx.arc(preview.x, preview.y, 26 + (power * 0.16), angle - 0.28, angle + 0.28);
+        ctx.arc(previewDraw.x, previewDraw.y, 26 + (power * 0.16), displayAngle - 0.28, displayAngle + 0.28);
         ctx.stroke();
         ctx.beginPath();
         ctx.setLineDash([8, 8]);
         ctx.strokeStyle = "rgba(58,110,206,0.32)";
         ctx.lineWidth = 2;
-        ctx.moveTo(preview.x, preview.y);
-        ctx.lineTo(endX + Math.cos(angle) * 36, endY + Math.sin(angle) * 36);
+        ctx.moveTo(previewDraw.x, previewDraw.y);
+        ctx.lineTo(endX + Math.cos(displayAngle) * 36, endY + Math.sin(displayAngle) * 36);
         ctx.stroke();
         ctx.setLineDash([]);
         var prediction = getCarromAimPrediction(preview, angle, drawableState && drawableState.pieces, playMargin + 28, size - playMargin - 28);
         if (prediction && prediction.point) {
+            var predictedPoint = carromProjectPoint(prediction.point, size);
             ctx.beginPath();
             ctx.setLineDash([6, 6]);
             ctx.strokeStyle = prediction.type === "piece" ? "rgba(220,70,70,0.82)" : "rgba(90,120,180,0.72)";
             ctx.lineWidth = 3;
-            ctx.moveTo(preview.x, preview.y);
-            ctx.lineTo(prediction.point.x, prediction.point.y);
+            ctx.moveTo(previewDraw.x, previewDraw.y);
+            ctx.lineTo(predictedPoint.x, predictedPoint.y);
             ctx.stroke();
             ctx.setLineDash([]);
             ctx.beginPath();
             ctx.fillStyle = prediction.type === "piece" ? "rgba(220,70,70,0.92)" : "rgba(90,120,180,0.88)";
-            ctx.arc(prediction.point.x, prediction.point.y, 5, 0, Math.PI * 2);
+            ctx.arc(predictedPoint.x, predictedPoint.y, 5, 0, Math.PI * 2);
             ctx.fill();
             if (prediction.type === "piece" && prediction.point.contact && prediction.point.pieceCenter) {
+                var projectedContact = carromProjectPoint(prediction.point.contact, size);
+                var projectedPieceCenter = carromProjectPoint(prediction.point.pieceCenter, size);
                 ctx.beginPath();
                 ctx.strokeStyle = "rgba(220,70,70,0.38)";
                 ctx.lineWidth = 2;
-                ctx.moveTo(prediction.point.contact.x, prediction.point.contact.y);
-                ctx.lineTo(prediction.point.pieceCenter.x, prediction.point.pieceCenter.y);
+                ctx.moveTo(projectedContact.x, projectedContact.y);
+                ctx.lineTo(projectedPieceCenter.x, projectedPieceCenter.y);
                 ctx.stroke();
-                var ghostX = prediction.point.contact.x - Math.cos(angle) * 18;
-                var ghostY = prediction.point.contact.y - Math.sin(angle) * 18;
+                var projectedGhost = carromProjectPoint({
+                    x: prediction.point.contact.x - Math.cos(angle) * 18,
+                    y: prediction.point.contact.y - Math.sin(angle) * 18
+                }, size);
+                var ghostX = projectedGhost.x;
+                var ghostY = projectedGhost.y;
                 ctx.beginPath();
                 ctx.setLineDash([5, 5]);
                 ctx.strokeStyle = "rgba(58,110,206,0.55)";
@@ -1941,30 +1983,38 @@ function drawCarromBoard() {
                 ctx.setLineDash([]);
                 ctx.beginPath();
                 ctx.fillStyle = "rgba(255,245,245,0.96)";
-                ctx.arc(prediction.point.contact.x, prediction.point.contact.y, 4, 0, Math.PI * 2);
+                ctx.arc(projectedContact.x, projectedContact.y, 4, 0, Math.PI * 2);
                 ctx.fill();
                 if (prediction.point.pieceCenter) {
                     var pieceObjectAngle = Math.atan2(prediction.point.pieceCenter.y - prediction.point.contact.y, prediction.point.pieceCenter.x - prediction.point.contact.x);
-                    var objectEndX = prediction.point.pieceCenter.x + Math.cos(pieceObjectAngle) * 38;
-                    var objectEndY = prediction.point.pieceCenter.y + Math.sin(pieceObjectAngle) * 38;
+                    var projectedObjectEnd = carromProjectPoint({
+                        x: prediction.point.pieceCenter.x + Math.cos(pieceObjectAngle) * 38,
+                        y: prediction.point.pieceCenter.y + Math.sin(pieceObjectAngle) * 38
+                    }, size);
+                    var objectEndX = projectedObjectEnd.x;
+                    var objectEndY = projectedObjectEnd.y;
                     ctx.beginPath();
                     ctx.setLineDash([3, 7]);
                     ctx.strokeStyle = "rgba(230, 84, 84, 0.46)";
                     ctx.lineWidth = 2;
-                    ctx.moveTo(prediction.point.pieceCenter.x, prediction.point.pieceCenter.y);
+                    ctx.moveTo(projectedPieceCenter.x, projectedPieceCenter.y);
                     ctx.lineTo(objectEndX, objectEndY);
                     ctx.stroke();
                     ctx.setLineDash([]);
                 }
             }
             if (prediction.type === "wall") {
-                var nextX = prediction.point.x + Math.cos(prediction.nextAngle) * 52;
-                var nextY = prediction.point.y + Math.sin(prediction.nextAngle) * 52;
+                var projectedNext = carromProjectPoint({
+                    x: prediction.point.x + Math.cos(prediction.nextAngle) * 52,
+                    y: prediction.point.y + Math.sin(prediction.nextAngle) * 52
+                }, size);
+                var nextX = projectedNext.x;
+                var nextY = projectedNext.y;
                 ctx.beginPath();
                 ctx.setLineDash([4, 8]);
                 ctx.strokeStyle = "rgba(90,120,180,0.42)";
                 ctx.lineWidth = 2;
-                ctx.moveTo(prediction.point.x, prediction.point.y);
+                ctx.moveTo(predictedPoint.x, predictedPoint.y);
                 ctx.lineTo(nextX, nextY);
                 ctx.stroke();
                 ctx.setLineDash([]);
@@ -1972,28 +2022,28 @@ function drawCarromBoard() {
         }
         ctx.beginPath();
         ctx.fillStyle = "rgba(77,119,200,0.24)";
-        ctx.arc(preview.x, preview.y, 20, 0, Math.PI * 2);
+        ctx.arc(previewDraw.x, previewDraw.y, 20, 0, Math.PI * 2);
         ctx.fill();
         if (carromDragState.pullPoint) {
             var pullVisual = Math.min(1, Math.max(0, Number(carromDragState.pullPoint.length || 0) / 170));
             ctx.beginPath();
             ctx.strokeStyle = "rgba(255,255,255,0.45)";
             ctx.lineWidth = 5;
-            ctx.arc(preview.x, preview.y, 24 + (pullVisual * 8), angle - 0.22, angle + 0.22);
+            ctx.arc(previewDraw.x, previewDraw.y, 24 + (pullVisual * 8), angle - 0.22, angle + 0.22);
             ctx.stroke();
             ctx.fillStyle = "rgba(88,53,16,0.8)";
             ctx.font = "bold 12px sans-serif";
-            ctx.fillText("شد: " + carromFormatNumber(pullVisual * 100, 0) + "%", preview.x, preview.y + 40);
+            ctx.fillText("شد: " + carromFormatNumber(pullVisual * 100, 0) + "%", previewDraw.x, previewDraw.y + 40);
         }
         ctx.fillStyle = "rgba(68,39,8,0.85)";
         ctx.font = "bold 13px sans-serif";
         ctx.textAlign = "center";
-        ctx.fillText(carromDragState.active ? "اسحب للإفلات" : "اسحب للتصويب", preview.x, preview.y - 28);
+        ctx.fillText(carromDragState.active ? "اسحب للإفلات" : "اسحب للتصويب", previewDraw.x, previewDraw.y - 28);
     }
     var flashProgress = Math.max(0, (carromFxState.shotFlashUntil - Date.now()) / 260);
     if (flashProgress > 0 && carromFxState.shotTrailFrom) {
-        var flashOrigin = carromFxState.shotTrailFrom;
-        var flashTarget = carromFxState.shotTrailTo || flashOrigin;
+        var flashOrigin = carromProjectPoint(carromFxState.shotTrailFrom, size);
+        var flashTarget = carromProjectPoint(carromFxState.shotTrailTo || carromFxState.shotTrailFrom, size);
         var flashRadius = 22 + ((1 - flashProgress) * 44);
         ctx.beginPath();
         ctx.strokeStyle = "rgba(255,245,220," + (flashProgress * 0.8) + ")";
