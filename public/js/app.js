@@ -1582,6 +1582,18 @@ function drawCarromBoard() {
     var center = size / 2;
     ctx.clearRect(0, 0, size, size);
 
+    var stageGradient = ctx.createRadialGradient(center, size * 0.28, 50, center, center, size * 0.62);
+    stageGradient.addColorStop(0, "#8b2d20");
+    stageGradient.addColorStop(0.45, "#5a1713");
+    stageGradient.addColorStop(1, "#280909");
+    ctx.fillStyle = stageGradient;
+    ctx.fillRect(0, 0, size, size);
+    var stageVignette = ctx.createRadialGradient(center, center, size * 0.18, center, center, size * 0.58);
+    stageVignette.addColorStop(0, "rgba(255,188,110,0.08)");
+    stageVignette.addColorStop(1, "rgba(10,2,2,0.58)");
+    ctx.fillStyle = stageVignette;
+    ctx.fillRect(0, 0, size, size);
+
     var shellGradient = ctx.createLinearGradient(0, 0, size, size);
     shellGradient.addColorStop(0, "#8a4f18");
     shellGradient.addColorStop(0.33, "#d9a667");
@@ -1602,6 +1614,8 @@ function drawCarromBoard() {
     outerFrameGradient.addColorStop(1, "#6a3e17");
     ctx.fillStyle = outerFrameGradient;
     ctx.fillRect(margin, margin, size - margin * 2, size - margin * 2);
+    ctx.fillStyle = "rgba(255,186,95,0.12)";
+    ctx.fillRect(margin + 4, margin + 4, size - (margin + 4) * 2, size - (margin + 4) * 2);
     ctx.lineWidth = 12;
     ctx.strokeStyle = "rgba(255,245,220,0.26)";
     ctx.strokeRect(margin + 6, margin + 6, size - (margin + 6) * 2, size - (margin + 6) * 2);
@@ -1625,6 +1639,12 @@ function drawCarromBoard() {
     ctx.fillStyle = frameBevel;
     ctx.fillRect(playMargin, playMargin, size - playMargin * 2, size - playMargin * 2);
     ctx.fillStyle = surfaceGradient;
+    ctx.fillRect(playMargin + 10, playMargin + 10, size - (playMargin + 10) * 2, size - (playMargin + 10) * 2);
+    var boardWood = ctx.createLinearGradient(playMargin + 10, playMargin + 10, playMargin + 10, size - playMargin - 10);
+    boardWood.addColorStop(0, "rgba(163,93,32,0.08)");
+    boardWood.addColorStop(0.5, "rgba(255,255,255,0.04)");
+    boardWood.addColorStop(1, "rgba(124,69,25,0.1)");
+    ctx.fillStyle = boardWood;
     ctx.fillRect(playMargin + 10, playMargin + 10, size - (playMargin + 10) * 2, size - (playMargin + 10) * 2);
     var playGlow = ctx.createRadialGradient(center, center, 40, center, center, 250);
     playGlow.addColorStop(0, "rgba(255,255,255,0.28)");
@@ -1664,6 +1684,16 @@ function drawCarromBoard() {
         ctx.lineWidth = 2;
         ctx.arc(pockets[i].x, pockets[i].y, 25, 0, Math.PI * 2);
         ctx.stroke();
+        var goldX = pockets[i].x < center ? pockets[i].x + 18 : pockets[i].x - 18;
+        var goldY = pockets[i].y < center ? pockets[i].y + 18 : pockets[i].y - 18;
+        var goldGradient = ctx.createLinearGradient(goldX - 10, goldY - 10, goldX + 10, goldY + 10);
+        goldGradient.addColorStop(0, "#ffd369");
+        goldGradient.addColorStop(0.5, "#ffb92f");
+        goldGradient.addColorStop(1, "#6f3d09");
+        ctx.beginPath();
+        ctx.fillStyle = goldGradient;
+        ctx.roundRect(goldX - 14, goldY - 6, 28, 12, 5);
+        ctx.fill();
     }
 
     ctx.strokeStyle = "rgba(121,79,24,0.65)";
@@ -1677,6 +1707,24 @@ function drawCarromBoard() {
     ctx.fill();
     ctx.strokeStyle = "rgba(166,44,44,0.55)";
     ctx.stroke();
+    for (var mandala = 0; mandala < 12; mandala++) {
+        var mandalaAngle = (Math.PI * 2 * mandala) / 12;
+        var mandalaInner = 22;
+        var mandalaOuter = 54;
+        ctx.beginPath();
+        ctx.strokeStyle = "rgba(183,134,63,0.32)";
+        ctx.lineWidth = 1.1;
+        ctx.moveTo(center + Math.cos(mandalaAngle) * mandalaInner, center + Math.sin(mandalaAngle) * mandalaInner);
+        ctx.lineTo(center + Math.cos(mandalaAngle) * mandalaOuter, center + Math.sin(mandalaAngle) * mandalaOuter);
+        ctx.stroke();
+    }
+    ctx.beginPath();
+    ctx.setLineDash([2, 6]);
+    ctx.strokeStyle = "rgba(183,134,63,0.28)";
+    ctx.lineWidth = 1.5;
+    ctx.arc(center, center, 46, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
     for (var deco = 0; deco < 4; deco++) {
         var signX = deco < 2 ? playMargin + 72 : size - playMargin - 72;
         var signY = deco % 2 === 0 ? playMargin + 72 : size - playMargin - 72;
@@ -1697,6 +1745,19 @@ function drawCarromBoard() {
     ctx.moveTo(playMargin + 42, playMargin + 88);
     ctx.lineTo(size - playMargin - 42, playMargin + 88);
     ctx.stroke();
+    for (var lane = 0; lane < 4; lane++) {
+        var laneX = lane < 2 ? playMargin + 92 : size - playMargin - 92;
+        var laneY = lane % 2 === 0 ? playMargin + 92 : size - playMargin - 92;
+        ctx.beginPath();
+        ctx.strokeStyle = "rgba(214,128,46,0.58)";
+        ctx.lineWidth = 3;
+        ctx.arc(laneX, laneY, 11, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.fillStyle = "rgba(214,128,46,0.22)";
+        ctx.arc(laneX, laneY, 6, 0, Math.PI * 2);
+        ctx.fill();
+    }
 
     for (var screw = 0; screw < 4; screw++) {
         var screwX = screw < 2 ? margin + 18 : size - margin - 18;

@@ -203,14 +203,14 @@
         .carrom-shell {
             border-radius: 28px;
             overflow: hidden;
-            border: 1px solid #d8c39a;
+            border: 1px solid rgba(255, 205, 112, 0.44);
             background:
-                radial-gradient(circle at top, rgba(255, 232, 190, 0.42), transparent 36%),
-                radial-gradient(circle at 18% 14%, rgba(255,255,255,0.24), transparent 18%),
-                linear-gradient(160deg, #f8ecd2, #ddb97b 42%, #ba8040 72%, #7e4b1b 100%);
+                radial-gradient(circle at top, rgba(255, 214, 148, 0.18), transparent 34%),
+                radial-gradient(circle at 50% 0%, rgba(255,255,255,0.1), transparent 24%),
+                linear-gradient(180deg, #4d120f 0%, #682117 26%, #842c1e 50%, #4e140f 100%);
             box-shadow:
-                inset 0 1px 0 rgba(255,255,255,0.42),
-                0 28px 70px rgba(48, 25, 2, 0.34);
+                inset 0 1px 0 rgba(255,255,255,0.16),
+                0 28px 70px rgba(21, 7, 4, 0.6);
             position: relative;
         }
 
@@ -226,8 +226,11 @@
 
         .carrom-head {
             padding: 18px 20px 12px;
-            background: linear-gradient(135deg, rgba(70, 38, 5, 0.96), rgba(120, 73, 26, 0.92));
+            background:
+                linear-gradient(180deg, rgba(255,215,147,0.12), transparent 46%),
+                linear-gradient(135deg, rgba(72, 19, 14, 0.98), rgba(122, 43, 22, 0.96));
             color: #fff6e2;
+            border-bottom: 1px solid rgba(255, 204, 115, 0.18);
         }
 
         .carrom-head-top {
@@ -269,7 +272,10 @@
 
         .carrom-body {
             padding: 16px;
-            color: #442708;
+            color: #fbe9d4;
+            background:
+                radial-gradient(circle at 50% -10%, rgba(255,196,108,0.1), transparent 24%),
+                linear-gradient(180deg, rgba(63,16,12,0.18), transparent 20%);
         }
 
         .carrom-grid {
@@ -282,21 +288,22 @@
         .carrom-board-shell,
         .carrom-side-card {
             border-radius: 24px;
-            background: rgba(255, 250, 241, 0.72);
-            border: 1px solid rgba(111, 67, 18, 0.14);
-            box-shadow: inset 0 1px 0 rgba(255,255,255,0.5);
+            background: rgba(45, 11, 9, 0.44);
+            border: 1px solid rgba(255, 200, 120, 0.18);
+            box-shadow: inset 0 1px 0 rgba(255,255,255,0.08);
         }
 
         .carrom-board-shell {
             padding: 14px;
             position: relative;
             background:
-                linear-gradient(180deg, rgba(255,255,255,0.35), rgba(255,255,255,0.08)),
-                rgba(255, 250, 241, 0.76);
+                radial-gradient(circle at 50% 0%, rgba(255, 189, 96, 0.16), transparent 26%),
+                linear-gradient(180deg, rgba(255,255,255,0.08), rgba(255,255,255,0.02)),
+                rgba(58, 14, 11, 0.76);
             box-shadow:
-                inset 0 2px 0 rgba(255,255,255,0.56),
-                inset 0 -14px 18px rgba(87, 50, 13, 0.08),
-                0 18px 38px rgba(60, 33, 6, 0.18);
+                inset 0 2px 0 rgba(255,255,255,0.1),
+                inset 0 -20px 28px rgba(17, 5, 3, 0.26),
+                0 22px 42px rgba(18, 5, 4, 0.4);
             transform: perspective(1200px) rotateX(3deg);
         }
 
@@ -315,13 +322,13 @@
             border-radius: 24px;
             overflow: hidden;
             background:
-                radial-gradient(circle at 50% 16%, rgba(255,255,255,0.26), transparent 26%),
-                linear-gradient(135deg, #faecc7, #dcae70 52%, #b47536);
-            border: 1px solid rgba(111, 67, 18, 0.18);
+                radial-gradient(circle at 50% 10%, rgba(255,188,113,0.26), transparent 22%),
+                linear-gradient(180deg, #4b120f, #6d1f17 46%, #3e0f0d);
+            border: 1px solid rgba(255, 192, 94, 0.2);
             box-shadow:
-                inset 0 10px 24px rgba(255,255,255,0.32),
-                inset 0 -14px 22px rgba(96, 55, 12, 0.16),
-                0 18px 34px rgba(74, 44, 9, 0.2);
+                inset 0 10px 24px rgba(255,255,255,0.08),
+                inset 0 -14px 22px rgba(0, 0, 0, 0.24),
+                0 18px 34px rgba(10, 3, 3, 0.34);
         }
 
         .carrom-canvas-wrap::before {
@@ -365,16 +372,17 @@
             padding: 10px 12px;
             border-radius: 16px;
             background: linear-gradient(180deg, rgba(255,255,255,0.34), rgba(93, 56, 17, 0.08));
-            color: #5d3811;
+            color: #f6d8b3;
             font-size: 13px;
             line-height: 1.7;
+            border: 1px solid rgba(255, 199, 113, 0.1);
         }
 
         .carrom-side-card {
             padding: 14px;
             background:
-                linear-gradient(180deg, rgba(255,255,255,0.42), rgba(255,246,230,0.72)),
-                rgba(255, 250, 241, 0.72);
+                linear-gradient(180deg, rgba(255,255,255,0.06), rgba(255,246,230,0.02)),
+                rgba(52, 13, 11, 0.7);
         }
 
         .carrom-shot-grid input[type=range] {
@@ -386,9 +394,9 @@
             grid-template-columns: repeat(3, minmax(0, 1fr));
             gap: 6px;
             font-weight: 700;
-            color: #704111;
-            background: rgba(255,250,241,0.7);
-            border: 1px solid rgba(121, 79, 24, 0.12);
+            color: #f5d8ac;
+            background: rgba(255,250,241,0.08);
+            border: 1px solid rgba(255, 189, 103, 0.14);
             border-radius: 14px;
             padding: 10px 12px;
             box-shadow: inset 0 1px 0 rgba(255,255,255,0.48);
@@ -403,7 +411,7 @@
             font-size: 14px;
             font-weight: 700;
             margin-bottom: 10px;
-            color: #5d3811;
+            color: #ffd49c;
         }
 
         .carrom-manage-actions,
@@ -429,8 +437,8 @@
         .carrom-seat-card {
             border-radius: 18px;
             padding: 10px;
-            background: rgba(255,255,255,0.65);
-            border: 1px solid rgba(121, 79, 24, 0.12);
+            background: rgba(255,255,255,0.08);
+            border: 1px solid rgba(255, 190, 102, 0.12);
             margin-bottom: 8px;
         }
 
@@ -485,13 +493,14 @@
         .carrom-turn-pill strong {
             display: block;
             font-size: 13px;
+            color: #fff1d6;
         }
 
         .carrom-seat-meta span,
         .carrom-turn-pill span,
         .carrom-spectators {
             font-size: 12px;
-            color: #765633;
+            color: #f0cfaa;
         }
 
         .carrom-turn-pill {
@@ -501,7 +510,8 @@
             margin: 12px 0;
             padding: 10px 12px;
             border-radius: 16px;
-            background: rgba(93, 56, 17, 0.08);
+            background: rgba(255,255,255,0.08);
+            border: 1px solid rgba(255, 190, 102, 0.12);
         }
 
         .carrom-turn-dot {
@@ -515,7 +525,7 @@
         .carrom-control-label {
             font-size: 12px;
             font-weight: 700;
-            color: #6c4519;
+            color: #ffd8a7;
             margin-bottom: 4px;
         }
 
@@ -528,17 +538,17 @@
             justify-content: space-between;
             gap: 8px;
             font-size: 12px;
-            color: #765633;
+            color: #f0cfaa;
         }
 
         .carrom-status-box {
             margin-top: 12px;
             padding: 12px;
             border-radius: 16px;
-            background: rgba(255,255,255,0.64);
-            border: 1px dashed rgba(121, 79, 24, 0.2);
+            background: rgba(255,255,255,0.08);
+            border: 1px dashed rgba(255, 190, 102, 0.2);
             min-height: 72px;
-            color: #5d3811;
+            color: #f4d6b0;
             line-height: 1.7;
             font-size: 13px;
         }
