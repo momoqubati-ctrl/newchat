@@ -230,6 +230,21 @@ function emitSocketMessage(target, cmd, data) {
     return payload;
 }
 
+function emitToSocketId(socketId, eventName, payload) {
+    const targetId = String(socketId || "").trim();
+    if (!targetId) {
+        return;
+    }
+    io.to(targetId).emit(eventName, payload);
+}
+
+function emitDirectMsg(socketId, cmd, data) {
+    emitToSocketId(socketId, "msg", {
+        cmd: cmd,
+        data: data
+    });
+}
+
 function getChatHistoryRedisKey(scope, targetId) {
     return "alhawia:chat:" + String(scope || "room").trim() + ":" + String(targetId || "global").trim();
 }
