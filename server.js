@@ -319,6 +319,25 @@ function dedupeWallLikesList(likesList) {
     return output;
 }
 
+function emitNewLevelBySocketId(socketId) {
+    const user = UserInfo[socketId];
+    if (!user || !user.idroom) {
+        return;
+    }
+    io.to(user.idroom).emit("msg", {
+        cmd: "lvel",
+        data: {
+            bg: "none",
+            class: "hmsg",
+            topic: "ترقية مستوى",
+            msg: String(user.topic || "").split("<").join("&#x3C;") + " تم ترقيت نجومه للوصول الى " + user.evaluation + "  رسالة في الحائط",
+            roomid: user.idroom,
+            pic: "/imgs/star.png",
+            uid: ""
+        },
+    });
+}
+
 function bumpSenderEvaluation(socketId, amount) {
     const user = UserInfo[socketId];
     const index = getOnlineIndexBySocketId(socketId);
@@ -333,27 +352,27 @@ function bumpSenderEvaluation(socketId, amount) {
     user.evaluation += delta;
     broadcastUserUpdateAllMembers(online[index]);
     if (user.evaluation == 200) {
-        Newlebvel();
+        emitNewLevelBySocketId(socketId);
     } else if (user.evaluation == 350) {
-        Newlebvel();
+        emitNewLevelBySocketId(socketId);
     } else if (user.evaluation == 450) {
-        Newlebvel();
+        emitNewLevelBySocketId(socketId);
     } else if (user.evaluation == 600) {
-        Newlebvel();
+        emitNewLevelBySocketId(socketId);
     } else if (user.evaluation == 700) {
-        Newlebvel();
+        emitNewLevelBySocketId(socketId);
     } else if (user.evaluation == 800) {
-        Newlebvel();
+        emitNewLevelBySocketId(socketId);
     } else if (user.evaluation == 950) {
-        Newlebvel();
+        emitNewLevelBySocketId(socketId);
     } else if (user.evaluation == 1100) {
-        Newlebvel();
+        emitNewLevelBySocketId(socketId);
     } else if (user.evaluation == 1350) {
-        Newlebvel();
+        emitNewLevelBySocketId(socketId);
     } else if (user.evaluation == 1450) {
-        Newlebvel();
+        emitNewLevelBySocketId(socketId);
     } else if (user.evaluation == 2000) {
-        Newlebvel();
+        emitNewLevelBySocketId(socketId);
     }
 }
 
