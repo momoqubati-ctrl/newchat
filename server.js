@@ -2455,6 +2455,41 @@ function setSocketPresenceMeta(socket, userRow) {
     socket.data.presenceMeta = meta;
 }
 
+async function emitAuthoritativePresenceToSocket(socket) {
+    if (!socket || !socket.connected) {
+        return;
+    }
+    const [onlineSnapshot, roomCountsSnapshot, presenceSnapshot] = await Promise.all([
+        buildOnlineSnapshotForClient(),
+        buildRoomCountsSnapshot(),
+        buildPresenceSyncSnapshot()
+    ]);
+    socket.emit("msg", { cmd: "ulist", data: onlineSnapshot });
+    socket.emit("msg", { cmd: "rooms_counts", data: roomCountsSnapshot });
+    socket.emit("msg", {
+        cmd: "presence_sync",
+        data: {
+            ver: PresenceSyncVersion,
+            ts: Date.now(),
+            users: presenceSnapshot
+        }
+    });
+}
+
+function scheduleAuthoritativePresenceBootstrap(socket) {
+    if (!socket) {
+        return;
+    }
+    const bootstrapDelays = [250, 1200];
+    for (let i = 0; i < bootstrapDelays.length; i += 1) {
+        setTimeout(() => {
+            emitAuthoritativePresenceToSocket(socket).catch((error) => {
+                console.log("[PRESENCE] bootstrap failed:", error && error.message ? error.message : error);
+            });
+        }, bootstrapDelays[i]);
+    }
+}
+
 async function getPresenceRowsSnapshot() {
     if (!SOCKET_REDIS_ENABLED || !io || typeof io.fetchSockets !== "function") {
         return Array.isArray(online) ? online.slice() : [];
@@ -3262,6 +3297,7 @@ setInterval(function () {
                     emitUserRoomUpdate(isof[i].id, null);
                     io.emit("msg", { cmd: "u-", data: isof[i].id });
                     online.splice(online.findIndex((v) => v.id == isof[i].id), 1);
+                    markPresenceDirty();
                     delete UserInfo[isof[i].id];
                     queueRoomCountsBroadcast();
                 };
@@ -5790,11 +5826,13 @@ function UserDisconnect(data) {
                         userData.idroom = null;
                         userData.offline = true;
                         broadcastUserUpdateAllMembers(online[isoffonline]);
+                        markPresenceDirty();
                         queueRoomCountsBroadcast();
                     }
                 } else {
                     online.splice(online.findIndex((v) => v.id == data.id), 1);
                     io.emit("msg", { cmd: "u-", data: data.id });
+                    markPresenceDirty();
                     delete UserInfo[data.id];
                     queueRoomCountsBroadcast();
                 };
@@ -8289,8 +8327,10 @@ io.on("connection", function (socket) {
                         online[islog].id = socket.id;
                         setTimeout(async function () {
                             setSocketPresenceMeta(socket, online[islog]);
+                            markPresenceDirty();
                             io.emit("msg", { cmd: "u+", data: buildOnlineUserSnapshot(online[islog]) || online[islog] });
-                            io.emit("msg", { cmd: "ulist", data: await buildOnlineSnapshotForClient() });
+                            await emitAuthoritativePresenceToSocket(socket);
+                            scheduleAuthoritativePresenceBootstrap(socket);
                             setTimeout(function () {
                                 // socket.join(online[islog].roomid);
                                 if (online[islog]) {
@@ -8320,14 +8360,25 @@ io.on("connection", function (socket) {
             if (!socket || !socket.connected) {
                 return;
             }
+            await emitAuthoritativePresenceToSocket(socket);
+        });
+    } catch (error) {
+       console.log(error) ;
+    }
+
+    try {
+        socket.on("sync_presence_all", async function () {
+            if (!socket || !socket.connected) {
+                return;
+            }
             const [onlineSnapshot, roomCountsSnapshot, presenceSnapshot] = await Promise.all([
                 buildOnlineSnapshotForClient(),
                 buildRoomCountsSnapshot(),
                 buildPresenceSyncSnapshot()
             ]);
-            socket.emit("msg", { cmd: "ulist", data: onlineSnapshot });
-            socket.emit("msg", { cmd: "rooms_counts", data: roomCountsSnapshot });
-            socket.emit("msg", {
+            io.emit("msg", { cmd: "ulist", data: onlineSnapshot });
+            io.emit("msg", { cmd: "rooms_counts", data: roomCountsSnapshot });
+            io.emit("msg", {
                 cmd: "presence_sync",
                 data: {
                     ver: PresenceSyncVersion,
@@ -9119,6 +9170,7 @@ io.on("connection", function (socket) {
                             ucol: data.ucol,
                         },
                     });
+                    markPresenceDirty();
                 } else {
                     online.push({
                         bg: data.bg,
@@ -9185,18 +9237,16 @@ io.on("connection", function (socket) {
                             ucol: data.ucol,
                         },
                     });
+                    markPresenceDirty();
                 }
             }
             const selfOnlineIndex = online.findIndex((x) => x.id == socket.id);
             if (selfOnlineIndex !== -1) {
                 setSocketPresenceMeta(socket, online[selfOnlineIndex]);
+                markPresenceDirty();
             }
-            const [onlineSnapshot, roomCountsSnapshot, presenceSnapshot] = await Promise.all([
-                buildOnlineSnapshotForClient(),
-                buildRoomCountsSnapshot(),
-                buildPresenceSyncSnapshot()
-            ]);
-            socket.emit("msg", { cmd: "ulist", data: onlineSnapshot });
+            await emitAuthoritativePresenceToSocket(socket);
+            scheduleAuthoritativePresenceBootstrap(socket);
             socket.emit("msg", { cmd: "powers", data: ShowPowers });
 
             const mypower = ShowPowers.findIndex((x) => x.name == data.power);
@@ -9206,15 +9256,6 @@ io.on("connection", function (socket) {
                 socket.emit("msg", { cmd: "power", data: Config.PowerNon });
             }
             socket.emit("msg", { cmd: "rlist", data: roomsliste });
-            socket.emit("msg", { cmd: "rooms_counts", data: roomCountsSnapshot });
-            socket.emit("msg", {
-                cmd: "presence_sync",
-                data: {
-                    ver: PresenceSyncVersion,
-                    ts: Date.now(),
-                    users: presenceSnapshot
-                }
-            });
 
 
             ListIP.push(data.ip);
