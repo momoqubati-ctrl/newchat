@@ -727,7 +727,8 @@ var carromDragState = {
     active: false,
     mode: "",
     pointerId: null,
-    moved: false
+    moved: false,
+    pullPoint: null
 };
 
 function canManageCarromGame() {
@@ -1145,10 +1146,15 @@ function applyCarromAimFromPoint(point) {
         return;
     }
     var preview = getCarromPreviewStrikerPosition();
-    var dx = point.x - preview.x;
-    var dy = point.y - preview.y;
+    // Slingshot behavior: pull the striker back, then launch in the opposite direction.
+    var dx = preview.x - point.x;
+    var dy = preview.y - point.y;
     var angle = Math.atan2(dy, dx) * (180 / Math.PI);
     var powerValue = Math.round(Math.sqrt(dx * dx + dy * dy) / 2.2);
+    carromDragState.pullPoint = {
+        x: point.x,
+        y: point.y
+    };
     setCarromControlValues(null, angle, powerValue, true);
 }
 
@@ -1156,6 +1162,7 @@ function applyCarromOffsetFromPoint(point) {
     if (!point) {
         return;
     }
+    carromDragState.pullPoint = null;
     var boardSize = 620;
     var normalizedOffset = Math.round((point.x - (boardSize / 2)) / 0.92);
     setCarromControlValues(normalizedOffset, null, null, true);
@@ -1166,6 +1173,7 @@ function resetCarromDragState() {
     carromDragState.mode = "";
     carromDragState.pointerId = null;
     carromDragState.moved = false;
+    carromDragState.pullPoint = null;
 }
 
 function handleCarromPointerDown(evt) {
@@ -1181,8 +1189,8 @@ function handleCarromPointerDown(evt) {
     carromDragState.active = true;
     carromDragState.pointerId = evt.pointerId;
     carromDragState.moved = false;
-    carromDragState.mode = dist <= 28 ? "striker" : "aim";
-    if (carromDragState.mode === "striker") {
+    carromDragState.mode = dist <= 28 ? "hybrid" : "aim";
+    if (carromDragState.mode === "hybrid") {
         applyCarromOffsetFromPoint(point);
     } else {
         applyCarromAimFromPoint(point);
@@ -1202,8 +1210,16 @@ function handleCarromPointerMove(evt) {
         return;
     }
     carromDragState.moved = true;
-    if (carromDragState.mode === "striker") {
-        applyCarromOffsetFromPoint(point);
+    if (carromDragState.mode === "hybrid") {
+        var preview = getCarromPreviewStrikerPosition();
+        var verticalPull = Math.abs(point.y - preview.y);
+        var horizontalPull = Math.abs(point.x - preview.x);
+        if (verticalPull > 24 || (verticalPull > 12 && horizontalPull > 14)) {
+            carromDragState.mode = "aim";
+            applyCarromAimFromPoint(point);
+        } else {
+            applyCarromOffsetFromPoint(point);
+        }
     } else if (carromDragState.mode === "aim") {
         applyCarromAimFromPoint(point);
     }
@@ -1381,6 +1397,38 @@ function drawCarromBoard() {
         var lineLength = 70 + (power * 1.8);
         var endX = preview.x + Math.cos(angle) * lineLength;
         var endY = preview.y + Math.sin(angle) * lineLength;
+        var backLength = 24 + (power * 0.75);
+        var cueStartX = preview.x - Math.cos(angle) * backLength;
+        var cueStartY = preview.y - Math.sin(angle) * backLength;
+        var cueTailX = preview.x - Math.cos(angle) * (backLength + 118);
+        var cueTailY = preview.y - Math.sin(angle) * (backLength + 118);
+        if (carromDragState.pullPoint) {
+            cueTailX = carromDragState.pullPoint.x;
+            cueTailY = carromDragState.pullPoint.y;
+        }
+        ctx.beginPath();
+        ctx.strokeStyle = "rgba(73, 43, 16, 0.22)";
+        ctx.lineWidth = 14;
+        ctx.lineCap = "round";
+        ctx.moveTo(cueStartX + 4, cueStartY + 7);
+        ctx.lineTo(cueTailX + 4, cueTailY + 7);
+        ctx.stroke();
+        var cueGradient = ctx.createLinearGradient(cueTailX, cueTailY, cueStartX, cueStartY);
+        cueGradient.addColorStop(0, "#7f5323");
+        cueGradient.addColorStop(0.45, "#d3a061");
+        cueGradient.addColorStop(0.8, "#f0d0a3");
+        cueGradient.addColorStop(1, "#f8e6cb");
+        ctx.beginPath();
+        ctx.strokeStyle = cueGradient;
+        ctx.lineWidth = 9;
+        ctx.lineCap = "round";
+        ctx.moveTo(cueTailX, cueTailY);
+        ctx.lineTo(cueStartX, cueStartY);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.fillStyle = "rgba(58,110,206,0.12)";
+        ctx.arc(preview.x, preview.y, 30 + (power * 0.22), 0, Math.PI * 2);
+        ctx.fill();
         ctx.beginPath();
         ctx.strokeStyle = "rgba(58, 110, 206, 0.92)";
         ctx.lineWidth = 4;
@@ -1399,6 +1447,14 @@ function drawCarromBoard() {
         ctx.lineWidth = 10;
         ctx.arc(preview.x, preview.y, 26 + (power * 0.16), angle - 0.28, angle + 0.28);
         ctx.stroke();
+        ctx.beginPath();
+        ctx.setLineDash([8, 8]);
+        ctx.strokeStyle = "rgba(58,110,206,0.32)";
+        ctx.lineWidth = 2;
+        ctx.moveTo(preview.x, preview.y);
+        ctx.lineTo(endX + Math.cos(angle) * 36, endY + Math.sin(angle) * 36);
+        ctx.stroke();
+        ctx.setLineDash([]);
         ctx.beginPath();
         ctx.fillStyle = "rgba(77,119,200,0.24)";
         ctx.arc(preview.x, preview.y, 20, 0, Math.PI * 2);

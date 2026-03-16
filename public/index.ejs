@@ -275,6 +275,15 @@
 
         .carrom-board-shell {
             padding: 14px;
+            position: relative;
+            background:
+                linear-gradient(180deg, rgba(255,255,255,0.35), rgba(255,255,255,0.08)),
+                rgba(255, 250, 241, 0.76);
+            box-shadow:
+                inset 0 2px 0 rgba(255,255,255,0.56),
+                inset 0 -14px 18px rgba(87, 50, 13, 0.08),
+                0 18px 38px rgba(60, 33, 6, 0.18);
+            transform: perspective(1200px) rotateX(2deg);
         }
 
         .carrom-canvas-wrap {
@@ -289,6 +298,31 @@
                 0 14px 28px rgba(74, 44, 9, 0.16);
         }
 
+        .carrom-canvas-wrap::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            background:
+                radial-gradient(circle at 22% 18%, rgba(255,255,255,0.28), transparent 20%),
+                radial-gradient(circle at 78% 24%, rgba(255,255,255,0.16), transparent 22%),
+                linear-gradient(180deg, rgba(255,255,255,0.18), transparent 24%, transparent 74%, rgba(79,45,10,0.12));
+            z-index: 2;
+        }
+
+        .carrom-canvas-wrap::after {
+            content: "";
+            position: absolute;
+            left: 12px;
+            right: 12px;
+            bottom: -14px;
+            height: 20px;
+            border-radius: 50%;
+            background: rgba(50, 28, 5, 0.18);
+            filter: blur(10px);
+            z-index: 0;
+        }
+
         #carromCanvas {
             width: 100%;
             aspect-ratio: 1 / 1;
@@ -296,6 +330,8 @@
             background: transparent;
             touch-action: none;
             cursor: crosshair;
+            position: relative;
+            z-index: 1;
         }
 
         .carrom-board-hint {
@@ -2105,7 +2141,7 @@ data-toggle="tab" data-target="#topWall3" class="border btn fl" aria-expanded="t
                                 <canvas id="carromCanvas" width="620" height="620"></canvas>
                             </div>
                             <div class="carrom-board-hint">
-                                يمكنك الآن سحب السترايكر داخل اللوحة نفسها ثم السحب للتصويب والإفلات لتنفيذ الضربة مباشرة. ما زالت أدوات الزاوية والقوة متاحة أيضًا للتحكم الدقيق.
+                                اسحب السترايكر أفقيًا لضبط مكانه، ثم اسحبه للخلف باتجاهك وأفلته لينطلق إلى الجهة المقابلة نحو الهدف. وما زالت أدوات الزاوية والقوة متاحة أيضًا للتحكم الدقيق.
                             </div>
                         </div>
                         <div class="carrom-side-card">
