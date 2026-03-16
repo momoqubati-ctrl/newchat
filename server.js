@@ -198,6 +198,9 @@ function buildWallCardMessage(rawMsg, link, limit) {
 function getWallPostCooldownMinutes() {
     return Math.max(0, parseInt(SiteSetting && SiteSetting["wallminutes"], 10) || 0);
 }
+function normalizeRoomMessageMode(mode) {
+    return String(mode || "").toLowerCase() === "local" ? "local" : "real";
+}
 
 function compactMessageData(data) {
     const source = data && typeof data === "object" ? data : {};
@@ -490,6 +493,56 @@ function buildBrbScoreboardText(game) {
 
 function getBrbGameKey(targetType, targetId) {
     return String(targetType || "room") === "wall" ? "wall" : ("room:" + String(targetId || ""));
+}
+
+async function buildRoomCompetitionState(roomId) {
+    const safeRoomId = String(roomId || "").trim();
+    if (!safeRoomId) {
+        return { roomId: null, active: false, kind: "", roundOpen: false };
+    }
+    const gameKey = getBrbGameKey("room", safeRoomId);
+    const brbGame = await loadBrbGame(gameKey);
+    if (brbGame && brbGame.enabled) {
+        return {
+            roomId: safeRoomId,
+            active: true,
+            kind: "brb",
+            roundOpen: !!brbGame.roundOpen,
+            roundNumber: Math.max(0, parseInt(brbGame.roundNumber, 10) || 0)
+        };
+    }
+    const capitalsGame = await loadCapitalsGame(gameKey);
+    if (capitalsGame && capitalsGame.enabled) {
+        return {
+            roomId: safeRoomId,
+            active: true,
+            kind: "capitals",
+            roundOpen: !!capitalsGame.roundOpen,
+            roundNumber: Math.max(0, parseInt(capitalsGame.roundNumber, 10) || 0)
+        };
+    }
+    return {
+        roomId: safeRoomId,
+        active: false,
+        kind: "",
+        roundOpen: false,
+        roundNumber: 0
+    };
+}
+
+async function emitRoomCompetitionStateToRoom(roomId) {
+    const payload = await buildRoomCompetitionState(roomId);
+    emitSocketMessage(io.to(String(roomId || "")), "room_competition_state", payload);
+    return payload;
+}
+
+async function emitRoomCompetitionStateToSocket(targetSocket, roomId) {
+    if (!targetSocket || !roomId) {
+        return null;
+    }
+    const payload = await buildRoomCompetitionState(roomId);
+    emitSocketMessage(targetSocket, "room_competition_state", payload);
+    return payload;
 }
 
 function normalizeBotPicturePath(pathValue, fallbackValue) {
@@ -4996,6 +5049,7 @@ function beginserver(state) {
                                 broadcast: false,
                                 deleted: true,
                                 owner: "#1",
+                                message_mode: "real",
                                 rmli: 0,
                                 topic: "الغرفة العامة",
                                 pic: "room.png",
@@ -8277,6 +8331,7 @@ app.get("/cp/cp.nd", function (req, res) {
                                     max: room.max,
                                     rmli: room.rmli || 0,
                                     room_owner_meta: room.room_owner_meta,
+                                    message_mode: normalizeRoomMessageMode(room.message_mode),
                                     id: room.id
                                 })
                             );
@@ -8299,10 +8354,11 @@ app.get("/cp/cp.nd", function (req, res) {
                                     mic: room.mic,
                                     stage_count: stageCountSafe,
                                     stage_state: stageStateSafe,
-                                    micLocks: PeerRoomLocks[room.id] || createLockedSlots(),
-                                    room_owner_meta: room.room_owner_meta
-                                }
-                            });
+                                            micLocks: PeerRoomLocks[room.id] || createLockedSlots(),
+                                            room_owner_meta: room.room_owner_meta,
+                                            message_mode: normalizeRoomMessageMode(room.message_mode)
+                                        }
+                                    });
                         });
                         Promise.all(syncTasks).finally(() => {
                             io.emit("msg", { cmd: "room_badges", data: RoomBadges });
@@ -13287,6 +13343,7 @@ io.on("connection", function (socket) {
                         const stageCount = parseInt(data.data["mic"], 10);
                         const stageCountSafe = Number.isFinite(stageCount) ? Math.max(0, Math.min(stageCount, MIC_SLOT_COUNT)) : MIC_SLOT_COUNT;
                         const normalizedMicLocks = normalizeLockedSlots(data.data["micLocks"]);
+                        const roomMessageMode = normalizeRoomMessageMode(data.data["message_mode"]);
                         resolveRoomOwnerAssignment(data.data["ownerTargetUser"], currentRoom).then((ownerResolved) => {
                             if (ownerResolved && ownerResolved.error) {
                                 socket.emit("msg", {
@@ -13352,6 +13409,7 @@ io.on("connection", function (socket) {
                                 currentRoom.stage_count = stageCountSafe;
                                 currentRoom.stage_state = JSON.stringify(normalizedMicLocks);
                                 currentRoom.room_owner_meta = ownerMetaRaw;
+                                currentRoom.message_mode = roomMessageMode;
                             }
                             Promise.all([
                                 RoomsRepo.updateRoom({
@@ -13368,6 +13426,7 @@ io.on("connection", function (socket) {
                                 mic: data.data["mic"],
                                 stage_count: stageCountSafe,
                                 stage_state: JSON.stringify(normalizedMicLocks),
+                                message_mode: roomMessageMode,
                                 room_owner_meta: ownerMetaRaw,
                                 id: data.data["id"],
                                 }),
@@ -13398,6 +13457,7 @@ io.on("connection", function (socket) {
                                             stage_state: JSON.stringify(PeerRoomLocks[data.data["id"]] || createLockedSlots()),
                                             micLocks: PeerRoomLocks[data.data["id"]] || createLockedSlots(),
                                             room_owner_meta: isro.room_owner_meta || ownerMetaRaw,
+                                            message_mode: normalizeRoomMessageMode(isro.message_mode),
                                         },
                                     });
 
@@ -13709,6 +13769,7 @@ io.on("connection", function (socket) {
                                     const stageCount = parseInt(data.data["mic"], 10);
                                     const stageCountSafe = Number.isFinite(stageCount) ? Math.max(0, Math.min(stageCount, MIC_SLOT_COUNT)) : MIC_SLOT_COUNT;
                                     const initialStageState = JSON.stringify(normalizeLockedSlots(data.data["micLocks"]));
+                                    const roomMessageMode = normalizeRoomMessageMode(data.data["message_mode"]);
                                     let roomOwnerMetaObj = JSON.parse(getSystemRoomOwner().meta);
                                     const selectedBadgeId = String(data.data["ownerBadgeId"] || "").trim();
                                     const selectedBadge = getRoomBadgeById(selectedBadgeId);
@@ -13734,6 +13795,7 @@ io.on("connection", function (socket) {
                                         mic: data.data["mic"],
                                         stage_count: stageCountSafe,
                                         stage_state: initialStageState,
+                                        message_mode: roomMessageMode,
                                         room_owner_meta: roomOwnerMeta,
                                     }).then((saveroom) => {
                                         if (saveroom) {
@@ -13745,6 +13807,7 @@ io.on("connection", function (socket) {
                                                     myr.stage_count = stageCountSafe;
                                                     myr.stage_state = initialStageState;
                                                     myr.room_owner_meta = roomOwnerMeta;
+                                                    myr.message_mode = roomMessageMode;
                                                     savestate({
                                                         state: "انشاء غرفه",
                                                         ip: UserInfo[socket.id].ip,

@@ -91,6 +91,9 @@ function getOwnerBadgeIdFromForm(ht) {
 function setOwnerBadgeIdToForm(ht, badgeId) {
     ht.find(".rbadgeid").val((badgeId || "").toString());
 }
+function normalizeRoomMessageModeForForm(value) {
+    return String(value || "").toLowerCase() === "local" ? "local" : "real";
+}
 function getRoomWelcomeTemplateExamples() {
     return [
         {
@@ -287,6 +290,7 @@ function mkr() {
     ht.find(".micnumber").val("");
     populateRoomOwnerSelect(ht, null, "system");
     populateRoomBadgeSelect(ht, "");
+    ht.find(".rmessage-mode").val("real");
     loadRoomBadgesCatalog(function () {
         populateRoomBadgeSelect(ht, "");
     });
@@ -319,6 +323,7 @@ function mkr() {
             micLocks: readMicLocksFromForm(ht),
             ownerTargetUser: (ht.find(".rowneruser").val() || "system").trim(),
             ownerBadgeId: getOwnerBadgeIdFromForm(ht),
+            message_mode: normalizeRoomMessageModeForForm(ht.find(".rmessage-mode").val()),
             pic: picroom,
             color: ht.find(".colorrooms").val(),
         });
@@ -418,6 +423,7 @@ function redit(e) {
             micLocks: readMicLocksFromForm(ht),
             ownerTargetUser: (ht.find(".rowneruser").val() || "").trim(),
             ownerBadgeId: getOwnerBadgeIdFromForm(ht),
+            message_mode: normalizeRoomMessageModeForForm(ht.find(".rmessage-mode").val()),
             pic: picroom,
             color: ht.find(".colorrooms").val(),
         });
@@ -440,6 +446,7 @@ function redit(e) {
     ht.find(".rwelcome").val(r.welcome);
     ensureRoomWelcomeHelp(ht);
     ht.find(".broadcast").prop("checked", r.broadcast);
+    ht.find(".rmessage-mode").val(normalizeRoomMessageModeForForm(r.message_mode));
     ht.find(".rmax").val(r.max);
     ht.find(".rlike").val(r.rmli);
     var roomStageCount = (typeof r.stage_count !== "undefined") ? r.stage_count : r.mic;

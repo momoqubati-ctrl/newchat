@@ -750,8 +750,11 @@ function ondata(cmd, data) {
                     if (u != null && ismuted(u)) {
                         return;
                     }
+                    var roomAck = noteRoomMessageAck(data);
+                    if (roomAck && typeof removePendingRoomLocalEcho === "function") {
+                        removePendingRoomLocalEcho(roomAck.cid);
+                    }
                     AddMsg("#d2", data);
-                    noteRoomMessageAck(data);
                     if (window.__roomMsgLatencyDebugEnabled && window.console && console.log) {
                         var renderCost = Date.now() - roomMsgRenderStartedAt;
                         if (renderCost > 40) {

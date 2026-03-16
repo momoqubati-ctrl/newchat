@@ -1,5 +1,6 @@
 var pendingRoomMsgAcks = Object.create(null);
 var pendingRoomMsgAckOrder = [];
+var pendingRoomLocalEchoes = Object.create(null);
 window.__roomMsgLatencyDebugEnabled = window.__roomMsgLatencyDebugEnabled === true;
 
 function normalizeLatencyTrackedMessage(msg) {
@@ -52,6 +53,71 @@ function createRoomMessageTraceMeta(msg) {
         _cts: cts
     };
 }
+function normalizeRoomMessageMode(mode) {
+    return String(mode || "").toLowerCase() === "local" ? "local" : "real";
+}
+function getCurrentRoomMessageMode(roomId) {
+    var room = typeof getroom === "function" ? getroom(roomId || myroom) : null;
+    return normalizeRoomMessageMode(room && room.message_mode);
+}
+function shouldUseOptimisticRoomEcho(roomId) {
+    return getCurrentRoomMessageMode(roomId) === "local";
+}
+function removePendingRoomLocalEcho(cid) {
+    var pending = pendingRoomLocalEchoes[cid];
+    if (!pending) {
+        $(".room-local-pending[data-cid='" + cid + "']").remove();
+        return;
+    }
+    if (pending.timeoutId) {
+        clearTimeout(pending.timeoutId);
+    }
+    if (pending.el && pending.el.length) {
+        pending.el.remove();
+    } else {
+        $(".room-local-pending[data-cid='" + cid + "']").remove();
+    }
+    delete pendingRoomLocalEchoes[cid];
+}
+function markPendingRoomLocalEchoFailed(cid) {
+    var pending = pendingRoomLocalEchoes[cid];
+    if (!pending || !pending.el || !pending.el.length) {
+        return;
+    }
+    pending.el.css({
+        opacity: "0.7",
+        border: "1px solid #d9534f"
+    });
+    pending.el.find(".u-msg").append('<div class="room-local-failed" style="margin-top:4px;color:#b94a48;font-size:11px;">تعذر تأكيد الإرسال من السيرفر</div>');
+}
+function renderPendingRoomLocalEcho(msg, traceMeta) {
+    var me = typeof getuser === "function" ? getuser(myid) : null;
+    var pendingData = {
+        _cid: traceMeta._cid,
+        _cts: traceMeta._cts,
+        uid: myid,
+        topic: me && me.topic ? me.topic : "",
+        pic: me && me.pic ? me.pic : "",
+        ucol: me && me.ucol ? me.ucol : "#000",
+        bg: me && me.bg ? me.bg : "",
+        mcol: me && me.mcol ? me.mcol : "",
+        msg: toEnglishDigits(msg),
+        t: Date.now(),
+        reply: isreplydone || null
+    };
+    var rendered = AddMsg("#d2", pendingData);
+    if (rendered && rendered.length) {
+        rendered.addClass("room-local-pending").attr("data-cid", traceMeta._cid).css({
+            opacity: "0.78"
+        });
+    }
+    pendingRoomLocalEchoes[traceMeta._cid] = {
+        el: rendered,
+        timeoutId: setTimeout(function () {
+            markPendingRoomLocalEchoFailed(traceMeta._cid);
+        }, 15000)
+    };
+}
 
 function resolvePendingRoomMsgAck(data) {
     prunePendingRoomMsgAcks();
@@ -99,7 +165,7 @@ function noteRoomMessageAck(data) {
             window.__lastRoomMsgAckMiss = data;
             console.debug("[ROOM-MSG-LATENCY] ack-miss", data);
         }
-        return;
+        return null;
     }
     var sentAt = resolved.item.sentAt;
     delete pendingRoomMsgAcks[resolved.cid];
@@ -146,6 +212,10 @@ function noteRoomMessageAck(data) {
         window.__roomMsgLatencyStats.maxMs = total;
     }
     logRoomMessageLatency(result);
+    return {
+        cid: resolved.cid,
+        latency: result
+    };
 }
 
 function Tsend() {
@@ -156,6 +226,9 @@ function Tsend() {
         return;
     }
     var traceMeta = createRoomMessageTraceMeta(m);
+    if (shouldUseOptimisticRoomEcho(myroom)) {
+        renderPendingRoomLocalEcho(m, traceMeta);
+    }
     send("msg", {
         msg: toEnglishDigits(m),
         reply: isreplydone,
@@ -165,4 +238,5 @@ function Tsend() {
     norpl();
 }
 
+window.removePendingRoomLocalEcho = removePendingRoomLocalEcho;
 window.__appSendRoomReady = true;
