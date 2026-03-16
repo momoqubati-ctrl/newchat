@@ -1222,8 +1222,8 @@ function simulateCarromShot(game, seat, shotData, playerTopic) {
     ];
     const pocketed = [];
     let strikerPocketed = false;
-    const dt = 0.5;
-    for (let step = 0; step < 860; step += 1) {
+    const dt = 0.25;
+    for (let step = 0; step < 1800; step += 1) {
         for (let i = 0; i < discs.length; i += 1) {
             const disc = discs[i];
             if (!disc.alive) {
@@ -1241,8 +1241,8 @@ function simulateCarromShot(game, seat, shotData, playerTopic) {
             }
             disc.x += disc.vx * dt;
             disc.y += disc.vy * dt;
-            disc.vx *= 0.9945;
-            disc.vy *= 0.9945;
+            disc.vx *= 0.9972;
+            disc.vy *= 0.9972;
             if (disc.x <= CARROM_PLAY_MIN + disc.r) {
                 disc.x = CARROM_PLAY_MIN + disc.r;
                 disc.vx *= -0.9;
@@ -1277,17 +1277,19 @@ function simulateCarromShot(game, seat, shotData, playerTopic) {
                 }
             }
         }
-        for (let a = 0; a < discs.length; a += 1) {
-            const first = discs[a];
-            if (!first.alive) {
-                continue;
-            }
-            for (let b = a + 1; b < discs.length; b += 1) {
-                const second = discs[b];
-                if (!second.alive) {
+        for (let pass = 0; pass < 2; pass += 1) {
+            for (let a = 0; a < discs.length; a += 1) {
+                const first = discs[a];
+                if (!first.alive) {
                     continue;
                 }
-                resolveCarromDiscCollision(first, second);
+                for (let b = a + 1; b < discs.length; b += 1) {
+                    const second = discs[b];
+                    if (!second.alive) {
+                        continue;
+                    }
+                    resolveCarromDiscCollision(first, second);
+                }
             }
         }
         let moving = false;
@@ -1295,7 +1297,7 @@ function simulateCarromShot(game, seat, shotData, playerTopic) {
             if (!discs[m].alive) {
                 continue;
             }
-            if (Math.abs(discs[m].vx) > 0.022 || Math.abs(discs[m].vy) > 0.022) {
+            if (Math.abs(discs[m].vx) > 0.012 || Math.abs(discs[m].vy) > 0.012) {
                 moving = true;
                 break;
             }

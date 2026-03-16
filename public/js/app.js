@@ -1225,9 +1225,12 @@ function getCarromAimPrediction(origin, angleRadians, pieces, boardMin, boardMax
         if (piece.alive === false) {
             continue;
         }
-        var radius = (parseFloat(piece.r) || 14) + 18;
-        var ox = origin.x - (parseFloat(piece.x) || 0);
-        var oy = origin.y - (parseFloat(piece.y) || 0);
+        var pieceX = parseFloat(piece.x) || 0;
+        var pieceY = parseFloat(piece.y) || 0;
+        var pieceR = parseFloat(piece.r) || 14;
+        var radius = pieceR + 18;
+        var ox = origin.x - pieceX;
+        var oy = origin.y - pieceY;
         var b = 2 * ((dirX * ox) + (dirY * oy));
         var c = (ox * ox) + (oy * oy) - (radius * radius);
         var discriminant = (b * b) - (4 * c);
@@ -1239,11 +1242,22 @@ function getCarromAimPrediction(origin, angleRadians, pieces, boardMin, boardMax
         if (t1 > 12 && t1 < bestT) {
             bestT = t1;
             hitType = "piece";
+            var centerHitX = origin.x + dirX * t1;
+            var centerHitY = origin.y + dirY * t1;
+            var normalX = centerHitX - pieceX;
+            var normalY = centerHitY - pieceY;
+            var normalLen = Math.sqrt((normalX * normalX) + (normalY * normalY)) || 1;
             hitPoint = {
-                x: origin.x + dirX * t1,
-                y: origin.y + dirY * t1
+                x: centerHitX,
+                y: centerHitY
+            };
+            var pieceContactPoint = {
+                x: pieceX + (normalX / normalLen) * pieceR,
+                y: pieceY + (normalY / normalLen) * pieceR
             };
             bounceAngle = angleRadians;
+            hitPoint.contact = pieceContactPoint;
+            hitPoint.pieceCenter = { x: pieceX, y: pieceY };
         }
     }
     var wallCandidates = [];
@@ -1654,6 +1668,18 @@ function drawCarromBoard() {
             ctx.fillStyle = prediction.type === "piece" ? "rgba(220,70,70,0.92)" : "rgba(90,120,180,0.88)";
             ctx.arc(prediction.point.x, prediction.point.y, 5, 0, Math.PI * 2);
             ctx.fill();
+            if (prediction.type === "piece" && prediction.point.contact && prediction.point.pieceCenter) {
+                ctx.beginPath();
+                ctx.strokeStyle = "rgba(220,70,70,0.38)";
+                ctx.lineWidth = 2;
+                ctx.moveTo(prediction.point.contact.x, prediction.point.contact.y);
+                ctx.lineTo(prediction.point.pieceCenter.x, prediction.point.pieceCenter.y);
+                ctx.stroke();
+                ctx.beginPath();
+                ctx.fillStyle = "rgba(255,245,245,0.96)";
+                ctx.arc(prediction.point.contact.x, prediction.point.contact.y, 4, 0, Math.PI * 2);
+                ctx.fill();
+            }
             if (prediction.type === "wall") {
                 var nextX = prediction.point.x + Math.cos(prediction.nextAngle) * 52;
                 var nextY = prediction.point.y + Math.sin(prediction.nextAngle) * 52;
