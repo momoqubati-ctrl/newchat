@@ -891,20 +891,40 @@ function getCarromGameKey(roomId) {
 function createCarromInitialPieces() {
     const center = CARROM_BOARD_SIZE / 2;
     const pieces = [];
-    pieces.push({ id: "queen", kind: "queen", x: center, y: center, r: 15, alive: true });
-    const ring = [
-        { id: "dark-1", kind: "dark", x: center, y: center - 34 },
-        { id: "light-1", kind: "light", x: center + 30, y: center - 16 },
-        { id: "dark-2", kind: "dark", x: center + 30, y: center + 16 },
-        { id: "light-2", kind: "light", x: center, y: center + 34 },
-        { id: "dark-3", kind: "dark", x: center - 30, y: center + 16 },
-        { id: "light-3", kind: "light", x: center - 30, y: center - 16 },
-        { id: "dark-4", kind: "dark", x: center - 16, y: center - 30 },
-        { id: "light-4", kind: "light", x: center + 16, y: center + 30 }
+    const spacing = 30;
+    const rows = [
+        [{ kind: "light", x: 0, y: -spacing * 2 }],
+        [{ kind: "dark", x: -spacing / 2, y: -spacing }, { kind: "dark", x: spacing / 2, y: -spacing }],
+        [{ kind: "light", x: -spacing, y: 0 }, { kind: "queen", x: 0, y: 0 }, { kind: "light", x: spacing, y: 0 }],
+        [{ kind: "dark", x: -spacing * 1.5, y: spacing }, { kind: "light", x: -spacing / 2, y: spacing }, { kind: "dark", x: spacing / 2, y: spacing }, { kind: "light", x: spacing * 1.5, y: spacing }],
+        [{ kind: "dark", x: 0, y: spacing * 2 }]
     ];
-    for (let i = 0; i < ring.length; i += 1) {
-        pieces.push(Object.assign({ r: 14, alive: true }, ring[i]));
-    }
+    const outerRing = [
+        { kind: "dark", x: 0, y: -spacing * 3.05 },
+        { kind: "light", x: spacing * 1.8, y: -spacing * 1.95 },
+        { kind: "dark", x: spacing * 2.4, y: 0 },
+        { kind: "light", x: spacing * 1.8, y: spacing * 1.95 },
+        { kind: "dark", x: 0, y: spacing * 3.05 },
+        { kind: "light", x: -spacing * 1.8, y: spacing * 1.95 },
+        { kind: "dark", x: -spacing * 2.4, y: 0 },
+        { kind: "light", x: -spacing * 1.8, y: -spacing * 1.95 }
+    ];
+    let darkIndex = 1;
+    let lightIndex = 1;
+    pieces.push({ id: "queen", kind: "queen", x: center, y: center, r: 15, alive: true });
+    rows.forEach((row) => {
+        row.forEach((piece) => {
+            if (piece.kind === "queen") {
+                return;
+            }
+            const id = piece.kind + "-" + (piece.kind === "dark" ? darkIndex++ : lightIndex++);
+            pieces.push({ id: id, kind: piece.kind, x: center + piece.x, y: center + piece.y, r: 14, alive: true });
+        });
+    });
+    outerRing.forEach((piece) => {
+        const id = piece.kind + "-" + (piece.kind === "dark" ? darkIndex++ : lightIndex++);
+        pieces.push({ id: id, kind: piece.kind, x: center + piece.x, y: center + piece.y, r: 14, alive: true });
+    });
     return pieces;
 }
 

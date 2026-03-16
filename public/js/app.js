@@ -1582,43 +1582,29 @@ function drawCarromBoard() {
     var center = size / 2;
     ctx.clearRect(0, 0, size, size);
 
-    var stageGradient = ctx.createRadialGradient(center, size * 0.28, 50, center, center, size * 0.62);
-    stageGradient.addColorStop(0, "#8b2d20");
-    stageGradient.addColorStop(0.45, "#5a1713");
-    stageGradient.addColorStop(1, "#280909");
-    ctx.fillStyle = stageGradient;
+    var outerWood = ctx.createLinearGradient(0, 0, size, size);
+    outerWood.addColorStop(0, "#a96b3d");
+    outerWood.addColorStop(0.45, "#8c542e");
+    outerWood.addColorStop(1, "#5f341a");
+    ctx.fillStyle = outerWood;
     ctx.fillRect(0, 0, size, size);
-    var stageVignette = ctx.createRadialGradient(center, center, size * 0.18, center, center, size * 0.58);
-    stageVignette.addColorStop(0, "rgba(255,188,110,0.08)");
-    stageVignette.addColorStop(1, "rgba(10,2,2,0.58)");
-    ctx.fillStyle = stageVignette;
+    var boardShadow = ctx.createRadialGradient(center, center, 80, center, center, size * 0.56);
+    boardShadow.addColorStop(0, "rgba(255,255,255,0.08)");
+    boardShadow.addColorStop(1, "rgba(55,27,10,0.28)");
+    ctx.fillStyle = boardShadow;
     ctx.fillRect(0, 0, size, size);
-
-    var shellGradient = ctx.createLinearGradient(0, 0, size, size);
-    shellGradient.addColorStop(0, "#8a4f18");
-    shellGradient.addColorStop(0.33, "#d9a667");
-    shellGradient.addColorStop(0.68, "#b87333");
-    shellGradient.addColorStop(1, "#5a300d");
-    ctx.fillStyle = shellGradient;
-    ctx.fillRect(0, 0, size, size);
-    var shellShadow = ctx.createRadialGradient(center, center + 80, 110, center, center + 80, 340);
-    shellShadow.addColorStop(0, "rgba(255,245,225,0.12)");
-    shellShadow.addColorStop(1, "rgba(32,14,3,0.48)");
-    ctx.fillStyle = shellShadow;
-    ctx.fillRect(0, 0, size, size);
+    ctx.beginPath();
+    ctx.fillStyle = "#865033";
+    ctx.roundRect(18, 18, size - 36, size - 36, 56);
+    ctx.fill();
     var outerFrameGradient = ctx.createLinearGradient(margin, margin, size - margin, size - margin);
-    outerFrameGradient.addColorStop(0, "#f8dfb3");
-    outerFrameGradient.addColorStop(0.25, "#cf9454");
-    outerFrameGradient.addColorStop(0.5, "#ffe8bd");
-    outerFrameGradient.addColorStop(0.75, "#ad6a30");
-    outerFrameGradient.addColorStop(1, "#6a3e17");
+    outerFrameGradient.addColorStop(0, "#f7d6ae");
+    outerFrameGradient.addColorStop(0.5, "#b97949");
+    outerFrameGradient.addColorStop(1, "#6b3e22");
+    ctx.beginPath();
     ctx.fillStyle = outerFrameGradient;
-    ctx.fillRect(margin, margin, size - margin * 2, size - margin * 2);
-    ctx.fillStyle = "rgba(255,186,95,0.12)";
-    ctx.fillRect(margin + 4, margin + 4, size - (margin + 4) * 2, size - (margin + 4) * 2);
-    ctx.lineWidth = 12;
-    ctx.strokeStyle = "rgba(255,245,220,0.26)";
-    ctx.strokeRect(margin + 6, margin + 6, size - (margin + 6) * 2, size - (margin + 6) * 2);
+    ctx.roundRect(margin, margin, size - margin * 2, size - margin * 2, 40);
+    ctx.fill();
     ctx.strokeStyle = "rgba(112,66,18,0.28)";
     ctx.lineWidth = 1;
     for (var grain = 0; grain < 18; grain++) {
@@ -1630,16 +1616,21 @@ function drawCarromBoard() {
     }
 
     var surfaceGradient = ctx.createLinearGradient(playMargin, playMargin, size - playMargin, size - playMargin);
-    surfaceGradient.addColorStop(0, "#fbecd0");
-    surfaceGradient.addColorStop(1, "#f0d7aa");
+    surfaceGradient.addColorStop(0, "#f8d7b2");
+    surfaceGradient.addColorStop(0.55, "#efc796");
+    surfaceGradient.addColorStop(1, "#dbad79");
     var frameBevel = ctx.createLinearGradient(playMargin, playMargin, size - playMargin, size - playMargin);
-    frameBevel.addColorStop(0, "#8c5a2b");
-    frameBevel.addColorStop(0.5, "#d0a164");
-    frameBevel.addColorStop(1, "#6f4218");
+    frameBevel.addColorStop(0, "#8d5735");
+    frameBevel.addColorStop(0.5, "#a96e42");
+    frameBevel.addColorStop(1, "#64381d");
+    ctx.beginPath();
     ctx.fillStyle = frameBevel;
-    ctx.fillRect(playMargin, playMargin, size - playMargin * 2, size - playMargin * 2);
+    ctx.roundRect(playMargin, playMargin, size - playMargin * 2, size - playMargin * 2, 28);
+    ctx.fill();
+    ctx.beginPath();
     ctx.fillStyle = surfaceGradient;
-    ctx.fillRect(playMargin + 10, playMargin + 10, size - (playMargin + 10) * 2, size - (playMargin + 10) * 2);
+    ctx.roundRect(playMargin + 12, playMargin + 12, size - (playMargin + 12) * 2, size - (playMargin + 12) * 2, 24);
+    ctx.fill();
     var boardWood = ctx.createLinearGradient(playMargin + 10, playMargin + 10, playMargin + 10, size - playMargin - 10);
     boardWood.addColorStop(0, "rgba(163,93,32,0.08)");
     boardWood.addColorStop(0.5, "rgba(255,255,255,0.04)");
@@ -1652,9 +1643,9 @@ function drawCarromBoard() {
     ctx.fillStyle = playGlow;
     ctx.fillRect(playMargin + 10, playMargin + 10, size - (playMargin + 10) * 2, size - (playMargin + 10) * 2);
 
-    ctx.strokeStyle = "#8f6534";
+    ctx.strokeStyle = "rgba(176,105,71,0.75)";
     ctx.lineWidth = 3;
-    ctx.strokeRect(playMargin + 28, playMargin + 28, size - (playMargin + 28) * 2, size - (playMargin + 28) * 2);
+    ctx.strokeRect(playMargin + 34, playMargin + 34, size - (playMargin + 34) * 2, size - (playMargin + 34) * 2);
 
     var pockets = [
         { x: playMargin + 10, y: playMargin + 10 },
@@ -1663,101 +1654,50 @@ function drawCarromBoard() {
         { x: size - playMargin - 10, y: size - playMargin - 10 }
     ];
     for (var i = 0; i < pockets.length; i++) {
-        var pocketGlow = ctx.createRadialGradient(pockets[i].x, pockets[i].y, 4, pockets[i].x, pockets[i].y, 36);
-        pocketGlow.addColorStop(0, "rgba(20,10,4,0.98)");
-        pocketGlow.addColorStop(0.5, "rgba(20,10,4,0.75)");
-        pocketGlow.addColorStop(1, "rgba(20,10,4,0.05)");
         ctx.beginPath();
-        ctx.fillStyle = "rgba(255,229,186,0.22)";
-        ctx.arc(pockets[i].x, pockets[i].y, 30, 0, Math.PI * 2);
+        ctx.arc(pockets[i].x, pockets[i].y, 24, 0, Math.PI * 2);
+        ctx.fillStyle = "#472413";
         ctx.fill();
         ctx.beginPath();
-        ctx.arc(pockets[i].x, pockets[i].y, 22, 0, Math.PI * 2);
-        ctx.fillStyle = "#503118";
-        ctx.fill();
-        ctx.fillStyle = pocketGlow;
-        ctx.beginPath();
-        ctx.arc(pockets[i].x, pockets[i].y, 34, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.beginPath();
-        ctx.strokeStyle = "rgba(255,240,213,0.24)";
-        ctx.lineWidth = 2;
-        ctx.arc(pockets[i].x, pockets[i].y, 25, 0, Math.PI * 2);
+        ctx.strokeStyle = "rgba(95,50,27,0.35)";
+        ctx.lineWidth = 4;
+        ctx.arc(pockets[i].x, pockets[i].y, 27, 0, Math.PI * 2);
         ctx.stroke();
-        var goldX = pockets[i].x < center ? pockets[i].x + 18 : pockets[i].x - 18;
-        var goldY = pockets[i].y < center ? pockets[i].y + 18 : pockets[i].y - 18;
-        var goldGradient = ctx.createLinearGradient(goldX - 10, goldY - 10, goldX + 10, goldY + 10);
-        goldGradient.addColorStop(0, "#ffd369");
-        goldGradient.addColorStop(0.5, "#ffb92f");
-        goldGradient.addColorStop(1, "#6f3d09");
-        ctx.beginPath();
-        ctx.fillStyle = goldGradient;
-        ctx.roundRect(goldX - 14, goldY - 6, 28, 12, 5);
-        ctx.fill();
     }
 
-    ctx.strokeStyle = "rgba(121,79,24,0.65)";
-    ctx.lineWidth = 2;
+    ctx.strokeStyle = "rgba(171,102,77,0.72)";
+    ctx.lineWidth = 2.5;
     ctx.beginPath();
-    ctx.arc(center, center, 64, 0, Math.PI * 2);
+    ctx.arc(center, center, 66, 0, Math.PI * 2);
+    ctx.stroke();
+    var cornerMarks = [
+        { x: playMargin + 74, y: playMargin + 74 },
+        { x: size - playMargin - 74, y: playMargin + 74 },
+        { x: playMargin + 74, y: size - playMargin - 74 },
+        { x: size - playMargin - 74, y: size - playMargin - 74 }
+    ];
+    for (var deco = 0; deco < cornerMarks.length; deco++) {
+        ctx.beginPath();
+        ctx.strokeStyle = "rgba(210,133,93,0.72)";
+        ctx.lineWidth = 5;
+        ctx.arc(cornerMarks[deco].x, cornerMarks[deco].y, 16, 0, Math.PI * 2);
+        ctx.stroke();
+    }
+    ctx.beginPath();
+    ctx.moveTo(playMargin + 46, size - playMargin - 88);
+    ctx.lineTo(size - playMargin - 46, size - playMargin - 88);
+    ctx.moveTo(playMargin + 46, playMargin + 88);
+    ctx.lineTo(size - playMargin - 46, playMargin + 88);
+    ctx.strokeStyle = "rgba(177,106,78,0.72)";
+    ctx.lineWidth = 3;
     ctx.stroke();
     ctx.beginPath();
     ctx.arc(center, center, 18, 0, Math.PI * 2);
-    ctx.fillStyle = "rgba(201,61,61,0.18)";
+    ctx.fillStyle = "rgba(204,99,83,0.08)";
     ctx.fill();
-    ctx.strokeStyle = "rgba(166,44,44,0.55)";
+    ctx.strokeStyle = "rgba(177,106,78,0.52)";
+    ctx.lineWidth = 2;
     ctx.stroke();
-    for (var mandala = 0; mandala < 12; mandala++) {
-        var mandalaAngle = (Math.PI * 2 * mandala) / 12;
-        var mandalaInner = 22;
-        var mandalaOuter = 54;
-        ctx.beginPath();
-        ctx.strokeStyle = "rgba(183,134,63,0.32)";
-        ctx.lineWidth = 1.1;
-        ctx.moveTo(center + Math.cos(mandalaAngle) * mandalaInner, center + Math.sin(mandalaAngle) * mandalaInner);
-        ctx.lineTo(center + Math.cos(mandalaAngle) * mandalaOuter, center + Math.sin(mandalaAngle) * mandalaOuter);
-        ctx.stroke();
-    }
-    ctx.beginPath();
-    ctx.setLineDash([2, 6]);
-    ctx.strokeStyle = "rgba(183,134,63,0.28)";
-    ctx.lineWidth = 1.5;
-    ctx.arc(center, center, 46, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.setLineDash([]);
-    for (var deco = 0; deco < 4; deco++) {
-        var signX = deco < 2 ? playMargin + 72 : size - playMargin - 72;
-        var signY = deco % 2 === 0 ? playMargin + 72 : size - playMargin - 72;
-        var signGradient = ctx.createRadialGradient(signX - 6, signY - 6, 1, signX, signY, 24);
-        signGradient.addColorStop(0, "rgba(255,255,255,0.34)");
-        signGradient.addColorStop(1, "rgba(140,90,43,0.14)");
-        ctx.beginPath();
-        ctx.fillStyle = signGradient;
-        ctx.arc(signX, signY, 18, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.beginPath();
-        ctx.strokeStyle = "rgba(140,90,43,0.48)";
-        ctx.stroke();
-    }
-    ctx.beginPath();
-    ctx.moveTo(playMargin + 42, size - playMargin - 88);
-    ctx.lineTo(size - playMargin - 42, size - playMargin - 88);
-    ctx.moveTo(playMargin + 42, playMargin + 88);
-    ctx.lineTo(size - playMargin - 42, playMargin + 88);
-    ctx.stroke();
-    for (var lane = 0; lane < 4; lane++) {
-        var laneX = lane < 2 ? playMargin + 92 : size - playMargin - 92;
-        var laneY = lane % 2 === 0 ? playMargin + 92 : size - playMargin - 92;
-        ctx.beginPath();
-        ctx.strokeStyle = "rgba(214,128,46,0.58)";
-        ctx.lineWidth = 3;
-        ctx.arc(laneX, laneY, 11, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.beginPath();
-        ctx.fillStyle = "rgba(214,128,46,0.22)";
-        ctx.arc(laneX, laneY, 6, 0, Math.PI * 2);
-        ctx.fill();
-    }
 
     for (var screw = 0; screw < 4; screw++) {
         var screwX = screw < 2 ? margin + 18 : size - margin - 18;
@@ -1787,54 +1727,60 @@ function drawCarromBoard() {
                 continue;
             }
             var fill = "#222";
-            var rim = "rgba(255,255,255,0.18)";
             if (piece.kind === "light") {
-                fill = "#f6f2e7";
-                rim = "#c6b38a";
+                fill = "#f2efec";
             } else if (piece.kind === "queen") {
-                fill = "#c93d3d";
+                fill = "#db3228";
             } else if (piece.kind === "striker") {
-                fill = "#4d77c8";
+                fill = "#3042b8";
             }
             var px = parseFloat(piece.x) || center;
             var py = parseFloat(piece.y) || center;
             var pr = Math.max(8, parseFloat(piece.r) || 15);
-            var shadowScale = piece.kind === "striker" ? 1.08 : 0.9;
+            var shadowScale = piece.kind === "striker" ? 1.08 : 0.92;
             ctx.beginPath();
-            ctx.fillStyle = "rgba(73,48,18,0.18)";
-            ctx.ellipse(px + 4, py + 8, pr * shadowScale, pr * 0.58, 0, 0, Math.PI * 2);
+            ctx.fillStyle = "rgba(73,48,18,0.16)";
+            ctx.ellipse(px + 3, py + 6, pr * shadowScale, pr * 0.56, 0, 0, Math.PI * 2);
             ctx.fill();
-            var pieceGradient = ctx.createRadialGradient(px - (pr * 0.38), py - (pr * 0.52), 1, px, py, pr * 1.1);
-            pieceGradient.addColorStop(0, piece.kind === "light" ? "#ffffff" : (piece.kind === "queen" ? "#f59c9c" : "#7ca8ff"));
-            pieceGradient.addColorStop(0.55, fill);
-            pieceGradient.addColorStop(1, piece.kind === "light" ? "#d8c9a8" : (piece.kind === "queen" ? "#7d1e1e" : "#234f8d"));
+            var pieceGradient = ctx.createRadialGradient(px - (pr * 0.25), py - (pr * 0.28), 1, px, py, pr * 1.05);
+            pieceGradient.addColorStop(0, piece.kind === "light" ? "#ffffff" : (piece.kind === "queen" ? "#ff8f84" : "#66636e"));
+            pieceGradient.addColorStop(0.58, fill);
+            pieceGradient.addColorStop(1, piece.kind === "light" ? "#cbc6c1" : (piece.kind === "queen" ? "#861813" : "#111117"));
             ctx.beginPath();
             ctx.fillStyle = pieceGradient;
             ctx.arc(px, py, pr, 0, Math.PI * 2);
             ctx.fill();
-            var rimGradient = ctx.createLinearGradient(px - pr, py - pr, px + pr, py + pr);
-            rimGradient.addColorStop(0, "rgba(255,255,255,0.66)");
-            rimGradient.addColorStop(1, rim);
+            ctx.beginPath();
+            ctx.strokeStyle = piece.kind === "light" ? "rgba(181,171,165,0.9)" : (piece.kind === "queen" ? "rgba(255,192,181,0.58)" : "rgba(112,112,124,0.54)");
+            ctx.lineWidth = 2.2;
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.strokeStyle = piece.kind === "light" ? "rgba(211,203,199,0.82)" : (piece.kind === "queen" ? "rgba(255,210,200,0.58)" : "rgba(43,43,49,0.82)");
             ctx.lineWidth = 2;
-            ctx.strokeStyle = rimGradient;
+            ctx.arc(px, py, pr - 4.2, 0, Math.PI * 2);
             ctx.stroke();
             ctx.beginPath();
-            ctx.strokeStyle = "rgba(62,32,8,0.22)";
-            ctx.lineWidth = 1.5;
-            ctx.arc(px, py + 1, pr - 2.8, Math.PI * 0.18, Math.PI * 1.82);
+            ctx.strokeStyle = piece.kind === "light" ? "rgba(245,240,238,0.75)" : (piece.kind === "queen" ? "rgba(255,228,221,0.5)" : "rgba(132,132,146,0.35)");
+            ctx.lineWidth = 1.4;
+            ctx.arc(px, py, pr - 7.6, 0, Math.PI * 2);
             ctx.stroke();
-            ctx.beginPath();
-            var topGloss = ctx.createRadialGradient(px - (pr * 0.35), py - (pr * 0.45), 1, px - (pr * 0.18), py - (pr * 0.12), pr * 0.9);
+            var topGloss = ctx.createRadialGradient(px - (pr * 0.32), py - (pr * 0.4), 1, px - (pr * 0.14), py - (pr * 0.12), pr * 0.8);
             topGloss.addColorStop(0, "rgba(255,255,255,0.45)");
             topGloss.addColorStop(1, "rgba(255,255,255,0)");
             ctx.fillStyle = topGloss;
-            ctx.arc(px, py, pr - 1.2, 0, Math.PI * 2);
+            ctx.arc(px, py, pr - 1.8, 0, Math.PI * 2);
             ctx.fill();
-            ctx.lineWidth = 2;
-            ctx.strokeStyle = rim;
-            ctx.fillStyle = "rgba(255,255,255,0.30)";
-            ctx.arc(px - (pr * 0.28), py - (pr * 0.32), Math.max(2, pr * 0.16), 0, Math.PI * 2);
-            ctx.fill();
+            if (piece.kind === "striker") {
+                ctx.beginPath();
+                ctx.strokeStyle = "rgba(255,255,255,0.85)";
+                ctx.lineWidth = 1.5;
+                for (var star = 0; star < 8; star++) {
+                    var starAngle = (Math.PI * 2 * star) / 8;
+                    ctx.moveTo(px, py);
+                    ctx.lineTo(px + Math.cos(starAngle) * (pr - 7), py + Math.sin(starAngle) * (pr - 7));
+                }
+                ctx.stroke();
+            }
         }
     }
 
