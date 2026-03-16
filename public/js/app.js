@@ -873,21 +873,38 @@ function setCarromControlValues(offset, angle, powerValue, redraw) {
 }
 
 function submitCarromShot() {
+    return submitCarromShotWithPayload(null);
+}
+
+function submitCarromShotWithPayload(customPayload) {
     if (!carromState) {
         alert("لا توجد لعبة كيرم نشطة حالياً");
-        return;
+        return false;
     }
     var mySeat = getCarromPlayerSeat(carromState, myid);
     if (mySeat === -1) {
         alert("انضم إلى أحد المقعدين أولاً");
-        return;
+        return false;
     }
-    send("carrom_shot", {
+    var payload = {
         roomId: getCarromCurrentRoomId(),
         angle: parseInt($("#carromAngle").val(), 10) || -90,
         power: parseInt($("#carromPower").val(), 10) || 64,
         offset: parseInt($("#carromOffset").val(), 10) || 0
-    });
+    };
+    if (customPayload && typeof customPayload === "object") {
+        if (customPayload.pullDx !== undefined) {
+            payload.pullDx = Math.round(Number(customPayload.pullDx || 0));
+        }
+        if (customPayload.pullDy !== undefined) {
+            payload.pullDy = Math.round(Number(customPayload.pullDy || 0));
+        }
+        if (customPayload.pullPower !== undefined) {
+            payload.pullPower = Math.round(Number(customPayload.pullPower || 0));
+        }
+    }
+    send("carrom_shot", payload);
+    return true;
 }
 
 function carromGetSeatSummary(seat) {
@@ -1232,12 +1249,27 @@ function handleCarromPointerUp(evt) {
     }
     var mode = carromDragState.mode;
     var moved = carromDragState.moved;
+    var pullPoint = carromDragState.pullPoint ? { x: carromDragState.pullPoint.x, y: carromDragState.pullPoint.y } : null;
+    var preview = getCarromPreviewStrikerPosition();
     resetCarromDragState();
     try {
         evt.target.releasePointerCapture(evt.pointerId);
     } catch (e) {}
     if (mode === "aim" && moved) {
-        submitCarromShot();
+        var pullDx = 0;
+        var pullDy = 0;
+        if (pullPoint) {
+            pullDx = preview.x - pullPoint.x;
+            pullDy = preview.y - pullPoint.y;
+        }
+        var pullPower = Math.round(Math.sqrt((pullDx * pullDx) + (pullDy * pullDy)));
+        if (pullPower > 10) {
+            submitCarromShotWithPayload({
+                pullDx: pullDx,
+                pullDy: pullDy,
+                pullPower: pullPower
+            });
+        }
     }
     evt.preventDefault();
 }

@@ -1170,18 +1170,35 @@ function maybeFinishCarromGame(game) {
     return false;
 }
 
-function simulateCarromShot(game, seat, angleDeg, powerValue, offsetValue, playerTopic) {
+function simulateCarromShot(game, seat, shotData, playerTopic) {
+    const angleDeg = parseInt(shotData && shotData.angle, 10) || -90;
+    const powerValue = parseInt(shotData && shotData.power, 10) || 64;
+    const offsetValue = parseInt(shotData && shotData.offset, 10) || 0;
+    const rawPullDx = Number(shotData && shotData.pullDx);
+    const rawPullDy = Number(shotData && shotData.pullDy);
+    const rawPullPower = Number(shotData && shotData.pullPower);
     const angle = carromClamp(angleDeg, -175, 175) * (Math.PI / 180);
     const power = carromClamp(powerValue, 18, 100);
     const offset = carromClamp(offsetValue, -220, 220);
+    let launchDx = Math.cos(angle);
+    let launchDy = Math.sin(angle);
+    let launchSpeed = power * 0.19;
+    if (Number.isFinite(rawPullDx) && Number.isFinite(rawPullDy)) {
+        const pullLen = Math.sqrt((rawPullDx * rawPullDx) + (rawPullDy * rawPullDy));
+        if (pullLen > 0.001) {
+            launchDx = rawPullDx / pullLen;
+            launchDy = rawPullDy / pullLen;
+            launchSpeed = carromClamp(Number.isFinite(rawPullPower) ? rawPullPower : pullLen, 18, 210) * 0.1;
+        }
+    }
     const striker = {
         id: "striker",
         kind: "striker",
         x: carromClamp((CARROM_BOARD_SIZE / 2) + (offset * 0.92), CARROM_PLAY_MIN + 22, CARROM_PLAY_MAX - 22),
         y: seat === 0 ? (CARROM_BOARD_SIZE - CARROM_OUTER_MARGIN - CARROM_BASELINE_OFFSET) : (CARROM_OUTER_MARGIN + CARROM_BASELINE_OFFSET),
         r: 18,
-        vx: Math.cos(angle) * (power * 0.205),
-        vy: Math.sin(angle) * (power * 0.205),
+        vx: launchDx * launchSpeed,
+        vy: launchDy * launchSpeed,
         alive: true,
         mass: 1.25
     };
@@ -1205,7 +1222,8 @@ function simulateCarromShot(game, seat, angleDeg, powerValue, offsetValue, playe
     ];
     const pocketed = [];
     let strikerPocketed = false;
-    for (let step = 0; step < 420; step += 1) {
+    const dt = 0.5;
+    for (let step = 0; step < 860; step += 1) {
         for (let i = 0; i < discs.length; i += 1) {
             const disc = discs[i];
             if (!disc.alive) {
@@ -1216,32 +1234,32 @@ function simulateCarromShot(game, seat, angleDeg, powerValue, offsetValue, playe
                 const pdy = pockets[p].y - disc.y;
                 const pocketDistance = Math.sqrt(pdx * pdx + pdy * pdy) || 1;
                 if (pocketDistance < 68) {
-                    const pull = (68 - pocketDistance) / 68 * 0.085;
-                    disc.vx += (pdx / pocketDistance) * pull;
-                    disc.vy += (pdy / pocketDistance) * pull;
+                    const pull = (68 - pocketDistance) / 68 * 0.032;
+                    disc.vx += (pdx / pocketDistance) * pull * dt;
+                    disc.vy += (pdy / pocketDistance) * pull * dt;
                 }
             }
-            disc.x += disc.vx;
-            disc.y += disc.vy;
-            disc.vx *= 0.988;
-            disc.vy *= 0.988;
+            disc.x += disc.vx * dt;
+            disc.y += disc.vy * dt;
+            disc.vx *= 0.9945;
+            disc.vy *= 0.9945;
             if (disc.x <= CARROM_PLAY_MIN + disc.r) {
                 disc.x = CARROM_PLAY_MIN + disc.r;
-                disc.vx *= -0.88;
-                disc.vy *= 0.992;
+                disc.vx *= -0.9;
+                disc.vy *= 0.996;
             } else if (disc.x >= CARROM_PLAY_MAX - disc.r) {
                 disc.x = CARROM_PLAY_MAX - disc.r;
-                disc.vx *= -0.88;
-                disc.vy *= 0.992;
+                disc.vx *= -0.9;
+                disc.vy *= 0.996;
             }
             if (disc.y <= CARROM_PLAY_MIN + disc.r) {
                 disc.y = CARROM_PLAY_MIN + disc.r;
-                disc.vy *= -0.88;
-                disc.vx *= 0.992;
+                disc.vy *= -0.9;
+                disc.vx *= 0.996;
             } else if (disc.y >= CARROM_PLAY_MAX - disc.r) {
                 disc.y = CARROM_PLAY_MAX - disc.r;
-                disc.vy *= -0.88;
-                disc.vx *= 0.992;
+                disc.vy *= -0.9;
+                disc.vx *= 0.996;
             }
             for (let p = 0; p < pockets.length; p += 1) {
                 const dx = disc.x - pockets[p].x;
@@ -1277,7 +1295,7 @@ function simulateCarromShot(game, seat, angleDeg, powerValue, offsetValue, playe
             if (!discs[m].alive) {
                 continue;
             }
-            if (Math.abs(discs[m].vx) > 0.05 || Math.abs(discs[m].vy) > 0.05) {
+            if (Math.abs(discs[m].vx) > 0.022 || Math.abs(discs[m].vy) > 0.022) {
                 moving = true;
                 break;
             }
@@ -10500,9 +10518,7 @@ io.on("connection", function (socket) {
             simulateCarromShot(
                 game,
                 seat,
-                parseInt(data.data && data.data.angle, 10) || -90,
-                parseInt(data.data && data.data.power, 10) || 64,
-                parseInt(data.data && data.data.offset, 10) || 0,
+                data.data || {},
                 UserInfo[socket.id].topic
             );
             emitCarromState(game);
