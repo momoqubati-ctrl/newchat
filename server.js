@@ -522,13 +522,71 @@ function emitBrbWinnerMessage(targetType, targetId, winnerUser, game, isFinal) {
     emitBrbTargetMessage(targetType, targetId, "الفائز في هذه الجولة", winnerPayload.class, winnerPayload);
 }
 
-function stopBrbGame(gameKey, stopMessage) {
-    const game = BrbGames[gameKey];
+function cloneBotGameForStorage(game) {
+    if (!game) {
+        return null;
+    }
+    return JSON.parse(JSON.stringify({
+        enabled: !!game.enabled,
+        key: String(game.key || ""),
+        targetType: String(game.targetType || "room"),
+        targetId: String(game.targetId || ""),
+        targetPoints: Math.max(1, parseInt(game.targetPoints, 10) || 5),
+        roundNumber: Math.max(0, parseInt(game.roundNumber, 10) || 0),
+        roundOpen: !!game.roundOpen,
+        scores: game.scores && typeof game.scores === "object" ? game.scores : {},
+        botPic: String(game.botPic || BRB_BOT_PIC),
+        currentQuestion: game.currentQuestion || null,
+        usedQuestionIndexes: Array.isArray(game.usedQuestionIndexes) ? game.usedQuestionIndexes.slice() : [],
+        recentQuestionIndexes: Array.isArray(game.recentQuestionIndexes) ? game.recentQuestionIndexes.slice() : [],
+        questionTimeoutMs: Math.max(1000, parseInt(game.questionTimeoutMs, 10) || 15000),
+        questionStartedAt: Math.max(0, parseInt(game.questionStartedAt, 10) || 0)
+    }));
+}
+
+async function loadBrbGame(gameKey) {
+    const safeKey = String(gameKey || "").trim();
+    if (!safeKey) {
+        return null;
+    }
+    const shared = await sharedStateGet("brb", safeKey);
+    if (shared && typeof shared === "object") {
+        BrbGames[safeKey] = Object.assign({}, BrbGames[safeKey] || {}, shared);
+        return BrbGames[safeKey];
+    }
+    return BrbGames[safeKey] || null;
+}
+
+async function saveBrbGame(game) {
+    if (!game || !game.key) {
+        return false;
+    }
+    BrbGames[game.key] = game;
+    if (!SharedStateRedisClient) {
+        return false;
+    }
+    return sharedStateSet("brb", game.key, cloneBotGameForStorage(game));
+}
+
+async function deleteBrbGame(gameKey) {
+    const safeKey = String(gameKey || "").trim();
+    if (!safeKey) {
+        return false;
+    }
+    delete BrbGames[safeKey];
+    if (!SharedStateRedisClient) {
+        return false;
+    }
+    return sharedStateDel("brb", safeKey);
+}
+
+async function stopBrbGame(gameKey, stopMessage) {
+    const game = await loadBrbGame(gameKey);
     if (!game) {
         return;
     }
     clearBrbGameTimers(game);
-    delete BrbGames[gameKey];
+    await deleteBrbGame(gameKey);
     if (stopMessage) {
         emitBrbTargetMessage(game.targetType, game.targetId, stopMessage, "hmsg");
     }
@@ -553,9 +611,9 @@ function scheduleBrbRound(gameKey, delayMs) {
     }, delayMs);
 }
 
-function startBrbGame(targetType, targetId, targetPoints, starterTopic, isReset, botPic) {
+async function startBrbGame(targetType, targetId, targetPoints, starterTopic, isReset, botPic) {
     const gameKey = getBrbGameKey(targetType, targetId);
-    const game = BrbGames[gameKey] || {
+    const game = (await loadBrbGame(gameKey)) || BrbGames[gameKey] || {
         enabled: false,
         key: gameKey,
         targetType: targetType,
@@ -579,6 +637,7 @@ function startBrbGame(targetType, targetId, targetPoints, starterTopic, isReset,
     game.targetPoints = Math.max(1, parseInt(targetPoints, 10) || 5);
     game.botPic = normalizeBotPicturePath(botPic, game.botPic || BRB_BOT_PIC);
     BrbGames[gameKey] = game;
+    await saveBrbGame(game);
     emitBrbTargetMessage(
         game.targetType,
         game.targetId,
@@ -750,6 +809,42 @@ function emitCapitalsTargetMessage(targetType, targetId, message, className, ext
     emitCapitalsRoomMessage(targetId, message, className, payloadExtra);
 }
 
+async function loadCapitalsGame(gameKey) {
+    const safeKey = String(gameKey || "").trim();
+    if (!safeKey) {
+        return null;
+    }
+    const shared = await sharedStateGet("capitals", safeKey);
+    if (shared && typeof shared === "object") {
+        CapitalsGames[safeKey] = Object.assign({}, CapitalsGames[safeKey] || {}, shared);
+        return CapitalsGames[safeKey];
+    }
+    return CapitalsGames[safeKey] || null;
+}
+
+async function saveCapitalsGame(game) {
+    if (!game || !game.key) {
+        return false;
+    }
+    CapitalsGames[game.key] = game;
+    if (!SharedStateRedisClient) {
+        return false;
+    }
+    return sharedStateSet("capitals", game.key, cloneBotGameForStorage(game));
+}
+
+async function deleteCapitalsGame(gameKey) {
+    const safeKey = String(gameKey || "").trim();
+    if (!safeKey) {
+        return false;
+    }
+    delete CapitalsGames[safeKey];
+    if (!SharedStateRedisClient) {
+        return false;
+    }
+    return sharedStateDel("capitals", safeKey);
+}
+
 function getRandomCapitalsQuestion(game) {
     const used = Array.isArray(game.usedQuestionIndexes) ? game.usedQuestionIndexes.slice() : [];
     const recent = Array.isArray(game.recentQuestionIndexes) ? game.recentQuestionIndexes.slice() : [];
@@ -801,13 +896,13 @@ function isCapitalsAnswerCorrect(question, answerText) {
     return false;
 }
 
-function stopCapitalsGame(gameKey, stopMessage) {
-    const game = CapitalsGames[gameKey];
+async function stopCapitalsGame(gameKey, stopMessage) {
+    const game = await loadCapitalsGame(gameKey);
     if (!game) {
         return;
     }
     clearBrbGameTimers(game);
-    delete CapitalsGames[gameKey];
+    await deleteCapitalsGame(gameKey);
     if (stopMessage) {
         emitCapitalsTargetMessage(game.targetType, game.targetId, stopMessage, "hmsg");
     }
@@ -860,9 +955,9 @@ function scheduleCapitalsRound(gameKey, delayMs) {
     }, delayMs);
 }
 
-function startCapitalsGame(targetType, targetId, targetPoints, starterTopic, isReset, botPic) {
+async function startCapitalsGame(targetType, targetId, targetPoints, starterTopic, isReset, botPic) {
     const gameKey = getBrbGameKey(targetType, targetId);
-    const game = CapitalsGames[gameKey] || {
+    const game = (await loadCapitalsGame(gameKey)) || CapitalsGames[gameKey] || {
         enabled: false,
         key: gameKey,
         targetType: targetType,
@@ -896,6 +991,7 @@ function startCapitalsGame(targetType, targetId, targetPoints, starterTopic, isR
     game.questionTimeoutMs = 15000;
     game.botPic = normalizeBotPicturePath(botPic, game.botPic || CAPITALS_BOT_PIC);
     CapitalsGames[gameKey] = game;
+    await saveCapitalsGame(game);
     emitCapitalsTargetMessage(
         game.targetType,
         game.targetId,
@@ -2643,6 +2739,31 @@ function buildPresenceMetaFromUserRow(userRow) {
     };
 }
 
+function buildUserSessionMeta(userRow) {
+    if (!userRow || !userRow.id) {
+        return null;
+    }
+    return {
+        id: String(userRow.id || ""),
+        uid: String(userRow.uid || ""),
+        lid: String(userRow.lid || ""),
+        idreg: String(userRow.idreg || ""),
+        topic: String(userRow.topic || ""),
+        username: String(userRow.username || ""),
+        pic: String(userRow.pic || "pic.png"),
+        rank: String(userRow.rank || userRow.power || ""),
+        roomid: userRow.idroom == null || userRow.idroom === "" ? null : String(userRow.idroom),
+        fp: String(userRow.fp || ""),
+        ip: String(userRow.ip || ""),
+        islogin: String(userRow.islogin || ""),
+        rep: Math.max(0, parseInt(userRow.rep, 10) || 0),
+        coin: Math.max(0, parseInt(userRow.coin, 10) || 0),
+        evaluation: Math.max(0, parseInt(userRow.evaluation, 10) || 0),
+        site_badge_id: String(userRow.site_badge_id || "").trim(),
+        site_badge: userRow.site_badge || ""
+    };
+}
+
 function setSocketPresenceMeta(socket, userRow) {
     if (!socket) {
         return;
@@ -2656,6 +2777,52 @@ function setSocketPresenceMeta(socket, userRow) {
         return;
     }
     socket.data.presenceMeta = meta;
+}
+
+async function setSocketUserSessionMeta(socket, userRow) {
+    if (!socket) {
+        return;
+    }
+    if (!socket.data) {
+        socket.data = {};
+    }
+    const meta = buildUserSessionMeta(userRow);
+    if (!meta) {
+        delete socket.data.userSessionMeta;
+        return;
+    }
+    socket.data.userSessionMeta = meta;
+    await sharedStateSet("user_session", meta.id, meta);
+}
+
+async function clearSocketUserSessionMeta(socketId) {
+    const safeId = String(socketId || "").trim();
+    if (!safeId) {
+        return;
+    }
+    await sharedStateDel("user_session", safeId);
+}
+
+async function getDistributedUserSessionMeta(socketId) {
+    const safeId = String(socketId || "").trim();
+    if (!safeId) {
+        return null;
+    }
+    if (UserInfo[safeId]) {
+        return buildUserSessionMeta(UserInfo[safeId]);
+    }
+    if (SOCKET_REDIS_ENABLED && io && typeof io.fetchSockets === "function") {
+        try {
+            const sockets = await io.fetchSockets();
+            for (let i = 0; i < sockets.length; i += 1) {
+                const sock = sockets[i];
+                if (sock && String(sock.id || "") === safeId && sock.data && sock.data.userSessionMeta) {
+                    return Object.assign({}, sock.data.userSessionMeta);
+                }
+            }
+        } catch (error) {}
+    }
+    return sharedStateGet("user_session", safeId);
 }
 
 async function emitAuthoritativePresenceToSocket(socket) {
@@ -2825,6 +2992,10 @@ function markPresenceDirty() {
 
 function emitUserRoomUpdate(userId, roomId) {
     io.emit("msg", { cmd: "ur", data: [userId, roomId, Date.now()] });
+    if (UserInfo[userId]) {
+        UserInfo[userId].idroom = roomId;
+        sharedStateSet("user_session", userId, buildUserSessionMeta(UserInfo[userId])).catch(() => {});
+    }
     markPresenceDirty();
 }
 
@@ -8549,6 +8720,7 @@ io.on("connection", function (socket) {
                         online[islog].id = socket.id;
                         setTimeout(async function () {
                             setSocketPresenceMeta(socket, online[islog]);
+                            await setSocketUserSessionMeta(socket, UserInfo[socket.id] || online[islog]);
                             markPresenceDirty();
                             io.emit("msg", { cmd: "u+", data: buildOnlineUserSnapshot(online[islog]) || online[islog] });
                             await emitAuthoritativePresenceToSocket(socket);
@@ -9069,6 +9241,7 @@ io.on("connection", function (socket) {
 
     socket.on("disconnect", function (e) {
         removeUserFromCarromGames(socket.id, UserInfo[socket.id] && UserInfo[socket.id].idroom ? UserInfo[socket.id].idroom : "");
+        clearSocketUserSessionMeta(socket.id).catch(() => {});
         UserDisconnect({ id: socket.id, state: 1 });
     });
 
@@ -9465,6 +9638,7 @@ io.on("connection", function (socket) {
             const selfOnlineIndex = online.findIndex((x) => x.id == socket.id);
             if (selfOnlineIndex !== -1) {
                 setSocketPresenceMeta(socket, online[selfOnlineIndex]);
+                await setSocketUserSessionMeta(socket, UserInfo[socket.id] || online[selfOnlineIndex]);
                 markPresenceDirty();
             }
             await emitAuthoritativePresenceToSocket(socket);
@@ -11045,7 +11219,7 @@ io.on("connection", function (socket) {
 
             if (botKind === "capitals") {
                 if (action === "stop") {
-                    if (!CapitalsGames[gameKey]) {
+                    if (!(await loadCapitalsGame(gameKey))) {
                         socket.emit("msg", {
                             cmd: "not",
                             data: {
@@ -11057,21 +11231,21 @@ io.on("connection", function (socket) {
                         });
                         return;
                     }
-                    stopCapitalsGame(gameKey, "تم إيقاف بوت العواصم بواسطة " + UserInfo[socket.id].topic);
+                    await stopCapitalsGame(gameKey, "تم إيقاف بوت العواصم بواسطة " + UserInfo[socket.id].topic);
                     return;
                 }
 
                 if (action === "reset") {
-                    startCapitalsGame(targetType, targetId, targetPoints, UserInfo[socket.id].topic, true, botPic);
+                    await startCapitalsGame(targetType, targetId, targetPoints, UserInfo[socket.id].topic, true, botPic);
                     return;
                 }
 
-                startCapitalsGame(targetType, targetId, targetPoints, UserInfo[socket.id].topic, false, botPic);
+                await startCapitalsGame(targetType, targetId, targetPoints, UserInfo[socket.id].topic, false, botPic);
                 return;
             }
 
             if (action === "stop") {
-                if (!BrbGames[gameKey]) {
+                if (!(await loadBrbGame(gameKey))) {
                     socket.emit("msg", {
                         cmd: "not",
                         data: {
@@ -11083,16 +11257,16 @@ io.on("connection", function (socket) {
                     });
                     return;
                 }
-                stopBrbGame(gameKey, "تم إيقاف بوت برب بواسطة " + UserInfo[socket.id].topic);
+                await stopBrbGame(gameKey, "تم إيقاف بوت برب بواسطة " + UserInfo[socket.id].topic);
                 return;
             }
 
             if (action === "reset") {
-                startBrbGame(targetType, targetId, targetPoints, UserInfo[socket.id].topic, true, botPic);
+                await startBrbGame(targetType, targetId, targetPoints, UserInfo[socket.id].topic, true, botPic);
                 return;
             }
 
-            startBrbGame(targetType, targetId, targetPoints, UserInfo[socket.id].topic, false, botPic);
+            await startBrbGame(targetType, targetId, targetPoints, UserInfo[socket.id].topic, false, botPic);
         } else if (data.cmd == "msg") {
             if (typeof data.data != "object") {
                 return;
@@ -11161,8 +11335,8 @@ io.on("connection", function (socket) {
                                 return;
                             }
                             const idmsg = stringGen(10);
-                            const brbGame = BrbGames[getBrbGameKey("room", UserInfo[socket.id].idroom)];
-                            const capitalsGame = CapitalsGames[getBrbGameKey("room", UserInfo[socket.id].idroom)];
+                            const brbGame = await loadBrbGame(getBrbGameKey("room", UserInfo[socket.id].idroom));
+                            const capitalsGame = await loadCapitalsGame(getBrbGameKey("room", UserInfo[socket.id].idroom));
                             const normalizedBrbMsg = normalizeBrbText(data.data.msg);
                             var brbRoundWinner = null;
                             var capitalsRoundWinner = null;
@@ -11182,6 +11356,7 @@ io.on("connection", function (socket) {
                                     game: brbGame,
                                     points: brbGame.scores[playerKey].points
                                 };
+                                await saveBrbGame(brbGame);
                             }
                             if (capitalsGame && capitalsGame.enabled && capitalsGame.roundOpen && capitalsGame.currentQuestion && isCapitalsAnswerCorrect(capitalsGame.currentQuestion, data.data.msg)) {
                                 capitalsGame.roundOpen = false;
@@ -11199,6 +11374,7 @@ io.on("connection", function (socket) {
                                     game: capitalsGame,
                                     points: capitalsGame.scores[playerKey].points
                                 };
+                                await saveCapitalsGame(capitalsGame);
                             }
                             if (UserInfo[socket.id]) {
                                 UserInfo[socket.id].tikmsg += 1;
@@ -11302,11 +11478,12 @@ io.on("connection", function (socket) {
 
                                 if (brbRoundWinner.points >= brbRoundWinner.game.targetPoints) {
                                     emitBrbWinnerMessage(brbRoundWinner.game.targetType, brbRoundWinner.game.targetId, UserInfo[socket.id], brbRoundWinner.game, true);
-                                    stopBrbGame(
+                                    await stopBrbGame(
                                         brbRoundWinner.game.key,
                                         "انتهت اللعبة. الفائز هو " + UserInfo[socket.id].topic + " بعدد " + brbRoundWinner.game.targetPoints + " نقاط."
                                     );
                                 } else {
+                                    await saveBrbGame(brbRoundWinner.game);
                                     scheduleBrbRound(brbRoundWinner.game.key, 3000);
                                 }
                             }
@@ -11338,11 +11515,12 @@ io.on("connection", function (socket) {
                                         capitalsRoundWinner.game,
                                         true
                                     );
-                                    stopCapitalsGame(
+                                    await stopCapitalsGame(
                                         capitalsRoundWinner.game.key,
                                         "انتهت اللعبة. الفائز هو " + UserInfo[socket.id].topic + " بعدد " + capitalsRoundWinner.game.targetPoints + " نقاط."
                                     );
                                 } else {
+                                    await saveCapitalsGame(capitalsRoundWinner.game);
                                     scheduleCapitalsRound(capitalsRoundWinner.game.key, 3000);
                                 }
                             }
@@ -11468,8 +11646,8 @@ io.on("connection", function (socket) {
                         return;
                     }
                     if (ektisara(data.data.msg) || data.data.link) {
-                        const wallBrbGame = BrbGames[getBrbGameKey("wall", "wall")];
-                        const wallCapitalsGame = CapitalsGames[getBrbGameKey("wall", "wall")];
+                        const wallBrbGame = await loadBrbGame(getBrbGameKey("wall", "wall"));
+                        const wallCapitalsGame = await loadCapitalsGame(getBrbGameKey("wall", "wall"));
                         const normalizedWallBrbMsg = normalizeBrbText(data.data.msg || "");
                         var wallBrbRoundWinner = null;
                         var wallCapitalsRoundWinner = null;
@@ -11489,6 +11667,7 @@ io.on("connection", function (socket) {
                                 game: wallBrbGame,
                                 points: wallBrbGame.scores[playerKey].points
                             };
+                            await saveBrbGame(wallBrbGame);
                         }
                         if (wallCapitalsGame && wallCapitalsGame.enabled && wallCapitalsGame.roundOpen && wallCapitalsGame.currentQuestion && isCapitalsAnswerCorrect(wallCapitalsGame.currentQuestion, data.data.msg || "")) {
                             wallCapitalsGame.roundOpen = false;
@@ -11506,6 +11685,7 @@ io.on("connection", function (socket) {
                                 game: wallCapitalsGame,
                                 points: wallCapitalsGame.scores[playerKey].points
                             };
+                            await saveCapitalsGame(wallCapitalsGame);
                         }
                         if (UserInfo[socket.id]) {
                             UserInfo[socket.id].tikmsg += 1;
@@ -11606,11 +11786,12 @@ io.on("connection", function (socket) {
                             );
                             if (wallBrbRoundWinner.points >= wallBrbRoundWinner.game.targetPoints) {
                                 emitBrbWinnerMessage("wall", "wall", UserInfo[socket.id], wallBrbRoundWinner.game, true);
-                                stopBrbGame(
+                                await stopBrbGame(
                                     wallBrbRoundWinner.game.key,
                                     "انتهت اللعبة. الفائز هو " + UserInfo[socket.id].topic + " بعدد " + wallBrbRoundWinner.game.targetPoints + " نقاط."
                                 );
                             } else {
+                                await saveBrbGame(wallBrbRoundWinner.game);
                                 scheduleBrbRound(wallBrbRoundWinner.game.key, 3000);
                             }
                         }
@@ -11642,11 +11823,12 @@ io.on("connection", function (socket) {
                                     wallCapitalsRoundWinner.game,
                                     true
                                 );
-                                stopCapitalsGame(
+                                await stopCapitalsGame(
                                     wallCapitalsRoundWinner.game.key,
                                     "انتهت اللعبة. الفائز هو " + UserInfo[socket.id].topic + " بعدد " + wallCapitalsRoundWinner.game.targetPoints + " نقاط."
                                 );
                             } else {
+                                await saveCapitalsGame(wallCapitalsRoundWinner.game);
                                 scheduleCapitalsRound(wallCapitalsRoundWinner.game.key, 3000);
                             }
                         }
