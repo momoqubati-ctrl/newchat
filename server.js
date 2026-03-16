@@ -11468,6 +11468,23 @@ io.on("connection", function (socket) {
                                 return;
                             }
                             const idmsg = stringGen(10);
+                            if (UserInfo[socket.id]) {
+                                UserInfo[socket.id].tikmsg += 1;
+                                clearTimeout(istime);
+                                if (UserInfo[socket.id].tikmsg >= MaxRep) {
+                                    if (UserInfo[socket.id].isload == false) {
+                                        UserInfo[socket.id].isload = true;
+                                        GoToBand();
+                                        socket.emit("msg", { cmd: "ev", data: 'window.onbeforeunload = null; location.href="/";' });
+                                    }
+                                    return;
+                                }
+                                istime = setTimeout(function () {
+                                    if (UserInfo[socket.id]) {
+                                        UserInfo[socket.id].tikmsg = 0;
+                                    }
+                                }, 500);
+                            }
                             const brbGame = await loadBrbGame(getBrbGameKey("room", UserInfo[socket.id].idroom));
                             const capitalsGame = await loadCapitalsGame(getBrbGameKey("room", UserInfo[socket.id].idroom));
                             const normalizedBrbMsg = normalizeBrbText(data.data.msg);
@@ -11489,7 +11506,6 @@ io.on("connection", function (socket) {
                                     game: brbGame,
                                     points: brbGame.scores[playerKey].points
                                 };
-                                await saveBrbGame(brbGame);
                             }
                             if (capitalsGame && capitalsGame.enabled && capitalsGame.roundOpen && capitalsGame.currentQuestion && isCapitalsAnswerCorrect(capitalsGame.currentQuestion, data.data.msg)) {
                                 capitalsGame.roundOpen = false;
@@ -11507,25 +11523,6 @@ io.on("connection", function (socket) {
                                     game: capitalsGame,
                                     points: capitalsGame.scores[playerKey].points
                                 };
-                                await saveCapitalsGame(capitalsGame);
-                            }
-                            if (UserInfo[socket.id]) {
-                                UserInfo[socket.id].tikmsg += 1;
-                                clearTimeout(istime);
-                                if (UserInfo[socket.id].tikmsg >= MaxRep) {
-                                    if (UserInfo[socket.id].isload == false) {
-                                        UserInfo[socket.id].isload = true;
-                                        GoToBand();
-                                        socket.emit("msg", { cmd: "ev", data: 'window.onbeforeunload = null; location.href="/";' });
-                                        // socket.emit("msg", { cmd: "kicked", data: {} });
-                                    }
-                                    return;
-                                }
-                                istime = setTimeout(function () {
-                                    if (UserInfo[socket.id]) {
-                                        UserInfo[socket.id].tikmsg = 0;
-                                    }
-                                }, 500);
                             }
                             // io.to(UserInfo[socket.id].idroom).emit("tyoff", { id: socket.id });
 
