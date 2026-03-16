@@ -4,7 +4,8 @@ function createWallMessageTraceMeta(msg, link) {
     var cid = "w" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
     pendingWallMsgAcks[cid] = {
         msg: String(msg || ""),
-        link: String(link || "")
+        link: String(link || ""),
+        el: null
     };
     return {
         _cid: cid,
@@ -38,33 +39,25 @@ function renderPendingWallLocalEcho(msg, link, traceMeta) {
     });
     if (rendered && rendered.length) {
         rendered.addClass("wall-local-pending").attr("data-cid", traceMeta._cid);
+        if (pendingWallMsgAcks[traceMeta._cid]) {
+            pendingWallMsgAcks[traceMeta._cid].el = rendered;
+        }
     }
 }
 
 function removePendingWallLocalEcho(cid) {
-    $(".wall-local-pending[data-cid='" + cid + "']").remove();
+    var pending = pendingWallMsgAcks[cid];
+    if (pending && pending.el && pending.el.length) {
+        pending.el.remove();
+    } else {
+        $(".wall-local-pending[data-cid='" + cid + "']").remove();
+    }
     delete pendingWallMsgAcks[cid];
 }
 
 function resolvePendingWallLocalEcho(data) {
     if (data && data._cid && pendingWallMsgAcks[data._cid]) {
         return data._cid;
-    }
-    if (!data || String(data.uid || "") !== String(myid || "")) {
-        return null;
-    }
-    var incomingMsg = String(data.msg || "");
-    var keys = Object.keys(pendingWallMsgAcks);
-    for (var i = 0; i < keys.length; i++) {
-        var cid = keys[i];
-        var item = pendingWallMsgAcks[cid];
-        if (!item) continue;
-        if (item.link && incomingMsg.indexOf(item.link) !== -1) {
-            return cid;
-        }
-        if (item.msg && incomingMsg.indexOf(item.msg) !== -1) {
-            return cid;
-        }
     }
     return null;
 }

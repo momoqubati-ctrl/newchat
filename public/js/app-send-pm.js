@@ -4,7 +4,8 @@ function createPmTraceMeta(uid, msg) {
     var cid = "p" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
     pendingPmLocalEchoes[cid] = {
         uid: String(uid || ""),
-        msg: String(msg || "")
+        msg: String(msg || ""),
+        el: null
     };
     return {
         _cid: cid,
@@ -28,29 +29,25 @@ function renderPendingPmLocalEcho(targetId, msg, traceMeta) {
     });
     if (rendered && rendered.length) {
         rendered.addClass("pm-local-pending").attr("data-cid", traceMeta._cid);
+        if (pendingPmLocalEchoes[traceMeta._cid]) {
+            pendingPmLocalEchoes[traceMeta._cid].el = rendered;
+        }
     }
 }
 
 function removePendingPmLocalEcho(cid) {
-    $(".pm-local-pending[data-cid='" + cid + "']").remove();
+    var pending = pendingPmLocalEchoes[cid];
+    if (pending && pending.el && pending.el.length) {
+        pending.el.remove();
+    } else {
+        $(".pm-local-pending[data-cid='" + cid + "']").remove();
+    }
     delete pendingPmLocalEchoes[cid];
 }
 
 function resolvePendingPmLocalEcho(data) {
     if (data && data._cid && pendingPmLocalEchoes[data._cid]) {
         return data._cid;
-    }
-    if (!data || String(data.uid || "") !== String(myid || "")) {
-        return null;
-    }
-    var keys = Object.keys(pendingPmLocalEchoes);
-    for (var i = 0; i < keys.length; i++) {
-        var cid = keys[i];
-        var item = pendingPmLocalEchoes[cid];
-        if (!item) continue;
-        if (String(item.uid) === String(data.pm || "") && String(item.msg) === String(data.msg || "").replace(/<[^>]+>/g, "")) {
-            return cid;
-        }
     }
     return null;
 }
