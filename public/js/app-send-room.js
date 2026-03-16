@@ -108,11 +108,14 @@ function renderPendingRoomLocalEcho(msg, traceMeta) {
     var rendered = AddMsg("#d2", pendingData);
     if (rendered && rendered.length) {
         rendered.addClass("room-local-pending").attr("data-cid", traceMeta._cid).css({
-            opacity: "0.78"
+            opacity: "0.72",
+            border: "1px dashed #5bc0de"
         });
+        rendered.find(".u-msg").append('<div class="room-local-pending-note" style="margin-top:4px;color:#31708f;font-size:11px;">جار إرسالها محليًا...</div>');
     }
     pendingRoomLocalEchoes[traceMeta._cid] = {
         el: rendered,
+        createdAt: Date.now(),
         timeoutId: setTimeout(function () {
             markPendingRoomLocalEchoFailed(traceMeta._cid);
         }, 15000)
@@ -226,15 +229,20 @@ function Tsend() {
         return;
     }
     var traceMeta = createRoomMessageTraceMeta(m);
-    if (shouldUseOptimisticRoomEcho(myroom)) {
-        renderPendingRoomLocalEcho(m, traceMeta);
-    }
-    send("msg", {
+    var outgoingPayload = {
         msg: toEnglishDigits(m),
         reply: isreplydone,
         _cid: traceMeta._cid,
         _cts: traceMeta._cts
-    });
+    };
+    if (shouldUseOptimisticRoomEcho(myroom)) {
+        renderPendingRoomLocalEcho(m, traceMeta);
+        (window.requestAnimationFrame || function (cb) { return setTimeout(cb, 16); })(function () {
+            send("msg", outgoingPayload);
+        });
+    } else {
+        send("msg", outgoingPayload);
+    }
     norpl();
 }
 
