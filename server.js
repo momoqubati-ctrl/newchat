@@ -12862,8 +12862,10 @@ io.on("connection", function (socket) {
                 }
             }
 
-            if (UserInfo[data.data["id"]] && UserInfo[socket.id]) {
-                if (UserInfo[data.data["id"]].offline == true) {
+            if (UserInfo[socket.id]) {
+                const targetSocketId = String(data.data["id"] || "").trim();
+                const targetUser = getSocketUserSnapshot(targetSocketId);
+                if (!targetUser || isSocketUserOffline(targetSocketId)) {
                     socket.emit("msg", {
                         cmd: "not",
                         data: {
@@ -12999,11 +13001,11 @@ io.on("connection", function (socket) {
                             pic: senderBase.pic,
                             uid: senderBase.uid
                         };
-                        emitSocketMessage(io.to(data.data["id"]), "pm", pmReceiverPayload);
+                        emitSocketMessage(io.to(targetSocketId), "pm", pmReceiverPayload);
                         emitSocketMessage(socket, "pm", pmSenderPayload);
-                        queueRecentChatMessageCache("pm", [String(socket.id), String(data.data["id"])].sort().join(":"), {
+                        queueRecentChatMessageCache("pm", [String(socket.id), String(targetSocketId)].sort().join(":"), {
                             from: socket.id,
-                            to: data.data["id"],
+                            to: targetSocketId,
                             msg: pmFinalMsg,
                             topic: senderBase.topic,
                             pic: senderBase.pic,
