@@ -1210,28 +1210,29 @@ function shouldCaptureCarromDisc(disc, pocket) {
     const nearPocketMouthX = Math.abs(disc.x - cornerSideX) <= 22;
     const nearPocketMouthY = Math.abs(disc.y - cornerSideY) <= 22;
     const diagonalLane = Math.abs(Math.abs(dx) - Math.abs(dy)) <= 22;
-    return (nearPocketMouthX || nearPocketMouthY || diagonalLane);
+    const laneVelocity = Math.abs(disc.vx || 0) + Math.abs(disc.vy || 0);
+    return (nearPocketMouthX || nearPocketMouthY || diagonalLane) && laneVelocity > 0.03;
 }
 
 function simulateCarromShot(game, seat, shotData, playerTopic) {
-    const angleDeg = parseInt(shotData && shotData.angle, 10) || -90;
-    const powerValue = parseInt(shotData && shotData.power, 10) || 64;
-    const offsetValue = parseInt(shotData && shotData.offset, 10) || 0;
+    const angleDeg = parseFloat(shotData && shotData.angle) || -90;
+    const powerValue = parseFloat(shotData && shotData.power) || 64;
+    const offsetValue = parseFloat(shotData && shotData.offset) || 0;
     const rawPullDx = Number(shotData && shotData.pullDx);
     const rawPullDy = Number(shotData && shotData.pullDy);
     const rawPullPower = Number(shotData && shotData.pullPower);
-    const angle = carromClamp(angleDeg, -175, 175) * (Math.PI / 180);
+    const angle = carromClamp(angleDeg, -179, 179) * (Math.PI / 180);
     const power = carromClamp(powerValue, 18, 100);
     const offset = carromClamp(offsetValue, -220, 220);
     let launchDx = Math.cos(angle);
     let launchDy = Math.sin(angle);
-    let launchSpeed = power * 0.19;
+    let launchSpeed = power * 0.205;
     if (Number.isFinite(rawPullDx) && Number.isFinite(rawPullDy)) {
         const pullLen = Math.sqrt((rawPullDx * rawPullDx) + (rawPullDy * rawPullDy));
         if (pullLen > 0.001) {
             launchDx = rawPullDx / pullLen;
             launchDy = rawPullDy / pullLen;
-            launchSpeed = carromClamp(Number.isFinite(rawPullPower) ? rawPullPower : pullLen, 18, 210) * 0.1;
+            launchSpeed = carromClamp(Number.isFinite(rawPullPower) ? rawPullPower : pullLen, 18, 240) * 0.105;
         }
     }
     const striker = {
@@ -1265,87 +1266,103 @@ function simulateCarromShot(game, seat, shotData, playerTopic) {
     ];
     const pocketed = [];
     let strikerPocketed = false;
-    const dt = 0.12;
-    for (let step = 0; step < 3600; step += 1) {
-        for (let i = 0; i < discs.length; i += 1) {
-            const disc = discs[i];
-            if (!disc.alive) {
-                continue;
-            }
-            for (let p = 0; p < pockets.length; p += 1) {
-                const pdx = pockets[p].x - disc.x;
-                const pdy = pockets[p].y - disc.y;
-                const pocketDistance = Math.sqrt(pdx * pdx + pdy * pdy) || 1;
-                if (pocketDistance < 96) {
-                    const pull = (96 - pocketDistance) / 96 * (disc.kind === "striker" ? 0.018 : 0.06);
-                    disc.vx += (pdx / pocketDistance) * pull * dt;
-                    disc.vy += (pdy / pocketDistance) * pull * dt;
-                }
-            }
-            disc.x += disc.vx * dt;
-            disc.y += disc.vy * dt;
-            disc.vx *= 0.9985;
-            disc.vy *= 0.9985;
-            if (disc.x <= CARROM_PLAY_MIN + disc.r) {
-                const nearTopPocket = disc.y < (CARROM_PLAY_MIN + 62);
-                const nearBottomPocket = disc.y > (CARROM_PLAY_MAX - 62);
-                if (!(nearTopPocket || nearBottomPocket)) {
-                    disc.x = CARROM_PLAY_MIN + disc.r;
-                    disc.vx *= -0.9;
-                    disc.vy *= 0.996;
-                }
-            } else if (disc.x >= CARROM_PLAY_MAX - disc.r) {
-                const nearTopPocket = disc.y < (CARROM_PLAY_MIN + 62);
-                const nearBottomPocket = disc.y > (CARROM_PLAY_MAX - 62);
-                if (!(nearTopPocket || nearBottomPocket)) {
-                    disc.x = CARROM_PLAY_MAX - disc.r;
-                    disc.vx *= -0.9;
-                    disc.vy *= 0.996;
-                }
-            }
-            if (disc.y <= CARROM_PLAY_MIN + disc.r) {
-                const nearLeftPocket = disc.x < (CARROM_PLAY_MIN + 62);
-                const nearRightPocket = disc.x > (CARROM_PLAY_MAX - 62);
-                if (!(nearLeftPocket || nearRightPocket)) {
-                    disc.y = CARROM_PLAY_MIN + disc.r;
-                    disc.vy *= -0.9;
-                    disc.vx *= 0.996;
-                }
-            } else if (disc.y >= CARROM_PLAY_MAX - disc.r) {
-                const nearLeftPocket = disc.x < (CARROM_PLAY_MIN + 62);
-                const nearRightPocket = disc.x > (CARROM_PLAY_MAX - 62);
-                if (!(nearLeftPocket || nearRightPocket)) {
-                    disc.y = CARROM_PLAY_MAX - disc.r;
-                    disc.vy *= -0.9;
-                    disc.vx *= 0.996;
-                }
-            }
-            for (let p = 0; p < pockets.length; p += 1) {
-                if (shouldCaptureCarromDisc(disc, pockets[p])) {
-                    disc.alive = false;
-                    disc.vx = 0;
-                    disc.vy = 0;
-                    if (disc.kind === "striker") {
-                        strikerPocketed = true;
-                    } else {
-                        pocketed.push(disc.kind);
-                    }
-                    break;
-                }
-            }
-        }
-        for (let pass = 0; pass < 2; pass += 1) {
-            for (let a = 0; a < discs.length; a += 1) {
-                const first = discs[a];
-                if (!first.alive) {
+    const dt = 0.055;
+    const substeps = 3;
+    for (let step = 0; step < 2400; step += 1) {
+        for (let sub = 0; sub < substeps; sub += 1) {
+            for (let i = 0; i < discs.length; i += 1) {
+                const disc = discs[i];
+                if (!disc.alive) {
                     continue;
                 }
-                for (let b = a + 1; b < discs.length; b += 1) {
-                    const second = discs[b];
-                    if (!second.alive) {
+                for (let p = 0; p < pockets.length; p += 1) {
+                    const pdx = pockets[p].x - disc.x;
+                    const pdy = pockets[p].y - disc.y;
+                    const pocketDistance = Math.sqrt(pdx * pdx + pdy * pdy) || 1;
+                    if (pocketDistance < 108) {
+                        const pullBase = disc.kind === "striker" ? 0.016 : 0.068;
+                        const pull = ((108 - pocketDistance) / 108) * pullBase;
+                        disc.vx += (pdx / pocketDistance) * pull * dt;
+                        disc.vy += (pdy / pocketDistance) * pull * dt;
+                    }
+                }
+                disc.x += disc.vx * dt;
+                disc.y += disc.vy * dt;
+                const speed = Math.sqrt((disc.vx * disc.vx) + (disc.vy * disc.vy));
+                const damping = speed > 3 ? 0.9989 : 0.9978;
+                disc.vx *= damping;
+                disc.vy *= damping;
+                if (speed < 0.03) {
+                    disc.vx *= 0.94;
+                    disc.vy *= 0.94;
+                }
+                if (disc.x <= CARROM_PLAY_MIN + disc.r) {
+                    const nearTopPocket = disc.y < (CARROM_PLAY_MIN + 66);
+                    const nearBottomPocket = disc.y > (CARROM_PLAY_MAX - 66);
+                    if (!(nearTopPocket || nearBottomPocket)) {
+                        disc.x = CARROM_PLAY_MIN + disc.r;
+                        disc.vx *= -0.92;
+                        disc.vy *= 0.997;
+                    }
+                } else if (disc.x >= CARROM_PLAY_MAX - disc.r) {
+                    const nearTopPocket = disc.y < (CARROM_PLAY_MIN + 66);
+                    const nearBottomPocket = disc.y > (CARROM_PLAY_MAX - 66);
+                    if (!(nearTopPocket || nearBottomPocket)) {
+                        disc.x = CARROM_PLAY_MAX - disc.r;
+                        disc.vx *= -0.92;
+                        disc.vy *= 0.997;
+                    }
+                }
+                if (disc.y <= CARROM_PLAY_MIN + disc.r) {
+                    const nearLeftPocket = disc.x < (CARROM_PLAY_MIN + 66);
+                    const nearRightPocket = disc.x > (CARROM_PLAY_MAX - 66);
+                    if (!(nearLeftPocket || nearRightPocket)) {
+                        disc.y = CARROM_PLAY_MIN + disc.r;
+                        disc.vy *= -0.92;
+                        disc.vx *= 0.997;
+                    }
+                } else if (disc.y >= CARROM_PLAY_MAX - disc.r) {
+                    const nearLeftPocket = disc.x < (CARROM_PLAY_MIN + 66);
+                    const nearRightPocket = disc.x > (CARROM_PLAY_MAX - 66);
+                    if (!(nearLeftPocket || nearRightPocket)) {
+                        disc.y = CARROM_PLAY_MAX - disc.r;
+                        disc.vy *= -0.92;
+                        disc.vx *= 0.997;
+                    }
+                }
+            }
+            for (let pass = 0; pass < 4; pass += 1) {
+                for (let a = 0; a < discs.length; a += 1) {
+                    const first = discs[a];
+                    if (!first.alive) {
                         continue;
                     }
-                    resolveCarromDiscCollision(first, second);
+                    for (let b = a + 1; b < discs.length; b += 1) {
+                        const second = discs[b];
+                        if (!second.alive) {
+                            continue;
+                        }
+                        resolveCarromDiscCollision(first, second);
+                    }
+                }
+            }
+            for (let i = 0; i < discs.length; i += 1) {
+                const disc = discs[i];
+                if (!disc.alive) {
+                    continue;
+                }
+                for (let p = 0; p < pockets.length; p += 1) {
+                    if (shouldCaptureCarromDisc(disc, pockets[p])) {
+                        disc.alive = false;
+                        disc.vx = 0;
+                        disc.vy = 0;
+                        if (disc.kind === "striker") {
+                            strikerPocketed = true;
+                        } else {
+                            pocketed.push(disc.kind);
+                        }
+                        break;
+                    }
                 }
             }
         }
@@ -1354,7 +1371,7 @@ function simulateCarromShot(game, seat, shotData, playerTopic) {
             if (!discs[m].alive) {
                 continue;
             }
-            if (Math.abs(discs[m].vx) > 0.007 || Math.abs(discs[m].vy) > 0.007) {
+            if (Math.abs(discs[m].vx) > 0.006 || Math.abs(discs[m].vy) > 0.006) {
                 moving = true;
                 break;
             }

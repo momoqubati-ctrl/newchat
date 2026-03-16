@@ -846,25 +846,31 @@ function leaveCarromSeat() {
 }
 
 function updateCarromControlReadout() {
-    var offset = parseInt($("#carromOffset").val(), 10) || 0;
-    var angle = parseInt($("#carromAngle").val(), 10) || -90;
-    var powerValue = parseInt($("#carromPower").val(), 10) || 64;
+    var offset = parseFloat($("#carromOffset").val()) || 0;
+    var angle = parseFloat($("#carromAngle").val()) || -90;
+    var powerValue = parseFloat($("#carromPower").val()) || 64;
     $("#carromShotReadout").html(
-        "<span>الموضع: " + offset + "</span>" +
-        "<span>الزاوية: " + angle + "&deg;</span>" +
-        "<span>القوة: " + powerValue + "%</span>"
+        "<span>الموضع: " + carromFormatNumber(offset, 1) + "</span>" +
+        "<span>الزاوية: " + carromFormatNumber(angle, 2) + "&deg;</span>" +
+        "<span>القوة: " + carromFormatNumber(powerValue, 1) + "%</span>"
     );
+}
+
+function carromFormatNumber(value, decimals) {
+    var num = Number(value || 0);
+    var fixed = num.toFixed(typeof decimals === "number" ? decimals : 1);
+    return fixed.replace(/\.0+$/, "").replace(/(\.\d*?)0+$/, "$1");
 }
 
 function setCarromControlValues(offset, angle, powerValue, redraw) {
     if (offset !== undefined && offset !== null) {
-        $("#carromOffset").val(String(Math.max(-220, Math.min(220, parseInt(offset, 10) || 0))));
+        $("#carromOffset").val(String(Math.max(-220, Math.min(220, parseFloat(offset) || 0))));
     }
     if (angle !== undefined && angle !== null) {
-        $("#carromAngle").val(String(Math.max(-165, Math.min(165, parseInt(angle, 10) || -90))));
+        $("#carromAngle").val(String(Math.max(-179, Math.min(179, parseFloat(angle) || -90))));
     }
     if (powerValue !== undefined && powerValue !== null) {
-        $("#carromPower").val(String(Math.max(18, Math.min(100, parseInt(powerValue, 10) || 64))));
+        $("#carromPower").val(String(Math.max(18, Math.min(100, parseFloat(powerValue) || 64))));
     }
     updateCarromControlReadout();
     if (redraw !== false) {
@@ -888,19 +894,19 @@ function submitCarromShotWithPayload(customPayload) {
     }
     var payload = {
         roomId: getCarromCurrentRoomId(),
-        angle: parseInt($("#carromAngle").val(), 10) || -90,
-        power: parseInt($("#carromPower").val(), 10) || 64,
-        offset: parseInt($("#carromOffset").val(), 10) || 0
+        angle: parseFloat($("#carromAngle").val()) || -90,
+        power: parseFloat($("#carromPower").val()) || 64,
+        offset: parseFloat($("#carromOffset").val()) || 0
     };
     if (customPayload && typeof customPayload === "object") {
         if (customPayload.pullDx !== undefined) {
-            payload.pullDx = Math.round(Number(customPayload.pullDx || 0));
+            payload.pullDx = Number(customPayload.pullDx || 0);
         }
         if (customPayload.pullDy !== undefined) {
-            payload.pullDy = Math.round(Number(customPayload.pullDy || 0));
+            payload.pullDy = Number(customPayload.pullDy || 0);
         }
         if (customPayload.pullPower !== undefined) {
-            payload.pullPower = Math.round(Number(customPayload.pullPower || 0));
+            payload.pullPower = Number(customPayload.pullPower || 0);
         }
     }
     send("carrom_shot", payload);
@@ -1139,7 +1145,7 @@ function getCarromPreviewStrikerPosition() {
     var boardMargin = 78;
     var baselineOffset = 88;
     var seat = getCarromActiveSeat();
-    var offset = parseInt($("#carromOffset").val(), 10) || 0;
+    var offset = parseFloat($("#carromOffset").val()) || 0;
     var x = (boardSize / 2) + Math.max(-220, Math.min(220, offset)) * 0.92;
     var y = seat === 0 ? (boardSize - boardMargin - baselineOffset) : (boardMargin + baselineOffset);
     return {
@@ -1162,7 +1168,7 @@ function normalizeAngleDegrees(angle) {
 function clampCarromAngleForSeat(angle, seat) {
     var normalized = normalizeAngleDegrees(angle);
     if (seat === 0) {
-        return Math.max(-165, Math.min(-15, normalized));
+        return Math.max(-179, Math.min(-1, normalized));
     }
     if (normalized < 0) {
         normalized += 360;
@@ -1170,7 +1176,7 @@ function clampCarromAngleForSeat(angle, seat) {
     if (normalized > 180) {
         normalized = 180;
     }
-    return Math.max(15, Math.min(165, normalized));
+    return Math.max(1, Math.min(179, normalized));
 }
 
 function computeCarromShotFromPoint(point) {
@@ -1202,7 +1208,7 @@ function computeCarromShotFromPoint(point) {
     var constrainedDy = Math.sin(radians) * length;
     var axisPower = seat === 0 ? Math.max(0, -constrainedDy) : Math.max(0, constrainedDy);
     var sideWeight = Math.abs(constrainedDx) * 0.35;
-    var computedPower = Math.round(Math.min(100, Math.max(18, (axisPower * 0.42) + (sideWeight * 0.18))));
+    var computedPower = Math.min(100, Math.max(18, (axisPower * 0.42) + (sideWeight * 0.18)));
     return {
         dx: constrainedDx,
         dy: constrainedDy,
@@ -1337,7 +1343,7 @@ function applyCarromOffsetFromPoint(point) {
     }
     carromDragState.pullPoint = null;
     var boardSize = 620;
-    var normalizedOffset = Math.round((point.x - (boardSize / 2)) / 0.92);
+    var normalizedOffset = (point.x - (boardSize / 2)) / 0.92;
     setCarromControlValues(normalizedOffset, null, null, true);
 }
 
@@ -1460,14 +1466,29 @@ function drawCarromBoard() {
     var center = size / 2;
     ctx.clearRect(0, 0, size, size);
 
-    ctx.fillStyle = "#b57a38";
+    var shellGradient = ctx.createLinearGradient(0, 0, size, size);
+    shellGradient.addColorStop(0, "#8a4f18");
+    shellGradient.addColorStop(0.33, "#d9a667");
+    shellGradient.addColorStop(0.68, "#b87333");
+    shellGradient.addColorStop(1, "#5a300d");
+    ctx.fillStyle = shellGradient;
     ctx.fillRect(0, 0, size, size);
-    var woodGradient = ctx.createLinearGradient(0, 0, size, size);
-    woodGradient.addColorStop(0, "#f8dfb3");
-    woodGradient.addColorStop(0.5, "#e4bb79");
-    woodGradient.addColorStop(1, "#c58848");
-    ctx.fillStyle = woodGradient;
+    var shellShadow = ctx.createRadialGradient(center, center + 80, 110, center, center + 80, 340);
+    shellShadow.addColorStop(0, "rgba(255,245,225,0.12)");
+    shellShadow.addColorStop(1, "rgba(32,14,3,0.48)");
+    ctx.fillStyle = shellShadow;
+    ctx.fillRect(0, 0, size, size);
+    var outerFrameGradient = ctx.createLinearGradient(margin, margin, size - margin, size - margin);
+    outerFrameGradient.addColorStop(0, "#f8dfb3");
+    outerFrameGradient.addColorStop(0.25, "#cf9454");
+    outerFrameGradient.addColorStop(0.5, "#ffe8bd");
+    outerFrameGradient.addColorStop(0.75, "#ad6a30");
+    outerFrameGradient.addColorStop(1, "#6a3e17");
+    ctx.fillStyle = outerFrameGradient;
     ctx.fillRect(margin, margin, size - margin * 2, size - margin * 2);
+    ctx.lineWidth = 12;
+    ctx.strokeStyle = "rgba(255,245,220,0.26)";
+    ctx.strokeRect(margin + 6, margin + 6, size - (margin + 6) * 2, size - (margin + 6) * 2);
     ctx.strokeStyle = "rgba(112,66,18,0.28)";
     ctx.lineWidth = 1;
     for (var grain = 0; grain < 18; grain++) {
@@ -1481,9 +1502,18 @@ function drawCarromBoard() {
     var surfaceGradient = ctx.createLinearGradient(playMargin, playMargin, size - playMargin, size - playMargin);
     surfaceGradient.addColorStop(0, "#fbecd0");
     surfaceGradient.addColorStop(1, "#f0d7aa");
-    ctx.fillStyle = "#8c5a2b";
+    var frameBevel = ctx.createLinearGradient(playMargin, playMargin, size - playMargin, size - playMargin);
+    frameBevel.addColorStop(0, "#8c5a2b");
+    frameBevel.addColorStop(0.5, "#d0a164");
+    frameBevel.addColorStop(1, "#6f4218");
+    ctx.fillStyle = frameBevel;
     ctx.fillRect(playMargin, playMargin, size - playMargin * 2, size - playMargin * 2);
     ctx.fillStyle = surfaceGradient;
+    ctx.fillRect(playMargin + 10, playMargin + 10, size - (playMargin + 10) * 2, size - (playMargin + 10) * 2);
+    var playGlow = ctx.createRadialGradient(center, center, 40, center, center, 250);
+    playGlow.addColorStop(0, "rgba(255,255,255,0.28)");
+    playGlow.addColorStop(1, "rgba(255,255,255,0)");
+    ctx.fillStyle = playGlow;
     ctx.fillRect(playMargin + 10, playMargin + 10, size - (playMargin + 10) * 2, size - (playMargin + 10) * 2);
 
     ctx.strokeStyle = "#8f6534";
@@ -1496,19 +1526,28 @@ function drawCarromBoard() {
         { x: playMargin + 10, y: size - playMargin - 10 },
         { x: size - playMargin - 10, y: size - playMargin - 10 }
     ];
-    ctx.fillStyle = "#503118";
     for (var i = 0; i < pockets.length; i++) {
-        var pocketGlow = ctx.createRadialGradient(pockets[i].x, pockets[i].y, 4, pockets[i].x, pockets[i].y, 32);
-        pocketGlow.addColorStop(0, "rgba(20,10,4,0.95)");
-        pocketGlow.addColorStop(1, "rgba(20,10,4,0.06)");
+        var pocketGlow = ctx.createRadialGradient(pockets[i].x, pockets[i].y, 4, pockets[i].x, pockets[i].y, 36);
+        pocketGlow.addColorStop(0, "rgba(20,10,4,0.98)");
+        pocketGlow.addColorStop(0.5, "rgba(20,10,4,0.75)");
+        pocketGlow.addColorStop(1, "rgba(20,10,4,0.05)");
+        ctx.beginPath();
+        ctx.fillStyle = "rgba(255,229,186,0.22)";
+        ctx.arc(pockets[i].x, pockets[i].y, 30, 0, Math.PI * 2);
+        ctx.fill();
         ctx.beginPath();
         ctx.arc(pockets[i].x, pockets[i].y, 22, 0, Math.PI * 2);
+        ctx.fillStyle = "#503118";
         ctx.fill();
         ctx.fillStyle = pocketGlow;
         ctx.beginPath();
         ctx.arc(pockets[i].x, pockets[i].y, 34, 0, Math.PI * 2);
         ctx.fill();
-        ctx.fillStyle = "#503118";
+        ctx.beginPath();
+        ctx.strokeStyle = "rgba(255,240,213,0.24)";
+        ctx.lineWidth = 2;
+        ctx.arc(pockets[i].x, pockets[i].y, 25, 0, Math.PI * 2);
+        ctx.stroke();
     }
 
     ctx.strokeStyle = "rgba(121,79,24,0.65)";
@@ -1525,8 +1564,14 @@ function drawCarromBoard() {
     for (var deco = 0; deco < 4; deco++) {
         var signX = deco < 2 ? playMargin + 72 : size - playMargin - 72;
         var signY = deco % 2 === 0 ? playMargin + 72 : size - playMargin - 72;
+        var signGradient = ctx.createRadialGradient(signX - 6, signY - 6, 1, signX, signY, 24);
+        signGradient.addColorStop(0, "rgba(255,255,255,0.34)");
+        signGradient.addColorStop(1, "rgba(140,90,43,0.14)");
         ctx.beginPath();
+        ctx.fillStyle = signGradient;
         ctx.arc(signX, signY, 18, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
         ctx.strokeStyle = "rgba(140,90,43,0.48)";
         ctx.stroke();
     }
@@ -1536,6 +1581,26 @@ function drawCarromBoard() {
     ctx.moveTo(playMargin + 42, playMargin + 88);
     ctx.lineTo(size - playMargin - 42, playMargin + 88);
     ctx.stroke();
+
+    for (var screw = 0; screw < 4; screw++) {
+        var screwX = screw < 2 ? margin + 18 : size - margin - 18;
+        var screwY = screw % 2 === 0 ? margin + 18 : size - margin - 18;
+        var screwGradient = ctx.createRadialGradient(screwX - 2, screwY - 2, 1, screwX, screwY, 8);
+        screwGradient.addColorStop(0, "#fff4d8");
+        screwGradient.addColorStop(1, "#7e4c1a");
+        ctx.beginPath();
+        ctx.fillStyle = screwGradient;
+        ctx.arc(screwX, screwY, 6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.strokeStyle = "rgba(84,45,11,0.55)";
+        ctx.lineWidth = 1.2;
+        ctx.moveTo(screwX - 3, screwY - 3);
+        ctx.lineTo(screwX + 3, screwY + 3);
+        ctx.moveTo(screwX + 3, screwY - 3);
+        ctx.lineTo(screwX - 3, screwY + 3);
+        ctx.stroke();
+    }
 
     var drawableState = carromRenderState || carromState;
     if (drawableState && Array.isArray(drawableState.pieces)) {
@@ -1557,22 +1622,39 @@ function drawCarromBoard() {
             var px = parseFloat(piece.x) || center;
             var py = parseFloat(piece.y) || center;
             var pr = Math.max(8, parseFloat(piece.r) || 15);
+            var shadowScale = piece.kind === "striker" ? 1.08 : 0.9;
             ctx.beginPath();
             ctx.fillStyle = "rgba(73,48,18,0.18)";
-            ctx.ellipse(px + 3, py + 6, pr * 0.9, pr * 0.55, 0, 0, Math.PI * 2);
+            ctx.ellipse(px + 4, py + 8, pr * shadowScale, pr * 0.58, 0, 0, Math.PI * 2);
             ctx.fill();
-            var pieceGradient = ctx.createRadialGradient(px - (pr * 0.35), py - (pr * 0.45), 1, px, py, pr);
+            var pieceGradient = ctx.createRadialGradient(px - (pr * 0.38), py - (pr * 0.52), 1, px, py, pr * 1.1);
             pieceGradient.addColorStop(0, piece.kind === "light" ? "#ffffff" : (piece.kind === "queen" ? "#f59c9c" : "#7ca8ff"));
-            pieceGradient.addColorStop(0.7, fill);
+            pieceGradient.addColorStop(0.55, fill);
             pieceGradient.addColorStop(1, piece.kind === "light" ? "#d8c9a8" : (piece.kind === "queen" ? "#7d1e1e" : "#234f8d"));
             ctx.beginPath();
             ctx.fillStyle = pieceGradient;
             ctx.arc(px, py, pr, 0, Math.PI * 2);
             ctx.fill();
+            var rimGradient = ctx.createLinearGradient(px - pr, py - pr, px + pr, py + pr);
+            rimGradient.addColorStop(0, "rgba(255,255,255,0.66)");
+            rimGradient.addColorStop(1, rim);
             ctx.lineWidth = 2;
-            ctx.strokeStyle = rim;
+            ctx.strokeStyle = rimGradient;
             ctx.stroke();
             ctx.beginPath();
+            ctx.strokeStyle = "rgba(62,32,8,0.22)";
+            ctx.lineWidth = 1.5;
+            ctx.arc(px, py + 1, pr - 2.8, Math.PI * 0.18, Math.PI * 1.82);
+            ctx.stroke();
+            ctx.beginPath();
+            var topGloss = ctx.createRadialGradient(px - (pr * 0.35), py - (pr * 0.45), 1, px - (pr * 0.18), py - (pr * 0.12), pr * 0.9);
+            topGloss.addColorStop(0, "rgba(255,255,255,0.45)");
+            topGloss.addColorStop(1, "rgba(255,255,255,0)");
+            ctx.fillStyle = topGloss;
+            ctx.arc(px, py, pr - 1.2, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.lineWidth = 2;
+            ctx.strokeStyle = rim;
             ctx.fillStyle = "rgba(255,255,255,0.30)";
             ctx.arc(px - (pr * 0.28), py - (pr * 0.32), Math.max(2, pr * 0.16), 0, Math.PI * 2);
             ctx.fill();
@@ -1581,8 +1663,8 @@ function drawCarromBoard() {
 
     if (carromState && carromState.status === "active" && !carromState.shotInProgress && getCarromPlayerSeat(carromState, myid) === (parseInt(carromState.turnSeat, 10) || 0)) {
         var preview = getCarromPreviewStrikerPosition();
-        var angle = (parseInt($("#carromAngle").val(), 10) || -90) * (Math.PI / 180);
-        var power = parseInt($("#carromPower").val(), 10) || 64;
+        var angle = (parseFloat($("#carromAngle").val()) || -90) * (Math.PI / 180);
+        var power = parseFloat($("#carromPower").val()) || 64;
         var lineLength = 70 + (power * 1.8);
         var endX = preview.x + Math.cos(angle) * lineLength;
         var endY = preview.y + Math.sin(angle) * lineLength;
@@ -1595,8 +1677,11 @@ function drawCarromBoard() {
             cueTailX = carromDragState.pullPoint.x;
             cueTailY = carromDragState.pullPoint.y;
         }
+        var cueShadowGradient = ctx.createLinearGradient(cueTailX + 6, cueTailY + 10, cueStartX + 6, cueStartY + 10);
+        cueShadowGradient.addColorStop(0, "rgba(73, 43, 16, 0.35)");
+        cueShadowGradient.addColorStop(1, "rgba(73, 43, 16, 0.08)");
         ctx.beginPath();
-        ctx.strokeStyle = "rgba(73, 43, 16, 0.22)";
+        ctx.strokeStyle = cueShadowGradient;
         ctx.lineWidth = 14;
         ctx.lineCap = "round";
         ctx.moveTo(cueStartX + 4, cueStartY + 7);
@@ -1623,6 +1708,10 @@ function drawCarromBoard() {
         ctx.beginPath();
         ctx.fillStyle = "#6f3f13";
         ctx.arc(cueTailX, cueTailY, 7, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.fillStyle = "rgba(255,240,211,0.72)";
+        ctx.arc(cueStartX, cueStartY, 4.2, 0, Math.PI * 2);
         ctx.fill();
         ctx.beginPath();
         ctx.fillStyle = "rgba(58,110,206,0.12)";
@@ -1688,6 +1777,19 @@ function drawCarromBoard() {
                 ctx.fillStyle = "rgba(255,245,245,0.96)";
                 ctx.arc(prediction.point.contact.x, prediction.point.contact.y, 4, 0, Math.PI * 2);
                 ctx.fill();
+                if (prediction.point.pieceCenter) {
+                    var pieceObjectAngle = Math.atan2(prediction.point.pieceCenter.y - prediction.point.contact.y, prediction.point.pieceCenter.x - prediction.point.contact.x);
+                    var objectEndX = prediction.point.pieceCenter.x + Math.cos(pieceObjectAngle) * 38;
+                    var objectEndY = prediction.point.pieceCenter.y + Math.sin(pieceObjectAngle) * 38;
+                    ctx.beginPath();
+                    ctx.setLineDash([3, 7]);
+                    ctx.strokeStyle = "rgba(230, 84, 84, 0.46)";
+                    ctx.lineWidth = 2;
+                    ctx.moveTo(prediction.point.pieceCenter.x, prediction.point.pieceCenter.y);
+                    ctx.lineTo(objectEndX, objectEndY);
+                    ctx.stroke();
+                    ctx.setLineDash([]);
+                }
             }
             if (prediction.type === "wall") {
                 var nextX = prediction.point.x + Math.cos(prediction.nextAngle) * 52;
