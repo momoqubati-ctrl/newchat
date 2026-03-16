@@ -730,6 +730,16 @@ var carromDragState = {
     moved: false,
     pullPoint: null
 };
+var carromFxState = {
+    shotFlashUntil: 0,
+    shotTrailFrom: null,
+    shotTrailTo: null,
+    shotPower: 0,
+    audioContext: null,
+    lastPocketAt: 0,
+    lastShotAt: 0,
+    rafPending: false
+};
 
 function canManageCarromGame() {
     return canManageBrbBot();
@@ -749,6 +759,107 @@ function getCarromCanvas() {
 
 function getCarromCurrentRoomId() {
     return String(myroom || "").trim();
+}
+
+function queueCarromBoardRedraw() {
+    if (carromFxState.rafPending) {
+        return;
+    }
+    carromFxState.rafPending = true;
+    requestAnimationFrame(function () {
+        carromFxState.rafPending = false;
+        drawCarromBoard();
+    });
+}
+
+function getCarromAudioContext() {
+    var AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) {
+        return null;
+    }
+    if (!carromFxState.audioContext) {
+        carromFxState.audioContext = new AudioCtx();
+    }
+    if (carromFxState.audioContext.state === "suspended") {
+        carromFxState.audioContext.resume();
+    }
+    return carromFxState.audioContext;
+}
+
+function playCarromTone(options) {
+    var ctx = getCarromAudioContext();
+    if (!ctx) {
+        return;
+    }
+    var now = ctx.currentTime;
+    var osc = ctx.createOscillator();
+    var gain = ctx.createGain();
+    var filter = ctx.createBiquadFilter();
+    var duration = Math.max(0.03, Number(options.duration || 0.1));
+    osc.type = options.type || "sine";
+    osc.frequency.setValueAtTime(Number(options.freq || 440), now);
+    if (options.freqTo) {
+        osc.frequency.exponentialRampToValueAtTime(Math.max(40, Number(options.freqTo)), now + duration);
+    }
+    filter.type = options.filterType || "lowpass";
+    filter.frequency.setValueAtTime(Number(options.filterFreq || 1800), now);
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.exponentialRampToValueAtTime(Math.max(0.0001, Number(options.volume || 0.05)), now + 0.01);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+    osc.connect(filter);
+    filter.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + duration + 0.02);
+}
+
+function playCarromShotSound(power) {
+    var normalizedPower = Math.max(0.18, Math.min(1, Number(power || 40) / 100));
+    playCarromTone({
+        type: "triangle",
+        freq: 240 + (normalizedPower * 120),
+        freqTo: 90,
+        duration: 0.11 + (normalizedPower * 0.08),
+        volume: 0.03 + (normalizedPower * 0.05),
+        filterFreq: 1400
+    });
+    playCarromTone({
+        type: "square",
+        freq: 520,
+        freqTo: 180,
+        duration: 0.05,
+        volume: 0.008 + (normalizedPower * 0.015),
+        filterFreq: 900
+    });
+}
+
+function playCarromPocketSound() {
+    playCarromTone({
+        type: "sine",
+        freq: 660,
+        freqTo: 220,
+        duration: 0.2,
+        volume: 0.04,
+        filterFreq: 1700
+    });
+    playCarromTone({
+        type: "triangle",
+        freq: 440,
+        freqTo: 130,
+        duration: 0.24,
+        volume: 0.02,
+        filterFreq: 1200
+    });
+}
+
+function startCarromShotFx(origin, target, power) {
+    carromFxState.shotFlashUntil = Date.now() + 260;
+    carromFxState.shotTrailFrom = origin ? { x: Number(origin.x || 0), y: Number(origin.y || 0) } : null;
+    carromFxState.shotTrailTo = target ? { x: Number(target.x || 0), y: Number(target.y || 0) } : null;
+    carromFxState.shotPower = Number(power || 0);
+    carromFxState.lastShotAt = Date.now();
+    playCarromShotSound(power);
+    queueCarromBoardRedraw();
 }
 
 function getCarromPlayerSeat(gameState, userId) {
@@ -867,7 +978,7 @@ function setCarromControlValues(offset, angle, powerValue, redraw) {
         $("#carromOffset").val(String(Math.max(-220, Math.min(220, parseFloat(offset) || 0))));
     }
     if (angle !== undefined && angle !== null) {
-        $("#carromAngle").val(String(Math.max(-179, Math.min(179, parseFloat(angle) || -90))));
+        $("#carromAngle").val(String(Math.max(-359, Math.min(359, parseFloat(angle) || -90))));
     }
     if (powerValue !== undefined && powerValue !== null) {
         $("#carromPower").val(String(Math.max(18, Math.min(100, parseFloat(powerValue) || 64))));
@@ -909,6 +1020,14 @@ function submitCarromShotWithPayload(customPayload) {
             payload.pullPower = Number(customPayload.pullPower || 0);
         }
     }
+    startCarromShotFx(
+        getCarromPreviewStrikerPosition(),
+        customPayload && customPayload.pullDx !== undefined && customPayload.pullDy !== undefined ? {
+            x: (getCarromPreviewStrikerPosition().x - Number(customPayload.pullDx || 0)),
+            y: (getCarromPreviewStrikerPosition().y - Number(customPayload.pullDy || 0))
+        } : null,
+        payload.power
+    );
     send("carrom_shot", payload);
     return true;
 }
@@ -1112,9 +1231,15 @@ function handleCarromStateUpdate(nextState) {
         return;
     }
     var previousSnapshot = cloneCarromStateSnapshot(carromRenderState || carromState);
+    var previousPieceCount = previousSnapshot && Array.isArray(previousSnapshot.pieces) ? previousSnapshot.pieces.length : 0;
+    var nextPieceCount = nextState && Array.isArray(nextState.pieces) ? nextState.pieces.length : 0;
     resetCarromDragState();
     carromState = nextState && typeof nextState === "object" ? nextState : null;
     carromStatusText = "";
+    if (previousSnapshot && carromState && previousPieceCount > nextPieceCount && (Date.now() - carromFxState.lastPocketAt) > 120) {
+        carromFxState.lastPocketAt = Date.now();
+        playCarromPocketSound();
+    }
     refreshCarromPanels();
     animateCarromStateTransition(previousSnapshot, carromState);
 }
@@ -1166,17 +1291,7 @@ function normalizeAngleDegrees(angle) {
 }
 
 function clampCarromAngleForSeat(angle, seat) {
-    var normalized = normalizeAngleDegrees(angle);
-    if (seat === 0) {
-        return Math.max(-179, Math.min(-1, normalized));
-    }
-    if (normalized < 0) {
-        normalized += 360;
-    }
-    if (normalized > 180) {
-        normalized = 180;
-    }
-    return Math.max(1, Math.min(179, normalized));
+    return Number(angle || 0);
 }
 
 function computeCarromShotFromPoint(point) {
@@ -1356,6 +1471,7 @@ function resetCarromDragState() {
 }
 
 function handleCarromPointerDown(evt) {
+    getCarromAudioContext();
     if (!canInteractWithCarromBoard()) {
         return;
     }
@@ -1677,6 +1793,36 @@ function drawCarromBoard() {
             cueTailX = carromDragState.pullPoint.x;
             cueTailY = carromDragState.pullPoint.y;
         }
+        if (carromDragState.pullPoint) {
+            var pullDx = cueTailX - cueStartX;
+            var pullDy = cueTailY - cueStartY;
+            var pullLen = Math.sqrt((pullDx * pullDx) + (pullDy * pullDy)) || 1;
+            var normalX = -pullDy / pullLen;
+            var normalY = pullDx / pullLen;
+            for (var band = 0; band < 4; band++) {
+                var bandShift = (band - 1.5) * 5;
+                ctx.beginPath();
+                ctx.strokeStyle = "rgba(255, 224, 178, " + (0.18 + (band * 0.06)) + ")";
+                ctx.lineWidth = 1.6 + band;
+                ctx.moveTo(cueStartX + (normalX * bandShift), cueStartY + (normalY * bandShift));
+                ctx.quadraticCurveTo(
+                    ((cueStartX + cueTailX) / 2) + (normalX * bandShift * 0.4),
+                    ((cueStartY + cueTailY) / 2) + (normalY * bandShift * 0.4),
+                    cueTailX + (normalX * bandShift * 0.7),
+                    cueTailY + (normalY * bandShift * 0.7)
+                );
+                ctx.stroke();
+            }
+            ctx.beginPath();
+            ctx.fillStyle = "rgba(77,119,200,0.12)";
+            ctx.arc(cueTailX, cueTailY, 18, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.beginPath();
+            ctx.strokeStyle = "rgba(77,119,200,0.38)";
+            ctx.lineWidth = 2;
+            ctx.arc(cueTailX, cueTailY, 18, 0, Math.PI * 2);
+            ctx.stroke();
+        }
         var cueShadowGradient = ctx.createLinearGradient(cueTailX + 6, cueTailY + 10, cueStartX + 6, cueStartY + 10);
         cueShadowGradient.addColorStop(0, "rgba(73, 43, 16, 0.35)");
         cueShadowGradient.addColorStop(1, "rgba(73, 43, 16, 0.08)");
@@ -1808,10 +1954,46 @@ function drawCarromBoard() {
         ctx.fillStyle = "rgba(77,119,200,0.24)";
         ctx.arc(preview.x, preview.y, 20, 0, Math.PI * 2);
         ctx.fill();
+        if (carromDragState.pullPoint) {
+            var pullVisual = Math.min(1, Math.max(0, Number(carromDragState.pullPoint.length || 0) / 170));
+            ctx.beginPath();
+            ctx.strokeStyle = "rgba(255,255,255,0.45)";
+            ctx.lineWidth = 5;
+            ctx.arc(preview.x, preview.y, 24 + (pullVisual * 8), angle - 0.22, angle + 0.22);
+            ctx.stroke();
+            ctx.fillStyle = "rgba(88,53,16,0.8)";
+            ctx.font = "bold 12px sans-serif";
+            ctx.fillText("شد: " + carromFormatNumber(pullVisual * 100, 0) + "%", preview.x, preview.y + 40);
+        }
         ctx.fillStyle = "rgba(68,39,8,0.85)";
         ctx.font = "bold 13px sans-serif";
         ctx.textAlign = "center";
         ctx.fillText(carromDragState.active ? "اسحب للإفلات" : "اسحب للتصويب", preview.x, preview.y - 28);
+    }
+    var flashProgress = Math.max(0, (carromFxState.shotFlashUntil - Date.now()) / 260);
+    if (flashProgress > 0 && carromFxState.shotTrailFrom) {
+        var flashOrigin = carromFxState.shotTrailFrom;
+        var flashTarget = carromFxState.shotTrailTo || flashOrigin;
+        var flashRadius = 22 + ((1 - flashProgress) * 44);
+        ctx.beginPath();
+        ctx.strokeStyle = "rgba(255,245,220," + (flashProgress * 0.8) + ")";
+        ctx.lineWidth = 7 * flashProgress;
+        ctx.arc(flashOrigin.x, flashOrigin.y, flashRadius, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.beginPath();
+        var trailGradient = ctx.createLinearGradient(flashOrigin.x, flashOrigin.y, flashTarget.x, flashTarget.y);
+        trailGradient.addColorStop(0, "rgba(255,234,196," + (flashProgress * 0.95) + ")");
+        trailGradient.addColorStop(1, "rgba(255,234,196,0)");
+        ctx.strokeStyle = trailGradient;
+        ctx.lineWidth = 16 * flashProgress;
+        ctx.lineCap = "round";
+        ctx.moveTo(flashOrigin.x, flashOrigin.y);
+        ctx.lineTo(
+            flashOrigin.x + ((flashTarget.x - flashOrigin.x) * 0.85),
+            flashOrigin.y + ((flashTarget.y - flashOrigin.y) * 0.85)
+        );
+        ctx.stroke();
+        queueCarromBoardRedraw();
     }
 }
 

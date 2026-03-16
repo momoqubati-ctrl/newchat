@@ -1221,7 +1221,7 @@ function simulateCarromShot(game, seat, shotData, playerTopic) {
     const rawPullDx = Number(shotData && shotData.pullDx);
     const rawPullDy = Number(shotData && shotData.pullDy);
     const rawPullPower = Number(shotData && shotData.pullPower);
-    const angle = carromClamp(angleDeg, -179, 179) * (Math.PI / 180);
+    const angle = carromClamp(angleDeg, -359, 359) * (Math.PI / 180);
     const power = carromClamp(powerValue, 18, 100);
     const offset = carromClamp(offsetValue, -220, 220);
     let launchDx = Math.cos(angle);
