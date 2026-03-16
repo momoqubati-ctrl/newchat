@@ -128,6 +128,7 @@ const CARROM_PLAY_MIN = CARROM_OUTER_MARGIN + 18;
 const CARROM_PLAY_MAX = CARROM_BOARD_SIZE - CARROM_OUTER_MARGIN - 18;
 const CARROM_BASELINE_OFFSET = 88;
 const CARROM_POCKET_RADIUS = 24;
+const CARROM_POCKET_CAPTURE_RADIUS = 28;
 const CARROM_MAX_SCORE = 8;
 var IsTV = "";
 var MaxRep = 3;
@@ -1234,8 +1235,8 @@ function simulateCarromShot(game, seat, shotData, playerTopic) {
     ];
     const pocketed = [];
     let strikerPocketed = false;
-    const dt = 0.25;
-    for (let step = 0; step < 1800; step += 1) {
+    const dt = 0.12;
+    for (let step = 0; step < 3600; step += 1) {
         for (let i = 0; i < discs.length; i += 1) {
             const disc = discs[i];
             if (!disc.alive) {
@@ -1245,16 +1246,16 @@ function simulateCarromShot(game, seat, shotData, playerTopic) {
                 const pdx = pockets[p].x - disc.x;
                 const pdy = pockets[p].y - disc.y;
                 const pocketDistance = Math.sqrt(pdx * pdx + pdy * pdy) || 1;
-                if (pocketDistance < 68) {
-                    const pull = (68 - pocketDistance) / 68 * 0.032;
+                if (pocketDistance < 96) {
+                    const pull = (96 - pocketDistance) / 96 * (disc.kind === "striker" ? 0.018 : 0.06);
                     disc.vx += (pdx / pocketDistance) * pull * dt;
                     disc.vy += (pdy / pocketDistance) * pull * dt;
                 }
             }
             disc.x += disc.vx * dt;
             disc.y += disc.vy * dt;
-            disc.vx *= 0.9972;
-            disc.vy *= 0.9972;
+            disc.vx *= 0.9985;
+            disc.vy *= 0.9985;
             if (disc.x <= CARROM_PLAY_MIN + disc.r) {
                 disc.x = CARROM_PLAY_MIN + disc.r;
                 disc.vx *= -0.9;
@@ -1276,7 +1277,8 @@ function simulateCarromShot(game, seat, shotData, playerTopic) {
             for (let p = 0; p < pockets.length; p += 1) {
                 const dx = disc.x - pockets[p].x;
                 const dy = disc.y - pockets[p].y;
-                if (Math.sqrt(dx * dx + dy * dy) <= CARROM_POCKET_RADIUS) {
+                const captureRadius = disc.kind === "striker" ? CARROM_POCKET_RADIUS : CARROM_POCKET_CAPTURE_RADIUS;
+                if (Math.sqrt(dx * dx + dy * dy) <= captureRadius) {
                     disc.alive = false;
                     disc.vx = 0;
                     disc.vy = 0;
@@ -1309,7 +1311,7 @@ function simulateCarromShot(game, seat, shotData, playerTopic) {
             if (!discs[m].alive) {
                 continue;
             }
-            if (Math.abs(discs[m].vx) > 0.012 || Math.abs(discs[m].vy) > 0.012) {
+            if (Math.abs(discs[m].vx) > 0.007 || Math.abs(discs[m].vy) > 0.007) {
                 moving = true;
                 break;
             }

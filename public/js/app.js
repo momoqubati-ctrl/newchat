@@ -1675,6 +1675,15 @@ function drawCarromBoard() {
                 ctx.moveTo(prediction.point.contact.x, prediction.point.contact.y);
                 ctx.lineTo(prediction.point.pieceCenter.x, prediction.point.pieceCenter.y);
                 ctx.stroke();
+                var ghostX = prediction.point.contact.x - Math.cos(angle) * 18;
+                var ghostY = prediction.point.contact.y - Math.sin(angle) * 18;
+                ctx.beginPath();
+                ctx.setLineDash([5, 5]);
+                ctx.strokeStyle = "rgba(58,110,206,0.55)";
+                ctx.lineWidth = 2;
+                ctx.arc(ghostX, ghostY, 18, 0, Math.PI * 2);
+                ctx.stroke();
+                ctx.setLineDash([]);
                 ctx.beginPath();
                 ctx.fillStyle = "rgba(255,245,245,0.96)";
                 ctx.arc(prediction.point.contact.x, prediction.point.contact.y, 4, 0, Math.PI * 2);
