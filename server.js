@@ -10564,6 +10564,20 @@ io.on("connection", function (socket) {
                 return;
             }
             const seat = Math.max(0, Math.min(1, parseInt(data.data && data.data.seat, 10) || 0));
+            pruneCarromPlayers(game);
+            const currentSeatPlayer = getCarromSeatPlayer(game, seat);
+            const requesterId = String(UserInfo[socket.id].id || socket.id);
+            if (currentSeatPlayer && String(currentSeatPlayer.userId || "") !== requesterId) {
+                socket.emit("msg", { cmd: "carrom_notice", data: { roomId: roomId, message: "هذا المقعد مشغول حاليًا ولا يمكن استبدال صاحبه." } });
+                emitCarromState(game, socket);
+                return;
+            }
+            const myCurrentSeat = (game.players || []).find((entry) => String(entry.userId || "") === requesterId);
+            if (myCurrentSeat && (parseInt(myCurrentSeat.seat, 10) || 0) === seat) {
+                socket.emit("msg", { cmd: "carrom_notice", data: { roomId: roomId, message: "أنت جالس بالفعل على هذا المقعد." } });
+                emitCarromState(game, socket);
+                return;
+            }
             addOrReplaceCarromPlayer(game, seat, socket.id, UserInfo[socket.id]);
             game.lastActionText = UserInfo[socket.id].topic + " جلس على المقعد " + (seat + 1) + ".";
             emitCarromState(game);

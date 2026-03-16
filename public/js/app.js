@@ -1072,7 +1072,11 @@ function renderCarromSeats() {
                     (
                         isMySeat
                             ? '<button type="button" class="btn btn-default carrom-seat-btn" onclick="leaveCarromSeat()">مغادرة المقعد</button>'
-                            : '<button type="button" class="btn btn-primary carrom-seat-btn" onclick="joinCarromSeat(' + seat + ')">' + (player ? "استبدال المقعد" : "انضمام") + '</button>'
+                            : (
+                                player
+                                    ? '<button type="button" class="btn btn-default carrom-seat-btn" disabled>المقعد مشغول</button>'
+                                    : '<button type="button" class="btn btn-primary carrom-seat-btn" onclick="joinCarromSeat(' + seat + ')">انضمام</button>'
+                            )
                     ) +
                 '</div>' +
             '</div>'
