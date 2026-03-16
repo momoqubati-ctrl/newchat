@@ -1138,20 +1138,32 @@ function resolveCarromDiscCollision(a, b) {
     a.y -= ny * (overlap / 2);
     b.x += nx * (overlap / 2);
     b.y += ny * (overlap / 2);
-    const dvx = a.vx - b.vx;
-    const dvy = a.vy - b.vy;
-    const impact = dvx * nx + dvy * ny;
-    if (impact > 0) {
+    const rvx = b.vx - a.vx;
+    const rvy = b.vy - a.vy;
+    const velAlongNormal = rvx * nx + rvy * ny;
+    if (velAlongNormal > 0) {
         return;
     }
     const aMass = Number(a.mass || 1);
     const bMass = Number(b.mass || 1);
-    const restitution = 0.96;
-    const impulse = (-(1 + restitution) * impact) / ((1 / aMass) + (1 / bMass));
-    a.vx += (-impulse * nx) / aMass;
-    a.vy += (-impulse * ny) / aMass;
+    const restitution = 0.985;
+    const impulse = (-(1 + restitution) * velAlongNormal) / ((1 / aMass) + (1 / bMass));
+    a.vx -= (impulse * nx) / aMass;
+    a.vy -= (impulse * ny) / aMass;
     b.vx += (impulse * nx) / bMass;
     b.vy += (impulse * ny) / bMass;
+    const tangentX = rvx - (velAlongNormal * nx);
+    const tangentY = rvy - (velAlongNormal * ny);
+    const tangentLen = Math.sqrt(tangentX * tangentX + tangentY * tangentY) || 1;
+    const tx = tangentX / tangentLen;
+    const ty = tangentY / tangentLen;
+    const tangentVel = rvx * tx + rvy * ty;
+    const friction = 0.015;
+    const frictionImpulse = tangentVel * friction;
+    a.vx += (frictionImpulse * tx) / aMass;
+    a.vy += (frictionImpulse * ty) / aMass;
+    b.vx -= (frictionImpulse * tx) / bMass;
+    b.vy -= (frictionImpulse * ty) / bMass;
 }
 
 function maybeFinishCarromGame(game) {
