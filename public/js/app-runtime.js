@@ -16,11 +16,10 @@ const updateTyping = function (id) {
 };
 function logout() {
     try {
-        send("logout", {});
-    } catch (e) {}
-    try {
-        if (socket && typeof socket.disconnect === "function") {
-            socket.disconnect();
+        if (socket && socket.connected) {
+            socket.emit("msg", { cmd: "logout", data: {} });
+        } else {
+            send("logout", {});
         }
     } catch (e) {}
     try {
@@ -31,11 +30,18 @@ function logout() {
     } catch (e) {}
     setTimeout(function () {
         try {
+            if (socket && typeof socket.disconnect === "function") {
+                socket.disconnect();
+            }
+        } catch (e) {}
+    }, 250);
+    setTimeout(function () {
+        try {
             window.location.replace("/");
         } catch (e) {
             window.location.href = "/";
         }
-    }, 150);
+    }, 320);
 }
 function refr() {
     var r = document.referrer || "";
