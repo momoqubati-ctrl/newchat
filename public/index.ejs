@@ -44,6 +44,7 @@
         window.LIVEKIT_ROOM_NAME = <%- JSON.stringify(typeof liveKitRoomName !== "undefined" ? liveKitRoomName : "") %>;
         window.RTC_ICE_SERVERS = <%- JSON.stringify(typeof rtcIceServers !== "undefined" ? rtcIceServers : []) %>;
         window.ENTRY_SLIDES = <%- JSON.stringify(typeof entrySlides !== "undefined" ? entrySlides : []) %>;
+        window.INITIAL_ONLINE_PAYLOAD = <%- JSON.stringify(typeof initialOnlinePayload !== "undefined" ? initialOnlinePayload : null) %>;
     </script>
     <script>
         (function () {

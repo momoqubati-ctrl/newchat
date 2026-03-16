@@ -5725,9 +5725,17 @@ function renderHomeWithCache(res, cacheKey, renderData) {
 }
 
 async function buildHomeRenderData(renderBase) {
+    const onlineSnapshot = await buildOnlineSnapshotForClient();
+    const onlineCount = await getPublicOnlineCount();
     return Object.assign({}, renderBase, {
         entrySlides: getEntrySlides(),
-        online: await getPublicOnlineCount()
+        online: onlineCount,
+        initialOnlinePayload: {
+            powers: ShowPowers || [],
+            online: Array.isArray(onlineSnapshot) ? onlineSnapshot.filter((u) => u && !u.s) : [],
+            onlineCount: onlineCount,
+            ts: Date.now()
+        }
     });
 }
 

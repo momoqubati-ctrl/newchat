@@ -1,6 +1,7 @@
 (function () {
 var refreshOnlineRequestSeq = 0;
 var refreshOnlineTimer = null;
+var initialOnlineHydrated = false;
 function fxi() {
     if (isIphone) {
         $("textarea").on("focus", function () {
@@ -28,7 +29,143 @@ function blurI() {
     }
     $(document.body).scrollTop(0);
 }
+function renderOnlinePayload(d, requestId) {
+    if (typeof requestId !== "undefined" && requestId !== null && requestId !== refreshOnlineRequestSeq) {
+        return;
+    }
+    if (typeof d == "string") {
+        d = JSON.parse(d);
+    }
+    var data = d || {};
+    var onlineList = $.isArray(data.online) ? data.online : [];
+    powers = data.powers || powers;
+    var lonline = $(".lonline");
+    var loginCardHtml = $("#uhtml").html();
+    var nextCount = parseInt(data.onlineCount, 10);
+    if (isNaN(nextCount)) {
+        nextCount = onlineList.length;
+    }
+    $(".s1").text(nextCount);
+    lonline.children().remove();
+    $.each(onlineList, function (i, e) {
+        if (e.s == true) {
+            return;
+        }
+        var uh = $(loginCardHtml);
+        var ico = getico(e);
+        var them = getthem(e);
+        var cover = getcover(e);
+        var stat = "imgs/s" + e.stat + ".png?2";
+        if (e.s) {
+            stat = "imgs/s4.png?2";
+        }
+        if (e.msg == "") {
+            e.msg = "..";
+        }
+        if (them != "") {
+            if (them == "them/undefined") {
+                uh.find(".u-them").css("height", "0px");
+                uh.find(".u-them").css("background-image", "");
+            } else {
+                uh.find(".u-them").css("background-image", 'url("' + them + '")');
+                uh.find(".u-them").css("width", "100%");
+                uh.find(".u-them").css("height", "100px");
+                uh.find(".u-them").css("background-size", "cover");
+                uh.find(".u-them").css("background-position", "center center");
+            }
+        } else {
+            uh.find(".u-them").css("height", "0px");
+            uh.find(".u-them").css("background-image", "");
+        }
+        if (cover != "") {
+            if (cover == "cover/undefined") {
+                if (them == "them/undefined") {
+                    uh.find(".u-them").css("height", "0px");
+                }
+                uh.find(".u-cover").css("height", "0px");
+                uh.find(".u-cover").css("margin", "0px");
+                uh.find(".u-pic").css("margin", "2px");
+                uh.find(".u-pic").css("width", "44px");
+                uh.find(".u-pic").css("height", "44px");
+                uh.find(".u-pic").css("border-radius", "6%");
+                uh.find(".u-topic").css("margin", "0px");
+                uh.find(".u-ico").css("margin-top", "0px");
+                uh.find(".ustat").css("width", "8px");
+                uh.find(".ustat").css("height", "48px");
+                uh.find(".ustat").css("margin", "0px");
+                uh.find(".u-msg").css("margin-top", "25px");
+            } else {
+                uh.find(".u-cover").attr("src", cover);
+                uh.find(".u-cover").css("border-radius", "6px%");
+                uh.find(".u-cover").css("position", "absolute");
+                uh.find(".u-cover").css("left", "0px");
+                uh.find(".u-cover").css("top", "0px");
+                uh.find(".u-cover").css("height", "70px");
+                uh.find(".u-cover").css("margin", "14px");
+                uh.find(".u-them").css("width", "100%");
+                uh.find(".u-them").css("height", "100px");
+                uh.find(".u-them").css("background-size", "cover");
+                uh.find(".u-them").css("background-position", "center center");
+                uh.find(".u-pic").css("margin", "18px");
+                uh.find(".u-pic").css("width", "62px");
+                uh.find(".u-pic").css("height", "62px");
+                uh.find(".u-pic").css("border-radius", "50%");
+                uh.find(".u-topic").css("margin", "20px");
+                uh.find(".u-topic").css("margin-top", "2px");
+                uh.find(".ustat").css("width", "8px");
+                uh.find(".ustat").css("height", "8px");
+                uh.find(".ustat").css("margin", "8px");
+                uh.find(".u-ico").css("margin-top", "2px");
+                uh.find(".u-msg").css("margin-top", "-25px");
+            }
+        } else {
+            uh.find(".u-cover").css("height", "0px");
+        }
+        uh.find(".ustat").attr("src", stat);
+        if (e.co == "--" || e.co == null || e.co == "A1" || e.co == "A2" || e.co == "EU") {
+            uh.find(".co").remove();
+        } else {
+            uh.find(".co").attr("src", "flag/" + (e.co.toLowerCase().replace("il", "ps") || "tn") + ".png");
+        }
+        if (ismuted(e)) {
+            uh.find(".muted").toggleClass("fa-ban", true);
+        } else {
+            uh.find(".muted").toggleClass("fa-ban", false);
+        }
+        if (e.meiut) {
+            uh.find(".muteds").toggleClass("fa-ban", true);
+        } else {
+            uh.find(".muteds").toggleClass("fa-ban", false);
+        }
+        if (ico != "") {
+            uh.find(".u-ico").attr("src", ico);
+        } else {
+            uh.find(".u-ico").removeAttr("src");
+        }
+        uh.attr("v", getpower(e.power).rank);
+        uh.find(".uhash").text(e.idreg);
+        uh.find(".u-topic").html(e.topic).css({
+            "background-color": e.bg,
+            color: e.ucol
+        });
+        uh.find(".u-msg").html(emo(e.msg));
+        uh.find(".u-pic").css("background-image", 'url("' + removegifpic(e.pic) + '")');
+        uh.attr("onclick", "upro('" + e.id + "');");
+        lonline.append(uh);
+    });
+}
+function hydrateInitialOnlinePayload() {
+    if (initialOnlineHydrated) {
+        return;
+    }
+    if (!window.INITIAL_ONLINE_PAYLOAD) {
+        return;
+    }
+    initialOnlineHydrated = true;
+    renderOnlinePayload(window.INITIAL_ONLINE_PAYLOAD, null);
+}
 function refreshonline() {
+    hydrateInitialOnlinePayload();
     refreshOnlineRequestSeq += 1;
     var requestId = refreshOnlineRequestSeq;
     $.ajax({
@@ -38,129 +175,7 @@ function refreshonline() {
         timeout: 8000,
         data: { _: Date.now() }
     }).done(function (d) {
-        if (requestId !== refreshOnlineRequestSeq) {
-            return;
-        }
-        if (typeof d == "string") {
-            d = JSON.parse(d);
-        }
-        var data = d || {};
-        var onlineList = $.isArray(data.online) ? data.online : [];
-        powers = data.powers || powers;
-        var lonline = $(".lonline");
-        var loginCardHtml = $("#uhtml").html();
-        var nextCount = parseInt(data.onlineCount, 10);
-        if (isNaN(nextCount)) {
-            nextCount = onlineList.length;
-        }
-        $(".s1").text(nextCount);
-        lonline.children().remove();
-        $.each(onlineList, function (i, e) {
-            if (e.s == true) {
-                return;
-            }
-            var uh = $(loginCardHtml);
-            var ico = getico(e);
-            var them = getthem(e);
-            var cover = getcover(e);
-            var stat = "imgs/s" + e.stat + ".png?2";
-            if (e.s) {
-                stat = "imgs/s4.png?2";
-            }
-            if (e.msg == "") {
-                e.msg = "..";
-            }
-            if (them != "") {
-                if (them == "them/undefined") {
-                    uh.find(".u-them").css("height", "0px");
-                    uh.find(".u-them").css("background-image", "");
-                } else {
-                    uh.find(".u-them").css("background-image", 'url("' + them + '")');
-                    uh.find(".u-them").css("width", "100%");
-                    uh.find(".u-them").css("height", "100px");
-                    uh.find(".u-them").css("background-size", "cover");
-                    uh.find(".u-them").css("background-position", "center center");
-                }
-            } else {
-                uh.find(".u-them").css("height", "0px");
-                uh.find(".u-them").css("background-image", "");
-            }
-            if (cover != "") {
-                if (cover == "cover/undefined") {
-                    if (them == "them/undefined") {
-                        uh.find(".u-them").css("height", "0px");
-                    }
-                    uh.find(".u-cover").css("height", "0px");
-                    uh.find(".u-cover").css("margin", "0px");
-                    uh.find(".u-pic").css("margin", "2px");
-                    uh.find(".u-pic").css("width", "44px");
-                    uh.find(".u-pic").css("height", "44px");
-                    uh.find(".u-pic").css("border-radius", "6%");
-                    uh.find(".u-topic").css("margin", "0px");
-                    uh.find(".u-ico").css("margin-top", "0px");
-                    uh.find(".ustat").css("width", "8px");
-                    uh.find(".ustat").css("height", "48px");
-                    uh.find(".ustat").css("margin", "0px");
-                    uh.find(".u-msg").css("margin-top", "25px");
-                } else {
-                    uh.find(".u-cover").attr("src", cover);
-                    uh.find(".u-cover").css("border-radius", "6px%");
-                    uh.find(".u-cover").css("position", "absolute");
-                    uh.find(".u-cover").css("left", "0px");
-                    uh.find(".u-cover").css("top", "0px");
-                    uh.find(".u-cover").css("height", "70px");
-                    uh.find(".u-cover").css("margin", "14px");
-                    uh.find(".u-them").css("width", "100%");
-                    uh.find(".u-them").css("height", "100px");
-                    uh.find(".u-them").css("background-size", "cover");
-                    uh.find(".u-them").css("background-position", "center center");
-                    uh.find(".u-pic").css("margin", "18px");
-                    uh.find(".u-pic").css("width", "62px");
-                    uh.find(".u-pic").css("height", "62px");
-                    uh.find(".u-pic").css("border-radius", "50%");
-                    uh.find(".u-topic").css("margin", "20px");
-                    uh.find(".u-topic").css("margin-top", "2px");
-                    uh.find(".ustat").css("width", "8px");
-                    uh.find(".ustat").css("height", "8px");
-                    uh.find(".ustat").css("margin", "8px");
-                    uh.find(".u-ico").css("margin-top", "2px");
-                    uh.find(".u-msg").css("margin-top", "-25px");
-                }
-            } else {
-                uh.find(".u-cover").css("height", "0px");
-            }
-            uh.find(".ustat").attr("src", stat);
-            if (e.co == "--" || e.co == null || e.co == "A1" || e.co == "A2" || e.co == "EU") {
-                uh.find(".co").remove();
-            } else {
-                uh.find(".co").attr("src", "flag/" + (e.co.toLowerCase().replace("il", "ps") || "tn") + ".png");
-            }
-            if (ismuted(e)) {
-                uh.find(".muted").toggleClass("fa-ban", true);
-            } else {
-                uh.find(".muted").toggleClass("fa-ban", false);
-            }
-            if (e.meiut) {
-                uh.find(".muteds").toggleClass("fa-ban", true);
-            } else {
-                uh.find(".muteds").toggleClass("fa-ban", false);
-            }
-            if (ico != "") {
-                uh.find(".u-ico").attr("src", ico);
-            } else {
-                uh.find(".u-ico").removeAttr("src");
-            }
-            uh.attr("v", getpower(e.power).rank);
-            uh.find(".uhash").text(e.idreg);
-            uh.find(".u-topic").html(e.topic).css({
-                "background-color": e.bg,
-                color: e.ucol
-            });
-            uh.find(".u-msg").html(emo(e.msg));
-            uh.find(".u-pic").css("background-image", 'url("' + removegifpic(e.pic) + '")');
-            uh.attr("onclick", "upro('" + e.id + "');");
-            lonline.append(uh);
-        });
+        renderOnlinePayload(d, requestId);
     }).always(function () {
         clearTimeout(refreshOnlineTimer);
         refreshOnlineTimer = setTimeout(function () {
@@ -168,6 +183,7 @@ function refreshonline() {
         }, 10000);
     });
 }
+hydrateInitialOnlinePayload();
 function fixSize(again) {
     var viewportHeight = (window.visualViewport && window.visualViewport.height) ? window.visualViewport.height : $(window).height();
     $(document.documentElement).css("height", viewportHeight - 2 + "px");
