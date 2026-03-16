@@ -4435,20 +4435,24 @@ OwnerRepo.createTable().then((table) => {
 
 });
 
-app.get("/getonline", function (req, res, next) {
+app.get("/getonline", async function (req, res, next) {
     try {
-        const cacheKey = "api:getonline";
-        const cached = getApiResponseCache(cacheKey);
-        if (cached) {
-            return res.end(cached);
-        }
-        if (ShowPowers && online) {
-            const payload = JSON.stringify({ powers: ShowPowers, online: filteredArray(online, "s", false) });
-            setApiResponseCache(cacheKey, payload);
-            res.end(payload);
-        };  
+        res.set("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
+        res.set("Pragma", "no-cache");
+        res.set("Expires", "0");
+        const onlineSnapshot = await buildOnlineSnapshotForClient();
+        const payload = JSON.stringify({
+            powers: ShowPowers || [],
+            online: Array.isArray(onlineSnapshot) ? onlineSnapshot.filter((u) => u && !u.s) : [],
+            onlineCount: await getPublicOnlineCount(),
+            ts: Date.now()
+        });
+        res.end(payload);
     } catch (error) {
        console.log(error) ;
+       if (!res.headersSent) {
+            res.status(500).json({ powers: [], online: [], onlineCount: 0, err: true });
+       }
     }
   
 });

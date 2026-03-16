@@ -1,4 +1,6 @@
 (function () {
+var refreshOnlineRequestSeq = 0;
+var refreshOnlineTimer = null;
 function fxi() {
     if (isIphone) {
         $("textarea").on("focus", function () {
@@ -27,17 +29,33 @@ function blurI() {
     $(document.body).scrollTop(0);
 }
 function refreshonline() {
-    $.get("getonline", function (d) {
+    refreshOnlineRequestSeq += 1;
+    var requestId = refreshOnlineRequestSeq;
+    $.ajax({
+        url: "getonline",
+        method: "GET",
+        cache: false,
+        timeout: 8000,
+        data: { _: Date.now() }
+    }).done(function (d) {
+        if (requestId !== refreshOnlineRequestSeq) {
+            return;
+        }
         if (typeof d == "string") {
             d = JSON.parse(d);
         }
-        var data = d;
-        powers = data.powers;
+        var data = d || {};
+        var onlineList = $.isArray(data.online) ? data.online : [];
+        powers = data.powers || powers;
         var lonline = $(".lonline");
-        lonline.children().remove();
         var loginCardHtml = $("#uhtml").html();
-        $(".s1").text(data.online.length);
-        $.each(data.online, function (i, e) {
+        var nextCount = parseInt(data.onlineCount, 10);
+        if (isNaN(nextCount)) {
+            nextCount = onlineList.length;
+        }
+        $(".s1").text(nextCount);
+        lonline.children().remove();
+        $.each(onlineList, function (i, e) {
             if (e.s == true) {
                 return;
             }
@@ -143,6 +161,11 @@ function refreshonline() {
             uh.attr("onclick", "upro('" + e.id + "');");
             lonline.append(uh);
         });
+    }).always(function () {
+        clearTimeout(refreshOnlineTimer);
+        refreshOnlineTimer = setTimeout(function () {
+            refreshonline();
+        }, 10000);
     });
 }
 function fixSize(again) {
