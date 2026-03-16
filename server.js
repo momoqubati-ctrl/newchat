@@ -247,6 +247,27 @@ function emitDirectMsg(socketId, cmd, data) {
         data: data
     });
 }
+function getSocketUserSnapshot(socketId) {
+    const targetId = String(socketId || "").trim();
+    if (!targetId) {
+        return null;
+    }
+    if (UserInfo && UserInfo[targetId]) {
+        return UserInfo[targetId];
+    }
+    const onlineIndex = getOnlineIndexBySocketIdCached(targetId, true);
+    if (onlineIndex !== -1 && online[onlineIndex]) {
+        return online[onlineIndex];
+    }
+    return null;
+}
+function isSocketUserOffline(socketId) {
+    const targetUser = getSocketUserSnapshot(socketId);
+    if (!targetUser) {
+        return true;
+    }
+    return targetUser.offline === true;
+}
 
 function getChatHistoryRedisKey(scope, targetId) {
     return "alhawia:chat:" + String(scope || "room").trim() + ":" + String(targetId || "global").trim();
@@ -14439,14 +14460,11 @@ io.on("connection", function (socket) {
                 return;
             }
 
-            socket.to(data.data.id).emit("msg", {
-                cmd: "not",
-                data: {
-                    topic: "",
-                    force: 1,
-                    msg: "هذا العضو لا يقبل التنبيهات",
-                    user: socket.id,
-                },
+            emitDirectMsg(data.data.id, "not", {
+                topic: "",
+                force: 1,
+                msg: "هذا العضو لا يقبل التنبيهات",
+                user: socket.id,
             });
         } else if (data.cmd == "nopm") {
             if (typeof data.data != "object") {
@@ -14455,14 +14473,11 @@ io.on("connection", function (socket) {
             if (!data.data.id) {
                 return;
             }
-            socket.to(data.data.id).emit("msg", {
-                cmd: "not",
-                data: {
-                    topic: "",
-                    force: 1,
-                    msg: '<label class="fa fa-warning">هذا المستخدم لا يقبل المحادثات الخاصه</label>',
-                    user: socket.id,
-                },
+            emitDirectMsg(data.data.id, "not", {
+                topic: "",
+                force: 1,
+                msg: '<label class="fa fa-warning">هذا المستخدم لا يقبل المحادثات الخاصه</label>',
+                user: socket.id,
             });
         } else if (data.cmd == "action") {
             if (typeof data.data != "object") {
@@ -14471,10 +14486,24 @@ io.on("connection", function (socket) {
             if (!data.data["id"]) {
                 return;
             }
-            if (UserInfo[socket.id] && UserInfo[data.data["id"]]) {
+            if (UserInfo[socket.id]) {
+                const targetSocketId = String(data.data["id"] || "").trim();
+                const targetUser = getSocketUserSnapshot(targetSocketId);
+                if (!targetUser) {
+                    socket.emit("msg", {
+                        cmd: "not",
+                        data: {
+                            topic: "",
+                            force: 1,
+                            msg: "المستخدم غير متصل بالانترنت في الوقت الحالي",
+                            user: "",
+                        },
+                    });
+                    return;
+                }
                 if (data.data["cmd"] == "like") {
 
-                    if (UserInfo[data.data["id"]].offline == true) {
+                    if (isSocketUserOffline(targetSocketId)) {
                         socket.emit("msg", {
                             cmd: "not",
                             data: {
@@ -14510,25 +14539,23 @@ io.on("connection", function (socket) {
                                 },
                             });
                         } else {
-                            socket.to(data.data["id"]).emit("msg", {
-                                cmd: "not",
-                                data: {
-                                    topic: "إعجاب",
-                                    force: 1,
-                                    msg: "حصلت على إعجاب ❤",
-                                    user: socket.id,
-                                },
+                            emitDirectMsg(targetSocketId, "not", {
+                                topic: "إعجاب",
+                                force: 1,
+                                msg: "حصلت على إعجاب ❤",
+                                user: socket.id,
                             });
                         }
 
-                        const indexa = online.findIndex((x) => x.id == data.data["id"]);
+                        const indexa = online.findIndex((x) => x.id == targetSocketId);
                         if (indexa != -1) {
                             const currentOnlineRep = Math.max(0, parseInt(online[indexa].rep, 10) || 0);
-                            const currentUserRep = Math.max(0, parseInt(UserInfo[data.data["id"]].rep, 10) || 0);
+                            const targetLocal = UserInfo[targetSocketId];
+                            const currentUserRep = Math.max(0, parseInt((targetLocal && targetLocal.rep) || targetUser.rep, 10) || 0);
                             online[indexa].rep = currentOnlineRep + 1;
-                            // online[indexa].evaluation += 1;
-                            UserInfo[data.data["id"]].rep = currentUserRep + 1;
-                            // UserInfo[data.data["id"]].evaluation += 1;
+                            if (targetLocal) {
+                                targetLocal.rep = currentUserRep + 1;
+                            }
                             broadcastUserUpdateAllMembers(online[indexa]);
                         }
                         if (UserInfo[socket.id]) {
@@ -14540,8 +14567,10 @@ io.on("connection", function (socket) {
                             }, 60000 * 1);
                         }
 
-                        if (UserInfo[data.data["id"]].uid) {
-                            UsersRepo.updatelike({ evaluation: UserInfo[data.data["id"]].evaluation, rep: UserInfo[data.data["id"]].rep, uid: UserInfo[data.data["id"]].uid });
+                        if (targetUser.uid) {
+                            const targetRep = Math.max(0, parseInt((UserInfo[targetSocketId] && UserInfo[targetSocketId].rep) || targetUser.rep, 10) || 0);
+                            const targetEval = Math.max(0, parseInt((UserInfo[targetSocketId] && UserInfo[targetSocketId].evaluation) || targetUser.evaluation, 10) || 0);
+                            UsersRepo.updatelike({ evaluation: targetEval, rep: targetRep, uid: targetUser.uid });
                         }
                     }
                     return;
@@ -14579,7 +14608,7 @@ io.on("connection", function (socket) {
                         };
                     };
 
-                    if (UserInfo[data.data["id"]].offline == true) {
+                    if (isSocketUserOffline(targetSocketId)) {
                         socket.emit("msg", {
                             cmd: "not",
                             data: {
@@ -14608,28 +14637,25 @@ io.on("connection", function (socket) {
                     }
                     FilterChat(notMsg);
                     const maxNotLen = Math.max(1, parseInt(walllikes && walllikes.lengthMsgRoom, 10) || 250);
-                    socket.to(data.data["id"]).emit("msg", {
-                        cmd: "not",
-                        data: {
-                            topic: "",
-                            msg: notMsg
-                                .slice(0, maxNotLen)
-                                .split("<")
-                                .join("&#x3C;"),
-                            force: MyOptionalert(UserInfo[socket.id].rank),
-                            user: socket.id,
-                        },
+                    emitDirectMsg(targetSocketId, "not", {
+                        topic: "",
+                        msg: notMsg
+                            .slice(0, maxNotLen)
+                            .split("<")
+                            .join("&#x3C;"),
+                        force: MyOptionalert(UserInfo[socket.id].rank),
+                        user: socket.id,
                     });
 
                     return;
                 }
 
-                if (VerPower({ to: UserInfo[socket.id].rank, me: UserInfo[data.data["id"]].rank })) {
-                    if (UserInfo[socket.id] && UserInfo[data.data["id"]]) {
+                if (VerPower({ to: UserInfo[socket.id].rank, me: targetUser.rank })) {
+                    if (UserInfo[socket.id]) {
                         const MyCp = ShowPowers.findIndex((x) => x.name == UserInfo[socket.id].rank);
 
                         if (data.data["cmd"] == "ban") {
-                            if (UserInfo[data.data["id"]] && UserInfo[socket.id]) {
+                            if (UserInfo[socket.id]) {
                                 if (MyCp != -1) {
                                     if (!ShowPowers[MyCp].ban) {
                                         socket.emit("msg", {
@@ -14659,41 +14685,40 @@ io.on("connection", function (socket) {
                                     BandUser({
                                         user: UserInfo[socket.id].username,
                                         myip: UserInfo[socket.id].ip,
-                                        topic: UserInfo[data.data["id"]].topic,
+                                        topic: targetUser.topic,
                                         name_band: "باند",
                                         type: " من قبل " + UserInfo[socket.id].username,
                                         decoderDans: "",
                                         date: new Date().getTime(),
-                                        ip_band: UserInfo[data.data["id"]].ip,
-                                        device_band: UserInfo[data.data["id"]].fp,
+                                        ip_band: targetUser.ip,
+                                        device_band: targetUser.fp,
                                     });
 
-                                    UserInfo[data.data["id"]].ismsg = true;
-                                    UserDisconnect({ id: data.data["id"], state: 2 });
-                                    io.to(data.data["id"]).emit("msg", { cmd: "ev", data: 'window.onbeforeunload = null; location.href="/";' });
+                                    if (UserInfo[targetSocketId]) {
+                                        UserInfo[targetSocketId].ismsg = true;
+                                    }
+                                    UserDisconnect({ id: targetSocketId, state: 2 });
+                                    emitDirectMsg(targetSocketId, "ev", 'window.onbeforeunload = null; location.href="/";');
 
 
 
-                                    socket.to(data.data["id"]).emit("msg", {
-                                        cmd: "not",
-                                        data: {
-                                            topic: "",
-                                            force: 1,
-                                            msg: "تم حظرك من الدردشة",
-                                            user: '',
-                                        },
+                                    emitDirectMsg(targetSocketId, "not", {
+                                        topic: "",
+                                        force: 1,
+                                        msg: "تم حظرك من الدردشة",
+                                        user: '',
                                     });
                                     // io.to(UserInfo[socket.id].idroom).emit("msg", {
-                                    if (isgusts(data.data["id"]) == false) {
-                                        io.to(UserInfo[data.data["id"]].idroom).emit("msg", {
+                                    if (isgusts(targetSocketId) == false && targetUser.idroom) {
+                                        io.to(targetUser.idroom).emit("msg", {
                                             cmd: "msg",
                                             data: {
                                                 bg: "none",
                                                 class: "hmsg",
-                                                topic: UserInfo[data.data["id"]].topic,
+                                                topic: targetUser.topic,
                                                 msg: "( تم حظر هذا المستخدم )",
-                                                roomid: UserInfo[data.data["id"]].idroom,
-                                                pic: UserInfo[data.data["id"]].pic,
+                                                roomid: targetUser.idroom,
+                                                pic: targetUser.pic,
                                                 uid: "",
                                             },
                                         });
@@ -14775,8 +14800,8 @@ io.on("connection", function (socket) {
                                     });
                                     return;
                                 }
-                                if (UserInfo[data.data["id"]] && UserInfo[socket.id]) {
-                                    if (UserInfo[data.data["id"]].offline == true) {
+                                if (UserInfo[socket.id]) {
+                                    if (isSocketUserOffline(targetSocketId)) {
                                         socket.emit("msg", {
                                             cmd: "not",
                                             data: {
@@ -14788,69 +14813,65 @@ io.on("connection", function (socket) {
                                         });
                                         return;
                                     };
-                                    if (UserInfo[data.data["id"]].ismuted == false) {
-                                        socket.to(data.data["id"]).emit("msg", {
-                                            cmd: "not",
-                                            data: {
-                                                topic: "",
-                                                msg: "تم منعك من الحديث في الدردشة",
-                                                user: socket.id,
-                                                force: 0,
-                                            },
+                                    const targetLocal = UserInfo[targetSocketId];
+                                    if (!targetLocal || targetLocal.ismuted == false) {
+                                        emitDirectMsg(targetSocketId, "not", {
+                                            topic: "",
+                                            msg: "تم منعك من الحديث في الدردشة",
+                                            user: socket.id,
+                                            force: 0,
                                         });
-                                        const ismue = online.findIndex((x) => x.id == data.data["id"]);
+                                        const ismue = online.findIndex((x) => x.id == targetSocketId);
                                         if (ismue != -1) {
-                                            UserInfo[data.data["id"]].ismuted = true;
+                                            if (targetLocal) {
+                                                targetLocal.ismuted = true;
+                                            }
                                             online[ismue].meiut = true;
                                             broadcastUserUpdateAllMembers(online[ismue]);
                                         }
 
-                                        UserMuted.push(UserInfo[data.data["id"]].fp);
-                                        savestate({ state: "اسكات", topic: UserInfo[socket.id].topic, ip: UserInfo[socket.id].ip, topic1: UserInfo[data.data["id"]].topic, room: "", time: new Date().getTime() });
-                                        if (UserInfo[data.data["id"]].uid) {
-                                            UsersRepo.updateMute({ muted: true, idreg: UserInfo[data.data["id"]].idreg.split("#")[1] });
+                                        UserMuted.push(targetUser.fp);
+                                        savestate({ state: "اسكات", topic: UserInfo[socket.id].topic, ip: UserInfo[socket.id].ip, topic1: targetUser.topic, room: "", time: new Date().getTime() });
+                                        if (targetUser.uid) {
+                                            UsersRepo.updateMute({ muted: true, idreg: String(targetUser.idreg || "").split("#")[1] });
                                         }
                                     } else {
-                                        socket.to(data.data["id"]).emit("msg", {
-                                            cmd: "not",
-                                            data: {
-                                                topic: "",
-                                                msg: "تم السماح لك بالحديث في الدردشة",
-                                                user: socket.id,
-                                                force: 0,
-                                            },
+                                        emitDirectMsg(targetSocketId, "not", {
+                                            topic: "",
+                                            msg: "تم السماح لك بالحديث في الدردشة",
+                                            user: socket.id,
+                                            force: 0,
                                         });
-                                        savestate({ state: "الغاء اسكات", topic: UserInfo[socket.id].topic, ip: UserInfo[socket.id].ip, topic1: UserInfo[data.data["id"]].topic, room: "", time: new Date().getTime() });
+                                        savestate({ state: "الغاء اسكات", topic: UserInfo[socket.id].topic, ip: UserInfo[socket.id].ip, topic1: targetUser.topic, room: "", time: new Date().getTime() });
                                         UserMuted.splice(
-                                            UserMuted.findIndex((v) => v == UserInfo[data.data["id"]].fp),
+                                            UserMuted.findIndex((v) => v == targetUser.fp),
                                             1
                                         );
-                                        const ismi = online.findIndex((x) => x.id == data.data["id"]);
+                                        const ismi = online.findIndex((x) => x.id == targetSocketId);
                                         if (ismi != -1) {
                                             online[ismi].meiut = false;
-                                            UserInfo[data.data["id"]].ismuted = false;
+                                            if (targetLocal) {
+                                                targetLocal.ismuted = false;
+                                            }
                                             broadcastUserUpdateAllMembers(online[ismi]);
                                         }
 
-                                        if (UserInfo[data.data["id"]].uid) {
-                                            UsersRepo.updateMute({ muted: false, idreg: UserInfo[data.data["id"]].idreg.split("#")[1] });
+                                        if (targetUser.uid) {
+                                            UsersRepo.updateMute({ muted: false, idreg: String(targetUser.idreg || "").split("#")[1] });
                                         }
                                     }
-                                    socket.to(data.data["id"]).emit("msg", {
-                                        cmd: "muted",
-                                        data: {
-                                            id: data.data["id"],
-                                            lid: data.data["id"],
-                                            uid: UserInfo[data.data["id"]].uid,
-                                            ism: UserInfo[data.data["id"]].ismuted,
-                                            topic: UserInfo[data.data["id"]].topic,
-                                        },
+                                    emitDirectMsg(targetSocketId, "muted", {
+                                        id: targetSocketId,
+                                        lid: targetSocketId,
+                                        uid: targetUser.uid,
+                                        ism: !!((UserInfo[targetSocketId] && UserInfo[targetSocketId].ismuted) || targetUser.ismuted),
+                                        topic: targetUser.topic,
                                     });
                                 }
                             }
-                        } else if (UserInfo[socket.id] && UserInfo[data.data["id"]] && data.data["cmd"] == "gift_icon") {
+                        } else if (UserInfo[socket.id] && data.data["cmd"] == "gift_icon") {
                             const sender = UserInfo[socket.id];
-                            const receiver = UserInfo[data.data["id"]];
+                            const receiver = targetUser;
                             if (!sender || !receiver) {
                                 return;
                             }
@@ -14901,20 +14922,17 @@ io.on("connection", function (socket) {
                                 },
                             });
 
-                            socket.to(data.data["id"]).emit("msg", {
-                                cmd: "not",
-                                data: {
-                                    topic: "",
-                                    msg: selectedIcon
-                                        ? "تم إهداءك أيقونة هدية من " + (sender.topic || "مستخدم")
-                                        : "تم إزالة أيقونة الهدية الخاصة بك",
-                                    user: socket.id,
-                                    force: 1,
-                                },
+                            emitDirectMsg(targetSocketId, "not", {
+                                topic: "",
+                                msg: selectedIcon
+                                    ? "تم إهداءك أيقونة هدية من " + (sender.topic || "مستخدم")
+                                    : "تم إزالة أيقونة الهدية الخاصة بك",
+                                user: socket.id,
+                                force: 1,
                             });
-                        } else if (UserInfo[socket.id] && UserInfo[data.data["id"]] && data.data["cmd"] == "gift") {
+                        } else if (UserInfo[socket.id] && data.data["cmd"] == "gift") {
                             const sender = UserInfo[socket.id];
-                            const receiver = UserInfo[data.data["id"]];
+                            const receiver = targetUser;
                             if (!sender || !receiver) {
                                 return;
                             }
@@ -15023,7 +15041,7 @@ io.on("connection", function (socket) {
                                 }
 
                                 receiver.coin = receiverAfter;
-                                const receiverOnlineIndex = getOnlineIndexBySocketIdCached(data.data["id"], true);
+                                const receiverOnlineIndex = getOnlineIndexBySocketIdCached(targetSocketId, true);
                                 if (receiverOnlineIndex != -1) {
                                     online[receiverOnlineIndex].coin = receiverAfter;
                                 }
@@ -15046,14 +15064,11 @@ io.on("connection", function (socket) {
                                 completeGiftIdempotent(idemKey, successMessage);
                                 socket.emit("msg", { cmd: "not", data: successMessage });
 
-                                socket.to(data.data["id"]).emit("msg", {
-                                    cmd: "not",
-                                    data: {
-                                        topic: "",
-                                        msg: "تم إرسال لك هدية من " + (sender.topic || "مستخدم") + " " + "<img src=" + "/gifts_git/" + selectedGift + ">",
-                                        user: socket.id,
-                                        force: 1,
-                                    },
+                                emitDirectMsg(targetSocketId, "not", {
+                                    topic: "",
+                                    msg: "تم إرسال لك هدية من " + (sender.topic || "مستخدم") + " " + "<img src=" + "/gifts_git/" + selectedGift + ">",
+                                    user: socket.id,
+                                    force: 1,
                                 });
                             }).catch((error) => {
                                 GiftIdempotencyStore.delete(idemKey);
@@ -15081,7 +15096,7 @@ io.on("connection", function (socket) {
                                 });
                             });
                         } else if (data.data["cmd"] == "rinvite") {
-                            if (UserInfo[data.data["id"]]) {
+                            if (targetUser) {
                                 if (MyCp != -1) {
                                     if (!ShowPowers[MyCp].loveu) {
                                         socket.emit("msg", {
@@ -15096,7 +15111,7 @@ io.on("connection", function (socket) {
                                         return;
                                     }
 
-                                    if (UserInfo[data.data["id"]].offline == true) {
+                                    if (isSocketUserOffline(targetSocketId)) {
                                         socket.emit("msg", {
                                             cmd: "not",
                                             data: {
@@ -15124,14 +15139,11 @@ io.on("connection", function (socket) {
                                         if (NoTikrar() == false) {
                                             return;
                                         }
-                                        socket.to(data.data["id"]).emit("msg", {
-                                            cmd: "not",
-                                            data: {
-                                                topic: "",
-                                                force: 1,
-                                                msg: " تم نقلك الى غرفة " + getname(data.data["rid"]),
-                                                user: socket.id,
-                                            },
+                                        emitDirectMsg(targetSocketId, "not", {
+                                            topic: "",
+                                            force: 1,
+                                            msg: " تم نقلك الى غرفة " + getname(data.data["rid"]),
+                                            user: socket.id,
                                         });
                                         // savestate({ state: "نقل من الغرفة", topic: UserInfo[socket.id].topic, topic1: UserInfo[data.data["id"]].topic, room: getname(data.data["rid"]), time: new Date().getTime() });
 
@@ -15141,17 +15153,14 @@ io.on("connection", function (socket) {
                                                 state: "نقل إلى غرفة",
                                                 topic: UserInfo[socket.id].topic.split("<").join("&#x3C;"),
                                                 ip: UserInfo[socket.id].ip,
-                                                topic1: UserInfo[data.data["id"]].topic,
+                                                topic1: targetUser.topic,
                                                 room: roomslists[indexr1].topic,
                                                 time: new Date().getTime(),
                                             });
                                         }
-                                        socket.to(data.data["id"]).emit("msg", {
-                                            cmd: "rjoinad",
-                                            data: {
-                                                rid: data.data["rid"],
-                                                pwd: data.data["pwd"],
-                                            },
+                                        emitDirectMsg(targetSocketId, "rjoinad", {
+                                            rid: data.data["rid"],
+                                            pwd: data.data["pwd"],
                                         });
                                     }
                                 }
@@ -15172,7 +15181,7 @@ io.on("connection", function (socket) {
                                 }
 
 
-                                if (UserInfo[data.data["id"]].offline == true) {
+                                if (isSocketUserOffline(targetSocketId)) {
                                     socket.emit("msg", {
                                         cmd: "not",
                                         data: {
@@ -15198,45 +15207,40 @@ io.on("connection", function (socket) {
                                     return;
                                 }
 
-                                socket.to(data.data["id"]).emit("msg", {
-                                    cmd: "not",
-                                    data: {
-                                        topic: "",
-                                        msg: "تم طردك من الغرفه",
-                                        user: socket.id,
-                                        force: 0,
-                                    },
+                                emitDirectMsg(targetSocketId, "not", {
+                                    topic: "",
+                                    msg: "تم طردك من الغرفه",
+                                    user: socket.id,
+                                    force: 0,
                                 });
 
-                                io.to(UserInfo[data.data["id"]].idroom).emit("msg", {
+                                io.to(targetUser.idroom).emit("msg", {
                                     cmd: "msg",
                                     data: {
                                         bg: "none",
                                         class: "hmsg",
-                                        topic: UserInfo[data.data["id"]].topic,
+                                        topic: targetUser.topic,
                                         msg: "( هذا المستخدم تم طرده من الغرفة )",
-                                        roomid: UserInfo[data.data["id"]].idroom,
-                                        pic: UserInfo[data.data["id"]].pic,
-                                        uid: data.data["id"],
+                                        roomid: targetUser.idroom,
+                                        pic: targetUser.pic,
+                                        uid: targetSocketId,
                                     },
                                 });
                                 iskick = true;
                                 setTimeout(function () {
                                     iskick = false;
                                 }, 2000);
-                                BandRoom.push({ user: UserInfo[data.data["id"]].fp, room: UserInfo[data.data["id"]].idroom });
-                                socket.to(data.data["id"]).emit("msg", {
-                                    cmd: "lavedon",
-                                    data: {},
+                                BandRoom.push({ user: targetUser.fp, room: targetUser.idroom });
+                                emitDirectMsg(targetSocketId, "lavedon", {
                                 });
                                 if (UserInfo[socket.id]) {
-                                    const isdesc1 = roomslists.findIndex((x) => x.id == UserInfo[data.data["id"]].idroom);
+                                    const isdesc1 = roomslists.findIndex((x) => x.id == targetUser.idroom);
                                     if (isdesc1 != -1) {
                                         savestate({
                                             state: "طرد من الغرفة",
                                             topic: UserInfo[socket.id].topic.split("<").join("&#x3C;"),
                                             ip: UserInfo[socket.id].ip,
-                                            topic1: UserInfo[data.data["id"]].topic,
+                                            topic1: targetUser.topic,
                                             room: roomslists[isdesc1].topic,
                                             time: new Date().getTime(),
                                         });
@@ -15360,39 +15364,38 @@ io.on("connection", function (socket) {
                                     return;
                                 }
 
-                                socket.to(data.data["id"]).emit("msg", {
-                                    cmd: "not",
-                                    data: {
-                                        force: 1,
-                                        topic: "",
-                                        msg: "تم طردك من الدردشة",
-                                        user: '',
-                                    },
+                                emitDirectMsg(targetSocketId, "not", {
+                                    force: 1,
+                                    topic: "",
+                                    msg: "تم طردك من الدردشة",
+                                    user: '',
                                 });
 
 
-                                UserInfo[data.data["id"]].ismsg = true;
-                                UserDisconnect({ id: data.data["id"], state: 2 });
-                                io.to(data.data["id"]).emit("msg", { cmd: "ev", data: 'window.onbeforeunload = null; location.href="/";' });
+                                if (UserInfo[targetSocketId]) {
+                                    UserInfo[targetSocketId].ismsg = true;
+                                }
+                                UserDisconnect({ id: targetSocketId, state: 2 });
+                                emitDirectMsg(targetSocketId, "ev", 'window.onbeforeunload = null; location.href="/";');
 
-                                if (isgusts(data.data["id"]) == false) {
-                                    io.to(UserInfo[data.data["id"]].idroom).emit("msg", {
+                                if (isgusts(targetSocketId) == false && targetUser.idroom) {
+                                    io.to(targetUser.idroom).emit("msg", {
                                         cmd: "msg",
                                         data: {
                                             bg: "none",
                                             class: "hmsg",
-                                            topic: UserInfo[data.data["id"]].topic,
+                                            topic: targetUser.topic,
                                             msg: "( تم طرد هذا المستخدم )",
-                                            roomid: UserInfo[data.data["id"]].idroom,
-                                            pic: UserInfo[data.data["id"]].pic,
-                                            uid: data.data["id"],
+                                            roomid: targetUser.idroom,
+                                            pic: targetUser.pic,
+                                            uid: targetSocketId,
                                         },
                                     });
                                 };
 
-                                const indedxr1 = roomslists.findIndex((x) => x.id == UserInfo[data.data['id']].idroom);
+                                const indedxr1 = roomslists.findIndex((x) => x.id == targetUser.idroom);
                                 if (indedxr1 != -1) {
-                                    savestate({ state: "طرد", topic: UserInfo[socket.id].topic, ip: UserInfo[socket.id].ip, topic1: UserInfo[data.data["id"]].topic, room: roomslists[indedxr1].topic, time: new Date().getTime() });
+                                    savestate({ state: "طرد", topic: UserInfo[socket.id].topic, ip: UserInfo[socket.id].ip, topic1: targetUser.topic, room: roomslists[indedxr1].topic, time: new Date().getTime() });
                                 }
                             }
                         }
