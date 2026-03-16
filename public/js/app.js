@@ -1124,13 +1124,15 @@ function refreshCarromPanels() {
     $("#carromSpectators").text("المشاهدون: " + ((carromState && parseInt(carromState.spectators, 10)) || 0));
     var mySeat = getCarromPlayerSeat(carromState, myid);
     var canShoot = !!(carromState && carromState.status === "active" && !carromState.shotInProgress && mySeat !== -1 && mySeat === (parseInt(carromState.turnSeat, 10) || 0));
-    $("#carromShootBtn").prop("disabled", !canShoot);
     if (carromStatusText) {
         $("#carromStatusBox").text(carromStatusText);
     } else if (carromState && carromState.lastActionText) {
         $("#carromStatusBox").text(carromState.lastActionText);
     } else {
         $("#carromStatusBox").text("افتح اللعبة من داخل أي غرفة، ثم ابدأ مباراة جديدة أو انضم إلى أحد المقعدين.");
+    }
+    if (canShoot) {
+        $("#carromStatusBox").text("اضبط مكان السترايكر ثم اسحب للخلف وأفلت لتنفيذ الضربة مباشرة.");
     }
 }
 
