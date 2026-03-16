@@ -699,7 +699,33 @@ function ondata(cmd, data) {
                 if (myid) {
                     data.class = "pmsgc";
                     queueMessageRender("#d2", data, function (e) {
-                        e.find(".u-msg").append('<label style="margin-top:2px;color:blue" class="fl chroo fa fa-star">ترقية</label>');
+                        if (!e || !e.length) {
+                            return;
+                        }
+                        e.css({
+                            "background": "linear-gradient(135deg, #fff4d6, #f6deb0)",
+                            "border": "1px solid #c89a45",
+                            "box-shadow": "0 10px 24px rgba(84, 54, 12, 0.18)"
+                        });
+                        e.find(".u-msg").css({
+                            "color": "#111",
+                            "font-weight": "700",
+                            "line-height": "1.9",
+                            "text-shadow": "none"
+                        });
+                        e.find(".u-topic").css({
+                            "color": "#231200",
+                            "background": "rgba(255,255,255,0.35)",
+                            "padding": "2px 8px",
+                            "border": "1px solid rgba(160, 102, 18, 0.22)"
+                        });
+                        e.find(".u-rply").html(
+                            '<div style="display:inline-flex;align-items:center;gap:6px;background:linear-gradient(135deg,#7c4a0f,#d4a54c);color:#111;padding:4px 12px;border-radius:999px;font-weight:700;box-shadow:0 4px 10px rgba(82,51,10,0.18);">' +
+                            '<i class="fa fa-star" style="color:#2a1700;"></i>' +
+                            '<span>ترقية مستوى</span>' +
+                            '</div>'
+                        ).show();
+                        e.find(".u-msg").append('<div style="margin-top:6px;color:#2b1600;font-size:12px;opacity:.88;">إنجاز جديد في الحائط مع نجمة مميزة للاعب</div>');
                     });
                 }
                 new Audio("/imgs/win.mp3").play();

@@ -3152,6 +3152,9 @@ function VerPower(data) {
 
 setInterval(async function () {
     try {
+        if (!isPrimaryPm2Instance()) {
+            return;
+        }
         io.emit("msg", { cmd: "ulist", data: await buildOnlineSnapshotForClient() });
         ListIPAll = [];
     } catch (error) {
@@ -3162,6 +3165,9 @@ setInterval(async function () {
 
 setInterval(function () {
     try {
+        if (!isPrimaryPm2Instance()) {
+            return;
+        }
         resetDir("uploads/sendfile");
     } catch (error) {
         console.log(error);
@@ -4379,14 +4385,28 @@ function BackUpDataBase() {
 };
 
 setInterval(function () {
+    if (!isPrimaryPm2Instance()) {
+        return;
+    }
     BackUpDataBase();
 }, 60000 * 60 * 5);
 
+function isPrimaryPm2Instance() {
+    const instanceId = String(process.env.NODE_APP_INSTANCE || process.env.pm_id || "0");
+    return instanceId === "0";
+}
+
 function WlCMsg() {
     try {
+        if (!isPrimaryPm2Instance()) {
+            return;
+        }
         IntroRepo.createTable().then((table) => {
             if (table) {
                 setTimeout(function () {
+                    if (!isPrimaryPm2Instance()) {
+                        return;
+                    }
                     IntroRepo.getAllIn("d").then((wlc) => {
                         if (wlc.length > 0) {
                             const rdm = randomNumber(0, wlc.length - 1);
