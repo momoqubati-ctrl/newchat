@@ -720,6 +720,9 @@ function brbEscapeHtml(value) {
 
 var carromState = null;
 var carromStatusText = "";
+var carromRenderState = null;
+var carromAnimationFrameId = 0;
+var carromAnimationTimer = null;
 var carromDragState = {
     active: false,
     mode: "",
@@ -988,15 +991,108 @@ function refreshCarromPanels() {
     }
 }
 
+function cloneCarromStateSnapshot(sourceState) {
+    if (!sourceState || typeof sourceState !== "object") {
+        return null;
+    }
+    return {
+        roomId: sourceState.roomId || "",
+        status: sourceState.status || "",
+        turnSeat: parseInt(sourceState.turnSeat, 10) || 0,
+        turnTopic: String(sourceState.turnTopic || ""),
+        shotInProgress: !!sourceState.shotInProgress,
+        winnerTopic: String(sourceState.winnerTopic || ""),
+        players: Array.isArray(sourceState.players) ? sourceState.players.slice(0) : [],
+        scores: Array.isArray(sourceState.scores) ? sourceState.scores.slice(0) : [0, 0],
+        pieces: Array.isArray(sourceState.pieces) ? sourceState.pieces.map(function (piece) {
+            return {
+                id: String(piece.id || ""),
+                kind: String(piece.kind || "dark"),
+                x: Number(piece.x || 0),
+                y: Number(piece.y || 0),
+                r: Number(piece.r || 14),
+                alive: piece.alive !== false
+            };
+        }) : []
+    };
+}
+
+function buildCarromPieceMap(sourceState) {
+    var map = {};
+    if (!sourceState || !Array.isArray(sourceState.pieces)) {
+        return map;
+    }
+    for (var i = 0; i < sourceState.pieces.length; i++) {
+        var piece = sourceState.pieces[i] || {};
+        map[String(piece.id || "piece-" + i)] = piece;
+    }
+    return map;
+}
+
+function stopCarromAnimation() {
+    if (carromAnimationFrameId) {
+        cancelAnimationFrame(carromAnimationFrameId);
+        carromAnimationFrameId = 0;
+    }
+    if (carromAnimationTimer) {
+        clearTimeout(carromAnimationTimer);
+        carromAnimationTimer = null;
+    }
+}
+
+function animateCarromStateTransition(fromState, toState) {
+    stopCarromAnimation();
+    if (!toState) {
+        carromRenderState = null;
+        drawCarromBoard();
+        return;
+    }
+    if (!fromState || !Array.isArray(fromState.pieces) || !fromState.pieces.length) {
+        carromRenderState = cloneCarromStateSnapshot(toState);
+        drawCarromBoard();
+        return;
+    }
+    var duration = toState.shotInProgress ? 180 : 520;
+    var startedAt = Date.now();
+    var fromMap = buildCarromPieceMap(fromState);
+    function tick() {
+        var progress = Math.min(1, (Date.now() - startedAt) / duration);
+        var eased = 1 - Math.pow(1 - progress, 3);
+        var nextRender = cloneCarromStateSnapshot(toState);
+        nextRender.pieces = (toState.pieces || []).map(function (piece) {
+            var prev = fromMap[String(piece.id || "")] || piece;
+            return {
+                id: String(piece.id || ""),
+                kind: String(piece.kind || "dark"),
+                x: Number(prev.x || 0) + (Number(piece.x || 0) - Number(prev.x || 0)) * eased,
+                y: Number(prev.y || 0) + (Number(piece.y || 0) - Number(prev.y || 0)) * eased,
+                r: Number(piece.r || prev.r || 14),
+                alive: piece.alive !== false
+            };
+        });
+        carromRenderState = nextRender;
+        drawCarromBoard();
+        if (progress < 1) {
+            carromAnimationFrameId = requestAnimationFrame(tick);
+        } else {
+            carromAnimationFrameId = 0;
+            carromRenderState = cloneCarromStateSnapshot(toState);
+            drawCarromBoard();
+        }
+    }
+    tick();
+}
+
 function handleCarromStateUpdate(nextState) {
     if (nextState && typeof nextState === "object" && nextState.roomId && String(nextState.roomId) !== getCarromCurrentRoomId()) {
         return;
     }
+    var previousSnapshot = cloneCarromStateSnapshot(carromRenderState || carromState);
     resetCarromDragState();
     carromState = nextState && typeof nextState === "object" ? nextState : null;
     carromStatusText = "";
     refreshCarromPanels();
-    drawCarromBoard();
+    animateCarromStateTransition(previousSnapshot, carromState);
 }
 
 function handleCarromNotice(payload) {
@@ -1159,14 +1255,30 @@ function drawCarromBoard() {
     var center = size / 2;
     ctx.clearRect(0, 0, size, size);
 
-    ctx.fillStyle = "#d4a363";
+    ctx.fillStyle = "#b57a38";
     ctx.fillRect(0, 0, size, size);
-    ctx.fillStyle = "#f3d8a5";
+    var woodGradient = ctx.createLinearGradient(0, 0, size, size);
+    woodGradient.addColorStop(0, "#f8dfb3");
+    woodGradient.addColorStop(0.5, "#e4bb79");
+    woodGradient.addColorStop(1, "#c58848");
+    ctx.fillStyle = woodGradient;
     ctx.fillRect(margin, margin, size - margin * 2, size - margin * 2);
+    ctx.strokeStyle = "rgba(112,66,18,0.28)";
+    ctx.lineWidth = 1;
+    for (var grain = 0; grain < 18; grain++) {
+        var grainY = margin + 12 + grain * 28;
+        ctx.beginPath();
+        ctx.moveTo(margin + 10, grainY);
+        ctx.bezierCurveTo(center - 60, grainY - 8, center + 40, grainY + 8, size - margin - 10, grainY - 4);
+        ctx.stroke();
+    }
 
+    var surfaceGradient = ctx.createLinearGradient(playMargin, playMargin, size - playMargin, size - playMargin);
+    surfaceGradient.addColorStop(0, "#fbecd0");
+    surfaceGradient.addColorStop(1, "#f0d7aa");
     ctx.fillStyle = "#8c5a2b";
     ctx.fillRect(playMargin, playMargin, size - playMargin * 2, size - playMargin * 2);
-    ctx.fillStyle = "#f8e8c9";
+    ctx.fillStyle = surfaceGradient;
     ctx.fillRect(playMargin + 10, playMargin + 10, size - (playMargin + 10) * 2, size - (playMargin + 10) * 2);
 
     ctx.strokeStyle = "#8f6534";
@@ -1181,9 +1293,17 @@ function drawCarromBoard() {
     ];
     ctx.fillStyle = "#503118";
     for (var i = 0; i < pockets.length; i++) {
+        var pocketGlow = ctx.createRadialGradient(pockets[i].x, pockets[i].y, 4, pockets[i].x, pockets[i].y, 32);
+        pocketGlow.addColorStop(0, "rgba(20,10,4,0.95)");
+        pocketGlow.addColorStop(1, "rgba(20,10,4,0.06)");
         ctx.beginPath();
         ctx.arc(pockets[i].x, pockets[i].y, 22, 0, Math.PI * 2);
         ctx.fill();
+        ctx.fillStyle = pocketGlow;
+        ctx.beginPath();
+        ctx.arc(pockets[i].x, pockets[i].y, 34, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#503118";
     }
 
     ctx.strokeStyle = "rgba(121,79,24,0.65)";
@@ -1192,33 +1312,65 @@ function drawCarromBoard() {
     ctx.arc(center, center, 64, 0, Math.PI * 2);
     ctx.stroke();
     ctx.beginPath();
+    ctx.arc(center, center, 18, 0, Math.PI * 2);
+    ctx.fillStyle = "rgba(201,61,61,0.18)";
+    ctx.fill();
+    ctx.strokeStyle = "rgba(166,44,44,0.55)";
+    ctx.stroke();
+    for (var deco = 0; deco < 4; deco++) {
+        var signX = deco < 2 ? playMargin + 72 : size - playMargin - 72;
+        var signY = deco % 2 === 0 ? playMargin + 72 : size - playMargin - 72;
+        ctx.beginPath();
+        ctx.arc(signX, signY, 18, 0, Math.PI * 2);
+        ctx.strokeStyle = "rgba(140,90,43,0.48)";
+        ctx.stroke();
+    }
+    ctx.beginPath();
     ctx.moveTo(playMargin + 42, size - playMargin - 88);
     ctx.lineTo(size - playMargin - 42, size - playMargin - 88);
     ctx.moveTo(playMargin + 42, playMargin + 88);
     ctx.lineTo(size - playMargin - 42, playMargin + 88);
     ctx.stroke();
 
-    if (carromState && Array.isArray(carromState.pieces)) {
-        for (var p = 0; p < carromState.pieces.length; p++) {
-            var piece = carromState.pieces[p] || {};
+    var drawableState = carromRenderState || carromState;
+    if (drawableState && Array.isArray(drawableState.pieces)) {
+        for (var p = 0; p < drawableState.pieces.length; p++) {
+            var piece = drawableState.pieces[p] || {};
             if (piece.alive === false) {
                 continue;
             }
             var fill = "#222";
+            var rim = "rgba(255,255,255,0.18)";
             if (piece.kind === "light") {
                 fill = "#f6f2e7";
+                rim = "#c6b38a";
             } else if (piece.kind === "queen") {
                 fill = "#c93d3d";
             } else if (piece.kind === "striker") {
                 fill = "#4d77c8";
             }
+            var px = parseFloat(piece.x) || center;
+            var py = parseFloat(piece.y) || center;
+            var pr = Math.max(8, parseFloat(piece.r) || 15);
             ctx.beginPath();
-            ctx.fillStyle = fill;
-            ctx.arc(parseFloat(piece.x) || center, parseFloat(piece.y) || center, Math.max(8, parseFloat(piece.r) || 15), 0, Math.PI * 2);
+            ctx.fillStyle = "rgba(73,48,18,0.18)";
+            ctx.ellipse(px + 3, py + 6, pr * 0.9, pr * 0.55, 0, 0, Math.PI * 2);
+            ctx.fill();
+            var pieceGradient = ctx.createRadialGradient(px - (pr * 0.35), py - (pr * 0.45), 1, px, py, pr);
+            pieceGradient.addColorStop(0, piece.kind === "light" ? "#ffffff" : (piece.kind === "queen" ? "#f59c9c" : "#7ca8ff"));
+            pieceGradient.addColorStop(0.7, fill);
+            pieceGradient.addColorStop(1, piece.kind === "light" ? "#d8c9a8" : (piece.kind === "queen" ? "#7d1e1e" : "#234f8d"));
+            ctx.beginPath();
+            ctx.fillStyle = pieceGradient;
+            ctx.arc(px, py, pr, 0, Math.PI * 2);
             ctx.fill();
             ctx.lineWidth = 2;
-            ctx.strokeStyle = piece.kind === "light" ? "#c6b38a" : "rgba(255,255,255,0.18)";
+            ctx.strokeStyle = rim;
             ctx.stroke();
+            ctx.beginPath();
+            ctx.fillStyle = "rgba(255,255,255,0.30)";
+            ctx.arc(px - (pr * 0.28), py - (pr * 0.32), Math.max(2, pr * 0.16), 0, Math.PI * 2);
+            ctx.fill();
         }
     }
 
@@ -1227,11 +1379,25 @@ function drawCarromBoard() {
         var angle = (parseInt($("#carromAngle").val(), 10) || -90) * (Math.PI / 180);
         var power = parseInt($("#carromPower").val(), 10) || 64;
         var lineLength = 70 + (power * 1.8);
+        var endX = preview.x + Math.cos(angle) * lineLength;
+        var endY = preview.y + Math.sin(angle) * lineLength;
         ctx.beginPath();
-        ctx.strokeStyle = "rgba(58, 110, 206, 0.9)";
+        ctx.strokeStyle = "rgba(58, 110, 206, 0.92)";
         ctx.lineWidth = 4;
         ctx.moveTo(preview.x, preview.y);
-        ctx.lineTo(preview.x + Math.cos(angle) * lineLength, preview.y + Math.sin(angle) * lineLength);
+        ctx.lineTo(endX, endY);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(endX, endY);
+        ctx.lineTo(endX - Math.cos(angle - 0.42) * 18, endY - Math.sin(angle - 0.42) * 18);
+        ctx.lineTo(endX - Math.cos(angle + 0.42) * 18, endY - Math.sin(angle + 0.42) * 18);
+        ctx.closePath();
+        ctx.fillStyle = "rgba(58, 110, 206, 0.92)";
+        ctx.fill();
+        ctx.beginPath();
+        ctx.strokeStyle = "rgba(58,110,206,0.22)";
+        ctx.lineWidth = 10;
+        ctx.arc(preview.x, preview.y, 26 + (power * 0.16), angle - 0.28, angle + 0.28);
         ctx.stroke();
         ctx.beginPath();
         ctx.fillStyle = "rgba(77,119,200,0.24)";

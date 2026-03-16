@@ -1144,11 +1144,14 @@ function resolveCarromDiscCollision(a, b) {
     if (impact > 0) {
         return;
     }
-    const impulse = -impact;
-    a.vx += -impulse * nx;
-    a.vy += -impulse * ny;
-    b.vx += impulse * nx;
-    b.vy += impulse * ny;
+    const aMass = Number(a.mass || 1);
+    const bMass = Number(b.mass || 1);
+    const restitution = 0.96;
+    const impulse = (-(1 + restitution) * impact) / ((1 / aMass) + (1 / bMass));
+    a.vx += (-impulse * nx) / aMass;
+    a.vy += (-impulse * ny) / aMass;
+    b.vx += (impulse * nx) / bMass;
+    b.vy += (impulse * ny) / bMass;
 }
 
 function maybeFinishCarromGame(game) {
@@ -1177,9 +1180,10 @@ function simulateCarromShot(game, seat, angleDeg, powerValue, offsetValue, playe
         x: carromClamp((CARROM_BOARD_SIZE / 2) + (offset * 0.92), CARROM_PLAY_MIN + 22, CARROM_PLAY_MAX - 22),
         y: seat === 0 ? (CARROM_BOARD_SIZE - CARROM_OUTER_MARGIN - CARROM_BASELINE_OFFSET) : (CARROM_OUTER_MARGIN + CARROM_BASELINE_OFFSET),
         r: 18,
-        vx: Math.cos(angle) * (power * 0.23),
-        vy: Math.sin(angle) * (power * 0.23),
-        alive: true
+        vx: Math.cos(angle) * (power * 0.205),
+        vy: Math.sin(angle) * (power * 0.205),
+        alive: true,
+        mass: 1.25
     };
     const discs = (game.pieces || []).filter((piece) => piece.alive !== false).map((piece) => ({
         id: piece.id,
@@ -1189,7 +1193,8 @@ function simulateCarromShot(game, seat, angleDeg, powerValue, offsetValue, playe
         r: Number(piece.r || 14),
         vx: 0,
         vy: 0,
-        alive: true
+        alive: true,
+        mass: piece.kind === "queen" ? 0.98 : 1
     }));
     discs.push(striker);
     const pockets = [
@@ -1200,29 +1205,43 @@ function simulateCarromShot(game, seat, angleDeg, powerValue, offsetValue, playe
     ];
     const pocketed = [];
     let strikerPocketed = false;
-    for (let step = 0; step < 260; step += 1) {
+    for (let step = 0; step < 420; step += 1) {
         for (let i = 0; i < discs.length; i += 1) {
             const disc = discs[i];
             if (!disc.alive) {
                 continue;
             }
+            for (let p = 0; p < pockets.length; p += 1) {
+                const pdx = pockets[p].x - disc.x;
+                const pdy = pockets[p].y - disc.y;
+                const pocketDistance = Math.sqrt(pdx * pdx + pdy * pdy) || 1;
+                if (pocketDistance < 68) {
+                    const pull = (68 - pocketDistance) / 68 * 0.085;
+                    disc.vx += (pdx / pocketDistance) * pull;
+                    disc.vy += (pdy / pocketDistance) * pull;
+                }
+            }
             disc.x += disc.vx;
             disc.y += disc.vy;
-            disc.vx *= 0.991;
-            disc.vy *= 0.991;
+            disc.vx *= 0.988;
+            disc.vy *= 0.988;
             if (disc.x <= CARROM_PLAY_MIN + disc.r) {
                 disc.x = CARROM_PLAY_MIN + disc.r;
-                disc.vx *= -0.92;
+                disc.vx *= -0.88;
+                disc.vy *= 0.992;
             } else if (disc.x >= CARROM_PLAY_MAX - disc.r) {
                 disc.x = CARROM_PLAY_MAX - disc.r;
-                disc.vx *= -0.92;
+                disc.vx *= -0.88;
+                disc.vy *= 0.992;
             }
             if (disc.y <= CARROM_PLAY_MIN + disc.r) {
                 disc.y = CARROM_PLAY_MIN + disc.r;
-                disc.vy *= -0.92;
+                disc.vy *= -0.88;
+                disc.vx *= 0.992;
             } else if (disc.y >= CARROM_PLAY_MAX - disc.r) {
                 disc.y = CARROM_PLAY_MAX - disc.r;
-                disc.vy *= -0.92;
+                disc.vy *= -0.88;
+                disc.vx *= 0.992;
             }
             for (let p = 0; p < pockets.length; p += 1) {
                 const dx = disc.x - pockets[p].x;
@@ -1258,7 +1277,7 @@ function simulateCarromShot(game, seat, angleDeg, powerValue, offsetValue, playe
             if (!discs[m].alive) {
                 continue;
             }
-            if (Math.abs(discs[m].vx) > 0.12 || Math.abs(discs[m].vy) > 0.12) {
+            if (Math.abs(discs[m].vx) > 0.05 || Math.abs(discs[m].vy) > 0.05) {
                 moving = true;
                 break;
             }
