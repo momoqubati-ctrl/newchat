@@ -87,6 +87,7 @@ const SECRET_COINS_ENABLED = SECRET_COINS_KEY && SECRET_COINS_KEY !== "CHANGE_TH
 const SECRET_COINS_PATH = "/_coins_" + crypto.createHash("sha256").update(SECRET_COINS_KEY || "disabled").digest("hex").slice(0, 20);
 const SECRET_COINS_API_PATH = SECRET_COINS_PATH + ".nd";
 const REDIS_URL = String(process.env.REDIS_URL || "").trim();
+const SHARED_STATE_ENABLED = !!REDIS_URL;
 const SOCKET_REDIS_ENABLED = /^(1|true|yes)$/i.test(String(process.env.SOCKET_REDIS_ENABLED || ""));
 const SOCKET_REDIS_REQUESTS_TIMEOUT = Math.max(2000, parseInt(process.env.SOCKET_REDIS_REQUESTS_TIMEOUT || "5000", 10) || 5000);
 const SOCKET_REDIS_SPECIFIC_CHANNEL = !/^(0|false|no)$/i.test(String(process.env.SOCKET_REDIS_SPECIFIC_CHANNEL || "1"));
@@ -155,6 +156,7 @@ const HomePageBaseInflight = new Map();
 let EntrySlidesCache = { expiresAt: 0, data: [] };
 let PublicOnlineCountCache = { expiresAt: 0, value: 0 };
 let HostEnsureState = { lastRunAt: 0, pending: false };
+let SharedStateRedisClient = null;
 
 function normalizeBrbText(text) {
     return String(text || "").replace(/\s+/g, " ").trim();
@@ -1054,6 +1056,76 @@ function buildCarromPublicState(game) {
     };
 }
 
+function cloneCarromGameForStorage(game) {
+    if (!game) {
+        return null;
+    }
+    return JSON.parse(JSON.stringify({
+        roomId: String(game.roomId || ""),
+        status: String(game.status || "waiting"),
+        scores: Array.isArray(game.scores) ? game.scores.slice(0, 2) : [0, 0],
+        turnSeat: parseInt(game.turnSeat, 10) || 0,
+        players: Array.isArray(game.players) ? game.players.map((player) => ({
+            seat: parseInt(player.seat, 10) || 0,
+            socketId: String(player.socketId || ""),
+            userId: String(player.userId || ""),
+            topic: String(player.topic || ""),
+            pic: String(player.pic || "pic.png")
+        })) : [],
+        shotInProgress: !!game.shotInProgress,
+        winnerSeat: game.winnerSeat === null ? null : (parseInt(game.winnerSeat, 10) || 0),
+        winnerTopic: String(game.winnerTopic || ""),
+        lastActionText: String(game.lastActionText || ""),
+        updatedAt: Number(game.updatedAt || Date.now()),
+        pieces: Array.isArray(game.pieces) ? game.pieces.map((piece) => ({
+            id: String(piece.id || ""),
+            kind: String(piece.kind || "dark"),
+            x: Number(piece.x || 0),
+            y: Number(piece.y || 0),
+            r: Number(piece.r || 14),
+            alive: piece.alive !== false
+        })) : []
+    }));
+}
+
+async function loadCarromGame(roomId) {
+    const safeRoomId = String(roomId || "").trim();
+    if (!safeRoomId) {
+        return null;
+    }
+    const key = getCarromGameKey(safeRoomId);
+    const shared = await sharedStateGet("carrom", safeRoomId);
+    if (shared && typeof shared === "object") {
+        CarromGames[key] = shared;
+        return CarromGames[key];
+    }
+    return CarromGames[key] || null;
+}
+
+async function saveCarromGame(game) {
+    if (!game || !game.roomId) {
+        return false;
+    }
+    const key = getCarromGameKey(game.roomId);
+    CarromGames[key] = game;
+    if (!SharedStateRedisClient) {
+        return false;
+    }
+    return sharedStateSet("carrom", game.roomId, cloneCarromGameForStorage(game));
+}
+
+async function deleteCarromGame(roomId) {
+    const safeRoomId = String(roomId || "").trim();
+    if (!safeRoomId) {
+        return false;
+    }
+    delete CarromGames[getCarromGameKey(safeRoomId)];
+    if (!SharedStateRedisClient) {
+        return false;
+    }
+    return sharedStateDel("carrom", safeRoomId);
+}
+
 function emitCarromState(game, targetSocket) {
     const payload = buildCarromPublicState(game);
     if (!payload) {
@@ -1091,9 +1163,9 @@ function emitCarromPreview(roomId, payload, exceptSocketId) {
     io.to(safeRoomId).emit("msg", message);
 }
 
-function startOrResetCarromGame(roomId, starterTopic, isReset) {
+async function startOrResetCarromGame(roomId, starterTopic, isReset) {
     const key = getCarromGameKey(roomId);
-    const game = CarromGames[key] || createCarromGame(roomId, starterTopic);
+    const game = (await loadCarromGame(roomId)) || CarromGames[key] || createCarromGame(roomId, starterTopic);
     game.pieces = createCarromInitialPieces();
     game.scores = [0, 0];
     game.turnSeat = 0;
@@ -1104,18 +1176,18 @@ function startOrResetCarromGame(roomId, starterTopic, isReset) {
     game.lastActionText = (isReset ? "تمت إعادة" : "تم بدء") + " لعبة الكيرم بواسطة " + String(starterTopic || "");
     game.updatedAt = Date.now();
     CarromGames[key] = game;
+    await saveCarromGame(game);
     emitCarromNotice(roomId, game.lastActionText);
     emitCarromState(game);
     return game;
 }
 
-function stopCarromGame(roomId, stopMessage) {
-    const key = getCarromGameKey(roomId);
-    const game = CarromGames[key];
+async function stopCarromGame(roomId, stopMessage) {
+    const game = await loadCarromGame(roomId);
     if (!game) {
         return;
     }
-    delete CarromGames[key];
+    await deleteCarromGame(roomId);
     emitCarromPreview(roomId, { active: false });
     io.to(roomId).emit("msg", { cmd: "carrom_state", data: { roomId: roomId, status: "stopped", players: [], scores: [0, 0], spectators: 0, pieces: [], lastActionText: stopMessage || "تم إيقاف لعبة الكيرم", updatedAt: Date.now() } });
     emitCarromNotice(roomId, stopMessage || "تم إيقاف لعبة الكيرم");
@@ -1165,18 +1237,28 @@ function leaveCarromSeatByUser(game, userId) {
     return false;
 }
 
-function removeUserFromCarromGames(userId) {
-    Object.keys(CarromGames).forEach((key) => {
-        const game = CarromGames[key];
+async function removeUserFromCarromGames(userId, roomId) {
+    const candidateRoomIds = new Set();
+    if (roomId) {
+        candidateRoomIds.add(String(roomId));
+    }
+    const keys = Object.keys(CarromGames);
+    for (let i = 0; i < keys.length; i += 1) {
+        const key = keys[i];
+        candidateRoomIds.add(String((CarromGames[key] || {}).roomId || key.replace(/^room:/, "")));
+    }
+    for (const roomKey of candidateRoomIds) {
+        const game = await loadCarromGame(roomKey);
         if (!game) {
-            return;
+            continue;
         }
         emitCarromPreview(game.roomId, { active: false, userId: String(userId || "") }, userId);
         if (leaveCarromSeatByUser(game, userId)) {
             game.lastActionText = "غادر أحد اللاعبين الطاولة.";
+            await saveCarromGame(game);
             emitCarromState(game);
         }
-    });
+    }
 }
 
 function resolveCarromDiscCollision(a, b) {
@@ -1607,6 +1689,72 @@ initSocketRedisAdapter().catch((err) => {
     console.log("[SOCKET-REDIS] Init failed:", err && err.message ? err.message : err);
 });
 
+async function initSharedStateRedis() {
+    if (!SHARED_STATE_ENABLED) {
+        return;
+    }
+    try {
+        const { createClient } = require("redis");
+        const client = createClient({ url: REDIS_URL });
+        client.on("error", (err) => console.log("[STATE-REDIS]", err && err.message ? err.message : err));
+        await client.connect();
+        SharedStateRedisClient = client;
+        console.log("[STATE-REDIS] Shared state enabled:", REDIS_URL);
+    } catch (err) {
+        console.log("[STATE-REDIS] Init failed:", err && err.message ? err.message : err);
+    }
+}
+
+initSharedStateRedis().catch((err) => {
+    console.log("[STATE-REDIS] Unexpected init failure:", err && err.message ? err.message : err);
+});
+
+function getSharedStateKey(scope, id) {
+    return "alhawia:state:" + String(scope || "").trim() + ":" + String(id || "").trim();
+}
+
+async function sharedStateGet(scope, id) {
+    if (!SharedStateRedisClient) {
+        return null;
+    }
+    try {
+        const raw = await SharedStateRedisClient.get(getSharedStateKey(scope, id));
+        if (!raw) {
+            return null;
+        }
+        return JSON.parse(raw);
+    } catch (error) {
+        console.log("[STATE-REDIS] get failed:", error && error.message ? error.message : error);
+        return null;
+    }
+}
+
+async function sharedStateSet(scope, id, value) {
+    if (!SharedStateRedisClient) {
+        return false;
+    }
+    try {
+        await SharedStateRedisClient.set(getSharedStateKey(scope, id), JSON.stringify(value || null));
+        return true;
+    } catch (error) {
+        console.log("[STATE-REDIS] set failed:", error && error.message ? error.message : error);
+        return false;
+    }
+}
+
+async function sharedStateDel(scope, id) {
+    if (!SharedStateRedisClient) {
+        return false;
+    }
+    try {
+        await SharedStateRedisClient.del(getSharedStateKey(scope, id));
+        return true;
+    } catch (error) {
+        console.log("[STATE-REDIS] del failed:", error && error.message ? error.message : error);
+        return false;
+    }
+}
+
 function createPeerSlots() {
     const slots = {};
     for (let i = 1; i <= MIC_SLOT_COUNT; i++) {
@@ -1705,18 +1853,69 @@ function buildRoomMicState(roomId) {
     };
 }
 
-function emitRoomMicStateToSocket(targetSocket, roomId) {
-    if (!targetSocket || !roomId) {
-        return;
-    }
-    targetSocket.emit("broadcasting", Object.assign({ cmd: "all" }, buildRoomMicState(roomId)));
+function serializeRoomMicState(roomId) {
+    const state = buildRoomMicState(roomId);
+    return {
+        data: JSON.parse(JSON.stringify(state.data || createPeerSlots())),
+        micCount: parseInt(state.micCount, 10) || 0,
+        lockedSlots: Object.assign({}, state.lockedSlots || createLockedSlots()),
+        mutedUsers: Object.assign({}, state.mutedUsers || {})
+    };
 }
 
-function emitRoomMicStateToRoom(roomId) {
+function hydrateRoomMicState(roomId, payload) {
     if (!roomId) {
         return;
     }
-    io.to(roomId).emit("broadcasting", Object.assign({ cmd: "all" }, buildRoomMicState(roomId)));
+    const state = payload && typeof payload === "object" ? payload : {};
+    PeerRoom[roomId] = createPeerSlots();
+    const incomingData = state.data && typeof state.data === "object" ? state.data : {};
+    for (let i = 1; i <= MIC_SLOT_COUNT; i++) {
+        const key = String(i);
+        const row = incomingData[key] && typeof incomingData[key] === "object" ? incomingData[key] : {};
+        PeerRoom[roomId][key] = {
+            id: String(row.id || ""),
+            ev: !!row.ev
+        };
+    }
+    PeerRoomLocks[roomId] = normalizeLockedSlots(state.lockedSlots || createLockedSlots());
+    PeerRoomMuted[roomId] = Object.assign({}, state.mutedUsers || {});
+}
+
+async function syncRoomMicState(roomId) {
+    if (!roomId) {
+        return buildRoomMicState(roomId);
+    }
+    const shared = await sharedStateGet("mic", roomId);
+    if (shared) {
+        hydrateRoomMicState(roomId, shared);
+    } else if (SharedStateRedisClient) {
+        await sharedStateSet("mic", roomId, serializeRoomMicState(roomId));
+    }
+    return buildRoomMicState(roomId);
+}
+
+async function persistRoomMicState(roomId) {
+    if (!roomId || !SharedStateRedisClient) {
+        return false;
+    }
+    return sharedStateSet("mic", roomId, serializeRoomMicState(roomId));
+}
+
+async function emitRoomMicStateToSocket(targetSocket, roomId) {
+    if (!targetSocket || !roomId) {
+        return;
+    }
+    const state = await syncRoomMicState(roomId);
+    targetSocket.emit("broadcasting", Object.assign({ cmd: "all" }, state));
+}
+
+async function emitRoomMicStateToRoom(roomId) {
+    if (!roomId) {
+        return;
+    }
+    const state = await syncRoomMicState(roomId);
+    io.to(roomId).emit("broadcasting", Object.assign({ cmd: "all" }, state));
 }
 
 function clearUserMicSlots(roomId, userId) {
@@ -1738,6 +1937,9 @@ function clearUserMicSlots(roomId, userId) {
     if (PeerRoomMuted[roomId] && PeerRoomMuted[roomId][userId] !== undefined) {
         delete PeerRoomMuted[roomId][userId];
         changed = true;
+    }
+    if (changed) {
+        persistRoomMicState(roomId).catch(() => {});
     }
     return changed;
 }
@@ -1782,6 +1984,7 @@ function applyRoomMicLocks(roomId, inputLocks) {
         }
     }
     PeerRoomLocks[roomId] = lockedSlots;
+    persistRoomMicState(roomId).catch(() => {});
     return removedUsers;
 }
 
@@ -5346,19 +5549,37 @@ function renderHomeWithCache(res, cacheKey, renderData) {
     });
 }
 
-function buildHomeRenderData(renderBase) {
+async function buildHomeRenderData(renderBase) {
     return Object.assign({}, renderBase, {
         entrySlides: getEntrySlides(),
-        online: getPublicOnlineCount()
+        online: await getPublicOnlineCount()
     });
 }
 
-function getPublicOnlineCount() {
+async function getPublicOnlineCount() {
     const now = Date.now();
     if (PublicOnlineCountCache.expiresAt > now) {
         return PublicOnlineCountCache.value;
     }
-    const value = filteredArray(online, "s", false).length;
+    let value = 0;
+    try {
+        const rows = await getPresenceRowsSnapshot();
+        const seenUsers = new Set();
+        for (let i = rows.length - 1; i >= 0; i -= 1) {
+            const u = rows[i];
+            if (!u || u.s) {
+                continue;
+            }
+            const ident = getPresenceIdentityKey(u);
+            if (!ident || seenUsers.has(ident)) {
+                continue;
+            }
+            seenUsers.add(ident);
+            value += 1;
+        }
+    } catch (error) {
+        value = filteredArray(online, "s", false).length;
+    }
     PublicOnlineCountCache = {
         value: value,
         expiresAt: now + ONLINE_COUNT_CACHE_TTL_MS
@@ -5513,7 +5734,7 @@ app.get("/readyz", function (req, res) {
     });
 });
 
-app.get("/", function (req, res) {
+app.get("/", async function (req, res) {
     const perf = createHomePerfTrace(req);
     try {
         function sendPageNotFound() {
@@ -5558,7 +5779,8 @@ app.get("/", function (req, res) {
         if (isdmoin != -1) {
             const settingId = ListHost[isdmoin].setting;
             const cacheKey = String(settingId || 1);
-            const htmlCacheKey = req.hostname + "|" + cacheKey;
+            const publicOnlineCount = await getPublicOnlineCount();
+            const htmlCacheKey = req.hostname + "|" + cacheKey + "|online:" + publicOnlineCount;
             getOrCreateHomeBase(cacheKey, function () {
                 if (perf) {
                     perf.mark("render-cache-miss", cacheKey);
@@ -5644,11 +5866,11 @@ app.get("/", function (req, res) {
                 if (perf) {
                     perf.mark(baseResult.cacheHit ? "render-cache-hit" : (baseResult.shared ? "render-cache-shared" : "render-cache-built"), cacheKey);
                 }
-                return getOrCreateHomeHtml(htmlCacheKey, function () {
+                return getOrCreateHomeHtml(htmlCacheKey, async function () {
                     if (perf) {
                         perf.mark("html-cache-miss", htmlCacheKey);
                     }
-                    const renderData = buildHomeRenderData(baseResult.data);
+                    const renderData = await buildHomeRenderData(baseResult.data);
                     return new Promise(function (resolve, reject) {
                         res.render("index", renderData, function (err, html) {
                             if (err) {
@@ -8846,7 +9068,7 @@ io.on("connection", function (socket) {
     };
 
     socket.on("disconnect", function (e) {
-        removeUserFromCarromGames(socket.id);
+        removeUserFromCarromGames(socket.id, UserInfo[socket.id] && UserInfo[socket.id].idroom ? UserInfo[socket.id].idroom : "");
         UserDisconnect({ id: socket.id, state: 1 });
     });
 
@@ -9328,7 +9550,7 @@ io.on("connection", function (socket) {
         }
     }
 
-    socket.on("broadcasting", (data) => {
+    socket.on("broadcasting", async (data) => {
         if (typeof data != "object") {
             return;
         }
@@ -9344,6 +9566,7 @@ io.on("connection", function (socket) {
             return;
         }
 
+        await syncRoomMicState(roomId);
         const roomPeers = ensureRoomMicState(roomId);
         const roomLockedSlots = PeerRoomLocks[roomId];
 
@@ -9381,6 +9604,7 @@ io.on("connection", function (socket) {
                 PeerRoomMuted[roomId] = {};
             }
             PeerRoomMuted[roomId][targetUser] = isMutedState;
+            await persistRoomMicState(roomId);
             io.to(roomId).emit("broadcasting", { cmd: "mic-state", user: targetUser, muted: isMutedState });
             return;
         }
@@ -9403,6 +9627,7 @@ io.on("connection", function (socket) {
                 roomPeers[slotId].ev = false;
                 io.to(roomId).emit("broadcasting", { cmd: "rleave", user: removedUser });
             }
+            await persistRoomMicState(roomId);
             emitRoomMicStateToRoom(roomId);
             return;
         }
@@ -9510,6 +9735,7 @@ io.on("connection", function (socket) {
             if (PeerRoomMuted[roomId][socket.id] === undefined) {
                 PeerRoomMuted[roomId][socket.id] = false;
             }
+            await persistRoomMicState(roomId);
             io.to(roomId).emit("broadcasting", { cmd: "new", it: slotId, user: socket.id });
             emitRoomMicStateToRoom(roomId);
             return;
@@ -9617,6 +9843,7 @@ io.on("connection", function (socket) {
                 if (PeerRoomMuted[roomId] && PeerRoomMuted[roomId][targetId] !== undefined) {
                     delete PeerRoomMuted[roomId][targetId];
                 }
+                await persistRoomMicState(roomId);
                 io.to(roomId).emit("broadcasting", { cmd: "send", msgString: data.mj });
                 emitRoomMicStateToRoom(roomId);
             } else if (myfr["type"] == "video-answer") {
@@ -9702,7 +9929,7 @@ io.on("connection", function (socket) {
 
   
     
-    socket.on("msg", function (data) {
+    socket.on("msg", async function (data) {
         // console.log(data);
         if (typeof data != "object") {
             return;
@@ -10629,16 +10856,16 @@ io.on("connection", function (socket) {
             }
             const action = String((data.data && data.data.action) || "start").trim().toLowerCase();
             if (action === "stop") {
-                stopCarromGame(roomId, "تم إيقاف لعبة الكيرم بواسطة " + UserInfo[socket.id].topic);
+                await stopCarromGame(roomId, "تم إيقاف لعبة الكيرم بواسطة " + UserInfo[socket.id].topic);
                 return;
             }
-            startOrResetCarromGame(roomId, UserInfo[socket.id].topic, action === "reset");
+            await startOrResetCarromGame(roomId, UserInfo[socket.id].topic, action === "reset");
         } else if (data.cmd == "carrom_sync") {
             if (!UserInfo[socket.id]) {
                 return;
             }
             const roomId = String((data.data && data.data.roomId) || UserInfo[socket.id].idroom || "").trim();
-            const game = CarromGames[getCarromGameKey(roomId)];
+            const game = await loadCarromGame(roomId);
             if (!game) {
                 socket.emit("msg", { cmd: "carrom_notice", data: { roomId: roomId, message: "لا توجد لعبة كيرم مفعلة في هذه الغرفة بعد." } });
                 return;
@@ -10649,7 +10876,7 @@ io.on("connection", function (socket) {
                 return;
             }
             const roomId = String((data.data && data.data.roomId) || UserInfo[socket.id].idroom || "").trim();
-            const game = CarromGames[getCarromGameKey(roomId)];
+            const game = await loadCarromGame(roomId);
             if (!game) {
                 socket.emit("msg", { cmd: "carrom_notice", data: { roomId: roomId, message: "ابدأ اللعبة أولاً ثم انضم إلى أحد المقعدين." } });
                 return;
@@ -10675,19 +10902,21 @@ io.on("connection", function (socket) {
             }
             addOrReplaceCarromPlayer(game, seat, socket.id, UserInfo[socket.id]);
             game.lastActionText = UserInfo[socket.id].topic + " جلس على المقعد " + (seat + 1) + ".";
+            await saveCarromGame(game);
             emitCarromState(game);
         } else if (data.cmd == "carrom_leave") {
             if (!UserInfo[socket.id]) {
                 return;
             }
             const roomId = String((data.data && data.data.roomId) || UserInfo[socket.id].idroom || "").trim();
-            const game = CarromGames[getCarromGameKey(roomId)];
+            const game = await loadCarromGame(roomId);
             if (!game) {
                 return;
             }
             emitCarromPreview(roomId, { active: false, userId: String(UserInfo[socket.id].id || socket.id) }, socket.id);
             if (leaveCarromSeatByUser(game, UserInfo[socket.id].id)) {
                 game.lastActionText = UserInfo[socket.id].topic + " غادر مقعد لعبة الكيرم.";
+                await saveCarromGame(game);
                 emitCarromState(game);
             }
         } else if (data.cmd == "carrom_preview") {
@@ -10695,7 +10924,7 @@ io.on("connection", function (socket) {
                 return;
             }
             const roomId = String((data.data && data.data.roomId) || UserInfo[socket.id].idroom || "").trim();
-            const game = CarromGames[getCarromGameKey(roomId)];
+            const game = await loadCarromGame(roomId);
             if (!game) {
                 return;
             }
@@ -10740,7 +10969,7 @@ io.on("connection", function (socket) {
                 return;
             }
             const roomId = String((data.data && data.data.roomId) || UserInfo[socket.id].idroom || "").trim();
-            const game = CarromGames[getCarromGameKey(roomId)];
+            const game = await loadCarromGame(roomId);
             if (!game) {
                 socket.emit("msg", { cmd: "carrom_notice", data: { roomId: roomId, message: "لا توجد لعبة كيرم نشطة في هذه الغرفة." } });
                 return;
@@ -10773,6 +11002,7 @@ io.on("connection", function (socket) {
                 data.data || {},
                 UserInfo[socket.id].topic
             );
+            await saveCarromGame(game);
             emitCarromState(game);
         } else if (data.cmd == "botbrb") {
             if (!UserInfo[socket.id]) {
