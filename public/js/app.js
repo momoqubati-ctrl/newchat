@@ -723,6 +723,7 @@ var carromStatusText = "";
 var carromRenderState = null;
 var carromAnimationFrameId = 0;
 var carromAnimationTimer = null;
+var carromRemotePreview = null;
 var carromDragState = {
     active: false,
     mode: "",
@@ -738,7 +739,8 @@ var carromFxState = {
     audioContext: null,
     lastPocketAt: 0,
     lastShotAt: 0,
-    rafPending: false
+    rafPending: false,
+    lastPreviewSentAt: 0
 };
 
 function canManageCarromGame() {
@@ -937,6 +939,43 @@ function sendCarromSync() {
     }
     send("carrom_sync", {
         roomId: getCarromCurrentRoomId()
+    });
+}
+
+function sendCarromPreview(payload) {
+    if (!getCarromCurrentRoomId()) {
+        return;
+    }
+    send("carrom_preview", $.extend({
+        roomId: getCarromCurrentRoomId()
+    }, payload || {}));
+}
+
+function broadcastCarromDragPreview(active) {
+    if (!canInteractWithCarromBoard()) {
+        return;
+    }
+    var now = Date.now();
+    if (active && (now - carromFxState.lastPreviewSentAt) < 32) {
+        return;
+    }
+    carromFxState.lastPreviewSentAt = now;
+    if (!active || !carromDragState.pullPoint) {
+        sendCarromPreview({ active: false });
+        return;
+    }
+    sendCarromPreview({
+        active: true,
+        angle: parseFloat($("#carromAngle").val()) || -90,
+        power: parseFloat($("#carromPower").val()) || 64,
+        offset: parseFloat($("#carromOffset").val()) || 0,
+        pullPoint: {
+            x: Number(carromDragState.pullPoint.x || 0),
+            y: Number(carromDragState.pullPoint.y || 0),
+            dx: Number(carromDragState.pullPoint.dx || 0),
+            dy: Number(carromDragState.pullPoint.dy || 0),
+            length: Number(carromDragState.pullPoint.length || 0)
+        }
     });
 }
 
@@ -1265,6 +1304,9 @@ function handleCarromStateUpdate(nextState) {
         carromFxState.lastPocketAt = Date.now();
         playCarromPocketSound();
     }
+    if (carromState && carromState.shotInProgress) {
+        carromRemotePreview = null;
+    }
     refreshCarromPanels();
     animateCarromStateTransition(previousSnapshot, carromState);
 }
@@ -1278,6 +1320,36 @@ function handleCarromNotice(payload) {
     }
     carromStatusText = String(payload.message || "").trim();
     refreshCarromPanels();
+}
+
+function handleCarromPreviewUpdate(payload) {
+    if (!payload || payload.roomId && String(payload.roomId) !== getCarromCurrentRoomId()) {
+        return;
+    }
+    if (!payload.active) {
+        carromRemotePreview = null;
+        queueCarromBoardRedraw();
+        return;
+    }
+    if (String(payload.userId || "") === String(myid || "")) {
+        return;
+    }
+    carromRemotePreview = {
+        userId: String(payload.userId || ""),
+        topic: String(payload.topic || ""),
+        seat: parseInt(payload.seat, 10) || 0,
+        angle: Number(payload.angle || -90),
+        power: Number(payload.power || 64),
+        offset: Number(payload.offset || 0),
+        pullPoint: payload.pullPoint && typeof payload.pullPoint === "object" ? {
+            x: Number(payload.pullPoint.x || 0),
+            y: Number(payload.pullPoint.y || 0),
+            dx: Number(payload.pullPoint.dx || 0),
+            dy: Number(payload.pullPoint.dy || 0),
+            length: Number(payload.pullPoint.length || 0)
+        } : null
+    };
+    queueCarromBoardRedraw();
 }
 
 function canInteractWithCarromBoard() {
@@ -1475,6 +1547,7 @@ function applyCarromAimFromPoint(point) {
         length: shot.length
     };
     setCarromControlValues(null, shot.angle, shot.power, true);
+    broadcastCarromDragPreview(true);
 }
 
 function applyCarromOffsetFromPoint(point) {
@@ -1485,6 +1558,7 @@ function applyCarromOffsetFromPoint(point) {
     var boardSize = 620;
     var normalizedOffset = (point.x - (boardSize / 2)) / 0.92;
     setCarromControlValues(normalizedOffset, null, null, true);
+    broadcastCarromDragPreview(false);
 }
 
 function resetCarromDragState() {
@@ -1562,6 +1636,7 @@ function handleCarromPointerUp(evt) {
         length: carromDragState.pullPoint.length
     } : null;
     resetCarromDragState();
+    broadcastCarromDragPreview(false);
     try {
         evt.target.releasePointerCapture(evt.pointerId);
     } catch (e) {}
@@ -2040,6 +2115,63 @@ function drawCarromBoard() {
         ctx.textAlign = "center";
         ctx.fillText(carromDragState.active ? "اسحب للإفلات" : "اسحب للتصويب", previewDraw.x, previewDraw.y - 28);
     }
+    if (carromRemotePreview && carromState && carromState.status === "active" && !carromState.shotInProgress) {
+        var remoteSeat = parseInt(carromRemotePreview.seat, 10) || 0;
+        var remotePreview = {
+            x: Math.max(playMargin + 26, Math.min(size - playMargin - 26, (size / 2) + (Math.max(-220, Math.min(220, carromRemotePreview.offset)) * 0.92))),
+            y: remoteSeat === 0 ? (size - 78 - 88) : (78 + 88)
+        };
+        var remoteDraw = carromProjectPoint(remotePreview, size);
+        var remoteAngle = (carromRemotePreview.angle || -90) * (Math.PI / 180);
+        var remoteDisplayAngle = shouldFlipCarromPerspective() ? (remoteAngle + Math.PI) : remoteAngle;
+        var remotePower = carromRemotePreview.power || 64;
+        var remoteLineLength = 60 + (remotePower * 1.5);
+        var remoteEnd = carromProjectPoint({
+            x: remotePreview.x + Math.cos(remoteAngle) * remoteLineLength,
+            y: remotePreview.y + Math.sin(remoteAngle) * remoteLineLength
+        }, size);
+        ctx.beginPath();
+        ctx.strokeStyle = "rgba(120, 230, 255, 0.78)";
+        ctx.lineWidth = 3;
+        ctx.setLineDash([7, 6]);
+        ctx.moveTo(remoteDraw.x, remoteDraw.y);
+        ctx.lineTo(remoteEnd.x, remoteEnd.y);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        if (carromRemotePreview.pullPoint) {
+            var remoteTail = carromProjectPoint({
+                x: carromRemotePreview.pullPoint.x,
+                y: carromRemotePreview.pullPoint.y
+            }, size);
+            ctx.beginPath();
+            ctx.strokeStyle = "rgba(255,255,255,0.55)";
+            ctx.lineWidth = 8;
+            ctx.lineCap = "round";
+            ctx.moveTo(remoteDraw.x, remoteDraw.y);
+            ctx.lineTo(remoteTail.x, remoteTail.y);
+            ctx.stroke();
+        }
+        ctx.beginPath();
+        ctx.fillStyle = "rgba(120, 230, 255, 0.16)";
+        ctx.arc(remoteDraw.x, remoteDraw.y, 22, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.strokeStyle = "rgba(120, 230, 255, 0.8)";
+        ctx.lineWidth = 2.5;
+        ctx.arc(remoteDraw.x, remoteDraw.y, 16, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = "rgba(255,255,255,0.92)";
+        ctx.font = "bold 12px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText((carromRemotePreview.topic || "اللاعب الآخر") + " يحدد", remoteDraw.x, remoteDraw.y - 26);
+        ctx.beginPath();
+        ctx.moveTo(remoteEnd.x, remoteEnd.y);
+        ctx.lineTo(remoteEnd.x - Math.cos(remoteDisplayAngle - 0.42) * 14, remoteEnd.y - Math.sin(remoteDisplayAngle - 0.42) * 14);
+        ctx.lineTo(remoteEnd.x - Math.cos(remoteDisplayAngle + 0.42) * 14, remoteEnd.y - Math.sin(remoteDisplayAngle + 0.42) * 14);
+        ctx.closePath();
+        ctx.fillStyle = "rgba(120, 230, 255, 0.82)";
+        ctx.fill();
+    }
     var flashProgress = Math.max(0, (carromFxState.shotFlashUntil - Date.now()) / 260);
     if (flashProgress > 0 && carromFxState.shotTrailFrom) {
         var flashOrigin = carromProjectPoint(carromFxState.shotTrailFrom, size);
@@ -2077,6 +2209,7 @@ window.updateCarromControlReadout = updateCarromControlReadout;
 window.drawCarromBoard = drawCarromBoard;
 window.handleCarromStateUpdate = handleCarromStateUpdate;
 window.handleCarromNotice = handleCarromNotice;
+window.handleCarromPreviewUpdate = handleCarromPreviewUpdate;
 
 $(document).on("shown.bs.modal", "#carromModal", function () {
     bindCarromCanvasInteractions();

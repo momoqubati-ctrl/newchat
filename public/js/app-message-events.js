@@ -172,6 +172,11 @@ function ondata(cmd, data) {
                     window.handleCarromNotice(data);
                 }
                 break;
+            case "carrom_preview":
+                if (typeof window.handleCarromPreviewUpdate === "function") {
+                    window.handleCarromPreviewUpdate(data);
+                }
+                break;
             case "savepic":
                 if (myid) {
                     $(".spic").attr("src", data);
