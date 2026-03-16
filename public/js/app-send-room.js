@@ -111,7 +111,7 @@ function renderPendingRoomLocalEcho(msg, traceMeta) {
             opacity: "0.72",
             border: "1px dashed #5bc0de"
         });
-        rendered.find(".u-msg").append('<div class="room-local-pending-note" style="margin-top:4px;color:#31708f;font-size:12px;"><i class="fa fa-clock-o" title="بانتظار تأكيد السيرفر"></i></div>');
+        rendered.find(".u-msg").append('<span class="room-local-pending-note" style="display:inline-block;margin-right:6px;color:#31708f;font-size:12px;vertical-align:middle;"><i class="fa fa-clock-o" title="بانتظار تأكيد السيرفر"></i></span>');
     }
     pendingRoomLocalEchoes[traceMeta._cid] = {
         el: rendered,
