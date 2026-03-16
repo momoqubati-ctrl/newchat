@@ -4375,7 +4375,9 @@ function RefreshRoom() {
     try {
         RoomsRepo.getAllWith().then((isres) => {
             if (isres) {
-                roomsliste = isres;
+                roomsliste = isres.map((room) => Object.assign({}, room, {
+                    message_mode: normalizeRoomMessageMode(room && room.message_mode)
+                }));
             };
         });
     } catch (error) {
@@ -4383,6 +4385,24 @@ function RefreshRoom() {
     }
  
 };
+function syncRoomSummarySnapshot(roomData) {
+    if (!roomData || !roomData.id) {
+        return;
+    }
+    const nextRoom = Object.assign({}, roomData, {
+        message_mode: normalizeRoomMessageMode(roomData.message_mode)
+    });
+    if (!Array.isArray(roomsliste)) {
+        roomsliste = [nextRoom];
+        return;
+    }
+    const roomIndex = roomsliste.findIndex((x) => x && x.id == roomData.id);
+    if (roomIndex === -1) {
+        roomsliste.push(nextRoom);
+        return;
+    }
+    roomsliste[roomIndex] = Object.assign({}, roomsliste[roomIndex], nextRoom);
+}
 
 setInterval(function () {
     try {
@@ -9840,7 +9860,12 @@ io.on("connection", function (socket) {
             } else {
                 socket.emit("msg", { cmd: "power", data: Config.PowerNon });
             }
-            socket.emit("msg", { cmd: "rlist", data: roomsliste });
+            socket.emit("msg", {
+                cmd: "rlist",
+                data: (Array.isArray(roomsliste) ? roomsliste : []).map((room) => Object.assign({}, room, {
+                    message_mode: normalizeRoomMessageMode(room && room.message_mode)
+                }))
+            });
 
 
             ListIP.push(data.ip);
@@ -13434,6 +13459,7 @@ io.on("connection", function (socket) {
                             ]).then(() => RoomsRepo.getByMId(data.data["id"])).then((isro) => {
                                 if (isro) {
                                     const removedUsers = applyRoomMicLocks(data.data["id"], normalizedMicLocks);
+                                    syncRoomSummarySnapshot(isro);
                                     RefreshRooms();
                                     savestate({ state: "تعديل غرفه", topic: UserInfo[socket.id].topic, ip: UserInfo[socket.id].ip, topic1: UserInfo[socket.id].username, room: data.data["topic"], time: new Date().getTime() });
                                     io.emit("msg", {
@@ -13808,6 +13834,7 @@ io.on("connection", function (socket) {
                                                     myr.stage_state = initialStageState;
                                                     myr.room_owner_meta = roomOwnerMeta;
                                                     myr.message_mode = roomMessageMode;
+                                                    syncRoomSummarySnapshot(myr);
                                                     savestate({
                                                         state: "انشاء غرفه",
                                                         ip: UserInfo[socket.id].ip,
