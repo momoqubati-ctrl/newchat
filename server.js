@@ -129,6 +129,7 @@ const CARROM_PLAY_MAX = CARROM_BOARD_SIZE - CARROM_OUTER_MARGIN - 18;
 const CARROM_BASELINE_OFFSET = 88;
 const CARROM_POCKET_RADIUS = 24;
 const CARROM_POCKET_CAPTURE_RADIUS = 28;
+const CARROM_POCKET_FUNNEL_RADIUS = 52;
 const CARROM_MAX_SCORE = 8;
 var IsTV = "";
 var MaxRep = 3;
@@ -1183,6 +1184,35 @@ function maybeFinishCarromGame(game) {
     return false;
 }
 
+function shouldCaptureCarromDisc(disc, pocket) {
+    if (!disc || !pocket || disc.alive === false) {
+        return false;
+    }
+    const dx = disc.x - pocket.x;
+    const dy = disc.y - pocket.y;
+    const distance = Math.sqrt(dx * dx + dy * dy);
+    const directRadius = disc.kind === "striker" ? CARROM_POCKET_RADIUS : CARROM_POCKET_CAPTURE_RADIUS;
+    if (distance <= directRadius) {
+        return true;
+    }
+    if (disc.kind === "striker") {
+        return false;
+    }
+    if (distance > CARROM_POCKET_FUNNEL_RADIUS) {
+        return false;
+    }
+    const movingTowardPocket = ((disc.vx || 0) * (pocket.x - disc.x)) + ((disc.vy || 0) * (pocket.y - disc.y));
+    if (movingTowardPocket <= 0) {
+        return false;
+    }
+    const cornerSideX = pocket.x < (CARROM_BOARD_SIZE / 2) ? CARROM_PLAY_MIN : CARROM_PLAY_MAX;
+    const cornerSideY = pocket.y < (CARROM_BOARD_SIZE / 2) ? CARROM_PLAY_MIN : CARROM_PLAY_MAX;
+    const nearPocketMouthX = Math.abs(disc.x - cornerSideX) <= 22;
+    const nearPocketMouthY = Math.abs(disc.y - cornerSideY) <= 22;
+    const diagonalLane = Math.abs(Math.abs(dx) - Math.abs(dy)) <= 22;
+    return (nearPocketMouthX || nearPocketMouthY || diagonalLane);
+}
+
 function simulateCarromShot(game, seat, shotData, playerTopic) {
     const angleDeg = parseInt(shotData && shotData.angle, 10) || -90;
     const powerValue = parseInt(shotData && shotData.power, 10) || 64;
@@ -1257,28 +1287,41 @@ function simulateCarromShot(game, seat, shotData, playerTopic) {
             disc.vx *= 0.9985;
             disc.vy *= 0.9985;
             if (disc.x <= CARROM_PLAY_MIN + disc.r) {
-                disc.x = CARROM_PLAY_MIN + disc.r;
-                disc.vx *= -0.9;
-                disc.vy *= 0.996;
+                const nearTopPocket = disc.y < (CARROM_PLAY_MIN + 62);
+                const nearBottomPocket = disc.y > (CARROM_PLAY_MAX - 62);
+                if (!(nearTopPocket || nearBottomPocket)) {
+                    disc.x = CARROM_PLAY_MIN + disc.r;
+                    disc.vx *= -0.9;
+                    disc.vy *= 0.996;
+                }
             } else if (disc.x >= CARROM_PLAY_MAX - disc.r) {
-                disc.x = CARROM_PLAY_MAX - disc.r;
-                disc.vx *= -0.9;
-                disc.vy *= 0.996;
+                const nearTopPocket = disc.y < (CARROM_PLAY_MIN + 62);
+                const nearBottomPocket = disc.y > (CARROM_PLAY_MAX - 62);
+                if (!(nearTopPocket || nearBottomPocket)) {
+                    disc.x = CARROM_PLAY_MAX - disc.r;
+                    disc.vx *= -0.9;
+                    disc.vy *= 0.996;
+                }
             }
             if (disc.y <= CARROM_PLAY_MIN + disc.r) {
-                disc.y = CARROM_PLAY_MIN + disc.r;
-                disc.vy *= -0.9;
-                disc.vx *= 0.996;
+                const nearLeftPocket = disc.x < (CARROM_PLAY_MIN + 62);
+                const nearRightPocket = disc.x > (CARROM_PLAY_MAX - 62);
+                if (!(nearLeftPocket || nearRightPocket)) {
+                    disc.y = CARROM_PLAY_MIN + disc.r;
+                    disc.vy *= -0.9;
+                    disc.vx *= 0.996;
+                }
             } else if (disc.y >= CARROM_PLAY_MAX - disc.r) {
-                disc.y = CARROM_PLAY_MAX - disc.r;
-                disc.vy *= -0.9;
-                disc.vx *= 0.996;
+                const nearLeftPocket = disc.x < (CARROM_PLAY_MIN + 62);
+                const nearRightPocket = disc.x > (CARROM_PLAY_MAX - 62);
+                if (!(nearLeftPocket || nearRightPocket)) {
+                    disc.y = CARROM_PLAY_MAX - disc.r;
+                    disc.vy *= -0.9;
+                    disc.vx *= 0.996;
+                }
             }
             for (let p = 0; p < pockets.length; p += 1) {
-                const dx = disc.x - pockets[p].x;
-                const dy = disc.y - pockets[p].y;
-                const captureRadius = disc.kind === "striker" ? CARROM_POCKET_RADIUS : CARROM_POCKET_CAPTURE_RADIUS;
-                if (Math.sqrt(dx * dx + dy * dy) <= captureRadius) {
+                if (shouldCaptureCarromDisc(disc, pockets[p])) {
                     disc.alive = false;
                     disc.vx = 0;
                     disc.vy = 0;
