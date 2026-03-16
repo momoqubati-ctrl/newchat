@@ -720,6 +720,12 @@ function brbEscapeHtml(value) {
 
 var carromState = null;
 var carromStatusText = "";
+var carromDragState = {
+    active: false,
+    mode: "",
+    pointerId: null,
+    moved: false
+};
 
 function canManageCarromGame() {
     return canManageBrbBot();
@@ -846,6 +852,22 @@ function updateCarromControlReadout() {
     );
 }
 
+function setCarromControlValues(offset, angle, powerValue, redraw) {
+    if (offset !== undefined && offset !== null) {
+        $("#carromOffset").val(String(Math.max(-220, Math.min(220, parseInt(offset, 10) || 0))));
+    }
+    if (angle !== undefined && angle !== null) {
+        $("#carromAngle").val(String(Math.max(-165, Math.min(165, parseInt(angle, 10) || -90))));
+    }
+    if (powerValue !== undefined && powerValue !== null) {
+        $("#carromPower").val(String(Math.max(18, Math.min(100, parseInt(powerValue, 10) || 64))));
+    }
+    updateCarromControlReadout();
+    if (redraw !== false) {
+        drawCarromBoard();
+    }
+}
+
 function submitCarromShot() {
     if (!carromState) {
         alert("لا توجد لعبة كيرم نشطة حالياً");
@@ -970,6 +992,7 @@ function handleCarromStateUpdate(nextState) {
     if (nextState && typeof nextState === "object" && nextState.roomId && String(nextState.roomId) !== getCarromCurrentRoomId()) {
         return;
     }
+    resetCarromDragState();
     carromState = nextState && typeof nextState === "object" ? nextState : null;
     carromStatusText = "";
     refreshCarromPanels();
@@ -987,6 +1010,11 @@ function handleCarromNotice(payload) {
     refreshCarromPanels();
 }
 
+function canInteractWithCarromBoard() {
+    var mySeat = getCarromPlayerSeat(carromState, myid);
+    return !!(carromState && carromState.status === "active" && !carromState.shotInProgress && mySeat !== -1 && mySeat === (parseInt(carromState.turnSeat, 10) || 0));
+}
+
 function getCarromPreviewStrikerPosition() {
     var boardSize = 620;
     var boardMargin = 78;
@@ -1000,6 +1028,123 @@ function getCarromPreviewStrikerPosition() {
         x: Math.max(boardMargin + 26, Math.min(boardSize - boardMargin - 26, x)),
         y: y
     };
+}
+
+function getCarromCanvasPoint(evt) {
+    var canvas = getCarromCanvas();
+    if (!canvas) {
+        return null;
+    }
+    var rect = canvas.getBoundingClientRect();
+    var scaleX = canvas.width / rect.width;
+    var scaleY = canvas.height / rect.height;
+    return {
+        x: (evt.clientX - rect.left) * scaleX,
+        y: (evt.clientY - rect.top) * scaleY
+    };
+}
+
+function applyCarromAimFromPoint(point) {
+    if (!point) {
+        return;
+    }
+    var preview = getCarromPreviewStrikerPosition();
+    var dx = point.x - preview.x;
+    var dy = point.y - preview.y;
+    var angle = Math.atan2(dy, dx) * (180 / Math.PI);
+    var powerValue = Math.round(Math.sqrt(dx * dx + dy * dy) / 2.2);
+    setCarromControlValues(null, angle, powerValue, true);
+}
+
+function applyCarromOffsetFromPoint(point) {
+    if (!point) {
+        return;
+    }
+    var boardSize = 620;
+    var normalizedOffset = Math.round((point.x - (boardSize / 2)) / 0.92);
+    setCarromControlValues(normalizedOffset, null, null, true);
+}
+
+function resetCarromDragState() {
+    carromDragState.active = false;
+    carromDragState.mode = "";
+    carromDragState.pointerId = null;
+    carromDragState.moved = false;
+}
+
+function handleCarromPointerDown(evt) {
+    if (!canInteractWithCarromBoard()) {
+        return;
+    }
+    var point = getCarromCanvasPoint(evt);
+    if (!point) {
+        return;
+    }
+    var preview = getCarromPreviewStrikerPosition();
+    var dist = Math.sqrt(Math.pow(point.x - preview.x, 2) + Math.pow(point.y - preview.y, 2));
+    carromDragState.active = true;
+    carromDragState.pointerId = evt.pointerId;
+    carromDragState.moved = false;
+    carromDragState.mode = dist <= 28 ? "striker" : "aim";
+    if (carromDragState.mode === "striker") {
+        applyCarromOffsetFromPoint(point);
+    } else {
+        applyCarromAimFromPoint(point);
+    }
+    try {
+        evt.target.setPointerCapture(evt.pointerId);
+    } catch (e) {}
+    evt.preventDefault();
+}
+
+function handleCarromPointerMove(evt) {
+    if (!carromDragState.active || carromDragState.pointerId !== evt.pointerId) {
+        return;
+    }
+    var point = getCarromCanvasPoint(evt);
+    if (!point) {
+        return;
+    }
+    carromDragState.moved = true;
+    if (carromDragState.mode === "striker") {
+        applyCarromOffsetFromPoint(point);
+    } else if (carromDragState.mode === "aim") {
+        applyCarromAimFromPoint(point);
+    }
+    evt.preventDefault();
+}
+
+function handleCarromPointerUp(evt) {
+    if (!carromDragState.active || carromDragState.pointerId !== evt.pointerId) {
+        return;
+    }
+    var mode = carromDragState.mode;
+    var moved = carromDragState.moved;
+    resetCarromDragState();
+    try {
+        evt.target.releasePointerCapture(evt.pointerId);
+    } catch (e) {}
+    if (mode === "aim" && moved) {
+        submitCarromShot();
+    }
+    evt.preventDefault();
+}
+
+function bindCarromCanvasInteractions() {
+    var canvas = getCarromCanvas();
+    if (!canvas || canvas.getAttribute("data-carrom-bound") === "1") {
+        return;
+    }
+    canvas.setAttribute("data-carrom-bound", "1");
+    canvas.addEventListener("pointerdown", handleCarromPointerDown);
+    canvas.addEventListener("pointermove", handleCarromPointerMove);
+    canvas.addEventListener("pointerup", handleCarromPointerUp);
+    canvas.addEventListener("pointercancel", handleCarromPointerUp);
+    canvas.addEventListener("pointerleave", function (evt) {
+        if (carromDragState.mode === "aim" && carromDragState.active && carromDragState.pointerId === evt.pointerId) {
+            handleCarromPointerUp(evt);
+        }
+    });
 }
 
 function drawCarromBoard() {
@@ -1092,6 +1237,10 @@ function drawCarromBoard() {
         ctx.fillStyle = "rgba(77,119,200,0.24)";
         ctx.arc(preview.x, preview.y, 20, 0, Math.PI * 2);
         ctx.fill();
+        ctx.fillStyle = "rgba(68,39,8,0.85)";
+        ctx.font = "bold 13px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(carromDragState.active ? "اسحب للإفلات" : "اسحب للتصويب", preview.x, preview.y - 28);
     }
 }
 
@@ -1107,6 +1256,7 @@ window.handleCarromStateUpdate = handleCarromStateUpdate;
 window.handleCarromNotice = handleCarromNotice;
 
 $(document).on("shown.bs.modal", "#carromModal", function () {
+    bindCarromCanvasInteractions();
     updateCarromRoomLabel();
     refreshCarromPanels();
     drawCarromBoard();
