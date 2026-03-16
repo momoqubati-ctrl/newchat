@@ -195,6 +195,10 @@ function buildWallCardMessage(rawMsg, link, limit) {
     return "<div class'ssss' style='padding: 0px;width: 100%;color: rgb(0, 0, 0);border: 1px solid #ddd !important;border-radius: 19px !important;background: #f3f3f3 !important;padding: 10px !important;text-align: center;'>" + "<a href=" + link + ' target="_blank"  class="uplink">' + link + "</a>" + "<br/>" + ektisara(String(rawMsg || "").slice(0, limit)) + "</div>";
 }
 
+function getWallPostCooldownMinutes() {
+    return Math.max(0, parseInt(SiteSetting && SiteSetting["wallminutes"], 10) || 0);
+}
+
 function compactMessageData(data) {
     const source = data && typeof data === "object" ? data : {};
     const compacted = {};
@@ -613,6 +617,9 @@ async function loadBrbGame(gameKey) {
     if (!safeKey) {
         return null;
     }
+    if (BrbGames[safeKey]) {
+        return BrbGames[safeKey];
+    }
     const shared = await sharedStateGet("brb", safeKey);
     if (shared && typeof shared === "object") {
         BrbGames[safeKey] = Object.assign({}, BrbGames[safeKey] || {}, shared);
@@ -877,6 +884,9 @@ async function loadCapitalsGame(gameKey) {
     const safeKey = String(gameKey || "").trim();
     if (!safeKey) {
         return null;
+    }
+    if (CapitalsGames[safeKey]) {
+        return CapitalsGames[safeKey];
     }
     const shared = await sharedStateGet("capitals", safeKey);
     if (shared && typeof shared === "object") {
@@ -11688,6 +11698,7 @@ io.on("connection", function (socket) {
                 }
 
                 if (UserInfo[socket.id]) {
+                    const wallCooldownMinutes = getWallPostCooldownMinutes();
                     if (UserInfo[socket.id].rep < SiteSetting["bclikes"]) {
                         socket.emit("msg", {
                             cmd: "not",
@@ -11700,14 +11711,14 @@ io.on("connection", function (socket) {
                         });
                         return;
                     }
-                    if (WaitBarSend[socket.id]) {
+                    if (wallCooldownMinutes > 0 && WaitBarSend[socket.id]) {
                         if (WaitBarSend[socket.id].bar == true) {
                             socket.emit("msg", {
                                 cmd: "not",
                                 data: {
                                     force: 1,
                                     topic: "",
-                                    msg: " يمكنك النشر على الحائط كل  " + SiteSetting["wallminutes"] + " دقايق",
+                                    msg: " يمكنك النشر على الحائط كل  " + wallCooldownMinutes + " دقايق",
                                     user: "",
                                 },
                             });
@@ -11741,11 +11752,13 @@ io.on("connection", function (socket) {
                         }
                     }
 
-                    setTimeout(() => {
-                        if (WaitBarSend[socket.id]) {
-                            WaitBarSend[socket.id].bar = false;
-                        };
-                    }, 60000 * SiteSetting["wallminutes"]);
+                    if (wallCooldownMinutes > 0) {
+                        setTimeout(() => {
+                            if (WaitBarSend[socket.id]) {
+                                WaitBarSend[socket.id].bar = false;
+                            };
+                        }, 60000 * wallCooldownMinutes);
+                    }
 
                     const bcMsgLimit = getWallLikeNumber("lengthMsgBc", 250);
                     if (bcMsgLimit <= 0) {
@@ -11836,7 +11849,7 @@ io.on("connection", function (socket) {
                         const isidbar = stringGen(10);
                         if (BarFix) {
                             try {
-                                if (WaitBarSend[socket.id]) {
+                                if (wallCooldownMinutes > 0 && WaitBarSend[socket.id]) {
                                     WaitBarSend[socket.id].bar = true;
                                 }
                                 saves_bar({
@@ -11965,6 +11978,7 @@ io.on("connection", function (socket) {
                 }
 
                 if (UserInfo[socket.id]) {
+                    const wallCooldownMinutes = getWallPostCooldownMinutes();
                     if (UserInfo[socket.id].rep < SiteSetting["bclikes"]) {
                         socket.emit("msg", {
                             cmd: "not",
@@ -11977,14 +11991,14 @@ io.on("connection", function (socket) {
                         });
                         return;
                     }
-                    if (WaitBarSend[socket.id]) {
+                    if (wallCooldownMinutes > 0 && WaitBarSend[socket.id]) {
                         if (WaitBarSend[socket.id].bar == true) {
                             socket.emit("msg", {
                                 cmd: "not",
                                 data: {
                                     force: 1,
                                     topic: "",
-                                    msg: " يمكنك النشر على الحائط كل  " + SiteSetting["wallminutes"] + " دقايق",
+                                    msg: " يمكنك النشر على الحائط كل  " + wallCooldownMinutes + " دقايق",
                                     user: "",
                                 },
                             });
@@ -12018,11 +12032,13 @@ io.on("connection", function (socket) {
                         }
                     }
 
-                    setTimeout(() => {
-                        if (WaitBarSend[socket.id]) {
-                            WaitBarSend[socket.id].bar = false;
-                        };
-                    }, 60000 * SiteSetting["wallminutes"]);
+                    if (wallCooldownMinutes > 0) {
+                        setTimeout(() => {
+                            if (WaitBarSend[socket.id]) {
+                                WaitBarSend[socket.id].bar = false;
+                            };
+                        }, 60000 * wallCooldownMinutes);
+                    }
 
                     const bc2MsgLimit = getWallLikeNumber("lengthMsgBc", 250);
                     if (bc2MsgLimit <= 0) {
@@ -12067,7 +12083,7 @@ io.on("connection", function (socket) {
                         const wallCardMsg = buildWallCardMessage(data.data.msg, data.data.link, bc2MsgLimit);
                         const isidbar = stringGen(10);
                         if (BarFix) {
-                            if (WaitBarSend[socket.id]) {
+                            if (wallCooldownMinutes > 0 && WaitBarSend[socket.id]) {
                                 WaitBarSend[socket.id].bar = true;
                             }
                             saves_bar({

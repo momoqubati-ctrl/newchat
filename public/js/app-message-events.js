@@ -745,12 +745,19 @@ function ondata(cmd, data) {
                 break;
             case "msg":
                 if (myid) {
-                    noteRoomMessageAck(data);
+                    var roomMsgRenderStartedAt = Date.now();
                     var u = getuser(data.uid || "");
                     if (u != null && ismuted(u)) {
                         return;
                     }
-                    queueMessageRender("#d2", data);
+                    AddMsg("#d2", data);
+                    noteRoomMessageAck(data);
+                    if (window.__roomMsgLatencyDebugEnabled && window.console && console.log) {
+                        var renderCost = Date.now() - roomMsgRenderStartedAt;
+                        if (renderCost > 40) {
+                            console.log("[ROOM-MSG-RENDER] render=" + renderCost + "ms", data);
+                        }
+                    }
                     break;
                 }
             case "likemsg":
