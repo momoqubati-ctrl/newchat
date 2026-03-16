@@ -1129,18 +1129,157 @@ function canInteractWithCarromBoard() {
     return !!(carromState && carromState.status === "active" && !carromState.shotInProgress && mySeat !== -1 && mySeat === (parseInt(carromState.turnSeat, 10) || 0));
 }
 
+function getCarromActiveSeat() {
+    var mySeat = getCarromPlayerSeat(carromState, myid);
+    return mySeat === 1 ? 1 : 0;
+}
+
 function getCarromPreviewStrikerPosition() {
     var boardSize = 620;
     var boardMargin = 78;
     var baselineOffset = 88;
-    var mySeat = getCarromPlayerSeat(carromState, myid);
-    var seat = mySeat === 1 ? 1 : 0;
+    var seat = getCarromActiveSeat();
     var offset = parseInt($("#carromOffset").val(), 10) || 0;
     var x = (boardSize / 2) + Math.max(-220, Math.min(220, offset)) * 0.92;
     var y = seat === 0 ? (boardSize - boardMargin - baselineOffset) : (boardMargin + baselineOffset);
     return {
         x: Math.max(boardMargin + 26, Math.min(boardSize - boardMargin - 26, x)),
         y: y
+    };
+}
+
+function normalizeAngleDegrees(angle) {
+    var value = Number(angle || 0);
+    while (value > 180) {
+        value -= 360;
+    }
+    while (value < -180) {
+        value += 360;
+    }
+    return value;
+}
+
+function clampCarromAngleForSeat(angle, seat) {
+    var normalized = normalizeAngleDegrees(angle);
+    if (seat === 0) {
+        return Math.max(-165, Math.min(-15, normalized));
+    }
+    if (normalized < 0) {
+        normalized += 360;
+    }
+    if (normalized > 180) {
+        normalized = 180;
+    }
+    return Math.max(15, Math.min(165, normalized));
+}
+
+function computeCarromShotFromPoint(point) {
+    if (!point) {
+        return null;
+    }
+    var preview = getCarromPreviewStrikerPosition();
+    var rawDx = preview.x - point.x;
+    var rawDy = preview.y - point.y;
+    var length = Math.sqrt((rawDx * rawDx) + (rawDy * rawDy));
+    if (length < 2) {
+        return {
+            dx: 0,
+            dy: 0,
+            angle: getCarromActiveSeat() === 0 ? -90 : 90,
+            power: 18,
+            length: 0
+        };
+    }
+    var seat = getCarromActiveSeat();
+    if (seat === 0 && rawDy > -1) {
+        rawDy = -Math.max(1, Math.abs(rawDy));
+    } else if (seat === 1 && rawDy < 1) {
+        rawDy = Math.max(1, Math.abs(rawDy));
+    }
+    var clampedAngle = clampCarromAngleForSeat(Math.atan2(rawDy, rawDx) * (180 / Math.PI), seat);
+    var radians = clampedAngle * (Math.PI / 180);
+    var constrainedDx = Math.cos(radians) * length;
+    var constrainedDy = Math.sin(radians) * length;
+    var axisPower = seat === 0 ? Math.max(0, -constrainedDy) : Math.max(0, constrainedDy);
+    var sideWeight = Math.abs(constrainedDx) * 0.35;
+    var computedPower = Math.round(Math.min(100, Math.max(18, (axisPower * 0.42) + (sideWeight * 0.18))));
+    return {
+        dx: constrainedDx,
+        dy: constrainedDy,
+        angle: clampedAngle,
+        power: computedPower,
+        length: length
+    };
+}
+
+function getCarromAimPrediction(origin, angleRadians, pieces, boardMin, boardMax) {
+    var dirX = Math.cos(angleRadians);
+    var dirY = Math.sin(angleRadians);
+    var bestT = Infinity;
+    var hitType = "wall";
+    var hitPoint = null;
+    var bounceAngle = angleRadians;
+    var safePieces = Array.isArray(pieces) ? pieces : [];
+    for (var i = 0; i < safePieces.length; i++) {
+        var piece = safePieces[i] || {};
+        if (piece.alive === false) {
+            continue;
+        }
+        var radius = (parseFloat(piece.r) || 14) + 18;
+        var ox = origin.x - (parseFloat(piece.x) || 0);
+        var oy = origin.y - (parseFloat(piece.y) || 0);
+        var b = 2 * ((dirX * ox) + (dirY * oy));
+        var c = (ox * ox) + (oy * oy) - (radius * radius);
+        var discriminant = (b * b) - (4 * c);
+        if (discriminant < 0) {
+            continue;
+        }
+        var sqrtD = Math.sqrt(discriminant);
+        var t1 = (-b - sqrtD) / 2;
+        if (t1 > 12 && t1 < bestT) {
+            bestT = t1;
+            hitType = "piece";
+            hitPoint = {
+                x: origin.x + dirX * t1,
+                y: origin.y + dirY * t1
+            };
+            bounceAngle = angleRadians;
+        }
+    }
+    var wallCandidates = [];
+    if (dirX > 0.0001) {
+        wallCandidates.push({ t: (boardMax - origin.x) / dirX, axis: "vertical" });
+    } else if (dirX < -0.0001) {
+        wallCandidates.push({ t: (boardMin - origin.x) / dirX, axis: "vertical" });
+    }
+    if (dirY > 0.0001) {
+        wallCandidates.push({ t: (boardMax - origin.y) / dirY, axis: "horizontal" });
+    } else if (dirY < -0.0001) {
+        wallCandidates.push({ t: (boardMin - origin.y) / dirY, axis: "horizontal" });
+    }
+    for (var w = 0; w < wallCandidates.length; w++) {
+        var candidate = wallCandidates[w];
+        if (candidate.t > 12 && candidate.t < bestT) {
+            bestT = candidate.t;
+            hitType = "wall";
+            hitPoint = {
+                x: origin.x + dirX * candidate.t,
+                y: origin.y + dirY * candidate.t
+            };
+            if (candidate.axis === "vertical") {
+                bounceAngle = Math.atan2(dirY, -dirX);
+            } else {
+                bounceAngle = Math.atan2(-dirY, dirX);
+            }
+        }
+    }
+    if (!hitPoint || !isFinite(bestT)) {
+        return null;
+    }
+    return {
+        type: hitType,
+        point: hitPoint,
+        nextAngle: bounceAngle
     };
 }
 
@@ -1162,17 +1301,20 @@ function applyCarromAimFromPoint(point) {
     if (!point) {
         return;
     }
-    var preview = getCarromPreviewStrikerPosition();
-    // Slingshot behavior: pull the striker back, then launch in the opposite direction.
-    var dx = preview.x - point.x;
-    var dy = preview.y - point.y;
-    var angle = Math.atan2(dy, dx) * (180 / Math.PI);
-    var powerValue = Math.round(Math.sqrt(dx * dx + dy * dy) / 2.2);
+    var shot = computeCarromShotFromPoint(point);
+    if (!shot) {
+        return;
+    }
     carromDragState.pullPoint = {
         x: point.x,
-        y: point.y
+        y: point.y,
+        dx: shot.dx,
+        dy: shot.dy,
+        angle: shot.angle,
+        power: shot.power,
+        length: shot.length
     };
-    setCarromControlValues(null, angle, powerValue, true);
+    setCarromControlValues(null, shot.angle, shot.power, true);
 }
 
 function applyCarromOffsetFromPoint(point) {
@@ -1258,11 +1400,12 @@ function handleCarromPointerUp(evt) {
     if (mode === "aim" && moved) {
         var pullDx = 0;
         var pullDy = 0;
+        var pullPower = 0;
         if (pullPoint) {
-            pullDx = preview.x - pullPoint.x;
-            pullDy = preview.y - pullPoint.y;
+            pullDx = Number(pullPoint.dx || 0);
+            pullDy = Number(pullPoint.dy || 0);
+            pullPower = Math.round(Number(pullPoint.length || 0));
         }
-        var pullPower = Math.round(Math.sqrt((pullDx * pullDx) + (pullDy * pullDy)));
         if (pullPower > 10) {
             submitCarromShotWithPayload({
                 pullDx: pullDx,
@@ -1458,6 +1601,16 @@ function drawCarromBoard() {
         ctx.lineTo(cueStartX, cueStartY);
         ctx.stroke();
         ctx.beginPath();
+        ctx.strokeStyle = "#f9e3bf";
+        ctx.lineWidth = 3;
+        ctx.moveTo(cueStartX, cueStartY);
+        ctx.lineTo(preview.x - Math.cos(angle) * 12, preview.y - Math.sin(angle) * 12);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.fillStyle = "#6f3f13";
+        ctx.arc(cueTailX, cueTailY, 7, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
         ctx.fillStyle = "rgba(58,110,206,0.12)";
         ctx.arc(preview.x, preview.y, 30 + (power * 0.22), 0, Math.PI * 2);
         ctx.fill();
@@ -1487,6 +1640,33 @@ function drawCarromBoard() {
         ctx.lineTo(endX + Math.cos(angle) * 36, endY + Math.sin(angle) * 36);
         ctx.stroke();
         ctx.setLineDash([]);
+        var prediction = getCarromAimPrediction(preview, angle, drawableState && drawableState.pieces, playMargin + 28, size - playMargin - 28);
+        if (prediction && prediction.point) {
+            ctx.beginPath();
+            ctx.setLineDash([6, 6]);
+            ctx.strokeStyle = prediction.type === "piece" ? "rgba(220,70,70,0.82)" : "rgba(90,120,180,0.72)";
+            ctx.lineWidth = 3;
+            ctx.moveTo(preview.x, preview.y);
+            ctx.lineTo(prediction.point.x, prediction.point.y);
+            ctx.stroke();
+            ctx.setLineDash([]);
+            ctx.beginPath();
+            ctx.fillStyle = prediction.type === "piece" ? "rgba(220,70,70,0.92)" : "rgba(90,120,180,0.88)";
+            ctx.arc(prediction.point.x, prediction.point.y, 5, 0, Math.PI * 2);
+            ctx.fill();
+            if (prediction.type === "wall") {
+                var nextX = prediction.point.x + Math.cos(prediction.nextAngle) * 52;
+                var nextY = prediction.point.y + Math.sin(prediction.nextAngle) * 52;
+                ctx.beginPath();
+                ctx.setLineDash([4, 8]);
+                ctx.strokeStyle = "rgba(90,120,180,0.42)";
+                ctx.lineWidth = 2;
+                ctx.moveTo(prediction.point.x, prediction.point.y);
+                ctx.lineTo(nextX, nextY);
+                ctx.stroke();
+                ctx.setLineDash([]);
+            }
+        }
         ctx.beginPath();
         ctx.fillStyle = "rgba(77,119,200,0.24)";
         ctx.arc(preview.x, preview.y, 20, 0, Math.PI * 2);
