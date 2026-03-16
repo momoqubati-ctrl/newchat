@@ -162,6 +162,16 @@ function ondata(cmd, data) {
             case "alert":
                 alert(data);
                 break;
+            case "carrom_state":
+                if (typeof window.handleCarromStateUpdate === "function") {
+                    window.handleCarromStateUpdate(data);
+                }
+                break;
+            case "carrom_notice":
+                if (typeof window.handleCarromNotice === "function") {
+                    window.handleCarromNotice(data);
+                }
+                break;
             case "savepic":
                 if (myid) {
                     $(".spic").attr("src", data);

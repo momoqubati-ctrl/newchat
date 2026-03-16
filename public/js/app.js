@@ -718,6 +718,400 @@ function brbEscapeHtml(value) {
     return $("<div>").text(value == null ? "" : String(value)).html();
 }
 
+var carromState = null;
+var carromStatusText = "";
+
+function canManageCarromGame() {
+    return canManageBrbBot();
+}
+
+function getCarromModal() {
+    return $("#carromModal");
+}
+
+function getCarromCanvas() {
+    var canvas = document.getElementById("carromCanvas");
+    if (!canvas || typeof canvas.getContext !== "function") {
+        return null;
+    }
+    return canvas;
+}
+
+function getCarromCurrentRoomId() {
+    return String(myroom || "").trim();
+}
+
+function getCarromPlayerSeat(gameState, userId) {
+    var uid = String(userId || myid || "").trim();
+    if (!uid || !gameState || !Array.isArray(gameState.players)) {
+        return -1;
+    }
+    for (var i = 0; i < gameState.players.length; i++) {
+        var player = gameState.players[i] || {};
+        if (String(player.userId || "") === uid) {
+            return parseInt(player.seat, 10);
+        }
+    }
+    return -1;
+}
+
+function openCarromModal() {
+    if (!myid) {
+        alert("يجب تسجيل الدخول أولاً");
+        return;
+    }
+    if (!getCarromCurrentRoomId()) {
+        alert("ادخل إلى غرفة أولاً لفتح لعبة الكيرم");
+        return;
+    }
+    var modal = getCarromModal();
+    if (!modal.length) {
+        return;
+    }
+    carromStatusText = "";
+    updateCarromRoomLabel();
+    updateCarromControlReadout();
+    refreshCarromManageVisibility();
+    modal.modal({
+        backdrop: true,
+        keyboard: true,
+        show: true
+    });
+    sendCarromSync();
+    setTimeout(drawCarromBoard, 60);
+}
+
+function updateCarromRoomLabel() {
+    var roomId = getCarromCurrentRoomId();
+    var room = roomId ? getroom(roomId) : null;
+    $("#carromRoomLabel").text(room ? ("الغرفة: " + (room.topic || room.id || roomId)) : "الغرفة الحالية");
+}
+
+function refreshCarromManageVisibility() {
+    $("#carromManageBlock").css("display", canManageCarromGame() ? "block" : "none");
+}
+
+function sendCarromSync() {
+    if (!getCarromCurrentRoomId()) {
+        return;
+    }
+    send("carrom_sync", {
+        roomId: getCarromCurrentRoomId()
+    });
+}
+
+function manageCarromGame(action) {
+    if (!canManageCarromGame()) {
+        alert("لا تملك صلاحية إدارة لعبة الكيرم");
+        return;
+    }
+    if (!getCarromCurrentRoomId()) {
+        alert("ادخل إلى غرفة أولاً");
+        return;
+    }
+    send("carrom_manage", {
+        action: String(action || "start").trim().toLowerCase(),
+        roomId: getCarromCurrentRoomId()
+    });
+}
+
+function joinCarromSeat(seat) {
+    if (!getCarromCurrentRoomId()) {
+        alert("ادخل إلى غرفة أولاً");
+        return;
+    }
+    send("carrom_join", {
+        roomId: getCarromCurrentRoomId(),
+        seat: parseInt(seat, 10) || 0
+    });
+}
+
+function leaveCarromSeat() {
+    if (!getCarromCurrentRoomId()) {
+        return;
+    }
+    send("carrom_leave", {
+        roomId: getCarromCurrentRoomId()
+    });
+}
+
+function updateCarromControlReadout() {
+    var offset = parseInt($("#carromOffset").val(), 10) || 0;
+    var angle = parseInt($("#carromAngle").val(), 10) || -90;
+    var powerValue = parseInt($("#carromPower").val(), 10) || 64;
+    $("#carromShotReadout").html(
+        "<span>الموضع: " + offset + "</span>" +
+        "<span>الزاوية: " + angle + "&deg;</span>" +
+        "<span>القوة: " + powerValue + "%</span>"
+    );
+}
+
+function submitCarromShot() {
+    if (!carromState) {
+        alert("لا توجد لعبة كيرم نشطة حالياً");
+        return;
+    }
+    var mySeat = getCarromPlayerSeat(carromState, myid);
+    if (mySeat === -1) {
+        alert("انضم إلى أحد المقعدين أولاً");
+        return;
+    }
+    send("carrom_shot", {
+        roomId: getCarromCurrentRoomId(),
+        angle: parseInt($("#carromAngle").val(), 10) || -90,
+        power: parseInt($("#carromPower").val(), 10) || 64,
+        offset: parseInt($("#carromOffset").val(), 10) || 0
+    });
+}
+
+function carromGetSeatSummary(seat) {
+    var seatNumber = parseInt(seat, 10) || 0;
+    if (!carromState || !Array.isArray(carromState.players)) {
+        return null;
+    }
+    for (var i = 0; i < carromState.players.length; i++) {
+        if ((parseInt(carromState.players[i].seat, 10) || 0) === seatNumber) {
+            return carromState.players[i];
+        }
+    }
+    return null;
+}
+
+function renderCarromSeats() {
+    var root = $("#carromSeats");
+    if (!root.length) {
+        return;
+    }
+    var html = [];
+    for (var seat = 0; seat < 2; seat++) {
+        var player = carromGetSeatSummary(seat);
+        var score = carromState && Array.isArray(carromState.scores) ? (parseInt(carromState.scores[seat], 10) || 0) : 0;
+        var isMySeat = player && String(player.userId || "") === String(myid || "");
+        html.push(
+            '<div class="carrom-seat-card">' +
+                '<div class="carrom-seat-head">' +
+                    '<span class="carrom-seat-badge">المقعد ' + (seat + 1) + '</span>' +
+                    '<span class="carrom-score-pill">' + score + ' نقطة</span>' +
+                '</div>' +
+                '<div class="carrom-seat-player">' +
+                    '<img class="carrom-seat-avatar" src="' + brbAssetPath(player && player.pic ? player.pic : "pic.png") + '" alt="player">' +
+                    '<div class="carrom-seat-meta">' +
+                        '<strong>' + brbEscapeHtml(player && player.topic ? player.topic : "المقعد شاغر") + '</strong>' +
+                        '<span>' + (player ? (isMySeat ? "أنت على هذا المقعد" : "لاعب جاهز") : "يمكنك الجلوس هنا") + '</span>' +
+                    '</div>' +
+                '</div>' +
+                '<div class="carrom-seat-actions" style="margin-top:10px;">' +
+                    (
+                        isMySeat
+                            ? '<button type="button" class="btn btn-default carrom-seat-btn" onclick="leaveCarromSeat()">مغادرة المقعد</button>'
+                            : '<button type="button" class="btn btn-primary carrom-seat-btn" onclick="joinCarromSeat(' + seat + ')">' + (player ? "استبدال المقعد" : "انضمام") + '</button>'
+                    ) +
+                '</div>' +
+            '</div>'
+        );
+    }
+    root.html(html.join(""));
+}
+
+function getCarromTurnText() {
+    if (!carromState) {
+        return {
+            title: "لا توجد لعبة كيرم مفعلة",
+            subtitle: "يمكنك بدء لعبة جديدة من لوحة الإدارة"
+        };
+    }
+    if (carromState.status === "waiting") {
+        return {
+            title: "بانتظار اكتمال اللاعبين",
+            subtitle: "يلزم لاعبان لبدء المباراة"
+        };
+    }
+    if (carromState.status === "finished") {
+        return {
+            title: carromState.winnerTopic ? ("الفائز: " + carromState.winnerTopic) : "انتهت الجولة",
+            subtitle: "يمكنك إعادة اللعبة من لوحة الإدارة"
+        };
+    }
+    if (carromState.turnTopic) {
+        return {
+            title: "الدور الآن: " + carromState.turnTopic,
+            subtitle: carromState.shotInProgress ? "الضربة قيد التنفيذ..." : "انتظر حتى يتوقف القرص ثم نفذ الضربة التالية"
+        };
+    }
+    return {
+        title: "اللعبة جاهزة",
+        subtitle: "اختر مقعدًا وابدأ اللعب"
+    };
+}
+
+function refreshCarromPanels() {
+    updateCarromRoomLabel();
+    refreshCarromManageVisibility();
+    renderCarromSeats();
+    var turnText = getCarromTurnText();
+    $("#carromTurnInfo").html(
+        "<strong>" + brbEscapeHtml(turnText.title) + "</strong>" +
+        "<span>" + brbEscapeHtml(turnText.subtitle) + "</span>"
+    );
+    $("#carromSpectators").text("المشاهدون: " + ((carromState && parseInt(carromState.spectators, 10)) || 0));
+    var mySeat = getCarromPlayerSeat(carromState, myid);
+    var canShoot = !!(carromState && carromState.status === "active" && !carromState.shotInProgress && mySeat !== -1 && mySeat === (parseInt(carromState.turnSeat, 10) || 0));
+    $("#carromShootBtn").prop("disabled", !canShoot);
+    if (carromStatusText) {
+        $("#carromStatusBox").text(carromStatusText);
+    } else if (carromState && carromState.lastActionText) {
+        $("#carromStatusBox").text(carromState.lastActionText);
+    } else {
+        $("#carromStatusBox").text("افتح اللعبة من داخل أي غرفة، ثم ابدأ مباراة جديدة أو انضم إلى أحد المقعدين.");
+    }
+}
+
+function handleCarromStateUpdate(nextState) {
+    if (nextState && typeof nextState === "object" && nextState.roomId && String(nextState.roomId) !== getCarromCurrentRoomId()) {
+        return;
+    }
+    carromState = nextState && typeof nextState === "object" ? nextState : null;
+    carromStatusText = "";
+    refreshCarromPanels();
+    drawCarromBoard();
+}
+
+function handleCarromNotice(payload) {
+    if (!payload) {
+        return;
+    }
+    if (payload.roomId && String(payload.roomId) !== getCarromCurrentRoomId()) {
+        return;
+    }
+    carromStatusText = String(payload.message || "").trim();
+    refreshCarromPanels();
+}
+
+function getCarromPreviewStrikerPosition() {
+    var boardSize = 620;
+    var boardMargin = 78;
+    var baselineOffset = 88;
+    var mySeat = getCarromPlayerSeat(carromState, myid);
+    var seat = mySeat === 1 ? 1 : 0;
+    var offset = parseInt($("#carromOffset").val(), 10) || 0;
+    var x = (boardSize / 2) + Math.max(-220, Math.min(220, offset)) * 0.92;
+    var y = seat === 0 ? (boardSize - boardMargin - baselineOffset) : (boardMargin + baselineOffset);
+    return {
+        x: Math.max(boardMargin + 26, Math.min(boardSize - boardMargin - 26, x)),
+        y: y
+    };
+}
+
+function drawCarromBoard() {
+    var canvas = getCarromCanvas();
+    if (!canvas) {
+        return;
+    }
+    var ctx = canvas.getContext("2d");
+    var size = canvas.width;
+    var margin = 44;
+    var playMargin = 78;
+    var center = size / 2;
+    ctx.clearRect(0, 0, size, size);
+
+    ctx.fillStyle = "#d4a363";
+    ctx.fillRect(0, 0, size, size);
+    ctx.fillStyle = "#f3d8a5";
+    ctx.fillRect(margin, margin, size - margin * 2, size - margin * 2);
+
+    ctx.fillStyle = "#8c5a2b";
+    ctx.fillRect(playMargin, playMargin, size - playMargin * 2, size - playMargin * 2);
+    ctx.fillStyle = "#f8e8c9";
+    ctx.fillRect(playMargin + 10, playMargin + 10, size - (playMargin + 10) * 2, size - (playMargin + 10) * 2);
+
+    ctx.strokeStyle = "#8f6534";
+    ctx.lineWidth = 3;
+    ctx.strokeRect(playMargin + 28, playMargin + 28, size - (playMargin + 28) * 2, size - (playMargin + 28) * 2);
+
+    var pockets = [
+        { x: playMargin + 10, y: playMargin + 10 },
+        { x: size - playMargin - 10, y: playMargin + 10 },
+        { x: playMargin + 10, y: size - playMargin - 10 },
+        { x: size - playMargin - 10, y: size - playMargin - 10 }
+    ];
+    ctx.fillStyle = "#503118";
+    for (var i = 0; i < pockets.length; i++) {
+        ctx.beginPath();
+        ctx.arc(pockets[i].x, pockets[i].y, 22, 0, Math.PI * 2);
+        ctx.fill();
+    }
+
+    ctx.strokeStyle = "rgba(121,79,24,0.65)";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(center, center, 64, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(playMargin + 42, size - playMargin - 88);
+    ctx.lineTo(size - playMargin - 42, size - playMargin - 88);
+    ctx.moveTo(playMargin + 42, playMargin + 88);
+    ctx.lineTo(size - playMargin - 42, playMargin + 88);
+    ctx.stroke();
+
+    if (carromState && Array.isArray(carromState.pieces)) {
+        for (var p = 0; p < carromState.pieces.length; p++) {
+            var piece = carromState.pieces[p] || {};
+            if (piece.alive === false) {
+                continue;
+            }
+            var fill = "#222";
+            if (piece.kind === "light") {
+                fill = "#f6f2e7";
+            } else if (piece.kind === "queen") {
+                fill = "#c93d3d";
+            } else if (piece.kind === "striker") {
+                fill = "#4d77c8";
+            }
+            ctx.beginPath();
+            ctx.fillStyle = fill;
+            ctx.arc(parseFloat(piece.x) || center, parseFloat(piece.y) || center, Math.max(8, parseFloat(piece.r) || 15), 0, Math.PI * 2);
+            ctx.fill();
+            ctx.lineWidth = 2;
+            ctx.strokeStyle = piece.kind === "light" ? "#c6b38a" : "rgba(255,255,255,0.18)";
+            ctx.stroke();
+        }
+    }
+
+    if (carromState && carromState.status === "active" && !carromState.shotInProgress && getCarromPlayerSeat(carromState, myid) === (parseInt(carromState.turnSeat, 10) || 0)) {
+        var preview = getCarromPreviewStrikerPosition();
+        var angle = (parseInt($("#carromAngle").val(), 10) || -90) * (Math.PI / 180);
+        var power = parseInt($("#carromPower").val(), 10) || 64;
+        var lineLength = 70 + (power * 1.8);
+        ctx.beginPath();
+        ctx.strokeStyle = "rgba(58, 110, 206, 0.9)";
+        ctx.lineWidth = 4;
+        ctx.moveTo(preview.x, preview.y);
+        ctx.lineTo(preview.x + Math.cos(angle) * lineLength, preview.y + Math.sin(angle) * lineLength);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.fillStyle = "rgba(77,119,200,0.24)";
+        ctx.arc(preview.x, preview.y, 20, 0, Math.PI * 2);
+        ctx.fill();
+    }
+}
+
+window.openCarromModal = openCarromModal;
+window.sendCarromSync = sendCarromSync;
+window.manageCarromGame = manageCarromGame;
+window.joinCarromSeat = joinCarromSeat;
+window.leaveCarromSeat = leaveCarromSeat;
+window.submitCarromShot = submitCarromShot;
+window.updateCarromControlReadout = updateCarromControlReadout;
+window.drawCarromBoard = drawCarromBoard;
+window.handleCarromStateUpdate = handleCarromStateUpdate;
+window.handleCarromNotice = handleCarromNotice;
+
+$(document).on("shown.bs.modal", "#carromModal", function () {
+    updateCarromRoomLabel();
+    refreshCarromPanels();
+    drawCarromBoard();
+});
+
 function brbAssetPath(path) {
     var value = String(path || "").trim();
     if (!value) {

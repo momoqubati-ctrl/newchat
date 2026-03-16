@@ -121,6 +121,14 @@ var PeerRoomMuted = {};
 const MIC_SLOT_COUNT = 5;
 const BrbGames = {};
 const CapitalsGames = {};
+const CarromGames = {};
+const CARROM_BOARD_SIZE = 620;
+const CARROM_OUTER_MARGIN = 78;
+const CARROM_PLAY_MIN = CARROM_OUTER_MARGIN + 18;
+const CARROM_PLAY_MAX = CARROM_BOARD_SIZE - CARROM_OUTER_MARGIN - 18;
+const CARROM_BASELINE_OFFSET = 88;
+const CARROM_POCKET_RADIUS = 24;
+const CARROM_MAX_SCORE = 8;
 var IsTV = "";
 var MaxRep = 3;
 var ListBand = [];
@@ -872,6 +880,427 @@ function startCapitalsGame(targetType, targetId, targetPoints, starterTopic, isR
         "pmsgc"
     );
     scheduleCapitalsRound(gameKey, 3000);
+}
+
+function getCarromGameKey(roomId) {
+    return "room:" + String(roomId || "");
+}
+
+function createCarromInitialPieces() {
+    const center = CARROM_BOARD_SIZE / 2;
+    const pieces = [];
+    pieces.push({ id: "queen", kind: "queen", x: center, y: center, r: 15, alive: true });
+    const ring = [
+        { id: "dark-1", kind: "dark", x: center, y: center - 34 },
+        { id: "light-1", kind: "light", x: center + 30, y: center - 16 },
+        { id: "dark-2", kind: "dark", x: center + 30, y: center + 16 },
+        { id: "light-2", kind: "light", x: center, y: center + 34 },
+        { id: "dark-3", kind: "dark", x: center - 30, y: center + 16 },
+        { id: "light-3", kind: "light", x: center - 30, y: center - 16 },
+        { id: "dark-4", kind: "dark", x: center - 16, y: center - 30 },
+        { id: "light-4", kind: "light", x: center + 16, y: center + 30 }
+    ];
+    for (let i = 0; i < ring.length; i += 1) {
+        pieces.push(Object.assign({ r: 14, alive: true }, ring[i]));
+    }
+    return pieces;
+}
+
+function createCarromGame(roomId, starterTopic) {
+    return {
+        key: getCarromGameKey(roomId),
+        roomId: String(roomId || ""),
+        status: "waiting",
+        players: [],
+        scores: [0, 0],
+        turnSeat: 0,
+        shotInProgress: false,
+        winnerSeat: null,
+        winnerTopic: "",
+        pieces: createCarromInitialPieces(),
+        lastActionText: "تم تجهيز طاولة الكيرم بواسطة " + String(starterTopic || ""),
+        updatedAt: Date.now()
+    };
+}
+
+function getCarromSpectatorsCount(game) {
+    if (!game || !game.roomId) {
+        return 0;
+    }
+    const roomMembers = io.sockets.adapter.rooms.get(game.roomId);
+    const roomCount = roomMembers ? roomMembers.size : 0;
+    const seated = Array.isArray(game.players) ? game.players.length : 0;
+    return Math.max(0, roomCount - seated);
+}
+
+function pruneCarromPlayers(game) {
+    if (!game || !Array.isArray(game.players)) {
+        return;
+    }
+    game.players = game.players.filter((player) => {
+        if (!player || !player.socketId) {
+            return false;
+        }
+        const liveUser = UserInfo[player.socketId];
+        if (!liveUser) {
+            return false;
+        }
+        if (String(liveUser.idroom || "") !== String(game.roomId || "")) {
+            return false;
+        }
+        player.topic = String(liveUser.topic || player.topic || "");
+        player.pic = String(liveUser.pic || player.pic || "pic.png");
+        player.userId = String(liveUser.id || player.userId || player.socketId);
+        return true;
+    });
+    game.players.sort((a, b) => (parseInt(a.seat, 10) || 0) - (parseInt(b.seat, 10) || 0));
+    if (game.players.length < 2 && game.status === "active") {
+        game.status = "waiting";
+        game.shotInProgress = false;
+        game.lastActionText = "تم إيقاف الدور مؤقتًا حتى يكتمل اللاعبان من جديد.";
+    }
+    if (getCarromSeatPlayer(game, game.turnSeat) == null) {
+        game.turnSeat = getCarromSeatPlayer(game, 0) ? 0 : 1;
+    }
+}
+
+function getCarromSeatPlayer(game, seat) {
+    if (!game || !Array.isArray(game.players)) {
+        return null;
+    }
+    const seatNum = parseInt(seat, 10) || 0;
+    for (let i = 0; i < game.players.length; i += 1) {
+        const player = game.players[i] || {};
+        if ((parseInt(player.seat, 10) || 0) === seatNum) {
+            return player;
+        }
+    }
+    return null;
+}
+
+function buildCarromPublicState(game) {
+    if (!game) {
+        return null;
+    }
+    pruneCarromPlayers(game);
+    return {
+        roomId: game.roomId,
+        status: game.status,
+        scores: Array.isArray(game.scores) ? game.scores.slice(0, 2) : [0, 0],
+        turnSeat: parseInt(game.turnSeat, 10) || 0,
+        turnTopic: (getCarromSeatPlayer(game, game.turnSeat) || {}).topic || "",
+        players: (game.players || []).map((player) => ({
+            seat: parseInt(player.seat, 10) || 0,
+            userId: String(player.userId || ""),
+            socketId: String(player.socketId || ""),
+            topic: String(player.topic || ""),
+            pic: String(player.pic || "pic.png")
+        })),
+        spectators: getCarromSpectatorsCount(game),
+        shotInProgress: !!game.shotInProgress,
+        winnerSeat: game.winnerSeat === null ? null : (parseInt(game.winnerSeat, 10) || 0),
+        winnerTopic: String(game.winnerTopic || ""),
+        lastActionText: String(game.lastActionText || ""),
+        pieces: (game.pieces || []).map((piece) => ({
+            id: String(piece.id || ""),
+            kind: String(piece.kind || "dark"),
+            x: Number(piece.x || 0),
+            y: Number(piece.y || 0),
+            r: Number(piece.r || 14),
+            alive: piece.alive !== false
+        })),
+        updatedAt: game.updatedAt || Date.now()
+    };
+}
+
+function emitCarromState(game, targetSocket) {
+    const payload = buildCarromPublicState(game);
+    if (!payload) {
+        return;
+    }
+    if (targetSocket) {
+        targetSocket.emit("msg", { cmd: "carrom_state", data: payload });
+        return;
+    }
+    io.to(game.roomId).emit("msg", { cmd: "carrom_state", data: payload });
+}
+
+function emitCarromNotice(roomId, message, targetSocket) {
+    const payload = {
+        roomId: String(roomId || ""),
+        message: String(message || "")
+    };
+    if (targetSocket) {
+        targetSocket.emit("msg", { cmd: "carrom_notice", data: payload });
+        return;
+    }
+    io.to(roomId).emit("msg", { cmd: "carrom_notice", data: payload });
+}
+
+function startOrResetCarromGame(roomId, starterTopic, isReset) {
+    const key = getCarromGameKey(roomId);
+    const game = CarromGames[key] || createCarromGame(roomId, starterTopic);
+    game.pieces = createCarromInitialPieces();
+    game.scores = [0, 0];
+    game.turnSeat = 0;
+    game.shotInProgress = false;
+    game.winnerSeat = null;
+    game.winnerTopic = "";
+    game.status = game.players.length >= 2 ? "active" : "waiting";
+    game.lastActionText = (isReset ? "تمت إعادة" : "تم بدء") + " لعبة الكيرم بواسطة " + String(starterTopic || "");
+    game.updatedAt = Date.now();
+    CarromGames[key] = game;
+    emitCarromNotice(roomId, game.lastActionText);
+    emitCarromState(game);
+    return game;
+}
+
+function stopCarromGame(roomId, stopMessage) {
+    const key = getCarromGameKey(roomId);
+    const game = CarromGames[key];
+    if (!game) {
+        return;
+    }
+    delete CarromGames[key];
+    io.to(roomId).emit("msg", { cmd: "carrom_state", data: { roomId: roomId, status: "stopped", players: [], scores: [0, 0], spectators: 0, pieces: [], lastActionText: stopMessage || "تم إيقاف لعبة الكيرم", updatedAt: Date.now() } });
+    emitCarromNotice(roomId, stopMessage || "تم إيقاف لعبة الكيرم");
+}
+
+function carromClamp(value, min, max) {
+    const num = Number(value || 0);
+    if (num < min) return min;
+    if (num > max) return max;
+    return num;
+}
+
+function addOrReplaceCarromPlayer(game, seat, socketId, user) {
+    game.players = (game.players || []).filter((player) => String(player.userId || "") !== String(user.id || socketId) && (parseInt(player.seat, 10) || 0) !== seat);
+    game.players.push({
+        seat: seat,
+        socketId: String(socketId || ""),
+        userId: String(user.id || socketId || ""),
+        topic: String(user.topic || ""),
+        pic: String(user.pic || "pic.png")
+    });
+    game.players.sort((a, b) => (parseInt(a.seat, 10) || 0) - (parseInt(b.seat, 10) || 0));
+    if (game.players.length >= 2 && game.status === "waiting") {
+        game.status = "active";
+        game.lastActionText = "اكتمل اللاعبان. يبدأ الدور مع " + String((getCarromSeatPlayer(game, game.turnSeat) || {}).topic || "المقعد 1");
+    }
+    game.updatedAt = Date.now();
+}
+
+function leaveCarromSeatByUser(game, userId) {
+    if (!game || !Array.isArray(game.players)) {
+        return false;
+    }
+    const before = game.players.length;
+    game.players = game.players.filter((player) => {
+        const target = String(userId || "");
+        return String(player.userId || "") !== target && String(player.socketId || "") !== target;
+    });
+    if (game.players.length !== before) {
+        game.status = game.players.length >= 2 ? game.status : "waiting";
+        game.updatedAt = Date.now();
+        if (game.players.length < 2) {
+            game.shotInProgress = false;
+        }
+        return true;
+    }
+    return false;
+}
+
+function removeUserFromCarromGames(userId) {
+    Object.keys(CarromGames).forEach((key) => {
+        const game = CarromGames[key];
+        if (!game) {
+            return;
+        }
+        if (leaveCarromSeatByUser(game, userId)) {
+            game.lastActionText = "غادر أحد اللاعبين الطاولة.";
+            emitCarromState(game);
+        }
+    });
+}
+
+function resolveCarromDiscCollision(a, b) {
+    const dx = b.x - a.x;
+    const dy = b.y - a.y;
+    const dist = Math.sqrt(dx * dx + dy * dy) || 0.0001;
+    const minDist = a.r + b.r;
+    if (dist >= minDist) {
+        return;
+    }
+    const nx = dx / dist;
+    const ny = dy / dist;
+    const overlap = minDist - dist;
+    a.x -= nx * (overlap / 2);
+    a.y -= ny * (overlap / 2);
+    b.x += nx * (overlap / 2);
+    b.y += ny * (overlap / 2);
+    const dvx = a.vx - b.vx;
+    const dvy = a.vy - b.vy;
+    const impact = dvx * nx + dvy * ny;
+    if (impact > 0) {
+        return;
+    }
+    const impulse = -impact;
+    a.vx += -impulse * nx;
+    a.vy += -impulse * ny;
+    b.vx += impulse * nx;
+    b.vy += impulse * ny;
+}
+
+function maybeFinishCarromGame(game) {
+    const remaining = (game.pieces || []).filter((piece) => piece.alive !== false && piece.kind !== "striker");
+    if (!remaining.length || Math.max(game.scores[0] || 0, game.scores[1] || 0) >= CARROM_MAX_SCORE) {
+        game.status = "finished";
+        game.shotInProgress = false;
+        const seat0 = game.scores[0] || 0;
+        const seat1 = game.scores[1] || 0;
+        game.winnerSeat = seat0 === seat1 ? (parseInt(game.turnSeat, 10) || 0) : (seat0 > seat1 ? 0 : 1);
+        const winnerPlayer = getCarromSeatPlayer(game, game.winnerSeat);
+        game.winnerTopic = String((winnerPlayer && winnerPlayer.topic) || ("المقعد " + (game.winnerSeat + 1)));
+        game.lastActionText = "انتهت المباراة. الفائز هو " + game.winnerTopic + ".";
+        return true;
+    }
+    return false;
+}
+
+function simulateCarromShot(game, seat, angleDeg, powerValue, offsetValue, playerTopic) {
+    const angle = carromClamp(angleDeg, -175, 175) * (Math.PI / 180);
+    const power = carromClamp(powerValue, 18, 100);
+    const offset = carromClamp(offsetValue, -220, 220);
+    const striker = {
+        id: "striker",
+        kind: "striker",
+        x: carromClamp((CARROM_BOARD_SIZE / 2) + (offset * 0.92), CARROM_PLAY_MIN + 22, CARROM_PLAY_MAX - 22),
+        y: seat === 0 ? (CARROM_BOARD_SIZE - CARROM_OUTER_MARGIN - CARROM_BASELINE_OFFSET) : (CARROM_OUTER_MARGIN + CARROM_BASELINE_OFFSET),
+        r: 18,
+        vx: Math.cos(angle) * (power * 0.23),
+        vy: Math.sin(angle) * (power * 0.23),
+        alive: true
+    };
+    const discs = (game.pieces || []).filter((piece) => piece.alive !== false).map((piece) => ({
+        id: piece.id,
+        kind: piece.kind,
+        x: Number(piece.x || 0),
+        y: Number(piece.y || 0),
+        r: Number(piece.r || 14),
+        vx: 0,
+        vy: 0,
+        alive: true
+    }));
+    discs.push(striker);
+    const pockets = [
+        { x: CARROM_OUTER_MARGIN + 10, y: CARROM_OUTER_MARGIN + 10 },
+        { x: CARROM_BOARD_SIZE - CARROM_OUTER_MARGIN - 10, y: CARROM_OUTER_MARGIN + 10 },
+        { x: CARROM_OUTER_MARGIN + 10, y: CARROM_BOARD_SIZE - CARROM_OUTER_MARGIN - 10 },
+        { x: CARROM_BOARD_SIZE - CARROM_OUTER_MARGIN - 10, y: CARROM_BOARD_SIZE - CARROM_OUTER_MARGIN - 10 }
+    ];
+    const pocketed = [];
+    let strikerPocketed = false;
+    for (let step = 0; step < 260; step += 1) {
+        for (let i = 0; i < discs.length; i += 1) {
+            const disc = discs[i];
+            if (!disc.alive) {
+                continue;
+            }
+            disc.x += disc.vx;
+            disc.y += disc.vy;
+            disc.vx *= 0.991;
+            disc.vy *= 0.991;
+            if (disc.x <= CARROM_PLAY_MIN + disc.r) {
+                disc.x = CARROM_PLAY_MIN + disc.r;
+                disc.vx *= -0.92;
+            } else if (disc.x >= CARROM_PLAY_MAX - disc.r) {
+                disc.x = CARROM_PLAY_MAX - disc.r;
+                disc.vx *= -0.92;
+            }
+            if (disc.y <= CARROM_PLAY_MIN + disc.r) {
+                disc.y = CARROM_PLAY_MIN + disc.r;
+                disc.vy *= -0.92;
+            } else if (disc.y >= CARROM_PLAY_MAX - disc.r) {
+                disc.y = CARROM_PLAY_MAX - disc.r;
+                disc.vy *= -0.92;
+            }
+            for (let p = 0; p < pockets.length; p += 1) {
+                const dx = disc.x - pockets[p].x;
+                const dy = disc.y - pockets[p].y;
+                if (Math.sqrt(dx * dx + dy * dy) <= CARROM_POCKET_RADIUS) {
+                    disc.alive = false;
+                    disc.vx = 0;
+                    disc.vy = 0;
+                    if (disc.kind === "striker") {
+                        strikerPocketed = true;
+                    } else {
+                        pocketed.push(disc.kind);
+                    }
+                    break;
+                }
+            }
+        }
+        for (let a = 0; a < discs.length; a += 1) {
+            const first = discs[a];
+            if (!first.alive) {
+                continue;
+            }
+            for (let b = a + 1; b < discs.length; b += 1) {
+                const second = discs[b];
+                if (!second.alive) {
+                    continue;
+                }
+                resolveCarromDiscCollision(first, second);
+            }
+        }
+        let moving = false;
+        for (let m = 0; m < discs.length; m += 1) {
+            if (!discs[m].alive) {
+                continue;
+            }
+            if (Math.abs(discs[m].vx) > 0.12 || Math.abs(discs[m].vy) > 0.12) {
+                moving = true;
+                break;
+            }
+        }
+        if (!moving) {
+            break;
+        }
+    }
+    game.pieces = discs.filter((disc) => disc.kind !== "striker" && disc.alive).map((disc) => ({
+        id: disc.id,
+        kind: disc.kind,
+        x: carromClamp(disc.x, CARROM_PLAY_MIN + disc.r, CARROM_PLAY_MAX - disc.r),
+        y: carromClamp(disc.y, CARROM_PLAY_MIN + disc.r, CARROM_PLAY_MAX - disc.r),
+        r: disc.r,
+        alive: true
+    }));
+    let addedScore = 0;
+    for (let i = 0; i < pocketed.length; i += 1) {
+        addedScore += pocketed[i] === "queen" ? 2 : 1;
+    }
+    if (addedScore) {
+        game.scores[seat] = Math.max(0, (parseInt(game.scores[seat], 10) || 0) + addedScore);
+    }
+    if (strikerPocketed) {
+        game.scores[seat] = Math.max(0, (parseInt(game.scores[seat], 10) || 0) - 1);
+    }
+    const keepTurn = addedScore > 0 && !strikerPocketed;
+    if (!keepTurn) {
+        game.turnSeat = seat === 0 ? 1 : 0;
+    }
+    game.shotInProgress = false;
+    if (strikerPocketed && addedScore) {
+        game.lastActionText = "نفذ " + playerTopic + " ضربة ناجحة لكن السترايكر سقط أيضًا، فتم خصم نقطة وتبديل الدور.";
+    } else if (strikerPocketed) {
+        game.lastActionText = "سقط السترايكر من " + playerTopic + " وتم خصم نقطة.";
+    } else if (addedScore) {
+        game.lastActionText = "سجل " + playerTopic + " عدد " + addedScore + " نقطة ويستمر بالدور.";
+    } else {
+        game.lastActionText = "لم تسجل الضربة نقاطًا. الدور ينتقل للاعب التالي.";
+    }
+    game.updatedAt = Date.now();
+    maybeFinishCarromGame(game);
 }
 
 function getApiResponseCache(cacheKey) {
@@ -8179,6 +8608,7 @@ io.on("connection", function (socket) {
     };
 
     socket.on("disconnect", function (e) {
+        removeUserFromCarromGames(socket.id);
         UserDisconnect({ id: socket.id, state: 1 });
     });
 
@@ -9955,6 +10385,108 @@ io.on("connection", function (socket) {
                 cmd: "not",
                 data: { topic: "", force: 1, msg: "تم حفظ شارة الموقع", user: socket.id },
             });
+        } else if (data.cmd == "carrom_manage") {
+            if (!UserInfo[socket.id]) {
+                return;
+            }
+            const roomId = String((data.data && data.data.roomId) || UserInfo[socket.id].idroom || "").trim();
+            if (!roomId || String(UserInfo[socket.id].idroom || "") !== roomId) {
+                socket.emit("msg", { cmd: "carrom_notice", data: { roomId: roomId, message: "يجب أن تكون داخل الغرفة لإدارة اللعبة." } });
+                return;
+            }
+            const powerIndex = ShowPowers.findIndex((x) => x.name == UserInfo[socket.id].rank);
+            if (powerIndex == -1 || !ShowPowers[powerIndex].brbbot) {
+                socket.emit("msg", { cmd: "carrom_notice", data: { roomId: roomId, message: "لا تملك صلاحية إدارة لعبة الكيرم." } });
+                return;
+            }
+            const action = String((data.data && data.data.action) || "start").trim().toLowerCase();
+            if (action === "stop") {
+                stopCarromGame(roomId, "تم إيقاف لعبة الكيرم بواسطة " + UserInfo[socket.id].topic);
+                return;
+            }
+            startOrResetCarromGame(roomId, UserInfo[socket.id].topic, action === "reset");
+        } else if (data.cmd == "carrom_sync") {
+            if (!UserInfo[socket.id]) {
+                return;
+            }
+            const roomId = String((data.data && data.data.roomId) || UserInfo[socket.id].idroom || "").trim();
+            const game = CarromGames[getCarromGameKey(roomId)];
+            if (!game) {
+                socket.emit("msg", { cmd: "carrom_notice", data: { roomId: roomId, message: "لا توجد لعبة كيرم مفعلة في هذه الغرفة بعد." } });
+                return;
+            }
+            emitCarromState(game, socket);
+        } else if (data.cmd == "carrom_join") {
+            if (!UserInfo[socket.id]) {
+                return;
+            }
+            const roomId = String((data.data && data.data.roomId) || UserInfo[socket.id].idroom || "").trim();
+            const game = CarromGames[getCarromGameKey(roomId)];
+            if (!game) {
+                socket.emit("msg", { cmd: "carrom_notice", data: { roomId: roomId, message: "ابدأ اللعبة أولاً ثم انضم إلى أحد المقعدين." } });
+                return;
+            }
+            if (String(UserInfo[socket.id].idroom || "") !== roomId) {
+                socket.emit("msg", { cmd: "carrom_notice", data: { roomId: roomId, message: "يجب أن تكون داخل نفس الغرفة للانضمام." } });
+                return;
+            }
+            const seat = Math.max(0, Math.min(1, parseInt(data.data && data.data.seat, 10) || 0));
+            addOrReplaceCarromPlayer(game, seat, socket.id, UserInfo[socket.id]);
+            game.lastActionText = UserInfo[socket.id].topic + " جلس على المقعد " + (seat + 1) + ".";
+            emitCarromState(game);
+        } else if (data.cmd == "carrom_leave") {
+            if (!UserInfo[socket.id]) {
+                return;
+            }
+            const roomId = String((data.data && data.data.roomId) || UserInfo[socket.id].idroom || "").trim();
+            const game = CarromGames[getCarromGameKey(roomId)];
+            if (!game) {
+                return;
+            }
+            if (leaveCarromSeatByUser(game, UserInfo[socket.id].id)) {
+                game.lastActionText = UserInfo[socket.id].topic + " غادر مقعد لعبة الكيرم.";
+                emitCarromState(game);
+            }
+        } else if (data.cmd == "carrom_shot") {
+            if (!UserInfo[socket.id]) {
+                return;
+            }
+            const roomId = String((data.data && data.data.roomId) || UserInfo[socket.id].idroom || "").trim();
+            const game = CarromGames[getCarromGameKey(roomId)];
+            if (!game) {
+                socket.emit("msg", { cmd: "carrom_notice", data: { roomId: roomId, message: "لا توجد لعبة كيرم نشطة في هذه الغرفة." } });
+                return;
+            }
+            pruneCarromPlayers(game);
+            if (game.status !== "active") {
+                socket.emit("msg", { cmd: "carrom_notice", data: { roomId: roomId, message: "اللعبة ليست في وضع اللعب الآن." } });
+                emitCarromState(game, socket);
+                return;
+            }
+            const player = (game.players || []).find((entry) => String(entry.userId || "") === String(UserInfo[socket.id].id || socket.id));
+            if (!player) {
+                socket.emit("msg", { cmd: "carrom_notice", data: { roomId: roomId, message: "انضم إلى أحد المقعدين أولاً." } });
+                return;
+            }
+            const seat = parseInt(player.seat, 10) || 0;
+            if (seat !== (parseInt(game.turnSeat, 10) || 0)) {
+                socket.emit("msg", { cmd: "carrom_notice", data: { roomId: roomId, message: "ليس دورك الآن." } });
+                return;
+            }
+            if (game.shotInProgress) {
+                socket.emit("msg", { cmd: "carrom_notice", data: { roomId: roomId, message: "انتظر حتى تنتهي الضربة الحالية." } });
+                return;
+            }
+            game.shotInProgress = true;
+            simulateCarromShot(
+                game,
+                seat,
+                parseInt(data.data && data.data.angle, 10) || -90,
+                parseInt(data.data && data.data.power, 10) || 64,
+                parseInt(data.data && data.data.offset, 10) || 0,
+                UserInfo[socket.id].topic
+            );
+            emitCarromState(game);
         } else if (data.cmd == "botbrb") {
             if (!UserInfo[socket.id]) {
                 return;
