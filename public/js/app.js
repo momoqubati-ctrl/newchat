@@ -1529,8 +1529,15 @@ function handleCarromPointerUp(evt) {
     }
     var mode = carromDragState.mode;
     var moved = carromDragState.moved;
-    var pullPoint = carromDragState.pullPoint ? { x: carromDragState.pullPoint.x, y: carromDragState.pullPoint.y } : null;
-    var preview = getCarromPreviewStrikerPosition();
+    var pullPoint = carromDragState.pullPoint ? {
+        x: carromDragState.pullPoint.x,
+        y: carromDragState.pullPoint.y,
+        dx: carromDragState.pullPoint.dx,
+        dy: carromDragState.pullPoint.dy,
+        angle: carromDragState.pullPoint.angle,
+        power: carromDragState.pullPoint.power,
+        length: carromDragState.pullPoint.length
+    } : null;
     resetCarromDragState();
     try {
         evt.target.releasePointerCapture(evt.pointerId);
