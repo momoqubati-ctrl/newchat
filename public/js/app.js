@@ -6732,3 +6732,5 @@ ensureAppStorageLoaded().catch(function () {});
 ensureAppStageRtcLoaded().catch(function () {});
 ensureAppRuntimeLoaded().catch(function () {});
 ensureAppLayoutLoaded().catch(function () {});
+ensureAppSendWallLoaded().catch(function () {});
+ensureAppSendRoomLoaded().catch(function () {});
