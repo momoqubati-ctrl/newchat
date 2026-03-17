@@ -312,8 +312,6 @@ function load() {
         fixSize();
         var target = ($(e.target).attr("data-target") || $(e.target).attr("href") || "").trim();
         if (target == "#users") {
-            requestPresenceResync(true);
-            forceGlobalPresenceRefresh();
             needUpdate = true;
             schedulePresencePanelsRefresh(true);
         }
