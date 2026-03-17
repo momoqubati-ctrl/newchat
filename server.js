@@ -14535,7 +14535,10 @@ io.on("connection", function (socket) {
             }
             if (UserInfo[socket.id]) {
                 const targetSocketId = String(data.data["id"] || "").trim();
-                const targetUser = getSocketUserSnapshot(targetSocketId);
+                let targetUser = getSocketUserSnapshot(targetSocketId);
+                if (!targetUser) {
+                    targetUser = await getDistributedUserSessionMeta(targetSocketId);
+                }
                 if (!targetUser) {
                     socket.emit("msg", {
                         cmd: "not",
@@ -14550,7 +14553,7 @@ io.on("connection", function (socket) {
                 }
                 if (data.data["cmd"] == "like") {
 
-                    if (isSocketUserOffline(targetSocketId)) {
+                    if (targetUser.offline === true) {
                         socket.emit("msg", {
                             cmd: "not",
                             data: {
@@ -14655,7 +14658,7 @@ io.on("connection", function (socket) {
                         };
                     };
 
-                    if (isSocketUserOffline(targetSocketId)) {
+                    if (targetUser.offline === true) {
                         socket.emit("msg", {
                             cmd: "not",
                             data: {
@@ -15228,7 +15231,7 @@ io.on("connection", function (socket) {
                                 }
 
 
-                                if (isSocketUserOffline(targetSocketId)) {
+                                if (targetUser.offline === true) {
                                     socket.emit("msg", {
                                         cmd: "not",
                                         data: {
