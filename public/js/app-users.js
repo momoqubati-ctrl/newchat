@@ -508,9 +508,9 @@ function upro(id) {
     ht.find(".ubnr").popover("hide").css("background-color", "").off().click(function () {
         var dd = $('<div class="break" style="height:50%;min-width:340px;background-color:white;"></div>');
         $.each(sico, function (i, e) {
-            dd.append("<img style='padding:5px;margin:4px;max-width:160px;max-height:40px;' class='btn hand borderg corner' src='sico/" + e + "' onclick='ubnr(\"" + id + '","' + e + '");$(this).parent().pop("remove")\'>');
+            dd.append("<img style='padding:5px;margin:4px;max-width:160px;max-height:40px;' class='btn hand borderg corner' src='sico/" + e + "' onclick='ubnr(\"" + id + "\",\"" + e + "\");$(this).parent().pop(\"remove\")'>");
         });
-        dd.append("<button style='padding:5px;margin:4px;' class='btn btn-primary hand borderg corner fa fa-ban'  onclick='ubnr(\"" + id + '","");$(this).parent().pop("remove")\\\'>إزاله البنر</button>');
+        dd.append("<button style='padding:5px;margin:4px;' class='btn btn-primary hand borderg corner fa fa-ban' onclick='ubnr(\"" + id + "\",\"\");$(this).parent().pop(\"remove\")'>إزاله البنر</button>");
         ht.find(".ubnr").popover({
             placment: "bottom",
             content: dd[0].outerHTML + "",
