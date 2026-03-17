@@ -2944,6 +2944,11 @@ function buildUserSessionMeta(userRow) {
         fp: String(userRow.fp || ""),
         ip: String(userRow.ip || ""),
         islogin: String(userRow.islogin || ""),
+        ico: String(userRow.ico || ""),
+        them: String(userRow.them || ""),
+        cover: String(userRow.cover || ""),
+        gift_ico: String(userRow.gift_ico || ""),
+        msg: String(userRow.msg || ""),
         rep: Math.max(0, parseInt(userRow.rep, 10) || 0),
         coin: Math.max(0, parseInt(userRow.coin, 10) || 0),
         evaluation: Math.max(0, parseInt(userRow.evaluation, 10) || 0),
@@ -3011,6 +3016,20 @@ async function getDistributedUserSessionMeta(socketId) {
         } catch (error) {}
     }
     return sharedStateGet("user_session", safeId);
+}
+
+async function patchDistributedUserSessionMeta(socketId, patch) {
+    const safeId = String(socketId || "").trim();
+    if (!safeId || !patch || typeof patch !== "object") {
+        return null;
+    }
+    const current = await getDistributedUserSessionMeta(safeId);
+    if (!current) {
+        return null;
+    }
+    const next = Object.assign({}, current, patch, { id: safeId });
+    await sharedStateSet("user_session", safeId, next);
+    return next;
 }
 
 async function emitAuthoritativePresenceToSocket(socket) {
@@ -10599,9 +10618,12 @@ io.on("connection", function (socket) {
                 return;
             }
             const targetSocketId = String(data.data["u2"] || "");
-            const targetUser = getSocketUserSnapshot(targetSocketId);
+            let targetUser = getSocketUserSnapshot(targetSocketId);
+            if (!targetUser) {
+                targetUser = await getDistributedUserSessionMeta(targetSocketId);
+            }
             if (UserInfo[socket.id] && targetUser) {
-                if (targetUser.offline || isSocketUserOffline(targetSocketId)) {
+                if (targetUser.offline === true) {
                     socket.emit("msg", {
                         cmd: "not",
                         data: {
@@ -10641,18 +10663,21 @@ io.on("connection", function (socket) {
                     }
                 });
 
-                if (UserInfo[targetSocketId]) {
-                    UserInfo[targetSocketId].ico = '';
-                }
-                const isd = online.findIndex((x) => x.id == targetSocketId);
-                if (isd != -1) {
-                    online[isd].ico = '';
-                    broadcastUserUpdateAllMembers(online[isd]);
-                }
+                    if (UserInfo[targetSocketId]) {
+                        UserInfo[targetSocketId].ico = '';
+                    }
+                    const isd = online.findIndex((x) => x.id == targetSocketId);
+                    if (isd != -1) {
+                        online[isd].ico = '';
+                        broadcastUserUpdateAllMembers(online[isd]);
+                    } else {
+                        broadcastUserUpdateAllMembers(Object.assign({}, targetUser, { id: targetSocketId, ico: '' }));
+                    }
+                    patchDistributedUserSessionMeta(targetSocketId, { ico: '' }).catch(() => {});
 
-                if (targetUser.uid) {
-                    UsersRepo.updateIco({ ico: '', uid: targetUser.uid });
-                };
+                    if (targetUser.uid) {
+                        UsersRepo.updateIco({ ico: '', uid: targetUser.uid });
+                    };
 
             };
         } 
@@ -10664,9 +10689,12 @@ io.on("connection", function (socket) {
                 return;
             }
             const targetSocketId = String(data.data["u2"] || "");
-            const targetUser = getSocketUserSnapshot(targetSocketId);
+            let targetUser = getSocketUserSnapshot(targetSocketId);
+            if (!targetUser) {
+                targetUser = await getDistributedUserSessionMeta(targetSocketId);
+            }
             if (UserInfo[socket.id] && targetUser) {
-                if (targetUser.offline || isSocketUserOffline(targetSocketId)) {
+                if (targetUser.offline === true) {
                     socket.emit("msg", {
                         cmd: "not",
                         data: {
@@ -10706,18 +10734,21 @@ io.on("connection", function (socket) {
                     }
                 });
         
-                if (UserInfo[targetSocketId]) {
-                    UserInfo[targetSocketId].them = '';
-                }
-                const isd = online.findIndex((x) => x.id == targetSocketId);
-                if (isd != -1) {
-                    online[isd].them = '';
-                    broadcastUserUpdateAllMembers(online[isd]);
-                }
+                    if (UserInfo[targetSocketId]) {
+                        UserInfo[targetSocketId].them = '';
+                    }
+                    const isd = online.findIndex((x) => x.id == targetSocketId);
+                    if (isd != -1) {
+                        online[isd].them = '';
+                        broadcastUserUpdateAllMembers(online[isd]);
+                    } else {
+                        broadcastUserUpdateAllMembers(Object.assign({}, targetUser, { id: targetSocketId, them: '' }));
+                    }
+                    patchDistributedUserSessionMeta(targetSocketId, { them: '' }).catch(() => {});
         
-                if (targetUser.uid) {
-                    UsersRepo.updatethem({ them: '', uid: targetUser.uid });
-                };
+                    if (targetUser.uid) {
+                        UsersRepo.updatethem({ them: '', uid: targetUser.uid });
+                    };
         
             };
         } 
@@ -10729,9 +10760,12 @@ io.on("connection", function (socket) {
                 return;
             }
             const targetSocketId = String(data.data["u2"] || "");
-            const targetUser = getSocketUserSnapshot(targetSocketId);
+            let targetUser = getSocketUserSnapshot(targetSocketId);
+            if (!targetUser) {
+                targetUser = await getDistributedUserSessionMeta(targetSocketId);
+            }
             if (UserInfo[socket.id] && targetUser) {
-                if (targetUser.offline || isSocketUserOffline(targetSocketId)) {
+                if (targetUser.offline === true) {
                     socket.emit("msg", {
                         cmd: "not",
                         data: {
@@ -10771,18 +10805,21 @@ io.on("connection", function (socket) {
                     }
                 });
         
-                if (UserInfo[targetSocketId]) {
-                    UserInfo[targetSocketId].cover = '';
-                }
-                const isd = online.findIndex((x) => x.id == targetSocketId);
-                if (isd != -1) {
-                    online[isd].cover = '';
-                    broadcastUserUpdateAllMembers(online[isd]);
-                }
+                    if (UserInfo[targetSocketId]) {
+                        UserInfo[targetSocketId].cover = '';
+                    }
+                    const isd = online.findIndex((x) => x.id == targetSocketId);
+                    if (isd != -1) {
+                        online[isd].cover = '';
+                        broadcastUserUpdateAllMembers(online[isd]);
+                    } else {
+                        broadcastUserUpdateAllMembers(Object.assign({}, targetUser, { id: targetSocketId, cover: '' }));
+                    }
+                    patchDistributedUserSessionMeta(targetSocketId, { cover: '' }).catch(() => {});
         
-                if (targetUser.uid) {
-                    UsersRepo.updatecover({ cover: '', uid: targetUser.uid });
-                };
+                    if (targetUser.uid) {
+                        UsersRepo.updatecover({ cover: '', uid: targetUser.uid });
+                    };
         
             };
         } 
@@ -10795,9 +10832,12 @@ io.on("connection", function (socket) {
             }
 
             const targetSocketId = String(data.data["u2"] || "");
-            const targetUser = getSocketUserSnapshot(targetSocketId);
+            let targetUser = getSocketUserSnapshot(targetSocketId);
+            if (!targetUser) {
+                targetUser = await getDistributedUserSessionMeta(targetSocketId);
+            }
             if (targetUser && UserInfo[socket.id]) {
-                if (targetUser.offline || isSocketUserOffline(targetSocketId)) {
+                if (targetUser.offline === true) {
                     socket.emit("msg", {
                         cmd: "not",
                         data: {
@@ -10857,7 +10897,10 @@ io.on("connection", function (socket) {
                     if (isd != -1) {
                         online[isd].ico = '/sico/' + data.data["bnr"];
                         broadcastUserUpdateAllMembers(online[isd]);
+                    } else {
+                        broadcastUserUpdateAllMembers(Object.assign({}, targetUser, { id: targetSocketId, ico: '/sico/' + data.data["bnr"] }));
                     }
+                    patchDistributedUserSessionMeta(targetSocketId, { ico: '/sico/' + data.data["bnr"] }).catch(() => {});
 
                     if (targetUser.uid) {
                         UsersRepo.updateIco({ ico: '/sico/' + data.data["bnr"], uid: targetUser.uid });
@@ -10875,9 +10918,12 @@ io.on("connection", function (socket) {
             }
         
             const targetSocketId = String(data.data["u2"] || "");
-            const targetUser = getSocketUserSnapshot(targetSocketId);
+            let targetUser = getSocketUserSnapshot(targetSocketId);
+            if (!targetUser) {
+                targetUser = await getDistributedUserSessionMeta(targetSocketId);
+            }
             if (targetUser && UserInfo[socket.id]) {
-                if (targetUser.offline || isSocketUserOffline(targetSocketId)) {
+                if (targetUser.offline === true) {
                     socket.emit("msg", {
                         cmd: "not",
                         data: {
@@ -10937,7 +10983,10 @@ io.on("connection", function (socket) {
                     if (isd != -1) {
                         online[isd].them = '/them/' + data.data["uthem"];
                         broadcastUserUpdateAllMembers(online[isd]);
+                    } else {
+                        broadcastUserUpdateAllMembers(Object.assign({}, targetUser, { id: targetSocketId, them: '/them/' + data.data["uthem"] }));
                     }
+                    patchDistributedUserSessionMeta(targetSocketId, { them: '/them/' + data.data["uthem"] }).catch(() => {});
 
                     if (targetUser.uid) {
                         UsersRepo.updatethem({ them: '/them/' + data.data["uthem"], uid: targetUser.uid });
@@ -10955,9 +11004,12 @@ io.on("connection", function (socket) {
             }
         
             const targetSocketId = String(data.data["u2"] || "");
-            const targetUser = getSocketUserSnapshot(targetSocketId);
+            let targetUser = getSocketUserSnapshot(targetSocketId);
+            if (!targetUser) {
+                targetUser = await getDistributedUserSessionMeta(targetSocketId);
+            }
             if (targetUser && UserInfo[socket.id]) {
-                if (targetUser.offline || isSocketUserOffline(targetSocketId)) {
+                if (targetUser.offline === true) {
                     socket.emit("msg", {
                         cmd: "not",
                         data: {
@@ -11017,7 +11069,10 @@ io.on("connection", function (socket) {
                     if (isd != -1) {
                         online[isd].cover = '/cover/' + data.data["ucover"];
                         broadcastUserUpdateAllMembers(online[isd]);
+                    } else {
+                        broadcastUserUpdateAllMembers(Object.assign({}, targetUser, { id: targetSocketId, cover: '/cover/' + data.data["ucover"] }));
                     }
+                    patchDistributedUserSessionMeta(targetSocketId, { cover: '/cover/' + data.data["ucover"] }).catch(() => {});
 
                     if (targetUser.uid) {
                         UsersRepo.updatecover({ cover: '/cover/' + data.data["ucover"], uid: targetUser.uid });
@@ -14957,7 +15012,15 @@ io.on("connection", function (socket) {
                             if (receiverOnlineIndex != -1) {
                                 online[receiverOnlineIndex].gift_ico = receiver.gift_ico;
                                 broadcastUserUpdateAllMembers(online[receiverOnlineIndex]);
+                            } else {
+                                broadcastUserUpdateAllMembers(Object.assign({}, receiver, {
+                                    id: targetSocketId,
+                                    gift_ico: receiver.gift_ico
+                                }));
                             }
+                            patchDistributedUserSessionMeta(targetSocketId, {
+                                gift_ico: receiver.gift_ico
+                            }).catch(() => {});
                             if (receiver.uid) {
                                 UsersRepo.updateGiftIco({ gift_ico: receiver.gift_ico, uid: receiver.uid }).catch((err) => console.log(err));
                             }
@@ -15089,18 +15152,40 @@ io.on("connection", function (socket) {
                                     online[senderOnlineIndex].coin = senderAfter;
                                     broadcastUserUpdateAllMembers(online[senderOnlineIndex]);
                                 }
+                                patchDistributedUserSessionMeta(socket.id, {
+                                    coin: senderAfter
+                                }).catch(() => {});
 
                                 receiver.coin = receiverAfter;
                                 const receiverOnlineIndex = getOnlineIndexBySocketIdCached(targetSocketId, true);
                                 if (receiverOnlineIndex != -1) {
                                     online[receiverOnlineIndex].coin = receiverAfter;
+                                    broadcastUserUpdateAllMembers(online[receiverOnlineIndex]);
+                                } else {
+                                    broadcastUserUpdateAllMembers(Object.assign({}, receiver, {
+                                        id: targetSocketId,
+                                        coin: receiverAfter
+                                    }));
                                 }
+                                patchDistributedUserSessionMeta(targetSocketId, {
+                                    coin: receiverAfter
+                                }).catch(() => {});
 
                                 receiver.ico = "/gifts_git/" + selectedGift;
                                 if (receiverOnlineIndex != -1) {
                                     online[receiverOnlineIndex].ico = receiver.ico;
                                     broadcastUserUpdateAllMembers(online[receiverOnlineIndex]);
+                                } else {
+                                    broadcastUserUpdateAllMembers(Object.assign({}, receiver, {
+                                        id: targetSocketId,
+                                        ico: receiver.ico,
+                                        coin: receiverAfter
+                                    }));
                                 }
+                                patchDistributedUserSessionMeta(targetSocketId, {
+                                    ico: receiver.ico,
+                                    coin: receiverAfter
+                                }).catch(() => {});
                                 if (receiver.uid) {
                                     UsersRepo.updateIco({ ico: receiver.ico, uid: receiver.uid }).catch((err) => console.log(err));
                                 }
