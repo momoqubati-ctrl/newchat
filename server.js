@@ -247,6 +247,49 @@ function emitDirectMsg(socketId, cmd, data) {
         data: data
     });
 }
+async function fetchClusterSocketsById(socketId) {
+    const targetId = String(socketId || "").trim();
+    if (!targetId || !io || typeof io.in !== "function") {
+        return [];
+    }
+    try {
+        return await io.in(targetId).fetchSockets();
+    } catch (error) {
+        return [];
+    }
+}
+async function disconnectClusterSocket(socketId, closeTransport) {
+    const sockets = await fetchClusterSocketsById(socketId);
+    if (!sockets.length) {
+        return false;
+    }
+    await Promise.all(sockets.map(async function (sock) {
+        if (sock && typeof sock.disconnect === "function") {
+            try {
+                await sock.disconnect(closeTransport !== false);
+            } catch (error) {}
+        }
+    }));
+    return true;
+}
+async function forceClusterSocketLeaveRoom(socketId, roomId) {
+    const safeRoomId = String(roomId || "").trim();
+    if (!safeRoomId) {
+        return false;
+    }
+    const sockets = await fetchClusterSocketsById(socketId);
+    if (!sockets.length) {
+        return false;
+    }
+    await Promise.all(sockets.map(async function (sock) {
+        if (sock && typeof sock.leave === "function") {
+            try {
+                await sock.leave(safeRoomId);
+            } catch (error) {}
+        }
+    }));
+    return true;
+}
 function getSocketUserSnapshot(socketId) {
     const targetId = String(socketId || "").trim();
     if (!targetId) {
@@ -6430,26 +6473,21 @@ function UserDisconnect(data) {
             if (userData.username.toLowerCase().trim() != AccountUserName.toLowerCase().trim()) {
                 if (VerStealthPanel(userData.rank) && userData.stealth) {
                 } else {
-                    BandRepo.getByDIp({ decoderDans: userData.username, device_band: userData.fp, ip_band: userData.ip, country_band: userData.code }).then((band) => {
-                        if (band) {
-                        } else {
-                            if (userData.logout == false && userData.ismsg == false) {
-                                io.to(userData.idroom).emit("msg", {
-                                    cmd: "msg",
-                                    data: {
-                                        bg: userData.bg,
-                                        class: "hmsg",
-                                        id: data.id,
-                                        uid: data.id,
-                                        topic: userData.topic,
-                                        msg: "( هذا المستخدم قد غادر الدردشه )",
-                                        roomid: userData.idroom,
-                                        pic: userData.pic,
-                                    }
-                                });
-                            };
-                        };
-                    });
+                    if (userData.logout == false && userData.ismsg == false && userData.idroom) {
+                        io.to(userData.idroom).emit("msg", {
+                            cmd: "msg",
+                            data: {
+                                bg: userData.bg,
+                                class: "hmsg",
+                                id: data.id,
+                                uid: data.id,
+                                topic: userData.topic,
+                                msg: "( هذا المستخدم قد غادر الدردشه )",
+                                roomid: userData.idroom,
+                                pic: userData.pic,
+                            }
+                        });
+                    }
                 };
             };
     
@@ -10490,7 +10528,10 @@ io.on("connection", function (socket) {
                 return;
             }
             const targetSocketId = String(data.data["id"] || "");
-            const targetUser = getSocketUserSnapshot(targetSocketId);
+            let targetUser = getSocketUserSnapshot(targetSocketId);
+            if (!targetUser) {
+                targetUser = await getDistributedUserSessionMeta(targetSocketId);
+            }
             if (UserInfo[socket.id] && targetUser) {
 
                 const MyCp = ShowPowers.findIndex((x) => x.name == UserInfo[socket.id].rank);
@@ -10594,6 +10635,9 @@ io.on("connection", function (socket) {
                             }
                             broadcastUserUpdateAllMembers(online[inme]);
                         }
+                        patchDistributedUserSessionMeta(targetSocketId, {
+                            topic: data.data["nick"].split("<").join("&#x3C;")
+                        }).catch(() => {});
 
                         if (targetUser.uid) {
                             UsersRepo.updateName({ uid: targetUser.uid, topic: data.data["nick"] });
@@ -14838,11 +14882,6 @@ io.on("connection", function (socket) {
                                     if (UserInfo[targetSocketId]) {
                                         UserInfo[targetSocketId].ismsg = true;
                                     }
-                                    UserDisconnect({ id: targetSocketId, state: 2 });
-                                    emitDirectMsg(targetSocketId, "ev", 'window.onbeforeunload = null; location.href="/";');
-
-
-
                                     emitDirectMsg(targetSocketId, "not", {
                                         topic: "",
                                         force: 1,
@@ -14864,6 +14903,8 @@ io.on("connection", function (socket) {
                                             },
                                         });
                                     };
+                                    emitDirectMsg(targetSocketId, "ev", 'window.onbeforeunload = null; location.href="/";');
+                                    await disconnectClusterSocket(targetSocketId, true);
                                 }
                             }
                             /*} else if (data.data["cmd"] == "micro") {
@@ -15402,6 +15443,16 @@ io.on("connection", function (socket) {
                                     iskick = false;
                                 }, 2000);
                                 BandRoom.push({ user: targetUser.fp, room: targetUser.idroom });
+                                await forceClusterSocketLeaveRoom(targetSocketId, targetUser.idroom);
+                                patchDistributedUserSessionMeta(targetSocketId, { roomid: null }).catch(() => {});
+                                if (UserInfo[targetSocketId]) {
+                                    UserInfo[targetSocketId].idroom = null;
+                                }
+                                const kickedOnlineIndex = online.findIndex((x) => x.id == targetSocketId);
+                                if (kickedOnlineIndex != -1) {
+                                    online[kickedOnlineIndex].roomid = null;
+                                    broadcastUserUpdateAllMembers(online[kickedOnlineIndex]);
+                                }
                                 emitDirectMsg(targetSocketId, "lavedon", {
                                 });
                                 if (UserInfo[socket.id]) {
@@ -15548,7 +15599,6 @@ io.on("connection", function (socket) {
                                 if (UserInfo[targetSocketId]) {
                                     UserInfo[targetSocketId].ismsg = true;
                                 }
-                                UserDisconnect({ id: targetSocketId, state: 2 });
                                 emitDirectMsg(targetSocketId, "ev", 'window.onbeforeunload = null; location.href="/";');
 
                                 if (isgusts(targetSocketId) == false && targetUser.idroom) {
@@ -15570,6 +15620,7 @@ io.on("connection", function (socket) {
                                 if (indedxr1 != -1) {
                                     savestate({ state: "طرد", topic: UserInfo[socket.id].topic, ip: UserInfo[socket.id].ip, topic1: targetUser.topic, room: roomslists[indedxr1].topic, time: new Date().getTime() });
                                 }
+                                await disconnectClusterSocket(targetSocketId, true);
                             }
                         }
                     }
