@@ -316,14 +316,20 @@ function load() {
             schedulePresencePanelsRefresh(true);
         }
     });
-    $("#tbox").keyup(function (e) {
-        if (e.keyCode == 13) {
+    $(document).off("keydown.roomSend", "#tbox").on("keydown.roomSend", "#tbox", function (e) {
+        if (e.isComposing || e.keyCode === 229) {
+            return;
+        }
+        if (e.key === "Enter" || e.keyCode == 13) {
             e.preventDefault();
             Tsend();
         }
     });
-    $(".tboxbc").keyup(function (e) {
-        if (e.keyCode == 13) {
+    $(document).off("keydown.wallSend", ".tboxbc").on("keydown.wallSend", ".tboxbc", function (e) {
+        if (e.isComposing || e.keyCode === 229) {
+            return;
+        }
+        if (e.key === "Enter" || e.keyCode == 13) {
             e.preventDefault();
             sendbc();
         }
