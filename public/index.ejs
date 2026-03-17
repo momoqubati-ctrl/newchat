@@ -602,6 +602,7 @@
         <source src="sun1.mp3" type="audio/mpeg">
     </audio>
     <%
+        var loginUiVersion = "2026.03.17-1";
         var splitSlidesSource = (typeof entrySlides !== "undefined" && Array.isArray(entrySlides) && entrySlides.length)
             ? entrySlides
             : ["/entry_slides/slideshow-1632267466.jpg", "/entry_slides/slideshow-1632267591.jpg", "/entry_slides/slideshow-1632267598.jpg"];
@@ -741,6 +742,10 @@
                         <span class=" s1 fa fa-user label badgex clerDefs">0</span>
                     </div>
                     <label class="fl label loginstat label-info">يتم الإتصال.</label>
+                    <label class="fl label label-default"
+                        style="margin-right:6px;background:#22312a;color:#d7f1df;border:1px solid #456353;">
+                        الإصدار <%= loginUiVersion %>
+                    </label>
                 </label>
 
             </div>
