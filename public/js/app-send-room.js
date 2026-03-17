@@ -1,6 +1,7 @@
 var pendingRoomMsgAcks = Object.create(null);
 var pendingRoomMsgAckOrder = [];
 var pendingRoomLocalEchoes = Object.create(null);
+var ROOM_PENDING_ECHO_DELAY_MS = 350;
 window.__roomMsgLatencyDebugEnabled = window.__roomMsgLatencyDebugEnabled === true;
 
 function normalizeLatencyTrackedMessage(msg) {
@@ -69,6 +70,9 @@ function removePendingRoomLocalEcho(cid) {
         $(".room-local-pending[data-cid='" + cid + "']").remove();
         return;
     }
+    if (pending.delayId) {
+        clearTimeout(pending.delayId);
+    }
     if (pending.timeoutId) {
         clearTimeout(pending.timeoutId);
     }
@@ -112,6 +116,43 @@ function renderPendingRoomLocalEcho(msg, traceMeta) {
     pendingRoomLocalEchoes[traceMeta._cid] = {
         el: rendered,
         createdAt: Date.now(),
+        timeoutId: setTimeout(function () {
+            markPendingRoomLocalEchoFailed(traceMeta._cid);
+        }, 15000)
+    };
+}
+
+function renderPendingRoomLocalEcho(msg, traceMeta) {
+    pendingRoomLocalEchoes[traceMeta._cid] = {
+        el: null,
+        createdAt: Date.now(),
+        delayId: setTimeout(function () {
+            var pending = pendingRoomLocalEchoes[traceMeta._cid];
+            if (!pending) {
+                return;
+            }
+            var me = typeof getuser === "function" ? getuser(myid) : null;
+            var pendingData = {
+                _cid: traceMeta._cid,
+                _cts: traceMeta._cts,
+                uid: myid,
+                topic: me && me.topic ? me.topic : "",
+                pic: me && me.pic ? me.pic : "",
+                ucol: me && me.ucol ? me.ucol : "#000",
+                bg: me && me.bg ? me.bg : "",
+                mcol: me && me.mcol ? me.mcol : "",
+                msg: toEnglishDigits(msg),
+                t: Date.now(),
+                reply: isreplydone || null
+            };
+            var rendered = AddMsg("#d2", pendingData);
+            if (rendered && rendered.length) {
+                rendered.addClass("room-local-pending").attr("data-cid", traceMeta._cid);
+                rendered.find(".u-msg").prepend('<span class="room-local-pending-note" style="display:inline-block;margin-left:6px;color:rgba(49,112,143,.42);font-size:12px;vertical-align:middle;"><i class="fa fa-clock-o" title="ط¨ط§ظ†طھط¸ط§ط± طھط£ظƒظٹط¯ ط§ظ„ط³ظٹط±ظپط±"></i></span>');
+            }
+            pending.el = rendered;
+            pending.delayId = null;
+        }, ROOM_PENDING_ECHO_DELAY_MS),
         timeoutId: setTimeout(function () {
             markPendingRoomLocalEchoFailed(traceMeta._cid);
         }, 15000)

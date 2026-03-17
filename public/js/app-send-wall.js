@@ -1,4 +1,5 @@
 var pendingWallMsgAcks = Object.create(null);
+var WALL_PENDING_ECHO_DELAY_MS = 350;
 
 function createWallMessageTraceMeta(msg, link) {
     var cid = "w" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
@@ -47,6 +48,9 @@ function renderPendingWallLocalEcho(msg, link, traceMeta) {
 
 function removePendingWallLocalEcho(cid) {
     var pending = pendingWallMsgAcks[cid];
+    if (pending && pending.delayId) {
+        clearTimeout(pending.delayId);
+    }
     if (pending && pending.el && pending.el.length) {
         pending.el.remove();
     } else {
@@ -62,16 +66,48 @@ function resolvePendingWallLocalEcho(data) {
     return null;
 }
 
-function sendbc(wfile) {
-    try {
-        if (window.__wallSendDebugEnabled && window.console && console.log) {
-            console.log("[WALL-SENDBC-REAL:START]", {
-                withFile: !!wfile,
-                currentValue: $(".tboxbc").val(),
-                pickedfile: pickedfile || ""
-            });
+function renderPendingWallLocalEcho(msg, link, traceMeta) {
+    var pending = pendingWallMsgAcks[traceMeta._cid];
+    if (!pending) {
+        return;
+    }
+    pending.delayId = setTimeout(function () {
+        var currentPending = pendingWallMsgAcks[traceMeta._cid];
+        if (!currentPending) {
+            return;
         }
-    } catch (err) {}
+        var me = typeof getuser === "function" ? getuser(myid) : null;
+        var pendingMsg = String(msg || "");
+        if (link) {
+            pendingMsg += ' <a href="' + link + '" target="_blank" class="uplink">' + link + "</a>";
+        }
+        pendingMsg = '<span class="wall-local-pending-note" style="display:inline-block;margin-left:6px;color:rgba(49,112,143,.42);font-size:12px;vertical-align:middle;"><i class="fa fa-clock-o" title="ط¨ط§ظ†طھط¸ط§ط± طھط£ظƒظٹط¯ ط§ظ„ط³ظٹط±ظپط±"></i></span>' + pendingMsg;
+        var rendered = AddMsg(".d2bc", {
+            _cid: traceMeta._cid,
+            uid: myid,
+            topic: me && me.topic ? me.topic : "",
+            pic: me && me.pic ? me.pic : "",
+            ucol: me && me.ucol ? me.ucol : "#000",
+            bg: me && me.bg ? me.bg : "",
+            mcol: me && me.mcol ? me.mcol : "",
+            msg: pendingMsg,
+            t: Date.now(),
+            bid: "pending_" + traceMeta._cid,
+            bcc: JSON.stringify([]),
+            likes: JSON.stringify([]),
+            like2_count: 0,
+            numb: 1,
+            lid: me && me.lid ? me.lid : ""
+        });
+        if (rendered && rendered.length) {
+            rendered.addClass("wall-local-pending").attr("data-cid", traceMeta._cid);
+            currentPending.el = rendered;
+        }
+        currentPending.delayId = null;
+    }, WALL_PENDING_ECHO_DELAY_MS);
+}
+
+function sendbc(wfile) {
     if (wfile) {
         pickedfile = null;
         sendfile("d2bc", function () {
@@ -112,15 +148,6 @@ function sendbc(wfile) {
     $(".tboxbc").val("");
     var link = pickedfile;
     pickedfile = "";
-    try {
-        if (window.__wallSendDebugEnabled && window.console && console.log) {
-            console.log("[WALL-SENDBC-REAL:PAYLOAD]", {
-                msg: msg,
-                link: link || "",
-                empty: ((msg == "%0A" || msg == "%0a" || msg == "" || msg == "\n") && (link == "" || link == null))
-            });
-        }
-    } catch (err) {}
     if ((msg == "%0A" || msg == "%0a" || msg == "" || msg == "\n") && (link == "" || link == null)) {
         return;
     }
