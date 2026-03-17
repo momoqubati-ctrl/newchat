@@ -3018,6 +3018,17 @@ async function getDistributedUserSessionMeta(socketId) {
     return sharedStateGet("user_session", safeId);
 }
 
+async function getUserSessionMetaForSnapshot(socketId) {
+    const safeId = String(socketId || "").trim();
+    if (!safeId) {
+        return null;
+    }
+    if (UserInfo[safeId]) {
+        return buildUserSessionMeta(UserInfo[safeId]);
+    }
+    return sharedStateGet("user_session", safeId);
+}
+
 async function patchDistributedUserSessionMeta(socketId, patch) {
     const safeId = String(socketId || "").trim();
     if (!safeId || !patch || typeof patch !== "object") {
@@ -3139,7 +3150,26 @@ async function buildOnlineSnapshotForClient() {
     const seenUsers = new Set();
     const out = [];
     for (let i = rows.length - 1; i >= 0; i -= 1) {
-        const u = rows[i];
+        const rawRow = rows[i];
+        if (!rawRow || !rawRow.id) continue;
+        const sessionMeta = await getUserSessionMetaForSnapshot(rawRow.id);
+        const u = sessionMeta ? Object.assign({}, rawRow, {
+            uid: sessionMeta.uid || rawRow.uid || "",
+            idreg: sessionMeta.idreg || rawRow.idreg,
+            topic: sessionMeta.topic || rawRow.topic,
+            pic: sessionMeta.pic || rawRow.pic,
+            islogin: sessionMeta.islogin || rawRow.islogin,
+            rep: sessionMeta.rep,
+            coin: sessionMeta.coin,
+            evaluation: sessionMeta.evaluation,
+            ico: sessionMeta.ico,
+            them: sessionMeta.them,
+            cover: sessionMeta.cover,
+            gift_ico: sessionMeta.gift_ico,
+            msg: sessionMeta.msg,
+            site_badge_id: sessionMeta.site_badge_id || rawRow.site_badge_id || "",
+            site_badge: sessionMeta.site_badge || rawRow.site_badge || ""
+        }) : rawRow;
         if (!u || !u.id) continue;
         const ident = getPresenceIdentityKey(u);
         if (!ident || seenUsers.has(ident)) continue;
