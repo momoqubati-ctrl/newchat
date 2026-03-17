@@ -3447,20 +3447,32 @@ function MyOptionHistory(data) {
 }
 
 
-app.get("/uh", function (req, res) {
-    UsersRepo.getByToken(req.query["token"]).then((isde) => {
-        if (isde) {
-            if (MyOptionHistory(isde.power)) {
-                if (UserInfo[req.query["u2"]]) {
-                    NamesRepo.getByMyIp(UserInfo[req.query["u2"]].ip).then((myip) => {
-                        if (myip) {
-                            res.send(myip);
-                        };
-                    });
-                };
-            };
-        };
-    });
+app.get("/uh", async function (req, res) {
+    try {
+        const isde = await UsersRepo.getByToken(req.query["token"]);
+        if (!isde || !MyOptionHistory(isde.power)) {
+            res.send([]);
+            return;
+        }
+        const targetSocketId = String(req.query["u2"] || "").trim();
+        if (!targetSocketId) {
+            res.send([]);
+            return;
+        }
+        let targetUser = getSocketUserSnapshot(targetSocketId);
+        if (!targetUser) {
+            targetUser = await getDistributedUserSessionMeta(targetSocketId);
+        }
+        const targetIp = targetUser && targetUser.ip ? String(targetUser.ip).trim() : "";
+        if (!targetIp) {
+            res.send([]);
+            return;
+        }
+        const myip = await NamesRepo.getByMyIp(targetIp);
+        res.send(Array.isArray(myip) ? myip : []);
+    } catch (error) {
+        res.send([]);
+    }
 });
 
 BsbRepo.createTable();
