@@ -243,4 +243,6 @@ function Tsend() {
 }
 
 window.removePendingRoomLocalEcho = removePendingRoomLocalEcho;
+window.__noteRoomMessageAckDeferredLoader = noteRoomMessageAck;
+window.__TsendDeferredLoader = Tsend;
 window.__appSendRoomReady = true;
