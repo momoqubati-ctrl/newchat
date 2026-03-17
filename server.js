@@ -10826,17 +10826,21 @@ io.on("connection", function (socket) {
                     }
                 });
         
+                    const themPath = '';
+                    const themMetaTs = Date.now();
                     if (UserInfo[targetSocketId]) {
-                        UserInfo[targetSocketId].them = '';
+                        UserInfo[targetSocketId].them = themPath;
+                        UserInfo[targetSocketId].meta_ts = themMetaTs;
                     }
                     const isd = online.findIndex((x) => x.id == targetSocketId);
                     if (isd != -1) {
-                        online[isd].them = '';
+                        online[isd].them = themPath;
+                        online[isd].meta_ts = themMetaTs;
                         broadcastUserUpdateAllMembers(online[isd]);
                     } else {
-                        broadcastUserUpdateAllMembers(Object.assign({}, targetUser, { id: targetSocketId, them: '' }));
+                        broadcastUserUpdateAllMembers(Object.assign({}, targetUser, { id: targetSocketId, them: themPath, meta_ts: themMetaTs }));
                     }
-                    patchDistributedUserSessionMeta(targetSocketId, { them: '' }).catch(() => {});
+                    patchDistributedUserSessionMeta(targetSocketId, { them: themPath }).catch(() => {});
         
                     if (targetUser.uid) {
                         UsersRepo.updatethem({ them: '', uid: targetUser.uid });
@@ -10897,17 +10901,21 @@ io.on("connection", function (socket) {
                     }
                 });
         
+                    const coverPath = '';
+                    const coverMetaTs = Date.now();
                     if (UserInfo[targetSocketId]) {
-                        UserInfo[targetSocketId].cover = '';
+                        UserInfo[targetSocketId].cover = coverPath;
+                        UserInfo[targetSocketId].meta_ts = coverMetaTs;
                     }
                     const isd = online.findIndex((x) => x.id == targetSocketId);
                     if (isd != -1) {
-                        online[isd].cover = '';
+                        online[isd].cover = coverPath;
+                        online[isd].meta_ts = coverMetaTs;
                         broadcastUserUpdateAllMembers(online[isd]);
                     } else {
-                        broadcastUserUpdateAllMembers(Object.assign({}, targetUser, { id: targetSocketId, cover: '' }));
+                        broadcastUserUpdateAllMembers(Object.assign({}, targetUser, { id: targetSocketId, cover: coverPath, meta_ts: coverMetaTs }));
                     }
-                    patchDistributedUserSessionMeta(targetSocketId, { cover: '' }).catch(() => {});
+                    patchDistributedUserSessionMeta(targetSocketId, { cover: coverPath }).catch(() => {});
         
                     if (targetUser.uid) {
                         UsersRepo.updatecover({ cover: '', uid: targetUser.uid });
@@ -11068,20 +11076,24 @@ io.on("connection", function (socket) {
                         }
                     });
         
+                    const themPath = '/them/' + data.data["uthem"];
+                    const themMetaTs = Date.now();
                     if (UserInfo[targetSocketId]) {
-                        UserInfo[targetSocketId].them = '/them/' + data.data["uthem"];
+                        UserInfo[targetSocketId].them = themPath;
+                        UserInfo[targetSocketId].meta_ts = themMetaTs;
                     }
                     const isd = online.findIndex((x) => x.id == targetSocketId);
                     if (isd != -1) {
-                        online[isd].them = '/them/' + data.data["uthem"];
+                        online[isd].them = themPath;
+                        online[isd].meta_ts = themMetaTs;
                         broadcastUserUpdateAllMembers(online[isd]);
                     } else {
-                        broadcastUserUpdateAllMembers(Object.assign({}, targetUser, { id: targetSocketId, them: '/them/' + data.data["uthem"] }));
+                        broadcastUserUpdateAllMembers(Object.assign({}, targetUser, { id: targetSocketId, them: themPath, meta_ts: themMetaTs }));
                     }
-                    patchDistributedUserSessionMeta(targetSocketId, { them: '/them/' + data.data["uthem"] }).catch(() => {});
+                    patchDistributedUserSessionMeta(targetSocketId, { them: themPath }).catch(() => {});
 
                     if (targetUser.uid) {
-                        UsersRepo.updatethem({ them: '/them/' + data.data["uthem"], uid: targetUser.uid });
+                        UsersRepo.updatethem({ them: themPath, uid: targetUser.uid });
                     };
                 };
         
@@ -11154,20 +11166,24 @@ io.on("connection", function (socket) {
                         }
                     });
         
+                    const coverPath = '/cover/' + data.data["ucover"];
+                    const coverMetaTs = Date.now();
                     if (UserInfo[targetSocketId]) {
-                        UserInfo[targetSocketId].cover = '/cover/' + data.data["ucover"];
+                        UserInfo[targetSocketId].cover = coverPath;
+                        UserInfo[targetSocketId].meta_ts = coverMetaTs;
                     }
                     const isd = online.findIndex((x) => x.id == targetSocketId);
                     if (isd != -1) {
-                        online[isd].cover = '/cover/' + data.data["ucover"];
+                        online[isd].cover = coverPath;
+                        online[isd].meta_ts = coverMetaTs;
                         broadcastUserUpdateAllMembers(online[isd]);
                     } else {
-                        broadcastUserUpdateAllMembers(Object.assign({}, targetUser, { id: targetSocketId, cover: '/cover/' + data.data["ucover"] }));
+                        broadcastUserUpdateAllMembers(Object.assign({}, targetUser, { id: targetSocketId, cover: coverPath, meta_ts: coverMetaTs }));
                     }
-                    patchDistributedUserSessionMeta(targetSocketId, { cover: '/cover/' + data.data["ucover"] }).catch(() => {});
+                    patchDistributedUserSessionMeta(targetSocketId, { cover: coverPath }).catch(() => {});
 
                     if (targetUser.uid) {
-                        UsersRepo.updatecover({ cover: '/cover/' + data.data["ucover"], uid: targetUser.uid });
+                        UsersRepo.updatecover({ cover: coverPath, uid: targetUser.uid });
                     };
                 };
         
@@ -15096,22 +15112,31 @@ io.on("connection", function (socket) {
                                 return;
                             }
 
-                            receiver.gift_ico = selectedIcon ? "/dro3/" + selectedIcon : "";
+                            const giftIconPath = selectedIcon ? "/dro3/" + selectedIcon : "";
+                            const giftMetaTs = Date.now();
+                            receiver.gift_ico = giftIconPath;
+                            receiver.meta_ts = giftMetaTs;
+                            if (UserInfo[targetSocketId]) {
+                                UserInfo[targetSocketId].gift_ico = giftIconPath;
+                                UserInfo[targetSocketId].meta_ts = giftMetaTs;
+                            }
                             const receiverOnlineIndex = getOnlineIndexBySocketIdCached(data.data["id"], true);
                             if (receiverOnlineIndex != -1) {
-                                online[receiverOnlineIndex].gift_ico = receiver.gift_ico;
+                                online[receiverOnlineIndex].gift_ico = giftIconPath;
+                                online[receiverOnlineIndex].meta_ts = giftMetaTs;
                                 broadcastUserUpdateAllMembers(online[receiverOnlineIndex]);
                             } else {
                                 broadcastUserUpdateAllMembers(Object.assign({}, receiver, {
                                     id: targetSocketId,
-                                    gift_ico: receiver.gift_ico
+                                    gift_ico: giftIconPath,
+                                    meta_ts: giftMetaTs
                                 }));
                             }
                             patchDistributedUserSessionMeta(targetSocketId, {
-                                gift_ico: receiver.gift_ico
+                                gift_ico: giftIconPath
                             }).catch(() => {});
                             if (receiver.uid) {
-                                UsersRepo.updateGiftIco({ gift_ico: receiver.gift_ico, uid: receiver.uid }).catch((err) => console.log(err));
+                                UsersRepo.updateGiftIco({ gift_ico: giftIconPath, uid: receiver.uid }).catch((err) => console.log(err));
                             }
 
                             socket.emit("msg", {
@@ -15496,7 +15521,7 @@ io.on("connection", function (socket) {
                                     return;
                                 }
 
-                                if (!targetUser || targetUser.offline == true || isSocketUserOffline(targetSocketId)) {
+                                if (!targetUser || targetUser.offline == true) {
                                     socket.emit("msg", {
                                         cmd: "not",
                                         data: {
