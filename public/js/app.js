@@ -2569,7 +2569,24 @@ function removegifs(data) {
     return data.indexOf("gif") !== -1 ? data.replace("gif", "jpg") + ".jpg" : data;
 }
 function sendbc(wfile) {
+    try {
+        if (window.__wallSendDebugEnabled && window.console && console.log) {
+            console.log("[WALL-SENDBC-WRAPPER]", {
+                withFile: !!wfile,
+                ready: !!window.__appSendWallReady,
+                hasDeferred: typeof window.__sendbcDeferredLoader === "function"
+            });
+        }
+    } catch (err) {}
     ensureAppSendWallLoaded().then(function () {
+        try {
+            if (window.__wallSendDebugEnabled && window.console && console.log) {
+                console.log("[WALL-SENDBC-LOADED]", {
+                    ready: !!window.__appSendWallReady,
+                    hasDeferred: typeof window.__sendbcDeferredLoader === "function"
+                });
+            }
+        } catch (err) {}
         if (typeof window.__sendbcDeferredLoader === "function") {
             window.__sendbcDeferredLoader(wfile);
         }
@@ -6734,3 +6751,4 @@ ensureAppRuntimeLoaded().catch(function () {});
 ensureAppLayoutLoaded().catch(function () {});
 ensureAppSendWallLoaded().catch(function () {});
 ensureAppSendRoomLoaded().catch(function () {});
+window.__wallSendDebugEnabled = true;

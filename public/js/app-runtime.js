@@ -330,6 +330,17 @@ function load() {
             return;
         }
         if (e.key === "Enter" || e.keyCode == 13) {
+            try {
+                if (window.__wallSendDebugEnabled && window.console && console.log) {
+                    console.log("[WALL-KEYDOWN]", {
+                        key: e.key,
+                        keyCode: e.keyCode,
+                        value: $(this).val(),
+                        ready: !!window.__appSendWallReady,
+                        hasDeferred: typeof window.__sendbcDeferredLoader === "function"
+                    });
+                }
+            } catch (err) {}
             e.preventDefault();
             sendbc();
         }

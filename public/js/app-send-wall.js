@@ -63,6 +63,15 @@ function resolvePendingWallLocalEcho(data) {
 }
 
 function sendbc(wfile) {
+    try {
+        if (window.__wallSendDebugEnabled && window.console && console.log) {
+            console.log("[WALL-SENDBC-REAL:START]", {
+                withFile: !!wfile,
+                currentValue: $(".tboxbc").val(),
+                pickedfile: pickedfile || ""
+            });
+        }
+    } catch (err) {}
     if (wfile) {
         pickedfile = null;
         sendfile("d2bc", function () {
@@ -103,6 +112,15 @@ function sendbc(wfile) {
     $(".tboxbc").val("");
     var link = pickedfile;
     pickedfile = "";
+    try {
+        if (window.__wallSendDebugEnabled && window.console && console.log) {
+            console.log("[WALL-SENDBC-REAL:PAYLOAD]", {
+                msg: msg,
+                link: link || "",
+                empty: ((msg == "%0A" || msg == "%0a" || msg == "" || msg == "\n") && (link == "" || link == null))
+            });
+        }
+    } catch (err) {}
     if ((msg == "%0A" || msg == "%0a" || msg == "" || msg == "\n") && (link == "" || link == null)) {
         return;
     }
