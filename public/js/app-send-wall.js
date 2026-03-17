@@ -260,4 +260,8 @@ function pmsg() {
 
 window.removePendingWallLocalEcho = removePendingWallLocalEcho;
 window.resolvePendingWallLocalEcho = resolvePendingWallLocalEcho;
+window.__sendbcDeferredLoader = sendbc;
+window.__pmsg1DeferredLoader = pmsg1;
+window.__sendstorDeferredLoader = sendstor;
+window.__pmsgDeferredLoader = pmsg;
 window.__appSendWallReady = true;
