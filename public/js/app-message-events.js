@@ -821,6 +821,18 @@ function ondata(cmd, data) {
                             return;
                         }
                         seenByIdentity[identityKey] = true;
+                        var existingUserState = ucach[String(e.id)] || null;
+                        var incomingMetaTs = parseInt(e.meta_ts, 10) || 0;
+                        var existingMetaTs = existingUserState ? (parseInt(existingUserState.meta_ts, 10) || 0) : 0;
+                        if (existingUserState && existingMetaTs > incomingMetaTs) {
+                            e = Object.assign({}, e, {
+                                ico: existingUserState.ico,
+                                them: existingUserState.them,
+                                cover: existingUserState.cover,
+                                gift_ico: existingUserState.gift_ico,
+                                meta_ts: existingMetaTs
+                            });
+                        }
                         incomingById[String(e.id)] = true;
                         dedupUsers.push(e);
                     });
@@ -1056,6 +1068,17 @@ function ondata(cmd, data) {
                     }
                     if (ux[data.id] == null) {
                         return;
+                    }
+                    var existingUserMetaTs = parseInt(ucach[data.id].meta_ts, 10) || 0;
+                    var incomingUserMetaTs = parseInt(data.meta_ts, 10) || 0;
+                    if (incomingUserMetaTs && existingUserMetaTs && incomingUserMetaTs < existingUserMetaTs) {
+                        data = Object.assign({}, data, {
+                            ico: ucach[data.id].ico,
+                            them: ucach[data.id].them,
+                            cover: ucach[data.id].cover,
+                            gift_ico: ucach[data.id].gift_ico,
+                            meta_ts: existingUserMetaTs
+                        });
                     }
                     Object.assign(ucach[data.id], data);
                     if (Object.keys(data).length == 1 && data.rep != null) {

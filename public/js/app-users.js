@@ -39,7 +39,6 @@ function loadprofile() {
 function upro(id) {
     var rowner = power.roomowner;
     var u = getuser(id);
-    requestPresenceResync(true);
     
     ybshort="https://youtu.be/"+u.yp;
     // console.log(ybshort);

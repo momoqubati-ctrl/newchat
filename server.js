@@ -2931,6 +2931,7 @@ function buildUserSessionMeta(userRow) {
     if (!userRow || !userRow.id) {
         return null;
     }
+    const metaTs = Math.max(0, parseInt(userRow.meta_ts, 10) || 0) || Date.now();
     return {
         id: String(userRow.id || ""),
         uid: String(userRow.uid || ""),
@@ -2949,6 +2950,7 @@ function buildUserSessionMeta(userRow) {
         cover: String(userRow.cover || ""),
         gift_ico: String(userRow.gift_ico || ""),
         msg: String(userRow.msg || ""),
+        meta_ts: metaTs,
         rep: Math.max(0, parseInt(userRow.rep, 10) || 0),
         coin: Math.max(0, parseInt(userRow.coin, 10) || 0),
         evaluation: Math.max(0, parseInt(userRow.evaluation, 10) || 0),
@@ -3038,7 +3040,10 @@ async function patchDistributedUserSessionMeta(socketId, patch) {
     if (!current) {
         return null;
     }
-    const next = Object.assign({}, current, patch, { id: safeId });
+    const next = Object.assign({}, current, patch, {
+        id: safeId,
+        meta_ts: Date.now()
+    });
     await sharedStateSet("user_session", safeId, next);
     return next;
 }
@@ -3168,7 +3173,8 @@ async function buildOnlineSnapshotForClient() {
             gift_ico: sessionMeta.gift_ico,
             msg: sessionMeta.msg,
             site_badge_id: sessionMeta.site_badge_id || rawRow.site_badge_id || "",
-            site_badge: sessionMeta.site_badge || rawRow.site_badge || ""
+            site_badge: sessionMeta.site_badge || rawRow.site_badge || "",
+            meta_ts: sessionMeta.meta_ts || rawRow.meta_ts || 0
         }) : rawRow;
         if (!u || !u.id) continue;
         const ident = getPresenceIdentityKey(u);
