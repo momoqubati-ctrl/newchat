@@ -3228,6 +3228,13 @@ async function publishInternalCacheWarmup(meta) {
     return result;
 }
 
+function isCompetitionRoundOpen(brbGame, capitalsGame) {
+    return !!(
+        (brbGame && brbGame.enabled && brbGame.roundOpen) ||
+        (capitalsGame && capitalsGame.enabled && capitalsGame.roundOpen)
+    );
+}
+
 function scheduleAutoCacheMaintenance() {
     if (!AUTO_CACHE_MAINTENANCE_ENABLED) {
         return;
@@ -3512,11 +3519,18 @@ function buildUserSessionMeta(userRow) {
         topic: String(userRow.topic || ""),
         username: String(userRow.username || ""),
         pic: String(userRow.pic || "pic.png"),
+        pich: String(userRow.pich || ""),
         rank: String(userRow.rank || userRow.power || ""),
+        power: String(userRow.power || userRow.rank || ""),
         roomid: userRow.idroom == null || userRow.idroom === "" ? null : String(userRow.idroom),
         fp: String(userRow.fp || ""),
         ip: String(userRow.ip || ""),
         islogin: String(userRow.islogin || ""),
+        bg: String(userRow.bg || ""),
+        ucol: String(userRow.ucol || ""),
+        mcol: String(userRow.mcol || ""),
+        stat: userRow.stat == null ? 0 : parseInt(userRow.stat, 10) || 0,
+        yp: String(userRow.yp || ""),
         ico: String(userRow.ico || ""),
         them: String(userRow.them || ""),
         cover: String(userRow.cover || ""),
@@ -3757,13 +3771,15 @@ async function buildOnlineSnapshotForClient() {
         const rawRow = rows[i];
         if (!rawRow || !rawRow.id) continue;
         const sessionMeta = await getUserSessionMetaForSnapshot(rawRow.id);
-        const u = sessionMeta ? Object.assign({}, rawRow, {
+        const u = sessionMeta ? Object.assign({}, rawRow, sessionMeta, {
             uid: sessionMeta.uid || rawRow.uid || "",
             idreg: sessionMeta.idreg || rawRow.idreg,
             topic: sessionMeta.topic || rawRow.topic,
             pic: sessionMeta.pic || rawRow.pic,
+            pich: sessionMeta.pich || rawRow.pich,
             islogin: sessionMeta.islogin || rawRow.islogin,
             roomid: sessionMeta.roomid == null ? rawRow.roomid : sessionMeta.roomid,
+            power: sessionMeta.power || sessionMeta.rank || rawRow.power,
             rep: sessionMeta.rep,
             coin: sessionMeta.coin,
             evaluation: sessionMeta.evaluation,
@@ -3772,6 +3788,11 @@ async function buildOnlineSnapshotForClient() {
             cover: sessionMeta.cover,
             gift_ico: sessionMeta.gift_ico,
             msg: sessionMeta.msg,
+            bg: sessionMeta.bg || rawRow.bg,
+            ucol: sessionMeta.ucol || rawRow.ucol,
+            mcol: sessionMeta.mcol || rawRow.mcol,
+            stat: sessionMeta.stat == null ? rawRow.stat : sessionMeta.stat,
+            yp: sessionMeta.yp || rawRow.yp,
             site_badge_id: sessionMeta.site_badge_id || rawRow.site_badge_id || "",
             site_badge: sessionMeta.site_badge || rawRow.site_badge || "",
             meta_ts: sessionMeta.meta_ts || rawRow.meta_ts || 0
@@ -7017,6 +7038,8 @@ function updtaed(data) {
         if (data) {
             if (UserInfo[data.id]) {
                 UserInfo[data.id].rank = data.power;
+                UserInfo[data.id].power = data.power;
+                UserInfo[data.id].meta_ts = Date.now();
                 const mypower = ShowPowers.findIndex((x) => x.name == data.power);
                 if (mypower != -1) {
                     io.to(data.id).emit("msg", { cmd: "power", data: ShowPowers[mypower] });
@@ -7026,8 +7049,13 @@ function updtaed(data) {
                 const inme = online.findIndex((x) => x.id == data.id);
                 if (inme != -1) {
                     online[inme].power = data.power.split("<").join("&#x3C;");
+                    online[inme].meta_ts = UserInfo[data.id].meta_ts;
                     broadcastUserUpdateAllMembers(online[inme]);
                 }
+                patchDistributedUserSessionMeta(data.id, {
+                    rank: data.power,
+                    power: data.power
+                }).catch(() => {});
             }
         }
     } catch (error) {
@@ -9815,7 +9843,10 @@ io.on("connection", function (socket) {
                 if (indexa != -1 && UserInfo[socket.id].busy == false && online[indexa].stat != 4) {
                     online[indexa].stat = data;
                     UserInfo[socket.id].stat = data;
+                    UserInfo[socket.id].meta_ts = Date.now();
+                    online[indexa].meta_ts = UserInfo[socket.id].meta_ts;
                     setSocketPresenceMeta(socket, online[indexa]);
+                    setSocketUserSessionMeta(socket, UserInfo[socket.id]).catch(() => {});
                     broadcastUserUpdateAllMembers(online[indexa]);
                 }
             }
@@ -12423,7 +12454,13 @@ io.on("connection", function (socket) {
                                 return;
                             }
                             const idmsg = stringGen(10);
-                            if (UserInfo[socket.id]) {
+                            const roomGameKey = getBrbGameKey("room", UserInfo[socket.id].idroom);
+                            const competitionHint = await getCompetitionHint(roomGameKey);
+                            const shouldCheckCompetitions = !!(competitionHint && (competitionHint.activeBrb || competitionHint.activeCapitals));
+                            const brbGame = shouldCheckCompetitions ? await loadBrbGame(roomGameKey) : null;
+                            const capitalsGame = shouldCheckCompetitions ? await loadCapitalsGame(roomGameKey) : null;
+                            const competitionRoundOpen = isCompetitionRoundOpen(brbGame, capitalsGame);
+                            if (UserInfo[socket.id] && !competitionRoundOpen) {
                                 UserInfo[socket.id].tikmsg += 1;
                                 clearTimeout(istime);
                                 if (UserInfo[socket.id].tikmsg >= MaxRep) {
@@ -12439,12 +12476,9 @@ io.on("connection", function (socket) {
                                         UserInfo[socket.id].tikmsg = 0;
                                     }
                                 }, 500);
+                            } else if (UserInfo[socket.id]) {
+                                UserInfo[socket.id].tikmsg = 0;
                             }
-                            const roomGameKey = getBrbGameKey("room", UserInfo[socket.id].idroom);
-                            const competitionHint = await getCompetitionHint(roomGameKey);
-                            const shouldCheckCompetitions = !!(competitionHint && (competitionHint.activeBrb || competitionHint.activeCapitals));
-                            const brbGame = shouldCheckCompetitions ? await loadBrbGame(roomGameKey) : null;
-                            const capitalsGame = shouldCheckCompetitions ? await loadCapitalsGame(roomGameKey) : null;
                             const normalizedBrbMsg = normalizeBrbText(data.data.msg);
                             var brbRoundWinner = null;
                             var capitalsRoundWinner = null;
@@ -12777,7 +12811,8 @@ io.on("connection", function (socket) {
                             };
                             await saveCapitalsGame(wallCapitalsGame);
                         }
-                        if (UserInfo[socket.id]) {
+                        const wallCompetitionRoundOpen = isCompetitionRoundOpen(wallBrbGame, wallCapitalsGame);
+                        if (UserInfo[socket.id] && !wallCompetitionRoundOpen) {
                             UserInfo[socket.id].tikmsg += 1;
                             clearTimeout(istime);
                             if (UserInfo[socket.id].tikmsg >= MaxRep) {
@@ -12794,6 +12829,8 @@ io.on("connection", function (socket) {
                                     UserInfo[socket.id].tikmsg = 0;
                                 }
                             }, 500);
+                        } else if (UserInfo[socket.id]) {
+                            UserInfo[socket.id].tikmsg = 0;
                         }
                         try {
                             if (data.data.link) {
@@ -13998,13 +14035,14 @@ io.on("connection", function (socket) {
                                         if (NoTikrar() == false) {
                                             return;
                                         }
+                                        UserInfo[socket.id].meta_ts = Date.now();
                                         UserInfo[socket.id].topic = data.data["topic"].split("<").join("&#x3C;");
                                         UserInfo[socket.id].ucol = data.data["ucol"];
                                         UserInfo[socket.id].mcol = data.data["mcol"];
                                         UserInfo[socket.id].bg = data.data["bg"];
                                         UserInfo[socket.id].pic = data.data["pic"];
-                                      
-                                        UserInfo[socket.id].yp=data.data["yp"];
+                                        UserInfo[socket.id].msg = data.data["msg"].split("<").join("&#x3C;");
+                                        UserInfo[socket.id].yp = data.data["yp"].split("<").join("&#x3C;");
                                          socket.emit("msg", { cmd: "alert", data: "تم تعديل حسابك بنجاح" });
                                          var t =data.data["topic"].split("<").join("&#x3C;");
                                          var p =data.data["pic"];
@@ -14015,6 +14053,7 @@ io.on("connection", function (socket) {
                                         });
                                         const indexa = online.findIndex((x) => x.id == socket.id);
                                         if (indexa != -1) {
+                                            online[indexa].meta_ts = UserInfo[socket.id].meta_ts;
                                             online[indexa].bg = data.data["bg"];
                                             online[indexa].ucol = data.data["ucol"];
                                             online[indexa].topic = data.data["topic"].split("<").join("&#x3C;");
@@ -14025,6 +14064,8 @@ io.on("connection", function (socket) {
                                          
                                             broadcastUserUpdateAllMembers(online[indexa]);
                                         }
+                                        setSocketPresenceMeta(socket, UserInfo[socket.id]);
+                                        setSocketUserSessionMeta(socket, UserInfo[socket.id]).catch(() => {});
 
                                         if (UserInfo[socket.id].uid) {
                                             UsersRepo.updateprofile({
@@ -14089,12 +14130,16 @@ io.on("connection", function (socket) {
                             return;
                         }
                     });
+                    UserInfo[socket.id].meta_ts = Date.now();
                     UserInfo[socket.id].pic = data.data["pic"];
                     const picdix = online.findIndex((x) => x.id == socket.id);
                     if (picdix != -1) {
+                        online[picdix].meta_ts = UserInfo[socket.id].meta_ts;
                         online[picdix].pic = data.data["pic"];
                         broadcastUserUpdateAllMembers(online[picdix]);
                     }
+                    setSocketPresenceMeta(socket, UserInfo[socket.id]);
+                    setSocketUserSessionMeta(socket, UserInfo[socket.id]).catch(() => {});
 
                     if (UserInfo[socket.id].uid) {
                         UsersRepo.updatePic({ uid: UserInfo[socket.id].uid, pic: data.data["pic"] }).then((uruser) => {
@@ -14151,12 +14196,16 @@ io.on("connection", function (socket) {
                             return;
                         }
                     });
+                    UserInfo[socket.id].meta_ts = Date.now();
                     UserInfo[socket.id].pich = data.data["pic2"];
                     const picdix = online.findIndex((x) => x.id == socket.id);
                     if (picdix != -1) {
+                        online[picdix].meta_ts = UserInfo[socket.id].meta_ts;
                         online[picdix].pich = data.data["pic2"];
                         broadcastUserUpdateAllMembers(online[picdix]);
                     }
+                    setSocketPresenceMeta(socket, UserInfo[socket.id]);
+                    setSocketUserSessionMeta(socket, UserInfo[socket.id]).catch(() => {});
 
                   
                     if (UserInfo[socket.id].uid) {
