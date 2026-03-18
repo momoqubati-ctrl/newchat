@@ -105,6 +105,12 @@ const GiftRateBuckets = new Map();
 const GiftIdempotencyStore = new Map();
 const SITE_RUNTIME_SHARED_ID = "site:1";
 const SITE_RUNTIME_SYNC_INTERVAL_MS = 2000;
+const AUTO_CACHE_MAINTENANCE_ENABLED = !/^(0|false|no)$/i.test(String(process.env.AUTO_CACHE_MAINTENANCE_ENABLED || "1"));
+const AUTO_CACHE_PRUNE_INTERVAL_MS = Math.max(30000, parseInt(process.env.AUTO_CACHE_PRUNE_INTERVAL_MS || "120000", 10) || 120000);
+const AUTO_CACHE_WARMUP_INTERVAL_MS = Math.max(120000, parseInt(process.env.AUTO_CACHE_WARMUP_INTERVAL_MS || "900000", 10) || 900000);
+const AUTO_CACHE_WARMUP_STARTUP_DELAY_MS = Math.max(5000, parseInt(process.env.AUTO_CACHE_WARMUP_STARTUP_DELAY_MS || "20000", 10) || 20000);
+const AUTO_CACHE_TIMER_JITTER_MS = Math.max(0, parseInt(process.env.AUTO_CACHE_TIMER_JITTER_MS || "15000", 10) || 15000);
+const AUTO_CACHE_WARMUP_MAX_HOSTS = Math.max(1, parseInt(process.env.AUTO_CACHE_WARMUP_MAX_HOSTS || "3", 10) || 3);
 const AccountUserName = String(process.env.SYSTEM_ACCOUNT_USERNAME || Config.SystemAccountUserName || "").trim();
 const AccountPassword = String(process.env.SYSTEM_ACCOUNT_PASSWORD || Config.SystemAccountPassword || "").trim();
 const AccountUserName1 = String(process.env.SYSTEM_ACCOUNT2_USERNAME || Config.SystemAccountUserName1 || "").trim();
@@ -2137,6 +2143,8 @@ if (SHARED_STATE_ENABLED) {
     }
 }
 
+scheduleAutoCacheMaintenance();
+
 function getSharedStateKey(scope, id) {
     return "alhawia:state:" + String(scope || "").trim() + ":" + String(id || "").trim();
 }
@@ -3033,6 +3041,44 @@ function clearInternalSiteCaches() {
     PublicOnlineCountCache = { expiresAt: 0, value: 0 };
 }
 
+function pruneMapByExpiry(cacheMap, isExpired) {
+    if (!cacheMap || typeof cacheMap.forEach !== "function") {
+        return 0;
+    }
+    const now = Date.now();
+    let removed = 0;
+    cacheMap.forEach(function (value, key) {
+        try {
+            if (isExpired(value, now)) {
+                cacheMap.delete(key);
+                removed += 1;
+            }
+        } catch (error) {}
+    });
+    return removed;
+}
+
+function pruneInternalSiteCaches() {
+    pruneMapByExpiry(HomePageRenderCache, function (row, now) {
+        return !row || !row.staleUntil || row.staleUntil <= now;
+    });
+    pruneMapByExpiry(HomePageHtmlCache, function (row, now) {
+        return !row || !row.staleUntil || row.staleUntil <= now;
+    });
+    pruneMapByExpiry(SiteScriptCache, function (row, now) {
+        return !row || !row.expiresAt || row.expiresAt <= now;
+    });
+    pruneMapByExpiry(ApiResponseCache, function (row, now) {
+        return !row || !row.expiresAt || row.expiresAt <= now;
+    });
+    if (!EntrySlidesCache.expiresAt || EntrySlidesCache.expiresAt <= Date.now()) {
+        EntrySlidesCache = { expiresAt: 0, data: [] };
+    }
+    if (!PublicOnlineCountCache.expiresAt || PublicOnlineCountCache.expiresAt <= Date.now()) {
+        PublicOnlineCountCache = { expiresAt: 0, value: 0 };
+    }
+}
+
 async function publishInternalCachePurge(meta) {
     clearInternalSiteCaches();
     const payload = {
@@ -3074,7 +3120,7 @@ function getHomeWarmupTargets() {
             settingId: "1"
         });
     }
-    return targets;
+    return targets.slice(0, AUTO_CACHE_WARMUP_MAX_HOSTS);
 }
 
 async function warmInternalSiteCaches() {
@@ -3180,6 +3226,31 @@ async function publishInternalCacheWarmup(meta) {
         } catch (error) {}
     }
     return result;
+}
+
+function scheduleAutoCacheMaintenance() {
+    if (!AUTO_CACHE_MAINTENANCE_ENABLED) {
+        return;
+    }
+    const pruneTimer = setInterval(function () {
+        pruneInternalSiteCaches();
+    }, AUTO_CACHE_PRUNE_INTERVAL_MS);
+    if (pruneTimer && typeof pruneTimer.unref === "function") {
+        pruneTimer.unref();
+    }
+    const warmupDelay = AUTO_CACHE_WARMUP_STARTUP_DELAY_MS + Math.floor(Math.random() * (AUTO_CACHE_TIMER_JITTER_MS + 1));
+    const startupWarmupTimer = setTimeout(function () {
+        warmInternalSiteCaches().catch(() => {});
+    }, warmupDelay);
+    if (startupWarmupTimer && typeof startupWarmupTimer.unref === "function") {
+        startupWarmupTimer.unref();
+    }
+    const warmupTimer = setInterval(function () {
+        warmInternalSiteCaches().catch(() => {});
+    }, AUTO_CACHE_WARMUP_INTERVAL_MS + Math.floor(Math.random() * (AUTO_CACHE_TIMER_JITTER_MS + 1)));
+    if (warmupTimer && typeof warmupTimer.unref === "function") {
+        warmupTimer.unref();
+    }
 }
 
 async function storeSiteRuntimeState(nextState) {
