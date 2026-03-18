@@ -51,6 +51,9 @@ function removePendingWallLocalEcho(cid) {
     if (pending && pending.delayId) {
         clearTimeout(pending.delayId);
     }
+    if (pending && pending.timeoutId) {
+        clearTimeout(pending.timeoutId);
+    }
     if (pending && pending.el && pending.el.length) {
         pending.el.remove();
     } else {
@@ -64,6 +67,17 @@ function resolvePendingWallLocalEcho(data) {
         return data._cid;
     }
     return null;
+}
+
+function markPendingWallLocalEchoFailed(cid) {
+    var pending = pendingWallMsgAcks[cid];
+    if (!pending || !pending.el || !pending.el.length) {
+        return;
+    }
+    pending.el.css({
+        border: "1px solid #d9534f"
+    });
+    pending.el.find(".u-msg").append('<div class="wall-local-failed" style="margin-top:4px;color:#b94a48;font-size:11px;">تعذر تأكيد الإرسال من السيرفر</div>');
 }
 
 function renderPendingWallLocalEcho(msg, link, traceMeta) {
@@ -105,6 +119,9 @@ function renderPendingWallLocalEcho(msg, link, traceMeta) {
         }
         currentPending.delayId = null;
     }, WALL_PENDING_ECHO_DELAY_MS);
+    pending.timeoutId = setTimeout(function () {
+        markPendingWallLocalEchoFailed(traceMeta._cid);
+    }, 15000);
 }
 
 function sendbc(wfile) {
