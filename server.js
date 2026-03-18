@@ -2108,6 +2108,12 @@ if (io && typeof io.on === "function") {
     io.on("site_runtime_sync", function (nextState) {
         applySiteRuntimeState(nextState);
     });
+    io.on("internal_cache_purge", function () {
+        clearInternalSiteCaches();
+    });
+    io.on("internal_cache_warmup", function () {
+        warmInternalSiteCaches().catch(() => {});
+    });
     io.on("competition_hint_sync", function (payload) {
         if (!payload || !payload.key) {
             return;
@@ -3002,6 +3008,178 @@ function applySiteRuntimeState(nextState) {
     HomePageRenderCache.clear();
     HomePageHtmlCache.clear();
     return SiteRuntimeState;
+}
+
+function clearInternalSiteCaches() {
+    HomePageRenderCache.clear();
+    HomePageHtmlCache.clear();
+    SiteScriptCache.clear();
+    ApiResponseCache.clear();
+    HomePageHtmlInflight.clear();
+    HomePageBaseInflight.clear();
+    if (PendingGlobalUserUpdatesTimer) {
+        clearTimeout(PendingGlobalUserUpdatesTimer);
+    }
+    if (PendingGlobalUserUpdates && typeof PendingGlobalUserUpdates.clear === "function") {
+        PendingGlobalUserUpdates.clear();
+    }
+    PendingGlobalUserUpdatesTimer = null;
+    OnlineLookupCache = {
+        at: 0,
+        bySocketId: new Map(),
+        byIdreg: new Map()
+    };
+    EntrySlidesCache = { expiresAt: 0, data: [] };
+    PublicOnlineCountCache = { expiresAt: 0, value: 0 };
+}
+
+async function publishInternalCachePurge(meta) {
+    clearInternalSiteCaches();
+    const payload = {
+        by: String((meta && meta.by) || ""),
+        ip: String((meta && meta.ip) || ""),
+        updatedAt: Date.now()
+    };
+    if (io && typeof io.serverSideEmit === "function") {
+        try {
+            io.serverSideEmit("internal_cache_purge", payload);
+        } catch (error) {}
+    }
+    return payload;
+}
+
+function getHomeWarmupTargets() {
+    const list = Array.isArray(ListHost) ? ListHost : [];
+    const seen = new Set();
+    const targets = [];
+    list.forEach(function (row) {
+        if (!row || !row.hostname) {
+            return;
+        }
+        const hostnameValue = String(row.hostname || "").trim();
+        const settingId = String(row.setting || 1);
+        const key = hostnameValue + "|" + settingId;
+        if (!hostnameValue || seen.has(key)) {
+            return;
+        }
+        seen.add(key);
+        targets.push({
+            hostname: hostnameValue,
+            settingId: settingId
+        });
+    });
+    if (!targets.length) {
+        targets.push({
+            hostname: String(hostname || "localhost"),
+            settingId: "1"
+        });
+    }
+    return targets;
+}
+
+async function warmInternalSiteCaches() {
+    getEntrySlides();
+    const publicOnlineCount = await getPublicOnlineCount();
+    const targets = getHomeWarmupTargets();
+    for (let i = 0; i < targets.length; i += 1) {
+        const target = targets[i];
+        const cacheKey = String(target.settingId || 1);
+        const htmlCacheKey = target.hostname + "|" + cacheKey + "|online:" + publicOnlineCount;
+        const baseResult = await getOrCreateHomeBase(cacheKey, function () {
+            return SettingRepo.getById(target.settingId).then((isdres) => {
+                if (!isdres) {
+                    throw new Error("PAGE_NOT_FOUND");
+                }
+                let siteSettings;
+                try {
+                    siteSettings = JSON.parse(isdres.site);
+                } catch (error) {
+                    throw new Error("INVALID_SITE_SETTINGS_JSON");
+                }
+                if (!siteSettings || !siteSettings["siteScript"]) {
+                    throw new Error("SITE_SCRIPT_SETTING_MISSING");
+                }
+                return new Promise((resolve, reject) => {
+                    getSiteScriptJson(siteSettings["siteScript"], function (scriptErr, array) {
+                        if (scriptErr || !array) {
+                            reject(scriptErr || new Error("SITE_SCRIPT_FILE_MISSING"));
+                            return;
+                        }
+                        Promise.all([
+                            OwnerRepo.getById(1),
+                            SiteRepo.getById(target.settingId)
+                        ]).then(function (values) {
+                            const own = values[0];
+                            const issi = values[1];
+                            if (!own) {
+                                reject(new Error("OWNER_SETTINGS_MISSING"));
+                                return;
+                            }
+                            if (!issi) {
+                                reject(new Error("SITE_RECORD_MISSING"));
+                                return;
+                            }
+                            resolve({
+                                title: array["title"] || "",
+                                logo: "/site/" + issi.logo,
+                                banner: "/site/" + issi.banner,
+                                micProvider: normalizeMicProviderSetting(siteSettings["micprovider"]),
+                                dailyRoomUrl: Config.DailyRoomUrl || "",
+                                jitsiMeetingUrl: Config.JitsiMeetingUrl || "",
+                                liveKitWsUrl: Config.LiveKitWsUrl || "wss://group-z3b4iud3.livekit.cloud",
+                                liveKitToken: isLikelyJwt(Config.LiveKitToken) ? Config.LiveKitToken : "",
+                                liveKitRoomName: Config.LiveKitRoomName || "",
+                                rtcIceServers: Array.isArray(Config.RtcIceServers) ? Config.RtcIceServers : [],
+                                namehost: "",
+                                colors: {
+                                    hicolor: siteSettings["background"],
+                                    bgcolor: siteSettings["bg"],
+                                    btcolor: siteSettings["buttons"]
+                                },
+                                ifbanner: own.isbanner,
+                                script: String(array["settscr"] || ""),
+                                head: String(array["setthead"] || ""),
+                                description: array["settdescription"] || "",
+                                keywords: array["settkeywords"] || "",
+                                istite: array["name"] || ""
+                            });
+                        }).catch(reject);
+                    });
+                });
+            });
+        });
+        await getOrCreateHomeHtml(htmlCacheKey, async function () {
+            const renderData = await buildHomeRenderData(baseResult.data);
+            return new Promise(function (resolve, reject) {
+                app.render("index", renderData, function (err, html) {
+                    if (err) {
+                        reject(err);
+                        return;
+                    }
+                    resolve(html);
+                });
+            });
+        });
+    }
+    return {
+        warmedHosts: targets.length,
+        onlineCount: publicOnlineCount
+    };
+}
+
+async function publishInternalCacheWarmup(meta) {
+    const result = await warmInternalSiteCaches();
+    const payload = {
+        by: String((meta && meta.by) || ""),
+        ip: String((meta && meta.ip) || ""),
+        updatedAt: Date.now()
+    };
+    if (io && typeof io.serverSideEmit === "function") {
+        try {
+            io.serverSideEmit("internal_cache_warmup", payload);
+        } catch (error) {}
+    }
+    return result;
 }
 
 async function storeSiteRuntimeState(nextState) {
@@ -8023,6 +8201,23 @@ app.get("/cp/cp.nd", function (req, res) {
                                     io.emit("msg", { cmd: "fildel", data: {} });
                                     savestate({ state: "حذف الحائط", topic: data.username, topic1: data.topic, room: "", ip: data.ip, time: new Date().getTime() });
                                 }
+                            });
+                        } else if (req.query["event"] == "purgecache") {
+                            publishInternalCachePurge({ by: data.username, ip: data.ip }).then(() => {
+                                publishInternalCacheWarmup({ by: data.username, ip: data.ip }).catch(() => {});
+                                savestate({ state: "مسح كاش الموقع", topic: data.username, topic1: data.topic, room: "", ip: data.ip, time: new Date().getTime() });
+                                res.end(JSON.stringify({ err: false, data: "تم مسح كاش الموقع الداخلي وبدأت إعادة بنائه" }));
+                            }).catch((error) => {
+                                console.log(error);
+                                res.end(JSON.stringify({ err: true, msg: "تعذر مسح كاش الموقع" }));
+                            });
+                        } else if (req.query["event"] == "warmcache") {
+                            publishInternalCacheWarmup({ by: data.username, ip: data.ip }).then((result) => {
+                                savestate({ state: "إعادة بناء كاش الموقع", topic: data.username, topic1: String((result && result.warmedHosts) || 0), room: "", ip: data.ip, time: new Date().getTime() });
+                                res.end(JSON.stringify({ err: false, data: "تمت إعادة بناء كاش الموقع" }));
+                            }).catch((error) => {
+                                console.log(error);
+                                res.end(JSON.stringify({ err: true, msg: "تعذر إعادة بناء كاش الموقع" }));
                             });
                         } else if (req.query["event"] == "actions") {
                             StateRepo.deleteall().then((isdf) => {
