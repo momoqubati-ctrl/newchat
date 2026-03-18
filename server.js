@@ -9220,6 +9220,8 @@ io.on("connection", function (socket) {
                 const indexa = online.findIndex((x) => x.id == socket.id);
                 if (indexa != -1 && UserInfo[socket.id].busy == false && online[indexa].stat != 4) {
                     online[indexa].stat = data;
+                    UserInfo[socket.id].stat = data;
+                    setSocketPresenceMeta(socket, online[indexa]);
                     broadcastUserUpdateAllMembers(online[indexa]);
                 }
             }
