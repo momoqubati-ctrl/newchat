@@ -10743,16 +10743,25 @@ io.on("connection", function (socket) {
                         });
                         return;
                     };
+                    if (!VerPower({ to: UserInfo[socket.id].rank, me: targetUser.rank })) {
+                        socket.emit("msg", {
+                            cmd: "not",
+                            data: {
+                                topic: "",
+                                force: 1,
+                                msg: "هذا الشخص أعلى منك رتبة",
+                                user: "",
+                            },
+                        });
+                        return;
+                    }
                 };
 
-                emitDirectMsg(targetSocketId, "msg", {
-                    cmd: "not",
-                    data: {
-                        topic: "",
-                        msg: "تم حذف البينر الخاص فيك ",
-                        user: '',
-                        force: 0,
-                    }
+                emitDirectMsg(targetSocketId, "not", {
+                    topic: "",
+                    msg: "تم حذف البنر الخاص بك",
+                    user: '',
+                    force: 0,
                 });
 
                     if (UserInfo[targetSocketId]) {
@@ -10814,16 +10823,25 @@ io.on("connection", function (socket) {
                         });
                         return;
                     };
+                    if (!VerPower({ to: UserInfo[socket.id].rank, me: targetUser.rank })) {
+                        socket.emit("msg", {
+                            cmd: "not",
+                            data: {
+                                topic: "",
+                                force: 1,
+                                msg: "هذا الشخص أعلى منك رتبة",
+                                user: "",
+                            },
+                        });
+                        return;
+                    }
                 };
         
-                emitDirectMsg(targetSocketId, "msg", {
-                    cmd: "not",
-                    data: {
-                        topic: "",
-                        msg: "تم حذف البينر الخاص فيك ",
-                        user: '',
-                        force: 0,
-                    }
+                emitDirectMsg(targetSocketId, "not", {
+                    topic: "",
+                    msg: "تم حذف الثيم الخاص بك",
+                    user: '',
+                    force: 0,
                 });
         
                     const themPath = '';
@@ -10889,16 +10907,25 @@ io.on("connection", function (socket) {
                         });
                         return;
                     };
+                    if (!VerPower({ to: UserInfo[socket.id].rank, me: targetUser.rank })) {
+                        socket.emit("msg", {
+                            cmd: "not",
+                            data: {
+                                topic: "",
+                                force: 1,
+                                msg: "هذا الشخص أعلى منك رتبة",
+                                user: "",
+                            },
+                        });
+                        return;
+                    }
                 };
         
-                emitDirectMsg(targetSocketId, "msg", {
-                    cmd: "not",
-                    data: {
-                        topic: "",
-                        msg: "تم حذف البينر الخاص فيك ",
-                        user: '',
-                        force: 0,
-                    }
+                emitDirectMsg(targetSocketId, "not", {
+                    topic: "",
+                    msg: "تم حذف الإطار الخاص بك",
+                    user: '',
+                    force: 0,
                 });
         
                     const coverPath = '';
@@ -10951,7 +10978,7 @@ io.on("connection", function (socket) {
                 };
 
 
-                if (UserInfo[data.data["u2"]].rank == "") {
+                if (targetUser.rank == "") {
                     socket.emit("msg", {
                         cmd: "not",
                         data: {
@@ -10978,16 +11005,25 @@ io.on("connection", function (socket) {
                         });
                         return;
                     };
+                    if (!VerPower({ to: UserInfo[socket.id].rank, me: targetUser.rank })) {
+                        socket.emit("msg", {
+                            cmd: "not",
+                            data: {
+                                topic: "",
+                                force: 1,
+                                msg: "هذا الشخص أعلى منك رتبة",
+                                user: "",
+                            },
+                        });
+                        return;
+                    }
 
 
-                    emitDirectMsg(targetSocketId, "msg", {
-                        cmd: "not",
-                        data: {
-                            topic: "",
-                            msg: "بنر " + "<img src=" + "/sico/" + data.data["bnr"] + ">",
-                            user: socket.id,
-                            force: 0,
-                        }
+                    emitDirectMsg(targetSocketId, "not", {
+                        topic: "",
+                        msg: "تم منحك بنر جديد",
+                        user: socket.id,
+                        force: 0,
                     });
 
                     if (UserInfo[targetSocketId]) {
@@ -11064,16 +11100,25 @@ io.on("connection", function (socket) {
                         });
                         return;
                     };
-        
-        
-                    emitDirectMsg(targetSocketId, "msg", {
-                        cmd: "not",
-                        data: {
-                            topic: "",
-                            msg: "ثيم " + "<img src=" + "/them/" + data.data["uthem"] + ">",
-                            user: socket.id,
-                            force: 0,
-                        }
+                    if (!VerPower({ to: UserInfo[socket.id].rank, me: targetUser.rank })) {
+                        socket.emit("msg", {
+                            cmd: "not",
+                            data: {
+                                topic: "",
+                                force: 1,
+                                msg: "هذا الشخص أعلى منك رتبة",
+                                user: "",
+                            },
+                        });
+                        return;
+                    }
+
+
+                    emitDirectMsg(targetSocketId, "not", {
+                        topic: "",
+                        msg: "تم منحك ثيم جديد",
+                        user: socket.id,
+                        force: 0,
                     });
         
                     const themPath = '/them/' + data.data["uthem"];
@@ -11154,16 +11199,25 @@ io.on("connection", function (socket) {
                         });
                         return;
                     };
-        
-        
-                    emitDirectMsg(targetSocketId, "msg", {
-                        cmd: "not",
-                        data: {
-                            topic: "",
-                            msg: "ثيم " + "<img src=" + "/cover/" + data.data["ucover"] + ">",
-                            user: socket.id,
-                            force: 0,
-                        }
+                    if (!VerPower({ to: UserInfo[socket.id].rank, me: targetUser.rank })) {
+                        socket.emit("msg", {
+                            cmd: "not",
+                            data: {
+                                topic: "",
+                                force: 1,
+                                msg: "هذا الشخص أعلى منك رتبة",
+                                user: "",
+                            },
+                        });
+                        return;
+                    }
+
+
+                    emitDirectMsg(targetSocketId, "not", {
+                        topic: "",
+                        msg: "تم منحك إطار جديد",
+                        user: socket.id,
+                        force: 0,
                     });
         
                     const coverPath = '/cover/' + data.data["ucover"];
@@ -14863,7 +14917,8 @@ io.on("connection", function (socket) {
                     return;
                 }
 
-                if (VerPower({ to: UserInfo[socket.id].rank, me: targetUser.rank })) {
+                const allowGiftRegardlessOfRank = data.data["cmd"] == "gift";
+                if (allowGiftRegardlessOfRank || VerPower({ to: UserInfo[socket.id].rank, me: targetUser.rank })) {
                     if (UserInfo[socket.id]) {
                         const MyCp = ShowPowers.findIndex((x) => x.name == UserInfo[socket.id].rank);
 
@@ -15533,14 +15588,11 @@ io.on("connection", function (socket) {
                                     });
                                     return;
                                 };
-                                emitDirectMsg(targetSocketId, "msg", {
-                                    cmd: "not",
-                                    data: {
-                                        topic: "",
-                                        msg: "تم حذف صورتك",
-                                        user: socket.id,
-                                        force: 0,
-                                    },
+                                emitDirectMsg(targetSocketId, "not", {
+                                    topic: "",
+                                    msg: "تم حذف صورتك",
+                                    user: socket.id,
+                                    force: 0,
                                 });
 
                                 fs.unlink("uploads" + targetUser.pic, (err) => {
