@@ -118,6 +118,21 @@ var isrc = true;
 var isrcs = false;
 var room1 = null;
 var room2 = null;
+const OWNER_RUNTIME_SHARED_ID = "global";
+const OWNER_RUNTIME_SYNC_INTERVAL_MS = 2000;
+let OwnerRuntimeState = {
+    bars: false,
+    offline: false,
+    cooment: false,
+    isbanner: false,
+    rc: true,
+    vpn: false,
+    tv: "",
+    maxRep: 3,
+    room: "D8D8A9A9C00",
+    datafinish: new Date(),
+    updatedAt: 0
+};
 var UsersList = [];
 var PeerRoom = {};
 var PeerRoomLocks = {};
@@ -2011,6 +2026,30 @@ initSharedStateRedis().catch((err) => {
     console.log("[STATE-REDIS] Unexpected init failure:", err && err.message ? err.message : err);
 });
 
+if (io && typeof io.on === "function") {
+    io.on("owner_runtime_sync", function (nextState) {
+        applyOwnerRuntimeState(nextState);
+    });
+    io.on("site_runtime_sync", function (nextState) {
+        applySiteRuntimeState(nextState);
+    });
+}
+
+if (SHARED_STATE_ENABLED) {
+    const ownerRuntimeSyncTimer = setInterval(function () {
+        syncOwnerRuntimeStateFromShared().catch(() => {});
+    }, OWNER_RUNTIME_SYNC_INTERVAL_MS);
+    if (ownerRuntimeSyncTimer && typeof ownerRuntimeSyncTimer.unref === "function") {
+        ownerRuntimeSyncTimer.unref();
+    }
+    const siteRuntimeSyncTimer = setInterval(function () {
+        syncSiteRuntimeStateFromShared().catch(() => {});
+    }, SITE_RUNTIME_SYNC_INTERVAL_MS);
+    if (siteRuntimeSyncTimer && typeof siteRuntimeSyncTimer.unref === "function") {
+        siteRuntimeSyncTimer.unref();
+    }
+}
+
 function getSharedStateKey(scope, id) {
     return "alhawia:state:" + String(scope || "").trim() + ":" + String(id || "").trim();
 }
@@ -2055,6 +2094,93 @@ async function sharedStateDel(scope, id) {
         console.log("[STATE-REDIS] del failed:", error && error.message ? error.message : error);
         return false;
     }
+}
+
+function normalizeOwnerRuntimeState(input) {
+    const source = input && typeof input === "object" ? input : {};
+    const parsedMaxRep = parseInt(source.maxRep != null ? source.maxRep : source.MaxRep, 10);
+    const next = {
+        bars: !!source.bars,
+        offline: !!source.offline,
+        cooment: !!source.cooment,
+        isbanner: !!source.isbanner,
+        rc: source.rc === undefined ? true : !!source.rc,
+        vpn: !!(source.vpn != null ? source.vpn : source.Vpn),
+        tv: String(source.tv != null ? source.tv : source.Tv || ""),
+        maxRep: Math.max(3, Math.min(100, Number.isFinite(parsedMaxRep) ? parsedMaxRep : 3)),
+        room: String(source.room || "D8D8A9A9C00"),
+        datafinish: source.datafinish || new Date(),
+        updatedAt: Math.max(0, parseInt(source.updatedAt, 10) || 0)
+    };
+    if (!next.updatedAt) {
+        next.updatedAt = Date.now();
+    }
+    return next;
+}
+
+function buildOwnerRuntimeStateFromOwnerRow(ownerRow) {
+    return normalizeOwnerRuntimeState({
+        bars: ownerRow && ownerRow.bars,
+        offline: ownerRow && ownerRow.offline,
+        cooment: ownerRow && ownerRow.cooment,
+        isbanner: ownerRow && ownerRow.isbanner,
+        rc: ownerRow && ownerRow.rc,
+        vpn: ownerRow && ownerRow.Vpn,
+        tv: ownerRow && ownerRow.Tv,
+        maxRep: ownerRow && ownerRow.MaxRep,
+        room: ownerRow && ownerRow.room,
+        datafinish: ownerRow && ownerRow.datafinish
+    });
+}
+
+function applyOwnerRuntimeState(nextState) {
+    const next = normalizeOwnerRuntimeState(nextState);
+    if ((OwnerRuntimeState.updatedAt || 0) > (next.updatedAt || 0)) {
+        return OwnerRuntimeState;
+    }
+    OwnerRuntimeState = next;
+    BarFix = next.bars;
+    Offline = next.offline;
+    cooment = next.cooment;
+    isbannerdone = next.isbanner;
+    isrc = next.rc;
+    isVPN = next.vpn;
+    IsTV = next.tv;
+    MaxRep = next.maxRep;
+    RoomEnter = next.room;
+    DataFinish = next.datafinish;
+    return OwnerRuntimeState;
+}
+
+async function storeOwnerRuntimeState(nextState) {
+    if (!SharedStateRedisClient) {
+        return false;
+    }
+    return sharedStateSet("owner_runtime", OWNER_RUNTIME_SHARED_ID, normalizeOwnerRuntimeState(nextState));
+}
+
+async function publishOwnerRuntimeState(patch) {
+    const next = applyOwnerRuntimeState(Object.assign({}, OwnerRuntimeState, patch || {}, {
+        updatedAt: Date.now()
+    }));
+    await storeOwnerRuntimeState(next);
+    if (io && typeof io.serverSideEmit === "function") {
+        try {
+            io.serverSideEmit("owner_runtime_sync", next);
+        } catch (error) {}
+    }
+    return next;
+}
+
+async function syncOwnerRuntimeStateFromShared() {
+    if (!SharedStateRedisClient) {
+        return OwnerRuntimeState;
+    }
+    const next = await sharedStateGet("owner_runtime", OWNER_RUNTIME_SHARED_ID);
+    if (next) {
+        return applyOwnerRuntimeState(next);
+    }
+    return OwnerRuntimeState;
 }
 
 function createPeerSlots() {
@@ -2730,6 +2856,13 @@ var RoomBadges = [];
 var SiteBadges = [];
 var SiteSetting;
 var walllikes;
+const SITE_RUNTIME_SHARED_ID = "site:1";
+const SITE_RUNTIME_SYNC_INTERVAL_MS = 2000;
+let SiteRuntimeState = {
+    site: null,
+    walllikes: {},
+    updatedAt: 0
+};
 var ShowPowers = normalizeShowPowers(Array.isArray(isPowers) ? isPowers : []);
 var online = [];
 var SystemOpen;
@@ -2753,6 +2886,74 @@ function normalizeSiteSettingShape(siteSetting) {
     const source = siteSetting && typeof siteSetting === "object" ? siteSetting : {};
     source.micprovider = normalizeMicProviderSetting(source.micprovider);
     return source;
+}
+
+function parseWallLikesShape(rawWallLikes) {
+    if (rawWallLikes && typeof rawWallLikes === "object") {
+        return rawWallLikes;
+    }
+    if (typeof rawWallLikes === "string" && rawWallLikes.trim()) {
+        try {
+            return JSON.parse(rawWallLikes);
+        } catch (error) {
+            return {};
+        }
+    }
+    return {};
+}
+
+function normalizeSiteRuntimeState(input) {
+    const source = input && typeof input === "object" ? input : {};
+    const site = normalizeSiteSettingShape(source.site || {});
+    return {
+        site: site,
+        walllikes: parseWallLikesShape(source.walllikes != null ? source.walllikes : site.walllikes),
+        updatedAt: Math.max(0, parseInt(source.updatedAt, 10) || 0) || Date.now()
+    };
+}
+
+function applySiteRuntimeState(nextState) {
+    const next = normalizeSiteRuntimeState(nextState);
+    if ((SiteRuntimeState.updatedAt || 0) > (next.updatedAt || 0)) {
+        return SiteRuntimeState;
+    }
+    SiteRuntimeState = next;
+    SiteSetting = next.site;
+    walllikes = next.walllikes;
+    HomePageRenderCache.clear();
+    HomePageHtmlCache.clear();
+    return SiteRuntimeState;
+}
+
+async function storeSiteRuntimeState(nextState) {
+    if (!SharedStateRedisClient) {
+        return false;
+    }
+    return sharedStateSet("site_runtime", SITE_RUNTIME_SHARED_ID, normalizeSiteRuntimeState(nextState));
+}
+
+async function publishSiteRuntimeState(nextState) {
+    const applied = applySiteRuntimeState(Object.assign({}, nextState || {}, {
+        updatedAt: Date.now()
+    }));
+    await storeSiteRuntimeState(applied);
+    if (io && typeof io.serverSideEmit === "function") {
+        try {
+            io.serverSideEmit("site_runtime_sync", applied);
+        } catch (error) {}
+    }
+    return applied;
+}
+
+async function syncSiteRuntimeStateFromShared() {
+    if (!SharedStateRedisClient) {
+        return SiteRuntimeState;
+    }
+    const next = await sharedStateGet("site_runtime", SITE_RUNTIME_SHARED_ID);
+    if (next) {
+        return applySiteRuntimeState(next);
+    }
+    return SiteRuntimeState;
 }
 
 function getPowerDefinitionByName(powerName) {
@@ -3193,6 +3394,33 @@ function buildOnlineUserSnapshot(userRow) {
     return payload;
 }
 
+function getPowerRankValue(powerName) {
+    const rankIndex = ShowPowers.findIndex((x) => x.name == powerName);
+    if (rankIndex !== -1) {
+        return parseInt(ShowPowers[rankIndex].rank, 10) || 0;
+    }
+    return 0;
+}
+
+function sortOnlineSnapshots(list) {
+    const rows = Array.isArray(list) ? list.slice() : [];
+    rows.sort(function (a, b) {
+        const ar = getPowerRankValue(a && a.power);
+        const br = getPowerRankValue(b && b.power);
+        if (ar !== br) {
+            return br - ar;
+        }
+        const at = String((a && a.topic) || "");
+        const bt = String((b && b.topic) || "");
+        const byTopic = at.localeCompare(bt, "ar");
+        if (byTopic !== 0) {
+            return byTopic;
+        }
+        return String((a && a.id) || "").localeCompare(String((b && b.id) || ""));
+    });
+    return rows;
+}
+
 async function buildOnlineSnapshotForClient() {
     const rows = await getPresenceRowsSnapshot();
     const seenUsers = new Set();
@@ -3207,6 +3435,7 @@ async function buildOnlineSnapshotForClient() {
             topic: sessionMeta.topic || rawRow.topic,
             pic: sessionMeta.pic || rawRow.pic,
             islogin: sessionMeta.islogin || rawRow.islogin,
+            roomid: sessionMeta.roomid == null ? rawRow.roomid : sessionMeta.roomid,
             rep: sessionMeta.rep,
             coin: sessionMeta.coin,
             evaluation: sessionMeta.evaluation,
@@ -3228,7 +3457,7 @@ async function buildOnlineSnapshotForClient() {
             out.unshift(snap);
         }
     }
-    return out;
+    return sortOnlineSnapshots(out);
 }
 
 async function buildPresenceSyncSnapshot() {
@@ -3237,7 +3466,11 @@ async function buildPresenceSyncSnapshot() {
     const seenUsers = new Set();
     const usersMap = Object.create(null);
     for (let i = rows.length - 1; i >= 0; i -= 1) {
-        const u = rows[i];
+        const rawRow = rows[i];
+        const sessionMeta = rawRow && rawRow.id ? await getUserSessionMetaForSnapshot(rawRow.id) : null;
+        const u = sessionMeta ? Object.assign({}, rawRow, {
+            roomid: sessionMeta.roomid == null ? rawRow.roomid : sessionMeta.roomid
+        }) : rawRow;
         if (!u || u.s != null || !u.id) continue;
         const ident = getPresenceIdentityKey(u);
         if (!ident || seenUsers.has(ident)) continue;
@@ -4053,8 +4286,8 @@ var DataFinish = new Date();
 function OwnerList() {
     OwnerRepo.getById(1).then(function (own) {
         if (own) {
-            DataFinish = own.datafinish;
-            RoomEnter = own.room;
+            const next = applyOwnerRuntimeState(buildOwnerRuntimeStateFromOwnerRow(own));
+            storeOwnerRuntimeState(next).catch(() => {});
         };
     });
 };
@@ -4726,23 +4959,19 @@ OwnerRepo.createTable().then((table) => {
         if (table) {
             OwnerRepo.getById(1).then((res) => {
                 if (res) {
-                    BarFix = res.bars;
-                    isbannerdone = res.isbanner;
-                    isrc = res.rc;
-                    Offline = res.offline;
-                    isVPN = res.Vpn;
-                    IsTV = res.Tv;
-                    MaxRep = res.MaxRep;
-                    cooment = res.cooment;
+                    const next = applyOwnerRuntimeState(buildOwnerRuntimeStateFromOwnerRow(res));
+                    storeOwnerRuntimeState(next).catch(() => {});
                 } else {
-                    BarFix = true;
-                    Offline = false;
-                    isrc = true;
-                    isbannerdone = false;
-                    isVPN = false;
-                    IsTV = "";
-                    MaxRep = 3;
-                    cooment = false;
+                    applyOwnerRuntimeState({
+                        bars: true,
+                        offline: false,
+                        rc: true,
+                        isbanner: false,
+                        vpn: false,
+                        tv: "",
+                        maxRep: 3,
+                        cooment: false
+                    });
                     OwnerRepo.create({ bars: true, offline: false });
                 };
             });
@@ -5224,8 +5453,11 @@ function beginserver(state) {
                 if (table) {
                     SettingRepo.getById(1).then((res) => {
                         if (res) {
-                            SiteSetting = normalizeSiteSettingShape(JSON.parse(res.site));
-                            walllikes = JSON.parse(SiteSetting["walllikes"]);
+                            const runtimeState = applySiteRuntimeState({
+                                site: JSON.parse(res.site),
+                                walllikes: JSON.parse(JSON.parse(res.site)["walllikes"])
+                            });
+                            storeSiteRuntimeState(runtimeState).catch(() => {});
                             emos = JSON.parse(res.emo);
                             dro3s = JSON.parse(res.dro3);
                             GiftsGit = normalizeGiftsGit(res.gifts_git || "[]");
@@ -5299,8 +5531,11 @@ function beginserver(state) {
                             });
                             SettingRepo.getById(1).then((res) => {
                                 if (res) {
-                                    SiteSetting = normalizeSiteSettingShape(JSON.parse(res.site));
-                                    walllikes = JSON.parse(SiteSetting["walllikes"]);
+                                    const runtimeState = applySiteRuntimeState({
+                                        site: JSON.parse(res.site),
+                                        walllikes: JSON.parse(JSON.parse(res.site)["walllikes"])
+                                    });
+                                    storeSiteRuntimeState(runtimeState).catch(() => {});
                                     emos = JSON.parse(res.emo);
                                     dro3s = JSON.parse(res.dro3);
                                     GiftsGit = normalizeGiftsGit(res.gifts_git || "[]");
@@ -7438,6 +7673,7 @@ app.get("/cp/cp.nd", function (req, res) {
                         OwnerRepo.updateTF({ time: req.query["event"], id: 1 });
                         res.end(JSON.stringify({ err: false, data: "تم تعديل الاشتراك" }));
                         OwnerList();
+                        publishOwnerRuntimeState({ datafinish: req.query["event"] }).catch(() => {});
                     } else {
                         res.end(JSON.stringify({ err: true, data: "ليس لديك صلاحية" }));
                     }
@@ -7496,7 +7732,7 @@ app.get("/cp/cp.nd", function (req, res) {
                     if (data.power == "chatmaster" || data.power == "Hide" || data.power == "ispower") {
                         OwnerRepo.updateTv({ Tv: req.query["event"], id: 1 });
                         OwnerList();
-                        IsTV = req.query["event"];
+                        publishOwnerRuntimeState({ tv: req.query["event"] }).catch(() => {});
                         io.emit("msg", { cmd: "IsTv", data: req.query["event"] });
                         res.end(JSON.stringify({ err: false, data: "تم إظافة راديو" }));
                     }
@@ -7505,7 +7741,7 @@ app.get("/cp/cp.nd", function (req, res) {
                         if (req.query["event"] > 3 && req.query["event"] < 100) {
                             OwnerRepo.updateMaxRep({ max: req.query["event"], id: 1 });
                             OwnerList();
-                            MaxRep = req.query["event"];
+                            publishOwnerRuntimeState({ maxRep: req.query["event"] }).catch(() => {});
                             io.emit("msg", { cmd: "Maxrep", data: req.query["event"] });
                             res.end(JSON.stringify({ err: false, data: "تم التعديل بنجاح" }));
                         } else {
@@ -7519,20 +7755,20 @@ app.get("/cp/cp.nd", function (req, res) {
                             return;
                         }
                         OwnerRepo.getById(1).then((isfd) => {
-                            if (isfd) {
-                                if (isfd.Vpn) {
-                                    OwnerRepo.updateVPN({ vpn: false, id: 1 });
-                                    OwnerList();
-                                    savestate({ state: "VPN الغاء حظر ", topic: data.username, topic1: data.topic, room: "", ip: data.ip, time: new Date().getTime() });
-                                    isVPN = false;
-                                } else {
-                                    OwnerRepo.updateVPN({ vpn: true, id: 1 });
-                                    OwnerList();
-                                    savestate({ state: "VPN تفعيل حظر ", topic: data.username, topic1: data.topic, room: "", ip: data.ip, time: new Date().getTime() });
-                                    isVPN = true;
+                                if (isfd) {
+                                    if (isfd.Vpn) {
+                                        OwnerRepo.updateVPN({ vpn: false, id: 1 });
+                                        OwnerList();
+                                        savestate({ state: "VPN الغاء حظر ", topic: data.username, topic1: data.topic, room: "", ip: data.ip, time: new Date().getTime() });
+                                        publishOwnerRuntimeState({ vpn: false }).catch(() => {});
+                                    } else {
+                                        OwnerRepo.updateVPN({ vpn: true, id: 1 });
+                                        OwnerList();
+                                        savestate({ state: "VPN تفعيل حظر ", topic: data.username, topic1: data.topic, room: "", ip: data.ip, time: new Date().getTime() });
+                                        publishOwnerRuntimeState({ vpn: true }).catch(() => {});
+                                    }
+                                    res.end(JSON.stringify({ err: false, data: "" }));
                                 }
-                                res.end(JSON.stringify({ err: false, data: "" }));
-                            }
                         });
                     };
                     if (data.power == "chatmaster" || data.power == "Hide" || data.power == "ispower") {
@@ -7559,12 +7795,12 @@ app.get("/cp/cp.nd", function (req, res) {
                                         OwnerRepo.updateBann({ bnr: false, id: 1 });
                                         OwnerList();
                                         savestate({ state: "ايقاف البنر", topic: data.username, topic1: data.topic, room: "", ip: data.ip, time: new Date().getTime() });
-                                        isbannerdone = false;
+                                        publishOwnerRuntimeState({ isbanner: false }).catch(() => {});
                                     } else {
                                         OwnerRepo.updateBann({ bnr: true, id: 1 });
                                         OwnerList();
                                         savestate({ state: "تفعيل البنر", topic: data.username, topic1: data.topic, room: "", ip: data.ip, time: new Date().getTime() });
-                                        isbannerdone = true;
+                                        publishOwnerRuntimeState({ isbanner: true }).catch(() => {});
                                     }
                                     res.end(JSON.stringify({ err: false, data: "" }));
                                 }
@@ -7576,12 +7812,12 @@ app.get("/cp/cp.nd", function (req, res) {
                                         OwnerRepo.updateRc({ rc: false, id: 1 });
                                         OwnerList();
                                         savestate({ state: "ايقاف إعادة الاتصال", topic: data.username, topic1: data.topic, room: "", ip: data.ip, time: new Date().getTime() });
-                                        isrc = false;
+                                        publishOwnerRuntimeState({ rc: false }).catch(() => {});
                                     } else {
                                         OwnerRepo.updateRc({ rc: true, id: 1 });
                                         OwnerList();
                                         savestate({ state: "تفعيل إعادة الاتصال", topic: data.username, topic1: data.topic, room: "", ip: data.ip, time: new Date().getTime() });
-                                        isrc = true;
+                                        publishOwnerRuntimeState({ rc: true }).catch(() => {});
                                     }
                                     res.end(JSON.stringify({ err: false, data: "" }));
                                 }
@@ -7593,12 +7829,14 @@ app.get("/cp/cp.nd", function (req, res) {
                                         OwnerRepo.updateCom({ cooment: false, id: 1 });
                                         OwnerList();
                                         savestate({ state: "الغاء تفعيل تعليقات الجدار", topic: data.username, topic1: data.topic, room: "", ip: data.ip, time: new Date().getTime() });
-                                        cooment = false;
+                                        publishOwnerRuntimeState({ cooment: false }).catch(() => {});
+                                        io.emit("msg", { cmd: "coom", data: false });
                                     } else {
                                         OwnerRepo.updateCom({ cooment: true, id: 1 });
                                         OwnerList();
                                         savestate({ state: "تفعيل تعليقات الجدار", topic: data.username, topic1: data.topic, room: "", ip: data.ip, time: new Date().getTime() });
-                                        cooment = true;
+                                        publishOwnerRuntimeState({ cooment: true }).catch(() => {});
+                                        io.emit("msg", { cmd: "coom", data: true });
                                     }
                                     res.end(JSON.stringify({ err: false, data: "" }));
                                 }
@@ -7672,12 +7910,12 @@ app.get("/cp/cp.nd", function (req, res) {
                                         OwnerRepo.updateOff({ offline: false, id: 1 });
                                         OwnerList();
                                         savestate({ state: "الغاء تثبيت العضويات", topic: data.username, topic1: data.topic, room: "", ip: data.ip, time: new Date().getTime() });
-                                        Offline = false;
+                                        publishOwnerRuntimeState({ offline: false }).catch(() => {});
                                     } else {
                                         OwnerRepo.updateOff({ offline: true, id: 1 });
                                         OwnerList();
                                         savestate({ state: "تثبيت العضويات", topic: data.username, topic1: data.topic, room: "", ip: data.ip, time: new Date().getTime() });
-                                        Offline = true;
+                                        publishOwnerRuntimeState({ offline: true }).catch(() => {});
                                     }
                                     res.end(JSON.stringify({ err: false, data: "" }));
                                 }
@@ -7689,12 +7927,12 @@ app.get("/cp/cp.nd", function (req, res) {
                                         OwnerRepo.update({ bars: false, id: 1 });
                                         OwnerList();
                                         savestate({ state: "الغاء تثبيت الحائط", topic: data.username, topic1: data.topic, room: "", ip: data.ip, time: new Date().getTime() });
-                                        BarFix = false;
+                                        publishOwnerRuntimeState({ bars: false }).catch(() => {});
                                     } else {
                                         OwnerRepo.update({ bars: true, id: 1 });
                                         OwnerList();
                                         savestate({ state: "تثبيت الحائط", topic: data.username, topic1: data.topic, room: "", ip: data.ip, time: new Date().getTime() });
-                                        BarFix = true;
+                                        publishOwnerRuntimeState({ bars: true }).catch(() => {});
                                     }
                                     res.end(JSON.stringify({ err: false, data: "" }));
                                 }
@@ -7740,10 +7978,16 @@ app.get("/cp/cp.nd", function (req, res) {
         
                                     SettingRepo.getById(req.query.domin || 1).then((isdres) => {
                                         if (isdres) {
-                                            SiteSetting = normalizeSiteSettingShape(JSON.parse(isdres.site));
-                                            walllikes = JSON.parse(SiteSetting["walllikes"]);
-                                            HomePageRenderCache.clear();
-                                            HomePageHtmlCache.clear();
+                                            const savedSiteSetting = normalizeSiteSettingShape(JSON.parse(isdres.site));
+                                            if (String(req.query.domin || 1) === "1") {
+                                                publishSiteRuntimeState({
+                                                    site: savedSiteSetting,
+                                                    walllikes: parseWallLikesShape(savedSiteSetting["walllikes"])
+                                                }).catch(() => {});
+                                            } else {
+                                                HomePageRenderCache.clear();
+                                                HomePageHtmlCache.clear();
+                                            }
                                             if (isdres.emo || isdres.dro3 || isdres.sico || isdres.cover|| isdres.them) {
                                                 emos = JSON.parse(isdres.emo);
                                                 dro3s = JSON.parse(isdres.dro3);
@@ -7816,10 +8060,14 @@ app.get("/cp/cp.nd", function (req, res) {
                                 return;
                             }
                             if (String(req.query.domin || 1) === "1") {
-                                SiteSetting = normalizeSiteSettingShape(siteData);
+                                publishSiteRuntimeState({
+                                    site: normalizeSiteSettingShape(siteData),
+                                    walllikes: parseWallLikesShape(siteData.walllikes)
+                                }).catch(() => {});
+                            } else {
+                                HomePageRenderCache.clear();
+                                HomePageHtmlCache.clear();
                             }
-                            HomePageRenderCache.clear();
-                            HomePageHtmlCache.clear();
                             savestate({ state: "مزود المايكات", topic: data.username, topic1: siteData.micprovider, room: "", ip: data.ip, time: new Date().getTime() });
                             res.end(JSON.stringify({ err: false, msg: "تم حفظ مزود المايكات", data: { micprovider: siteData.micprovider } }));
                         }).catch((error) => {
@@ -8587,6 +8835,7 @@ app.get("/cp/cp.nd", function (req, res) {
                             OwnerRepo.updateRoom({ room: req.query.id, id: 1 });
                             res.end(JSON.stringify({ err: false, msg: "تم تحديد الغرفة بنجاح" }));
                             OwnerList();
+                            publishOwnerRuntimeState({ room: req.query.id }).catch(() => {});
                         };
                     });
                 } else if (req.query.cmd == "roomsdel") {

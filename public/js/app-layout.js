@@ -39,6 +39,14 @@ function renderOnlinePayload(d, requestId) {
     var data = d || {};
     var onlineList = $.isArray(data.online) ? data.online : [];
     powers = data.powers || powers;
+    onlineList = onlineList.slice().sort(function (a, b) {
+        var ar = parseInt((getpower((a && a.power) || {}).rank), 10) || 0;
+        var br = parseInt((getpower((b && b.power) || {}).rank), 10) || 0;
+        if (ar !== br) {
+            return br - ar;
+        }
+        return String((a && a.topic) || "").localeCompare(String((b && b.topic) || ""));
+    });
     var lonline = $(".lonline");
     var loginCardHtml = $("#uhtml").html();
     var nextCount = parseInt(data.onlineCount, 10);
