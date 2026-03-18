@@ -142,6 +142,7 @@ var PeerRoomMuted = {};
 const MIC_SLOT_COUNT = 5;
 const BrbGames = {};
 const CapitalsGames = {};
+const CompetitionHints = Object.create(null);
 const CarromGames = {};
 const CARROM_BOARD_SIZE = 620;
 const CARROM_OUTER_MARGIN = 78;
@@ -761,6 +762,74 @@ function cloneBotGameForStorage(game) {
     }));
 }
 
+function normalizeCompetitionHint(value) {
+    const source = value && typeof value === "object" ? value : {};
+    return {
+        activeBrb: !!source.activeBrb,
+        activeCapitals: !!source.activeCapitals,
+        updatedAt: Math.max(0, parseInt(source.updatedAt, 10) || 0) || Date.now()
+    };
+}
+
+function applyCompetitionHint(gameKey, hintValue) {
+    const safeKey = String(gameKey || "").trim();
+    if (!safeKey) {
+        return null;
+    }
+    const next = normalizeCompetitionHint(hintValue);
+    const current = CompetitionHints[safeKey];
+    if (current && (current.updatedAt || 0) > (next.updatedAt || 0)) {
+        return current;
+    }
+    CompetitionHints[safeKey] = next;
+    return next;
+}
+
+function buildCompetitionHint(gameKey) {
+    const safeKey = String(gameKey || "").trim();
+    return normalizeCompetitionHint({
+        activeBrb: !!(BrbGames[safeKey] && BrbGames[safeKey].enabled),
+        activeCapitals: !!(CapitalsGames[safeKey] && CapitalsGames[safeKey].enabled)
+    });
+}
+
+async function publishCompetitionHint(gameKey) {
+    const safeKey = String(gameKey || "").trim();
+    if (!safeKey) {
+        return null;
+    }
+    const next = applyCompetitionHint(safeKey, buildCompetitionHint(safeKey));
+    if (SharedStateRedisClient) {
+        await sharedStateSet("competition_hint", safeKey, next);
+    }
+    if (io && typeof io.serverSideEmit === "function") {
+        try {
+            io.serverSideEmit("competition_hint_sync", {
+                key: safeKey,
+                hint: next
+            });
+        } catch (error) {}
+    }
+    return next;
+}
+
+async function getCompetitionHint(gameKey) {
+    const safeKey = String(gameKey || "").trim();
+    if (!safeKey) {
+        return normalizeCompetitionHint({});
+    }
+    if (CompetitionHints[safeKey]) {
+        return CompetitionHints[safeKey];
+    }
+    if (SharedStateRedisClient) {
+        const shared = await sharedStateGet("competition_hint", safeKey);
+        if (shared) {
+            return applyCompetitionHint(safeKey, shared);
+        }
+    }
+    return applyCompetitionHint(safeKey, buildCompetitionHint(safeKey));
+}
+
 async function loadBrbGame(gameKey) {
     const safeKey = String(gameKey || "").trim();
     if (!safeKey) {
@@ -782,6 +851,7 @@ async function saveBrbGame(game) {
         return false;
     }
     BrbGames[game.key] = game;
+    publishCompetitionHint(game.key).catch(() => {});
     if (!SharedStateRedisClient) {
         return false;
     }
@@ -794,6 +864,7 @@ async function deleteBrbGame(gameKey) {
         return false;
     }
     delete BrbGames[safeKey];
+    publishCompetitionHint(safeKey).catch(() => {});
     if (!SharedStateRedisClient) {
         return false;
     }
@@ -1050,6 +1121,7 @@ async function saveCapitalsGame(game) {
         return false;
     }
     CapitalsGames[game.key] = game;
+    publishCompetitionHint(game.key).catch(() => {});
     if (!SharedStateRedisClient) {
         return false;
     }
@@ -1062,6 +1134,7 @@ async function deleteCapitalsGame(gameKey) {
         return false;
     }
     delete CapitalsGames[safeKey];
+    publishCompetitionHint(safeKey).catch(() => {});
     if (!SharedStateRedisClient) {
         return false;
     }
@@ -2034,6 +2107,12 @@ if (io && typeof io.on === "function") {
     });
     io.on("site_runtime_sync", function (nextState) {
         applySiteRuntimeState(nextState);
+    });
+    io.on("competition_hint_sync", function (payload) {
+        if (!payload || !payload.key) {
+            return;
+        }
+        applyCompetitionHint(payload.key, payload.hint);
     });
 }
 
@@ -12095,8 +12174,11 @@ io.on("connection", function (socket) {
                                     }
                                 }, 500);
                             }
-                            const brbGame = await loadBrbGame(getBrbGameKey("room", UserInfo[socket.id].idroom));
-                            const capitalsGame = await loadCapitalsGame(getBrbGameKey("room", UserInfo[socket.id].idroom));
+                            const roomGameKey = getBrbGameKey("room", UserInfo[socket.id].idroom);
+                            const competitionHint = await getCompetitionHint(roomGameKey);
+                            const shouldCheckCompetitions = !!(competitionHint && (competitionHint.activeBrb || competitionHint.activeCapitals));
+                            const brbGame = shouldCheckCompetitions ? await loadBrbGame(roomGameKey) : null;
+                            const capitalsGame = shouldCheckCompetitions ? await loadCapitalsGame(roomGameKey) : null;
                             const normalizedBrbMsg = normalizeBrbText(data.data.msg);
                             var brbRoundWinner = null;
                             var capitalsRoundWinner = null;
