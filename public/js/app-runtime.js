@@ -28,20 +28,18 @@ function logout() {
     try {
         prs();
     } catch (e) {}
-    setTimeout(function () {
-        try {
-            if (socket && typeof socket.disconnect === "function") {
-                socket.disconnect();
-            }
-        } catch (e) {}
-    }, 250);
-    setTimeout(function () {
-        try {
-            window.location.replace("/");
-        } catch (e) {
-            window.location.href = "/";
+    try {
+        if (socket && typeof socket.disconnect === "function") {
+            socket.disconnect();
         }
-    }, 320);
+    } catch (e) {}
+    setTimeout(function () {
+        try {
+            window.location.replace("/?logout=" + Date.now());
+        } catch (e) {
+            window.location.href = "/?logout=" + Date.now();
+        }
+    }, 10);
 }
 function refr() {
     var r = document.referrer || "";
@@ -330,17 +328,6 @@ function load() {
             return;
         }
         if (e.key === "Enter" || e.keyCode == 13) {
-            try {
-                if (window.__wallSendDebugEnabled && window.console && console.log) {
-                    console.log("[WALL-KEYDOWN]", {
-                        key: e.key,
-                        keyCode: e.keyCode,
-                        value: $(this).val(),
-                        ready: !!window.__appSendWallReady,
-                        hasDeferred: typeof window.__sendbcDeferredLoader === "function"
-                    });
-                }
-            } catch (err) {}
             e.preventDefault();
             sendbc();
         }
