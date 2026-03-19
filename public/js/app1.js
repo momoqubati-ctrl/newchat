@@ -164,17 +164,175 @@ $('#btnSystem').click(function(){
 		
 		SatrtCP();
 		
-		function createTable(headers){
-			var h=$('<table class="tablesorter"></table>');
+		function createTable(headers,options){
+			var h=$('<table class="tablesorter cp-datatable"></table>');
 			h.append('<thead><tr></tr></thead>');
 			h.append('<tbody></tbody>');
 			$.each(headers,function(i,e){
 				h.find('thead').find('tr').append("<th class=' border corner'  >"+e+"</th>");
 			});
 			h.tablesorter();
+			h.data('cpDtOptions',options || {});
 
 			return h;
-		} 
+		}
+		function resetAdminTables(scope){
+			var root = $(scope || document);
+			root.find('.cp-dt-wrap').each(function(){
+				var wrap = $(this);
+				var table = wrap.find('table').first();
+				if(table.length){
+					wrap.before(table);
+				}
+				wrap.remove();
+			});
+			root.find('table').each(function(){
+				$(this).removeData('cpDtState');
+			});
+		}
+		function initAdminDataTable(table,options){
+			var t = $(table);
+			if(!t.length || t.closest('.cp-dt-wrap').length || t.closest('td').length){
+				return t;
+			}
+			var cfg = $.extend({
+				pageSize: 25,
+				searchInput: null,
+				placeholder: 'بحث داخل الجدول'
+			}, t.data('cpDtOptions') || {}, options || {});
+			var wrap = $('<div class="cp-dt-wrap"></div>');
+			var toolbar = $('<div class="cp-dt-toolbar"></div>');
+			var tools = $('<div class="cp-dt-tools"></div>');
+			var footer = $('<div class="cp-dt-footer"></div>');
+			var info = $('<div class="cp-dt-info"></div>');
+			var pager = $('<div class="cp-dt-pager"></div>');
+			var lengthBox = $('<label class="cp-dt-length">عرض <select><option value="10">10</option><option value="25">25</option><option value="50">50</option><option value="100">100</option></select> سطر</label>');
+			var searchInput = cfg.searchInput ? $(cfg.searchInput) : $('<input type="text" class="cp-dt-search" placeholder="'+cfg.placeholder+'">');
+			var prevBtn = $('<button type="button" class="btn btn-default cp-dt-btn">السابق</button>');
+			var pageLabel = $('<span class="cp-dt-page-label"></span>');
+			var nextBtn = $('<button type="button" class="btn btn-default cp-dt-btn">التالي</button>');
+			t.before(wrap);
+			wrap.append(toolbar).append(t).append(footer);
+			toolbar.append(tools);
+			tools.append(lengthBox);
+			if(!cfg.searchInput){
+				tools.append(searchInput);
+			}
+			footer.append(info).append(pager);
+			pager.append(prevBtn).append(pageLabel).append(nextBtn);
+			lengthBox.find('select').val(String(cfg.pageSize));
+			var state = {
+				page: 1,
+				pageSize: parseInt(lengthBox.find('select').val(),10) || 25,
+				wrap: wrap,
+				info: info,
+				prevBtn: prevBtn,
+				nextBtn: nextBtn,
+				pageLabel: pageLabel,
+				searchInput: searchInput,
+				lengthSelect: lengthBox.find('select')
+			};
+			t.data('cpDtState',state);
+			searchInput.off('.cpdt').on('input.cpdt change.cpdt',function(){
+				state.page = 1;
+				renderAdminDataTable(t);
+			});
+			state.lengthSelect.off('.cpdt').on('change.cpdt',function(){
+				state.pageSize = parseInt($(this).val(),10) || 25;
+				state.page = 1;
+				renderAdminDataTable(t);
+			});
+			prevBtn.off('.cpdt').on('click.cpdt',function(){
+				if(state.page > 1){
+					state.page -= 1;
+					renderAdminDataTable(t);
+				}
+			});
+			nextBtn.off('.cpdt').on('click.cpdt',function(){
+				state.page += 1;
+				renderAdminDataTable(t);
+			});
+			t.find('thead th').off('.cpdt').on('click.cpdt',function(){
+				setTimeout(function(){
+					renderAdminDataTable(t);
+				},20);
+			});
+			return t;
+		}
+		function renderAdminDataTable(table){
+			var t = $(table);
+			var state = t.data('cpDtState');
+			if(!state){
+				return;
+			}
+			var rows = t.find('tbody').first().children('tr');
+			var query = $.trim((state.searchInput && state.searchInput.val ? state.searchInput.val() : '') || '').toLowerCase();
+			var matched = [];
+			rows.each(function(){
+				var row = $(this);
+				var text = row.text().replace(/\s+/g,' ').toLowerCase();
+				if(!query || text.indexOf(query) !== -1){
+					matched.push(this);
+				}
+			});
+			var total = matched.length;
+			var totalPages = total ? Math.ceil(total / state.pageSize) : 1;
+			if(state.page > totalPages){
+				state.page = totalPages;
+			}
+			if(state.page < 1){
+				state.page = 1;
+			}
+			var start = (state.page - 1) * state.pageSize;
+			var end = start + state.pageSize;
+			rows.hide();
+			$(matched.slice(start,end)).show();
+			state.info.text('إجمالي ' + total + ' | الصفحة ' + state.page + ' من ' + totalPages);
+			state.pageLabel.text(state.page + ' / ' + totalPages);
+			state.prevBtn.prop('disabled', state.page <= 1);
+			state.nextBtn.prop('disabled', state.page >= totalPages || total === 0);
+		}
+		function refreshAdminDataTable(table,options){
+			var t = $(table);
+			if(!t.length){
+				return t;
+			}
+			var state = t.data('cpDtState');
+			if(!state){
+				initAdminDataTable(t,options);
+			}else if(options){
+				$.extend(state,options);
+			}
+			setTimeout(function(){
+				renderAdminDataTable(t);
+			},20);
+			return t;
+		}
+		function initStaticAdminTables(scope){
+			$(scope || document).find('table').each(function(){
+				var table = $(this);
+				if(table.closest('td').length || table.hasClass('tablesorter') || table.closest('.cp-dt-wrap').length){
+					return;
+				}
+				if(!table.find('thead').length){
+					var firstRow = table.find('tr').first();
+					if(firstRow.length){
+						table.prepend($('<thead></thead>').append(firstRow));
+					}
+				}
+				if(!table.find('tbody').length){
+					var bodyRows = table.children('tr');
+					if(bodyRows.length){
+						table.append($('<tbody></tbody>').append(bodyRows));
+					}
+				}
+				table.addClass('cp-static-datatable');
+				if($.fn.tablesorter){
+					table.tablesorter();
+				}
+				refreshAdminDataTable(table,{pageSize:10});
+			});
+		}
 		function tableAdd(table,values,id,vsf){
 			var t=$(table);
 			var tr=$('<tr id="'+(id||``)+'"></tr>');
@@ -663,6 +821,7 @@ $('#btnSystem').click(function(){
 					$(e).find('.popbody').css('height',$(e).height()-$(e).find('.pophead').height()+'px');
 				});
 			});
+			initStaticAdminTables(document);
 		}
 		
 		
@@ -678,8 +837,9 @@ $('#btnSystem').click(function(){
 				}
 				// <!-- if(d.r=='*'){d.r='';} -->
 				if(d.isin=='*'){d.isin='';}
+				resetAdminTables('#fps');
 				$('#fps .tablesorter').remove();
-				var h=createTable("الحاله,العضو,الزخرفه,الآي بي,الدوله,الجهاز,المصدر,الدعوه,الوقت,التوثيق".split(','));
+				var h=createTable("الحاله,العضو,الزخرفه,الآي بي,الدوله,الجهاز,المصدر,الدعوه,الوقت,التوثيق".split(','),{searchInput:'#fpsearch',pageSize:25});
 				var d=data[data.length-1];
 				// <!-- data.splice(data.length-1,1);   -->
 				d= new Date().getTime() ;
@@ -689,6 +849,7 @@ $('#btnSystem').click(function(){
 					tableAddhtm(h,[e.state,e.topic,e.username,e.ip,isflag(e.code),e.device,e.isin ||'',e.isin||'',(new Date(d - e.time ).getTime() ).time(),btn]);
 				});
 				$('#fps .tablesorter').trigger("update").find('th').last().trigger('click') ;
+				refreshAdminDataTable(h);
 				// <!-- readyfps() -->
 				$(".tablesorter").each(function(ii,tp){
 					$(tp).find('tr').each(function(i,e){
@@ -709,8 +870,9 @@ $('#btnSystem').click(function(){
 				if(data.err === true){
 					$('#actions').text('لا تملك صلاحيات');return;
 				}
+				resetAdminTables('#actions');
 				$('#actions .tablesorter').remove();
-				var h=createTable(['الحاله','العضو','العضو الثاني','الغرفه','الاي بي','الوقت']);
+				var h=createTable(['الحاله','العضو','العضو الثاني','الغرفه','الاي بي','الوقت'],{pageSize:25});
 				var d=data[data.length-1];
 				// <!-- data.splice(data.length-1,1);   -->
 				d = new Date().getTime() ;
@@ -719,6 +881,7 @@ $('#btnSystem').click(function(){
 					tableAdd(h,[e.state,e.topic,e.username,e.room,e.ip,(new Date(d - e.time ).getTime() ).time()]);
 				});
 				$('#actions .tablesorter').trigger("update").find('th').last().trigger('click');
+				refreshAdminDataTable(h);
 								// <!-- readyaction() -->
 
 				$(".tablesorter").each(function(ii,tp){
@@ -861,8 +1024,9 @@ $('#btnSystem').click(function(){
 					$('#logins').text('لا تملك صلاحيات');return;
 				}
 				loginsarr=data;
+				resetAdminTables('#logins');
 				$('#logins .tablesorter').remove();
-				var h=createTable(['العضو','الزخرفه','الآي بي','الجهاز','صلاحيات','آخر تواجد','التسجيل','']);
+				var h=createTable(['العضو','الزخرفه','الآي بي','الجهاز','صلاحيات','آخر تواجد','التسجيل',''],{searchInput:'#loginsearch',pageSize:25});
 				var d=data[data.length-1];
 				d = new Date().getTime() ;
 				$('#logins').append(h);
@@ -874,6 +1038,7 @@ $('#btnSystem').click(function(){
 
 				});
 				$('#logins .tablesorter').trigger("update") ;
+				refreshAdminDataTable(h);
 				// <!-- readylogins(); -->
 				$(".tablesorter").each(function(ii,tp){
 					$(tp).find('tr').each(function(i,e){
@@ -1011,8 +1176,9 @@ $('#btnSystem').click(function(){
 				if(data.err === true){
 					$('#bots').text('لا تملك صلاحيات');return;
 				}
+				resetAdminTables('#bots');
 				$('#bots .tablesorter').remove();
-				var h=createTable(['الصورة','الاسم','الرتبة','الدولة','الغرفة','الاي بي','الحاله','رسائل','د/خ ','حذف']);
+				var h=createTable(['الصورة','الاسم','الرتبة','الدولة','الغرفة','الاي بي','الحاله','رسائل','د/خ ','حذف'],{pageSize:25});
 				$('#bots').append(h);
 				$.each(data.msg,function(i,e){
 				console.log(e);
@@ -1022,6 +1188,7 @@ $('#btnSystem').click(function(){
 					tableAddhtm(h,["<img style='width:50px' src="+e.pic+">",e.topic,e.power,isflag(e.country),getnameroom(e.room),e.ip,e.msg,btn,btn1,btn2]); 
 				});
 				$('#bots .tablesorter').trigger("update") ;
+				refreshAdminDataTable(h);
 				// <!-- readylogins(); -->
 				$(".tablesorter").each(function(ii,tp){
 					$(tp).find('tr').each(function(i,e){
@@ -1152,8 +1319,9 @@ function bansIs(){
 				if(data.err === true){
 					$('#bans').text('لا تملك صلاحيات');return;
 				}
+				resetAdminTables('#bans');
 				$('#bans .tablesorter').remove();
-				var h=createTable( "العضو,الجهاز,الاي بي,السبب,ينتهي في, الحالة".split(','));
+				var h=createTable( "العضو,الجهاز,الاي بي,السبب,ينتهي في, الحالة".split(','),{pageSize:25});
 				$('#bans').append(h);
 				$.each(data,function(i,e){
 					// <!-- var adfse = e.decoderDans ? 'فك التشفير':' تشفير ' -->
@@ -1163,6 +1331,7 @@ function bansIs(){
 					// <!-- tableAdd(h,['*', e.device_band || e.ip_band || e.country_band,new Date(Number(e.date)).toDateString()],e.id,btn);  -->
 					});
 				$('#bans .tablesorter').trigger("update");
+				refreshAdminDataTable(h);
 				$(".tablesorter").each(function(ii,tp){
 					$(tp).find('tr').each(function(i,e){
 						if(i/2==Math.ceil(i/2))$(e).css('background-color','#fffafa');
@@ -1210,6 +1379,8 @@ function bansIs(){
 		function unban(id){
 			$.get('cp.nd?id='+id+'&cmd=unban&token='+token,function(d){
 				$('#bans>.tablesorter>tbody>#'+id).remove()
+				$('#bans>.tablesorter').trigger('update');
+				refreshAdminDataTable($('#bans>.tablesorter'));
 			});  
 		}
 		
@@ -1219,14 +1390,16 @@ function bansIs(){
 				if(data.err === true){
 					$('#fltr').text('لا تملك صلاحيات');return;
 				}
+				resetAdminTables('#fltr');
 				$('#fltr .tablesorter').remove();
-				var h=createTable( "التصنيف,الكلمه,حذف".split(','));
+				var h=createTable( "التصنيف,الكلمه,حذف".split(','),{pageSize:25});
 				$("#fltr").append(h);
 				$.each(data,function(i,e){
 					var btn="<a class='btn btn-danger fa fa-times' onclick='fltrdel(\""+e.v+"\",\""+e.id+"\");'></a>";
 					tableAdd(h,[e.type,e.v,btn],e.id);
 				});
 				$('#fltr .tablesorter').trigger("update") ;
+				refreshAdminDataTable(h);
 				$(".tablesorter").each(function(ii,tp){
 					$(tp).find('tr').each(function(i,e){
 						if(i/2==Math.ceil(i/2)){
@@ -1260,6 +1433,8 @@ function bansIs(){
 					var btn="<a class='btn btn-danger fa fa-times' onclick='fltrdel(\""+e.v+"\",\""+e.id+"\")'></a>"
 					var tr =`<tr id="`+e.id+`"><td>`+e.type+`</td><td>`+e.v+`</td><td>`+btn+`</td></tr>`
 					$('#fltr>.tablesorter>tbody').prepend(tr);
+					$('#fltr>.tablesorter').trigger('update');
+					refreshAdminDataTable($('#fltr>.tablesorter'));
 					$('#fltr>input').val('')
 				}
 			});
@@ -1270,6 +1445,8 @@ function bansIs(){
 		function fltrdel(v,id){
 			$.get('cp.nd?cmd=fltrdel&token='+token+'&v='+v+'&id='+id,function(d){ 
 				$('#fltr>.tablesorter>tbody>#'+id).remove()
+				$('#fltr>.tablesorter').trigger('update');
+				refreshAdminDataTable($('#fltr>.tablesorter'));
 			});
 		}
 		
@@ -1281,6 +1458,8 @@ function bansIs(){
 					if(data.err===true){
 					}else{
 					$('#rooms>.tablesorter>tbody>#'+id).remove()
+					$('#rooms>.tablesorter').trigger('update');
+					refreshAdminDataTable($('#rooms>.tablesorter'));
 					};
 				}
 			}); 
@@ -1348,8 +1527,9 @@ function bansIs(){
 					$('#rooms').text('لا تملك صلاحيات');return;
 				}
 
+				resetAdminTables('#rooms');
 				$('#rooms .tablesorter').remove();
-				var h=createTable( "الغرفه,صاحب الغرفه,اعدادات".split(','));
+				var h=createTable( "الغرفه,صاحب الغرفه,اعدادات".split(','),{pageSize:25});
 				$("#rooms").append(h);
 				roomslist = data.msg;
 				$.each(data.msg,function(i,e){
@@ -1381,6 +1561,7 @@ function bansIs(){
 					tableAdd(h,[e.topic,e.user,sfd],e.id); 
 				});
 				$('#rooms .tablesorter').trigger("update") ;
+				refreshAdminDataTable(h);
 				$(".tablesorter").each(function(ii,tp){
 					$(tp).find('tr').each(function(i,e){
 						if(i/2==Math.ceil(i/2))$(e).css('background-color','#fffafa');
@@ -1546,7 +1727,7 @@ function bansIs(){
 				roomBadgesCache = list;
 				var box = $('#roomBadges .rbg-list');
 				box.children().remove();
-				var h=createTable('اسم الشارة,خلفية الشارة,الأيقونة,التحكم'.split(','));
+				var h=createTable('اسم الشارة,خلفية الشارة,الأيقونة,التحكم'.split(','),{pageSize:10});
 				box.append(h);
 				$.each(list,function(i,e){
 					var bgType = ((e.bg_type || e.bgType || 'static') + '').toLowerCase() === 'animated' ? 'animated' : 'static';
@@ -1560,6 +1741,7 @@ function bansIs(){
 					tableAddhtm(h,[e.name,bgPreview,iconPreview,ctrl],e.id);
 				});
 				$('#roomBadges .tablesorter').trigger('update');
+				refreshAdminDataTable(h);
 			});
 		}
 		function siteBadgePickIcon(){
@@ -1709,7 +1891,7 @@ function bansIs(){
 				siteBadgesCache = list;
 				var box = $('#siteBadges .sbg-list');
 				box.children().remove();
-				var h=createTable('اسم الشارة,خلفية الشارة,الأيقونة,التحكم'.split(','));
+				var h=createTable('اسم الشارة,خلفية الشارة,الأيقونة,التحكم'.split(','),{pageSize:10});
 				box.append(h);
 				$.each(list,function(i,e){
 					var bgType = ((e.bg_type || e.bgType || 'static') + '').toLowerCase() === 'animated' ? 'animated' : 'static';
@@ -1723,6 +1905,7 @@ function bansIs(){
 					tableAddhtm(h,[e.name,bgPreview,iconPreview,ctrl],e.id);
 				});
 				$('#siteBadges .tablesorter').trigger('update');
+				refreshAdminDataTable(h);
 			});
 		}
 		
@@ -1732,8 +1915,9 @@ function bansIs(){
 				if(data.err === true){
 					$('#shrt').text('لا تملك صلاحيات');return;
 				}
+				resetAdminTables('#shrt');
 				$('#shrt .tablesorter').remove();
-				var h=createTable("الإختصار,الزخرفة,حذف".split(','));
+				var h=createTable("الإختصار,الزخرفة,حذف".split(','),{pageSize:25});
 				$("#shrt").append(h);
 				$.each(data,function(i,e){
 
@@ -1741,6 +1925,7 @@ function bansIs(){
 					tableAdd(h,[e.text1,e.text2,btn],e.id);
 				});
 				$('#shrt .tablesorter').trigger("update") ;
+				refreshAdminDataTable(h);
 				$(".tablesorter").each(function(ii,tp){
 					$(tp).find('tr').each(function(i,e){
 						if(i/2==Math.ceil(i/2))$(e).css('background-color','#fffafa');
@@ -1762,6 +1947,8 @@ function bansIs(){
 					var btn="<a class='btn btn-danger fa fa-times' onclick='shrtdel(\""+e.id+"\");'></a>";
 					var tr =`<tr id="`+e.id+`"><td>`+e.text1+`</td><td>`+e.text2+`</td><td>`+btn+`</td></tr>`
 					$('#shrt>.tablesorter>tbody').prepend(tr);
+					$('#shrt>.tablesorter').trigger('update');
+					refreshAdminDataTable($('#shrt>.tablesorter'));
 					$('#shrt>input').val('')
 				}
 
@@ -1770,6 +1957,8 @@ function bansIs(){
 		function shrtdel(id){
 			$.get('cp.nd?cmd=shrtdel&token='+token+'&id='+encodeURIComponent(id),function(d){
 				$('#shrt>.tablesorter>tbody>#'+id).remove()
+				$('#shrt>.tablesorter').trigger('update');
+				refreshAdminDataTable($('#shrt>.tablesorter'));
 			}); 
 		}
 		
@@ -1817,8 +2006,9 @@ return st0.diff(st, "days")
 
 				}
 				loginsarr=nsubs
+				resetAdminTables('#subs');
 				$('#subs .tablesorter').remove();
-				var h=createTable('الإشتراك,العضو,الزخرفه,المده,الايام المتبقيه,اخر تواجد,'.split(','));
+				var h=createTable('الإشتراك,العضو,الزخرفه,المده,الايام المتبقيه,اخر تواجد,'.split(','),{pageSize:25});
 				$('#subs').append(h);
 				$.each(nsubs,function(i,e){	
 				if(e.sub && !e.sub.includes("Hide")){				
@@ -1827,6 +2017,7 @@ return st0.diff(st, "days")
 					};
 				});
 				$('#subs .tablesorter').trigger("update") ;
+				refreshAdminDataTable(h);
 				$(".tablesorter").each(function(ii,tp){
 					$(tp).find('tr').each(function(i,e){
 						if(i/2==Math.ceil(i/2))$(e).css('background-color','#fffafa');
@@ -1850,14 +2041,16 @@ return st0.diff(st, "days")
 				if(data.err === true ){
 					$('#msgs').text('لا تملك صلاحيات');return;
 				}
+				resetAdminTables('#msgs');
 				$('#msgs .tablesorter').remove();
-				var h=createTable( "التصنيف,العنوان,الرساله,".split(','));
+				var h=createTable( "التصنيف,العنوان,الرساله,".split(','),{pageSize:25});
 				$("#msgs").append(h);
 				$.each(data,function(i,e){
 					var btn="<a class='btn btn-danger fa fa-times' onclick='msgsdel(\""+e.id+"\",\""+e.category+"\");'></a>";
 					tableAdd(h,[e.category=="w"? 'الترحيب' : 'الرسائل',e.adresse,e.msg,btn]); 
 				});
 				$('#msgs .tablesorter').trigger("update").css('width','380px').find('tbody tr').css('max-width',"120px") ;
+				refreshAdminDataTable(h);
 				$(".tablesorter").each(function(ii,tp){
 					$(tp).find('tr').each(function(i,e){
 						if(i/2==Math.ceil(i/2))$(e).css('background-color','#fffafa');
@@ -1876,6 +2069,8 @@ return st0.diff(st, "days")
 					var btn="<a class='btn btn-danger fa fa-times' onclick='msgsdel(\""+e.id+"\",\""+e.category+"\");'></a>";
 					var tr =`<tr><td>`+(e.type==="w"? 'الترحيب' : 'الرسائل')+`</td><td>`+e.adresse+`</td><td>`+e.msg+`</td><td>`+btn+`</td></tr>`
 					$('#msgs>.tablesorter>tbody').prepend(tr);
+					$('#msgs>.tablesorter').trigger('update');
+					refreshAdminDataTable($('#msgs>.tablesorter'));
 					$('#msgs>input,#msgs>textarea').val('')
 				}
 			});
@@ -1920,6 +2115,7 @@ return st0.diff(st, "days")
 	 $.each(ed.msg,function(i,e){
 	 $(".databaseis").append('<tr><td style="padding:5px">#'+i+'</td><td style="padding:5px">'+e.replace('.sql','').replace('database','')+'</td><td style="padding:5px"><button disabled onclick="dbstate({id:\''+e+'\',state:1})" class="btn btn-danger"><i style="padding:5px" class="fa fa-trash"></i></button> <button onclick="dbstate({id:\''+e+'\',state:2})"  class="btn btn-info"><i style="padding:5px" class="fa fa-plus"></i></button></td></tr>')
 	   });
+	   refreshAdminDataTable($('#hostin table').first(),{pageSize:10});
 	   });
 			
 			$.get('cp.nd?cmd=hostnames&token='+token,function(d){

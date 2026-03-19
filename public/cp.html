@@ -556,16 +556,78 @@
         float: left;
     }
 
-    #fps .tablesorter tbody tr,
-    #actions .tablesorter tbody tr,
-    #logins .tablesorter tbody tr {
-        display: none;
+    .cp-dt-wrap {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
     }
 
-    #fps .tablesorter tbody tr:nth-child(-n+50),
-    #actions .tablesorter tbody tr:nth-child(-n+50),
-    #logins .tablesorter tbody tr:nth-child(-n+50) {
-        display: table-row;
+    .cp-dt-toolbar,
+    .cp-dt-footer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+    }
+
+    .cp-dt-tools,
+    .cp-dt-pager {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+    }
+
+    .cp-dt-search,
+    .cp-dt-length select {
+        min-width: 150px;
+        height: 40px;
+    }
+
+    .cp-dt-length {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        margin: 0;
+        color: var(--cp-muted);
+        font-size: 12px !important;
+    }
+
+    .cp-dt-info,
+    .cp-dt-page-label {
+        color: var(--cp-muted);
+        font-size: 12px !important;
+        font-weight: 700 !important;
+    }
+
+    .cp-dt-btn {
+        min-width: 90px;
+        height: 38px;
+        border-radius: 12px !important;
+    }
+
+    .cp-dt-btn[disabled] {
+        opacity: .45;
+        cursor: not-allowed;
+    }
+
+    #fps .prevpage,
+    #fps .nextpage,
+    #actions .prevpages,
+    #actions .nextpages,
+    #logins .prevpagesu,
+    #logins .nextpagesu,
+    #fps .hdnActivePage,
+    #actions .hdnActivePages,
+    #logins .hdnActivePagesu {
+        display: none !important;
+    }
+
+    #fps > div[style*="text-align:left"],
+    #actions > div[style*="text-align:left"],
+    #logins > div[style*="text-align:left"] {
+        display: none !important;
     }
 
     @media (max-width: 980px) {
@@ -594,6 +656,20 @@
 
         .cp-stat-grid {
             grid-template-columns: 1fr;
+        }
+
+        .cp-dt-toolbar,
+        .cp-dt-footer,
+        .cp-dt-tools,
+        .cp-dt-pager {
+            align-items: stretch;
+        }
+
+        .cp-dt-search,
+        .cp-dt-length,
+        .cp-dt-length select,
+        .cp-dt-btn {
+            width: 100%;
         }
 
         #m2 > .tab-pane,
