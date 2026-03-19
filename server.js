@@ -216,6 +216,21 @@ function buildSenderMessageBase(user, socketId) {
     };
 }
 
+function buildFilterActorMeta(user, extra) {
+    const sourceUser = user || {};
+    const actorTopic = String(
+        sourceUser.topic ||
+        sourceUser.username ||
+        sourceUser.idreg ||
+        "غير معروف"
+    ).split("<").join("&#x3C;");
+    const actorIp = String(sourceUser.ip || "");
+    return Object.assign({
+        topic: actorTopic,
+        ip: actorIp
+    }, extra || {});
+}
+
 async function getTalkingBotTargets() {
     const distributedBots = await getDistributedVirtualPresenceMap().catch(() => ({}));
     return Object.keys(distributedBots).map(function (id) {
@@ -11891,7 +11906,7 @@ io.on("connection", function (socket) {
             if (noletter1 != -1 && isfls == -1) {
                 const filterWord = noletter[noletter1];
                 const safeIp = String(meta.ip || userSnapshot.ip || "");
-                const safeTopic = String(meta.topic || userSnapshot.topic || "");
+                const safeTopic = String(meta.topic || userSnapshot.topic || userSnapshot.username || userSnapshot.idreg || "غير معروف");
                 const safeSource = String(meta.source || "");
                 const safeTarget = String(meta.target || "");
                 const safeMsg = String(data || "").slice(0, walllikes.lengthMsgRoom);
@@ -13445,9 +13460,9 @@ io.on("connection", function (socket) {
                             emitSocketMessage(io.to(UserInfo[socket.id].idroom), "msg", roomPayload);
                             queueRecentChatMessageCache("room", UserInfo[socket.id].idroom, roomPayload);
                             setImmediate(function () {
-                                FilterChat(data.data.msg, {
+                                FilterChat(data.data.msg, buildFilterActorMeta(UserInfo[socket.id], {
                                     source: "الغرفة: " + String(getname(UserInfo[socket.id].idroom) || UserInfo[socket.id].idroom || "غير معروفة")
-                                });
+                                }));
                                 if (!data.data.msg.includes("@")) {
                                     return;
                                 }
@@ -13763,9 +13778,9 @@ io.on("connection", function (socket) {
                                console.log(error) ;
                             }      
                         }
-                        FilterChat(data.data.msg, {
+                        FilterChat(data.data.msg, buildFilterActorMeta(UserInfo[socket.id], {
                             source: "الحائط"
-                        });
+                        }));
                         try {
                             const wallPayload = {
                                 numb: 1,
@@ -13999,9 +14014,9 @@ io.on("connection", function (socket) {
                                 ucol: senderBase.ucol,
                             });
                         }
-                        FilterChat(data.data.msg, {
+                        FilterChat(data.data.msg, buildFilterActorMeta(UserInfo[socket.id], {
                             source: "الحائط"
-                        });
+                        }));
 
                         const wallCardPayload = {
                             numb: 1,
@@ -14711,10 +14726,10 @@ io.on("connection", function (socket) {
 
 
                 if (UserInfo[socket.id].rep >= SiteSetting["pmlikes"]) {
-                    FilterChat(data.data.msg, {
+                    FilterChat(data.data.msg, buildFilterActorMeta(UserInfo[socket.id], {
                         source: "الخاص",
                         target: UserInfo[data.data.id] ? UserInfo[data.data.id].topic : ""
-                    });
+                    }));
                     if (data.data.msg || data.data.link) {
                         const pmMsgLimit = getWallLikeNumber("lengthMsgPm", 250);
                         if (pmMsgLimit <= 0) {
