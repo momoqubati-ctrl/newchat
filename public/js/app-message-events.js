@@ -854,6 +854,16 @@ function ondata(cmd, data) {
                     });
 
                     users = dedupUsers;
+                    var meSnapshot = null;
+                    $.each(users, function (i, row) {
+                        if (row && String(row.id || "") === String(myid || "")) {
+                            meSnapshot = row;
+                            return false;
+                        }
+                    });
+                    if (meSnapshot && meSnapshot.roomid) {
+                        myroom = normalizeRoomId(meSnapshot.roomid);
+                    }
                     $(".busers").text($.grep(users, function (e) {
                         return e.s == null;
                     }).length);
@@ -878,6 +888,10 @@ function ondata(cmd, data) {
                             return;
                         }
                         needUpdate = true;
+                        if (myroom) {
+                            roomChanged(true);
+                            updateRoomHeader();
+                        }
                         schedulePresencePanelsRefresh(true);
                     }
                     renderUlistBatch(0);
@@ -951,6 +965,9 @@ function ondata(cmd, data) {
                     var changed = uid == myid || roomid == normalizeRoomId(myroom) || orid == normalizeRoomId(myroom);
                     if (uid == myid) {
                         myroom = roomid;
+                        if (typeof window.resetCarromForRoomChange === "function" && String(orid || "") !== String(roomid || "")) {
+                            window.resetCarromForRoomChange({ sync: true });
+                        }
                     }
                     if (u != null) {
                         if (normalizeRoomId(myroom) == roomid && (!r || !r.broadcast)) {
@@ -1122,7 +1139,11 @@ function ondata(cmd, data) {
                     }
                     rooms.push(data);
                     updater(data);
-                    updateRoomHeader();
+                    if (String(data.id || "") === String(normalizeRoomId(myroom) || "")) {
+                        roomChanged(false);
+                    } else {
+                        updateRoomHeader();
+                    }
                     if (roomSavePending && roomSavePendingMode === "edit" && String(roomSavePendingRoomId || "") === String(data.id || "")) {
                         roomSavePending = false;
                         roomSavePendingMode = "";
@@ -1138,7 +1159,11 @@ function ondata(cmd, data) {
                         rcach[e.id] = e;
                         addroom(e);
                     });
-                    updateRoomHeader();
+                    if (myroom) {
+                        roomChanged(false);
+                    } else {
+                        updateRoomHeader();
+                    }
                 };
                 break;
             case "r+":
