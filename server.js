@@ -184,6 +184,13 @@ let EntrySlidesCache = { expiresAt: 0, data: [] };
 let PublicOnlineCountCache = { expiresAt: 0, value: 0 };
 let HostEnsureState = { lastRunAt: 0, pending: false };
 let SharedStateRedisClient = null;
+let BotTalkLoopState = {
+    active: false,
+    message: "منورين",
+    intervalMs: 5000,
+    index: 0,
+    timer: null
+};
 
 function normalizeBrbText(text) {
     return String(text || "").replace(/\s+/g, " ").trim();
@@ -202,6 +209,74 @@ function buildSenderMessageBase(user, socketId) {
         ucol: user.ucol,
         uid: socketId
     };
+}
+
+function getOnlineTalkingBots() {
+    return (Array.isArray(online) ? online : []).filter(function (row) {
+        return row && row.id && row.islogin === "بوت" && UserInfo[row.id] && UserInfo[row.id].islogin === "بوت" && UserInfo[row.id].idroom;
+    });
+}
+
+function emitBotTalkMessage(botRow, messageText) {
+    if (!botRow || !botRow.id || !UserInfo[botRow.id] || !UserInfo[botRow.id].idroom) {
+        return false;
+    }
+    const botUser = UserInfo[botRow.id];
+    io.to(botUser.idroom).emit("msg", {
+        cmd: "msg",
+        data: {
+            bg: botUser.bg,
+            mi: stringGen(10),
+            mcol: botUser.mcol,
+            uid: botUser.id,
+            msg: ektisara(String(messageText || "منورين").slice(0, walllikes.lengthMsgRoom)),
+            pic: botUser.pic,
+            topic: String(botUser.topic || "").split("<").join("&#x3C;"),
+            ucol: botUser.ucol
+        }
+    });
+    return true;
+}
+
+function stopBotTalkLoop() {
+    BotTalkLoopState.active = false;
+    if (BotTalkLoopState.timer) {
+        clearTimeout(BotTalkLoopState.timer);
+        BotTalkLoopState.timer = null;
+    }
+}
+
+function scheduleBotTalkLoopTick() {
+    if (!BotTalkLoopState.active) {
+        return;
+    }
+    if (BotTalkLoopState.timer) {
+        clearTimeout(BotTalkLoopState.timer);
+    }
+    BotTalkLoopState.timer = setTimeout(function () {
+        if (!BotTalkLoopState.active) {
+            return;
+        }
+        const bots = getOnlineTalkingBots();
+        if (!bots.length) {
+            BotTalkLoopState.index = 0;
+            scheduleBotTalkLoopTick();
+            return;
+        }
+        const currentIndex = ((BotTalkLoopState.index % bots.length) + bots.length) % bots.length;
+        const targetBot = bots[currentIndex];
+        emitBotTalkMessage(targetBot, BotTalkLoopState.message);
+        BotTalkLoopState.index = (currentIndex + 1) % bots.length;
+        scheduleBotTalkLoopTick();
+    }, Math.max(1000, parseInt(BotTalkLoopState.intervalMs, 10) || 5000));
+}
+
+function startBotTalkLoop(messageText, intervalMs) {
+    BotTalkLoopState.active = true;
+    BotTalkLoopState.message = String(messageText || "منورين").trim() || "منورين";
+    BotTalkLoopState.intervalMs = Math.max(1000, parseInt(intervalMs, 10) || 5000);
+    BotTalkLoopState.index = 0;
+    scheduleBotTalkLoopTick();
 }
 
 function buildWallTextMessage(rawMsg, link, limit) {
@@ -2155,6 +2230,12 @@ if (io && typeof io.on === "function") {
                 state: payload && payload.state == null ? 2 : payload.state
             });
         }
+    });
+    io.on("virtual_bots_talk_start", function (payload) {
+        startBotTalkLoop(payload && payload.message, payload && payload.intervalMs);
+    });
+    io.on("virtual_bots_talk_stop", function () {
+        stopBotTalkLoop();
     });
 }
 
@@ -8830,6 +8911,35 @@ app.get("/cp/cp.nd", function (req, res) {
                             console.log(error);
                             res.end(JSON.stringify({ err: true, msg: "تعذر إخراج البوتات" }));
                         });
+                    } else {
+                        res.end(JSON.stringify({ err: true, msg: "لا تملك صلاحية" }));
+                    }
+                } else if (req.query.cmd == "startbotchat") {
+                    if (data.power == "chatmaster" || data.power == "Hide" || data.power == "ispower") {
+                        const talkMessage = req.query.message || "منورين";
+                        const talkIntervalMs = 5000;
+                        startBotTalkLoop(talkMessage, talkIntervalMs);
+                        if (io && typeof io.serverSideEmit === "function") {
+                            try {
+                                io.serverSideEmit("virtual_bots_talk_start", {
+                                    message: talkMessage,
+                                    intervalMs: talkIntervalMs
+                                });
+                            } catch (error) {}
+                        }
+                        res.end(JSON.stringify({ err: false, msg: "تم بدء الحديث", intervalMs: talkIntervalMs }));
+                    } else {
+                        res.end(JSON.stringify({ err: true, msg: "لا تملك صلاحية" }));
+                    }
+                } else if (req.query.cmd == "stopbotchat") {
+                    if (data.power == "chatmaster" || data.power == "Hide" || data.power == "ispower") {
+                        stopBotTalkLoop();
+                        if (io && typeof io.serverSideEmit === "function") {
+                            try {
+                                io.serverSideEmit("virtual_bots_talk_stop", {});
+                            } catch (error) {}
+                        }
+                        res.end(JSON.stringify({ err: false, msg: "تم إنهاء الحديث" }));
                     } else {
                         res.end(JSON.stringify({ err: true, msg: "لا تملك صلاحية" }));
                     }

@@ -954,6 +954,20 @@ $('#btnSystem').click(function(){
 		   bots();
 		});
 		};
+
+		function startBotsChat(){
+		$.get('cp.nd?cmd=startbotchat&token='+token+'&message='+encodeURIComponent('منورين'),function(d){
+		var data=JSON.parse(d);
+				alert(data.msg);
+		});
+		};
+
+		function stopBotsChat(){
+		$.get('cp.nd?cmd=stopbotchat&token='+token,function(d){
+		var data=JSON.parse(d);
+				alert(data.msg);
+		});
+		};
 		
 		function kickbot(data){
 		$.get('cp.nd?cmd=deltbot&id='+data+'&token='+token,function(d){
