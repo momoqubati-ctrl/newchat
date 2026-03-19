@@ -203,12 +203,14 @@ $('#btnSystem').click(function(){
 			var wrap = $('<div class="cp-dt-wrap"></div>');
 			var toolbar = $('<div class="cp-dt-toolbar"></div>');
 			var tools = $('<div class="cp-dt-tools"></div>');
+			var searchBox = $('<div class="cp-dt-search-box"></div>');
 			var tableScroll = $('<div class="cp-dt-table-scroll"></div>');
 			var footer = $('<div class="cp-dt-footer"></div>');
 			var info = $('<div class="cp-dt-info"></div>');
 			var pager = $('<div class="cp-dt-pager"></div>');
-			var lengthBox = $('<label class="cp-dt-length">عرض <select><option value="10">10</option><option value="25">25</option><option value="50">50</option><option value="100">100</option></select> سطر</label>');
+			var lengthBox = $('<label class="cp-dt-length"><span>عدد الصفوف</span><select><option value="10">10</option><option value="25">25</option><option value="50">50</option><option value="100">100</option></select></label>');
 			var searchInput = cfg.searchInput ? $(cfg.searchInput) : $('<input type="text" class="cp-dt-search" placeholder="'+cfg.placeholder+'">');
+			var searchIcon = $('<span class="cp-dt-search-icon fa fa-search"></span>');
 			var prevBtn = $('<button type="button" class="btn btn-default cp-dt-btn">السابق</button>');
 			var pageLabel = $('<span class="cp-dt-page-label"></span>');
 			var nextBtn = $('<button type="button" class="btn btn-default cp-dt-btn">التالي</button>');
@@ -216,10 +218,10 @@ $('#btnSystem').click(function(){
 			wrap.append(toolbar).append(tableScroll).append(footer);
 			tableScroll.append(t);
 			toolbar.append(tools);
+			searchInput.detach().addClass('cp-dt-search');
+			searchBox.append(searchIcon).append(searchInput);
+			tools.append(searchBox);
 			tools.append(lengthBox);
-			if(!cfg.searchInput){
-				tools.append(searchInput);
-			}
 			footer.append(info).append(pager);
 			pager.append(prevBtn).append(pageLabel).append(nextBtn);
 			lengthBox.find('select').val(String(cfg.pageSize));
