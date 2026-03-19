@@ -13710,6 +13710,8 @@ io.on("connection", function (socket) {
                                 };
                             };
                             if (data.data["id"] != UserInfo[socket.id].idroom) {
+                                const oldRoomIdForCarrom = String(UserInfo[socket.id].idroom || "");
+                                await removeUserFromCarromGames(UserInfo[socket.id].id || socket.id, oldRoomIdForCarrom);
                                 if (UserInfo[socket.id].username != AccountUserName.toLowerCase().trim()) {
                                     if (VerStealthPanel(UserInfo[socket.id].rank) && UserInfo[socket.id].stealth) {
                                     } else {
