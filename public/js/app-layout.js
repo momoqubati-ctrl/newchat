@@ -2,6 +2,8 @@
 var refreshOnlineRequestSeq = 0;
 var refreshOnlineTimer = null;
 var initialOnlineHydrated = false;
+var loginOnlineRenderToken = 0;
+var LOGIN_ONLINE_RENDER_BATCH = 12;
 function fxi() {
     if (isIphone) {
         $("textarea").on("focus", function () {
@@ -55,9 +57,11 @@ function renderOnlinePayload(d, requestId) {
     }
     $(".s1").text(nextCount);
     lonline.children().remove();
-    $.each(onlineList, function (i, e) {
-        if (e.s == true) {
-            return;
+    loginOnlineRenderToken += 1;
+    var renderToken = loginOnlineRenderToken;
+    function renderLoginOnlineUser(e) {
+        if (!e || e.s == true) {
+            return null;
         }
         var uh = $(loginCardHtml);
         var ico = getico(e);
@@ -135,16 +139,8 @@ function renderOnlinePayload(d, requestId) {
         } else {
             uh.find(".co").attr("src", "flag/" + (e.co.toLowerCase().replace("il", "ps") || "tn") + ".png");
         }
-        if (ismuted(e)) {
-            uh.find(".muted").toggleClass("fa-ban", true);
-        } else {
-            uh.find(".muted").toggleClass("fa-ban", false);
-        }
-        if (e.meiut) {
-            uh.find(".muteds").toggleClass("fa-ban", true);
-        } else {
-            uh.find(".muteds").toggleClass("fa-ban", false);
-        }
+        uh.find(".muted").toggleClass("fa-ban", !!ismuted(e));
+        uh.find(".muteds").toggleClass("fa-ban", !!e.meiut);
         if (ico != "") {
             uh.find(".u-ico").attr("src", ico);
         } else {
@@ -159,8 +155,28 @@ function renderOnlinePayload(d, requestId) {
         uh.find(".u-msg").html(emo(e.msg));
         uh.find(".u-pic").css("background-image", 'url("' + removegifpic(e.pic) + '")');
         uh.attr("onclick", "upro('" + e.id + "');");
-        lonline.append(uh);
-    });
+        return uh;
+    }
+    function appendBatch(startIndex) {
+        if (renderToken !== loginOnlineRenderToken) {
+            return;
+        }
+        var frag = $(document.createDocumentFragment());
+        var endIndex = Math.min(startIndex + LOGIN_ONLINE_RENDER_BATCH, onlineList.length);
+        for (var i = startIndex; i < endIndex; i++) {
+            var card = renderLoginOnlineUser(onlineList[i]);
+            if (card) {
+                frag.append(card);
+            }
+        }
+        lonline.append(frag);
+        if (endIndex < onlineList.length) {
+            setTimeout(function () {
+                appendBatch(endIndex);
+            }, 16);
+        }
+    }
+    appendBatch(0);
 }
 function hydrateInitialOnlinePayload() {
     if (initialOnlineHydrated) {

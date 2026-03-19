@@ -763,10 +763,10 @@ function ondata(cmd, data) {
                         removePendingRoomLocalEcho(roomAck.cid);
                     }
                     AddMsg("#d2", data);
-                    if (window.__roomMsgLatencyDebugEnabled && window.console && console.log) {
+                    if (window.__roomMsgLatencyDebugEnabled) {
                         var renderCost = Date.now() - roomMsgRenderStartedAt;
                         if (renderCost > 40) {
-                            console.log("[ROOM-MSG-RENDER] render=" + renderCost + "ms", data);
+                            window.__lastRoomMsgRenderCost = renderCost;
                         }
                     }
                     break;
@@ -857,13 +857,30 @@ function ondata(cmd, data) {
                     $(".busers").text($.grep(users, function (e) {
                         return e.s == null;
                     }).length);
-                    $.each(users, function (i, e) {
-                        ucach[e.id] = e;
-                        AddUser(e.id, e);
-                        updateu(e.id, e);
-                    });
-                    needUpdate = true;
-                    schedulePresencePanelsRefresh(true);
+                    var ulistBatchSize = 25;
+                    var ulistRenderToken = Date.now();
+                    window.__ulistRenderToken = ulistRenderToken;
+                    function renderUlistBatch(startIndex) {
+                        if (window.__ulistRenderToken !== ulistRenderToken) {
+                            return;
+                        }
+                        var endIndex = Math.min(startIndex + ulistBatchSize, users.length);
+                        for (var batchIndex = startIndex; batchIndex < endIndex; batchIndex++) {
+                            var userRow = users[batchIndex];
+                            ucach[userRow.id] = userRow;
+                            AddUser(userRow.id, userRow);
+                            updateu(userRow.id, userRow);
+                        }
+                        if (endIndex < users.length) {
+                            setTimeout(function () {
+                                renderUlistBatch(endIndex);
+                            }, 16);
+                            return;
+                        }
+                        needUpdate = true;
+                        schedulePresencePanelsRefresh(true);
+                    }
+                    renderUlistBatch(0);
                 };
                 break;
             case "u-":
@@ -927,7 +944,6 @@ function ondata(cmd, data) {
                     var r = getroom(roomid);
                     var u = getuser(uid);
                     if (u == null) {
-                        console.error("ur", data);
                         return;
                     }
                     var orid = normalizeRoomId(u.roomid);
@@ -1151,7 +1167,6 @@ function ondata(cmd, data) {
                 break;
         }
     } catch (ero) {
-        console.error(ero.stack);
         if (getUrlParameter("debug") == "1") {
             alert(cmd + "\n" + ero.stack);
         }

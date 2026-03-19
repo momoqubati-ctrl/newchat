@@ -91,6 +91,7 @@ const SHARED_STATE_ENABLED = !!REDIS_URL;
 const SOCKET_REDIS_ENABLED = /^(1|true|yes)$/i.test(String(process.env.SOCKET_REDIS_ENABLED || ""));
 const SOCKET_REDIS_REQUESTS_TIMEOUT = Math.max(2000, parseInt(process.env.SOCKET_REDIS_REQUESTS_TIMEOUT || "5000", 10) || 5000);
 const SOCKET_REDIS_SPECIFIC_CHANNEL = !/^(0|false|no)$/i.test(String(process.env.SOCKET_REDIS_SPECIFIC_CHANNEL || "1"));
+const LOGIN_ONLINE_PREVIEW_LIMIT = Math.max(10, parseInt(process.env.LOGIN_ONLINE_PREVIEW_LIMIT || "40", 10) || 40);
 const CHAT_HISTORY_REDIS_LIMIT = Math.max(10, parseInt(process.env.CHAT_HISTORY_REDIS_LIMIT || "60", 10) || 60);
 const CHAT_HISTORY_REDIS_TTL_SEC = Math.max(300, parseInt(process.env.CHAT_HISTORY_REDIS_TTL_SEC || "21600", 10) || 21600);
 const TYPING_THROTTLE_MS = Math.max(250, parseInt(process.env.TYPING_THROTTLE_MS || "900", 10) || 900);
@@ -4050,6 +4051,33 @@ async function buildOnlineSnapshotForClient() {
     return sortOnlineSnapshots(out);
 }
 
+function buildLoginOnlinePreview(onlineSnapshot, limit) {
+    const list = Array.isArray(onlineSnapshot) ? onlineSnapshot.filter((u) => u && !u.s) : [];
+    const safeLimit = Math.max(10, parseInt(limit, 10) || LOGIN_ONLINE_PREVIEW_LIMIT);
+    return list.slice(0, safeLimit).map(function (u) {
+        return {
+            id: u.id,
+            idreg: u.idreg,
+            lid: u.lid,
+            uid: u.uid,
+            topic: u.topic,
+            pic: u.pic,
+            msg: u.msg,
+            power: u.power,
+            bg: u.bg,
+            ucol: u.ucol,
+            mcol: u.mcol,
+            stat: u.stat,
+            co: u.co,
+            ico: u.ico,
+            gift_ico: u.gift_ico,
+            them: "",
+            cover: "",
+            s: u.s || null
+        };
+    });
+}
+
 async function buildPresenceSyncSnapshot() {
     const rows = await getPresenceRowsSnapshot();
     const validRooms = new Set((Array.isArray(roomslists) ? roomslists : []).map((r) => String(r && r.id || "")));
@@ -5580,7 +5608,7 @@ app.get("/getonline", async function (req, res, next) {
         const onlineSnapshot = await buildOnlineSnapshotForClient();
         const payload = JSON.stringify({
             powers: ShowPowers || [],
-            online: Array.isArray(onlineSnapshot) ? onlineSnapshot.filter((u) => u && !u.s) : [],
+            online: buildLoginOnlinePreview(onlineSnapshot, LOGIN_ONLINE_PREVIEW_LIMIT),
             onlineCount: await getPublicOnlineCount(),
             ts: Date.now()
         });
@@ -6871,16 +6899,16 @@ function renderHomeWithCache(res, cacheKey, renderData) {
 async function buildHomeRenderData(renderBase) {
     const onlineSnapshot = await buildOnlineSnapshotForClient();
     const onlineCount = await getPublicOnlineCount();
-    return Object.assign({}, renderBase, {
-        entrySlides: getEntrySlides(),
-        online: onlineCount,
-        initialOnlinePayload: {
-            powers: ShowPowers || [],
-            online: Array.isArray(onlineSnapshot) ? onlineSnapshot.filter((u) => u && !u.s) : [],
-            onlineCount: onlineCount,
-            ts: Date.now()
-        }
-    });
+        return Object.assign({}, renderBase, {
+            entrySlides: getEntrySlides(),
+            online: onlineCount,
+            initialOnlinePayload: {
+                powers: ShowPowers || [],
+                online: buildLoginOnlinePreview(onlineSnapshot, LOGIN_ONLINE_PREVIEW_LIMIT),
+                onlineCount: onlineCount,
+                ts: Date.now()
+            }
+        });
 }
 
 async function getPublicOnlineCount() {
