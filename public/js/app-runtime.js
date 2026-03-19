@@ -28,18 +28,20 @@ function logout() {
     try {
         prs();
     } catch (e) {}
-    try {
-        if (socket && typeof socket.disconnect === "function") {
-            socket.disconnect();
-        }
-    } catch (e) {}
+    setTimeout(function () {
+        try {
+            if (socket && typeof socket.disconnect === "function") {
+                socket.disconnect();
+            }
+        } catch (e) {}
+    }, 120);
     setTimeout(function () {
         try {
             window.location.replace("/?logout=" + Date.now());
         } catch (e) {
             window.location.href = "/?logout=" + Date.now();
         }
-    }, 10);
+    }, 150);
 }
 function refr() {
     var r = document.referrer || "";
