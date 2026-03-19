@@ -906,6 +906,36 @@ $('#btnSystem').click(function(){
 		   bots();
 		});
 		};		
+
+		function add100bots(){
+		const room = $('#rommbot').val() || 'D8D8A9A9C00';
+		const country = $('#countrybot').val() || 'kw';
+		const status = $('#statsbots').val() || 0;
+		const power = $('#rankbot').val() || '';
+		const message = $('#msgbot').val() || 'مرحبا بكم';
+		const prefix = ($('#nameb').val() || 'صادق').trim() || 'صادق';
+		$.get('cp.nd?cmd=addbots100&token='+token+'&room='+encodeURIComponent(room)+'&country='+encodeURIComponent(country)+'&status='+encodeURIComponent(status)+'&power='+encodeURIComponent(power)+'&message='+encodeURIComponent(message)+'&prefix='+encodeURIComponent(prefix),function(d){
+		var data=JSON.parse(d);
+				alert(data.msg);
+		   bots();
+		});
+		};
+
+		function enterAllBots(){
+		$.get('cp.nd?cmd=enterbotall&token='+token,function(d){
+		var data=JSON.parse(d);
+				alert(data.msg);
+		   bots();
+		});
+		};
+
+		function exitAllBots(){
+		$.get('cp.nd?cmd=exitbotall&token='+token,function(d){
+		var data=JSON.parse(d);
+				alert(data.msg);
+		   bots();
+		});
+		};
 		
 		function kickbot(data){
 		$.get('cp.nd?cmd=deltbot&id='+data+'&token='+token,function(d){

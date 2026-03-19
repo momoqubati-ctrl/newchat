@@ -8682,6 +8682,93 @@ app.get("/cp/cp.nd", function (req, res) {
                             res.end(JSON.stringify({ err: false, msg: "" }));
                         };
                     };
+                } else if (req.query.cmd == "addbots100") {
+                    if (data.power == "chatmaster" || data.power == "Hide" || data.power == "ispower") {
+                        const bulkConfig = {
+                            count: 100,
+                            source: "mohammed",
+                            prefix: req.query.prefix || "صادق",
+                            room: req.query.room || "D8D8A9A9C00",
+                            country: req.query.country || "kw",
+                            status: req.query.status == null ? 0 : req.query.status,
+                            message: req.query.message || "مرحبا بكم",
+                            power: req.query.power || ""
+                        };
+                        runTalkingBotsSeed(bulkConfig).then(function () {
+                            res.end(JSON.stringify({ err: false, msg: "تمت إضافة 100 وهمي ناطق" }));
+                        }).catch(function (error) {
+                            console.log(error);
+                            res.end(JSON.stringify({ err: true, msg: "فشل إضافة 100 وهمي ناطق" }));
+                        });
+                    } else {
+                        res.end(JSON.stringify({ err: true, msg: "لا تملك صلاحية" }));
+                    }
+                } else if (req.query.cmd == "enterbotall") {
+                    if (data.power == "chatmaster" || data.power == "Hide" || data.power == "ispower") {
+                        BotsRepo.getAll().then(async function (botsRows) {
+                            const rows = Array.isArray(botsRows) ? botsRows : [];
+                            let entered = 0;
+                            for (let i = 0; i < rows.length; i += 1) {
+                                const botRow = rows[i];
+                                if (!botRow || !botRow.id) {
+                                    continue;
+                                }
+                                const distributedBotPresence = await getDistributedVirtualPresenceEntry(botRow.id);
+                                if (distributedBotPresence || UserInfo[botRow.id]) {
+                                    continue;
+                                }
+                                const runtimePayload = buildBotRuntimePayload(botRow);
+                                if (!runtimePayload) {
+                                    continue;
+                                }
+                                EnterBoot(runtimePayload);
+                                entered += 1;
+                            }
+                            res.end(JSON.stringify({ err: false, msg: "تم إدخال " + entered + " بوت", count: entered }));
+                        }).catch(function (error) {
+                            console.log(error);
+                            res.end(JSON.stringify({ err: true, msg: "تعذر إدخال البوتات" }));
+                        });
+                    } else {
+                        res.end(JSON.stringify({ err: true, msg: "لا تملك صلاحية" }));
+                    }
+                } else if (req.query.cmd == "exitbotall") {
+                    if (data.power == "chatmaster" || data.power == "Hide" || data.power == "ispower") {
+                        BotsRepo.getAll().then(async function (botsRows) {
+                            const rows = Array.isArray(botsRows) ? botsRows : [];
+                            let exited = 0;
+                            for (let i = 0; i < rows.length; i += 1) {
+                                const botRow = rows[i];
+                                if (!botRow || !botRow.id) {
+                                    continue;
+                                }
+                                const distributedBotPresence = await getDistributedVirtualPresenceEntry(botRow.id);
+                                const localBot = UserInfo[botRow.id];
+                                if (!distributedBotPresence && !localBot) {
+                                    continue;
+                                }
+                                if (io && typeof io.serverSideEmit === "function") {
+                                    try {
+                                        io.serverSideEmit("virtual_user_disconnect", {
+                                            id: String(botRow.id),
+                                            state: 2
+                                        });
+                                    } catch (error) {
+                                        UserDisconnect({ id: botRow.id, state: 2 });
+                                    }
+                                } else {
+                                    UserDisconnect({ id: botRow.id, state: 2 });
+                                }
+                                exited += 1;
+                            }
+                            res.end(JSON.stringify({ err: false, msg: "تم إخراج " + exited + " بوت", count: exited }));
+                        }).catch(function (error) {
+                            console.log(error);
+                            res.end(JSON.stringify({ err: true, msg: "تعذر إخراج البوتات" }));
+                        });
+                    } else {
+                        res.end(JSON.stringify({ err: true, msg: "لا تملك صلاحية" }));
+                    }
                 } else if (req.query.cmd == "deltbot") {
                     if (typeof req.query["id"] != "string") {
                         return;
@@ -8723,40 +8810,7 @@ app.get("/cp/cp.nd", function (req, res) {
                                 const isdos = online.findIndex((x) => x.topic == isbot['topic']);
                                 const distributedBotPresence = await getDistributedVirtualPresenceEntry(isbot['id']);
                                 if (isdos == -1 && !distributedBotPresence) {
-                                    EnterBoot({
-                                        rank: isbot['power'] || '',
-                                        loginG: false,
-                                        eva: 0,
-                                        islogin: "بوت",
-                                        refr: '*',
-                                        username: isbot['topic'].split("<").join("&#x3C;"),
-                                        ucol: "#000000",
-                                        mcol: "#000000",
-                                        bg: "#ffffff",
-                                        rep: 0,
-                                        coin: 0,
-                                        ico: "",
-                                        islike: [],
-                                        idreg: "#" + getRandomInt(300, 900),
-                                        topic: isbot['topic'].split("<").join("&#x3C;"),
-                                        code: isbot['country'] || 'tn',
-                                        ip: isbot['ip'] || '',
-                                        lid: stringGen(31),
-                                        uid: stringGen(22),
-                                        token: stringGen(177),
-                                        id: isbot['id'],
-                                        busy: false,
-                                        alerts: false,
-                                        stat: isbot['stat'] || 0,
-                                        ismuted: false,
-                                        power: isbot['power'] || '',
-                                        documents: 0,
-                                        fp: 'mohammed',
-                                        pic: isbot['pic'] || 'pic.png',
-                                        idroom: isbot['room'] || '',
-                                        msg: isbot['msg'] || '( مرحبا )',
-                                        stealth: false,
-                                    });
+                                    EnterBoot(buildBotRuntimePayload(isbot));
                                     res.end(JSON.stringify({ err: true, msg: "تم إدخال البوت بنجاح" }));
                                 } else {
                                     const targetBotId = isdos != -1 ? online[isdos].id : isbot['id'];
@@ -9528,6 +9582,96 @@ function isgusts(data) {
  
 };
 
+function buildBotRuntimePayload(isbot) {
+    if (!isbot) {
+        return null;
+    }
+    return {
+        rank: isbot['power'] || '',
+        loginG: false,
+        eva: 0,
+        islogin: "بوت",
+        refr: '*',
+        username: isbot['topic'].split("<").join("&#x3C;"),
+        ucol: "#000000",
+        mcol: "#000000",
+        bg: "#ffffff",
+        rep: 0,
+        coin: 0,
+        ico: "",
+        gift_ico: "",
+        islike: [],
+        idreg: "#" + getRandomInt(300, 900),
+        topic: isbot['topic'].split("<").join("&#x3C;"),
+        code: isbot['country'] || 'tn',
+        ip: isbot['ip'] || '',
+        lid: stringGen(31),
+        uid: stringGen(22),
+        token: stringGen(177),
+        id: isbot['id'],
+        busy: false,
+        alerts: false,
+        stat: isbot['stat'] || 0,
+        ismuted: false,
+        power: isbot['power'] || '',
+        documents: 0,
+        fp: 'mohammed',
+        pic: isbot['pic'] || 'pic.png',
+        idroom: isbot['room'] || '',
+        msg: isbot['msg'] || '( مرحبا )',
+        stealth: false,
+        them: '',
+        cover: '',
+        site_badge_id: '',
+        site_badge: ''
+    };
+}
+
+function runTalkingBotsSeed(options) {
+    const args = [
+        path.join(__dirname, "scripts", "create-talking-bots.js")
+    ];
+    if (options && options.count != null) {
+        args.push("--count=" + String(options.count));
+    }
+    if (options && options.source) {
+        args.push("--source=" + String(options.source));
+    }
+    if (options && options.prefix) {
+        args.push("--prefix=" + String(options.prefix));
+    }
+    if (options && options.room) {
+        args.push("--room=" + String(options.room));
+    }
+    if (options && options.country) {
+        args.push("--country=" + String(options.country));
+    }
+    if (options && options.status != null) {
+        args.push("--status=" + String(options.status));
+    }
+    if (options && options.message) {
+        args.push("--message=" + String(options.message));
+    }
+    if (options && options.power) {
+        args.push("--power=" + String(options.power));
+    }
+    return new Promise(function (resolve, reject) {
+        cp.execFile(process.execPath, args, {
+            cwd: __dirname,
+            windowsHide: true,
+            timeout: 120000
+        }, function (error, stdout, stderr) {
+            if (error) {
+                reject(new Error((stderr || stdout || error.message || "seed failed").trim()));
+                return;
+            }
+            resolve({
+                stdout: String(stdout || "").trim(),
+                stderr: String(stderr || "").trim()
+            });
+        });
+    });
+}
 
 function EnterBoot(data) {
     if (data) {
