@@ -5468,26 +5468,29 @@ app.post("/upload", function (req, res) {
                                 if (!req.file.filename) {
                                     return;
                                 };
+                                if (uploadState === "entry_slides") {
+                                    try {
+                                        removeOtherEntrySlideFiles(req.file["filename"]);
+                                        savestate({ state: "رفع صورة وضع الابتوب", topic: data.topic, topic1: data.username, room: "", ip: data.ip, time: new Date().getTime() });
+                                    } catch (error) {
+                                        console.log(error);
+                                    }
+                                    res.end(JSON.stringify({ err: false, msg: req.file["filename"] }));
+                                    refreshSiteCacheAfterAssetChange({ by: data.username, ip: data.ip }).catch(function (error) {
+                                        console.log(error);
+                                    });
+                                    return;
+                                }
                                 void (async () => {
                                     try {
                                         const filePath = path.join(uploadPath, req.file["filename"]);
-                                        if (uploadState === "entry_slides") {
-                                            const image = await readImageSafe(filePath);
-                                            if (image && !req.file["filename"].toLowerCase().includes(".gif")) {
+                                        const image = await readImageSafe(filePath);
+                                        if (image) {
+                                            if (req.file["filename"].includes("gif")) {
+                                                await resizeWriteImageSafe(image, 100, 100, path.join(uploadPath, req.file["filename"].replace("gif", "jpg.jpg")));
+                                            } else {
                                                 await writeImageSafe(image, filePath);
-                                            }
-                                            removeOtherEntrySlideFiles(req.file["filename"]);
-                                            await refreshSiteCacheAfterAssetChange({ by: data.username, ip: data.ip });
-                                            savestate({ state: "رفع صورة وضع الابتوب", topic: data.topic, topic1: data.username, room: "", ip: data.ip, time: new Date().getTime() });
-                                        } else {
-                                            const image = await readImageSafe(filePath);
-                                            if (image) {
-                                                if (req.file["filename"].includes("gif")) {
-                                                    await resizeWriteImageSafe(image, 100, 100, path.join(uploadPath, req.file["filename"].replace("gif", "jpg.jpg")));
-                                                } else {
-                                                    await writeImageSafe(image, filePath);
-                                                    await resizeWriteImageSafe(image, 100, 100, path.join(uploadPath, req.file["filename"] + ".jpg"));
-                                                }
+                                                await resizeWriteImageSafe(image, 100, 100, path.join(uploadPath, req.file["filename"] + ".jpg"));
                                             }
                                         }
                                     } catch (error) {
