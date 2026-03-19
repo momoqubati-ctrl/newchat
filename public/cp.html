@@ -8,7 +8,7 @@
       <link rel="icon" type="image/x-icon" href="/favicon.ico">
       <meta name="google" value="notranslate">
       <meta name="HandheldFriendly" content="True">
-      <meta name="viewport" content="width=480 ,   user-scalable=0, minimum-scale=1.0,maximum-scale=1.0">
+      <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
       <meta name="apple-mobile-web-app-capable" content="yes">
       <title>إداره</title>
       <script src="/js/jquery-1.11.1.min.js"></script>
@@ -752,6 +752,207 @@
         .cp-shell > .tab-pane {
             padding: 14px;
             border-radius: 20px;
+        }
+    }
+
+    @media (max-width: 768px) {
+        #body {
+            background-attachment: scroll;
+        }
+
+        .cp-layout {
+            padding: 10px;
+            gap: 10px;
+        }
+
+        #m1 {
+            padding: 12px;
+            border-radius: 24px;
+        }
+
+        .cp-brand {
+            padding: 14px;
+            border-radius: 18px;
+        }
+
+        .cp-brand-title {
+            font-size: 18px !important;
+        }
+
+        .nav.nav-pills.nav-stacked {
+            gap: 8px;
+        }
+
+        .nav-pills > li > a {
+            padding: 11px 12px;
+            border-radius: 14px;
+            font-size: 14px !important;
+        }
+
+        .cp-topbar {
+            padding: 16px 14px;
+            border-radius: 20px;
+        }
+
+        .cp-topbar-title {
+            font-size: 21px !important;
+            line-height: 1.3;
+        }
+
+        .cp-topbar-sub {
+            font-size: 12px !important;
+            line-height: 1.8;
+        }
+
+        .cp-topbar-actions {
+            width: 100%;
+        }
+
+        .cp-pill {
+            width: 100%;
+            justify-content: flex-start;
+        }
+
+        .cp-shell {
+            padding: 10px;
+            border-radius: 22px;
+        }
+
+        .cp-stat-card {
+            padding: 12px 14px;
+            border-radius: 18px;
+        }
+
+        #m2 > .tab-pane,
+        .cp-shell > .tab-pane {
+            padding: 12px;
+            border-radius: 18px;
+        }
+
+        .cp-dt-toolbar,
+        .cp-dt-footer {
+            padding: 12px;
+            border-radius: 18px;
+        }
+
+        .cp-dt-search-box {
+            min-width: 0;
+            flex-basis: 100%;
+        }
+
+        .cp-dt-search,
+        .cp-dt-length,
+        .cp-dt-btn {
+            min-height: 44px;
+        }
+
+        .cp-dt-table-scroll {
+            margin: 0 -4px;
+            padding: 0 4px 6px;
+        }
+
+        .table,
+        .tablesorter,
+        .cp-static-datatable {
+            font-size: 13px !important;
+        }
+
+        th,
+        td {
+            padding: 9px 6px;
+        }
+
+        .btn,
+        .label,
+        button,
+        input,
+        select,
+        textarea,
+        img,
+        table {
+            max-width: 100%;
+        }
+
+        input[type="text"],
+        input[type="number"],
+        input[type="password"],
+        select,
+        textarea {
+            width: 100% !important;
+        }
+
+        img[style*="width:350px"],
+        img[style*="width:300px"],
+        img[style*="width:260px"],
+        img[style*="width:250px"],
+        img[style*="width:100px"] {
+            width: auto !important;
+            max-width: 100% !important;
+            height: auto !important;
+        }
+
+        [style*="width:500px"],
+        [style*="width:350px"],
+        [style*="width:330px"],
+        [style*="width:300px"],
+        [style*="width:260px"],
+        [style*="width:250px"] {
+            width: 100% !important;
+            max-width: 100% !important;
+        }
+    }
+
+    @media (max-width: 560px) {
+        .cp-layout {
+            padding: 8px;
+        }
+
+        #m1 {
+            border-radius: 20px;
+        }
+
+        .cp-brand-badge {
+            font-size: 10px !important;
+        }
+
+        .cp-brand-title {
+            font-size: 16px !important;
+        }
+
+        .cp-brand-sub,
+        .cp-topbar-sub,
+        .cp-stat-card span {
+            font-size: 11px !important;
+        }
+
+        .cp-topbar-title {
+            font-size: 18px !important;
+        }
+
+        .cp-pill,
+        .cp-stat-card,
+        #m2 > .tab-pane,
+        .cp-shell > .tab-pane,
+        .cp-dt-toolbar,
+        .cp-dt-footer {
+            border-radius: 16px;
+        }
+
+        .cp-dt-page-label,
+        .cp-dt-info {
+            width: 100%;
+            text-align: center;
+        }
+
+        .cp-dt-pager {
+            width: 100%;
+            justify-content: center;
+        }
+
+        th,
+        td {
+            font-size: 12px !important;
+            padding: 8px 5px;
         }
     }
 </style>
