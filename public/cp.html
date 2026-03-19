@@ -923,6 +923,97 @@
         line-height: 1.9;
     }
 
+    .cp-section-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+        gap: 18px;
+    }
+
+    .cp-stack {
+        display: grid;
+        gap: 12px;
+    }
+
+    .cp-action-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+        gap: 10px;
+    }
+
+    .cp-field-pair {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 10px;
+        align-items: center;
+    }
+
+    .cp-inline-tools {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .cp-inline-tools .btn,
+    .cp-inline-tools .label.btn {
+        margin: 0 !important;
+    }
+
+    .cp-status-stack {
+        display: grid;
+        gap: 10px;
+    }
+
+    .cp-status-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .cp-status-row > span {
+        flex: 1 1 220px;
+    }
+
+    .cp-media-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        gap: 14px;
+    }
+
+    .cp-media-card {
+        padding: 14px;
+        border-radius: 20px;
+        background: rgba(255, 255, 255, 0.9);
+        border: 1px solid rgba(196, 214, 236, 0.9);
+        box-shadow: 0 18px 35px rgba(31, 55, 97, 0.12);
+        display: grid;
+        gap: 10px;
+        align-content: start;
+    }
+
+    .cp-media-card .label {
+        width: fit-content;
+    }
+
+    .cp-media-card .minix {
+        justify-self: start;
+    }
+
+    .cp-media-card .break {
+        width: 100% !important;
+        margin-top: 0 !important;
+    }
+
+    .cp-table-card {
+        padding: 16px;
+        border-radius: 22px;
+        background: rgba(255, 255, 255, 0.9);
+        border: 1px solid rgba(196, 214, 236, 0.9);
+        box-shadow: 0 18px 35px rgba(31, 55, 97, 0.12);
+        overflow-x: auto;
+    }
+
     .cp-list-card {
         max-width: 760px;
         padding: 14px;
