@@ -11910,6 +11910,20 @@ io.on("connection", function (socket) {
                 const safeSource = String(meta.source || "");
                 const safeTarget = String(meta.target || "");
                 const safeMsg = String(data || "").slice(0, walllikes.lengthMsgRoom);
+                console.log("[FilterChat:match]", JSON.stringify({
+                    socketId: socket.id,
+                    matchedWord: filterWord && filterWord.v ? filterWord.v : "",
+                    path: filterWord && filterWord.path ? filterWord.path : "",
+                    source: safeSource,
+                    target: safeTarget,
+                    topic: safeTopic,
+                    ip: safeIp,
+                    msg: safeMsg,
+                    rawMeta: meta,
+                    userTopic: userSnapshot && userSnapshot.topic ? userSnapshot.topic : "",
+                    userName: userSnapshot && userSnapshot.username ? userSnapshot.username : "",
+                    userIdreg: userSnapshot && userSnapshot.idreg ? userSnapshot.idreg : ""
+                }));
                 if (noletter[noletter1].path == "bmsgs") {
                     FilterOff({ msg: data, state: 'ممنوعة' });
                 } else if (noletter[noletter1].path == "wmsgs") {
@@ -11918,7 +11932,7 @@ io.on("connection", function (socket) {
                 if (noletter[noletter1].path == "bmsgs" || noletter[noletter1].path == "wmsgs") {
                     HistLetterRepo.createTable().then((table) => {
                         if (table) {
-                            HistLetterRepo.create({
+                            const histPayload = {
                                 ip: safeIp,
                                 msg: safeMsg,
                                 topic: safeTopic,
@@ -11927,6 +11941,19 @@ io.on("connection", function (socket) {
                                 source: safeSource,
                                 target: safeTarget,
                                 time: new Date().getTime()
+                            };
+                            console.log("[FilterChat:insert]", JSON.stringify(histPayload));
+                            HistLetterRepo.create(histPayload).then((createdRow) => {
+                                console.log("[FilterChat:insert:done]", JSON.stringify({
+                                    insertId: createdRow && createdRow.id ? createdRow.id : 0,
+                                    affectedRows: createdRow && createdRow.affectedRows ? createdRow.affectedRows : 0,
+                                    topic: histPayload.topic,
+                                    source: histPayload.source,
+                                    target: histPayload.target,
+                                    ip: histPayload.ip
+                                }));
+                            }).catch((err) => {
+                                console.log("[FilterChat:insert:error]", err && err.message ? err.message : err);
                             });
                             HistLetterRepo.getAll().then((hidv) => {
                                 if (hidv) {
