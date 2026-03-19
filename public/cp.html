@@ -562,6 +562,28 @@
         gap: 14px;
     }
 
+    .cp-dt-table-scroll {
+        width: 100%;
+        overflow-x: auto;
+        overflow-y: hidden;
+        padding-bottom: 6px;
+    }
+
+    .cp-dt-table-scroll::-webkit-scrollbar {
+        height: 10px;
+    }
+
+    .cp-dt-table-scroll::-webkit-scrollbar-thumb {
+        background: rgba(18, 32, 51, 0.22);
+        border-radius: 999px;
+    }
+
+    .cp-dt-table-scroll .table,
+    .cp-dt-table-scroll .tablesorter,
+    .cp-dt-table-scroll .cp-static-datatable {
+        min-width: max-content;
+    }
+
     .cp-dt-toolbar,
     .cp-dt-footer {
         display: flex;

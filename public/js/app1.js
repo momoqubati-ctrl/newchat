@@ -203,6 +203,7 @@ $('#btnSystem').click(function(){
 			var wrap = $('<div class="cp-dt-wrap"></div>');
 			var toolbar = $('<div class="cp-dt-toolbar"></div>');
 			var tools = $('<div class="cp-dt-tools"></div>');
+			var tableScroll = $('<div class="cp-dt-table-scroll"></div>');
 			var footer = $('<div class="cp-dt-footer"></div>');
 			var info = $('<div class="cp-dt-info"></div>');
 			var pager = $('<div class="cp-dt-pager"></div>');
@@ -212,7 +213,8 @@ $('#btnSystem').click(function(){
 			var pageLabel = $('<span class="cp-dt-page-label"></span>');
 			var nextBtn = $('<button type="button" class="btn btn-default cp-dt-btn">التالي</button>');
 			t.before(wrap);
-			wrap.append(toolbar).append(t).append(footer);
+			wrap.append(toolbar).append(tableScroll).append(footer);
+			tableScroll.append(t);
 			toolbar.append(tools);
 			tools.append(lengthBox);
 			if(!cfg.searchInput){
