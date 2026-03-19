@@ -43,6 +43,8 @@
         --cp-primary: #0f6d68;
         --cp-primary-2: #14a6a0;
         --cp-accent: #e3a93b;
+        --cp-accent-soft: #fff3d9;
+        --cp-topbar: rgba(255, 255, 255, 0.84);
     }
 
     html, body {
@@ -73,16 +75,28 @@
         box-sizing: border-box;
     }
 
+    .cp-layout::before {
+        content: "";
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        background:
+            radial-gradient(circle at 15% 15%, rgba(20,166,160,0.14), transparent 18%),
+            radial-gradient(circle at 85% 10%, rgba(227,169,59,0.12), transparent 16%),
+            radial-gradient(circle at 75% 75%, rgba(255,255,255,0.06), transparent 14%);
+        opacity: .95;
+    }
+
     #m1 {
-        width: 260px;
-        min-width: 260px;
+        width: 272px;
+        min-width: 272px;
         position: sticky;
         top: 22px;
         max-height: calc(100vh - 44px);
         overflow: auto;
         padding: 18px 14px 14px;
         border: 1px solid rgba(255,255,255,0.1);
-        border-radius: 24px;
+        border-radius: 30px;
         background:
             linear-gradient(180deg, rgba(255,255,255,0.09), rgba(255,255,255,0.02)),
             linear-gradient(180deg, rgba(15,109,104,0.92), rgba(10,25,44,0.96));
@@ -101,8 +115,8 @@
 
     .cp-brand {
         margin-bottom: 16px;
-        padding: 14px 14px 16px;
-        border-radius: 18px;
+        padding: 16px 16px 18px;
+        border-radius: 24px;
         background: linear-gradient(135deg, rgba(255,255,255,0.16), rgba(255,255,255,0.05));
         border: 1px solid rgba(255,255,255,0.1);
         color: #fff;
@@ -174,11 +188,213 @@
         flex: 1;
         min-width: 0;
         padding: 6px 0 30px;
+        z-index: 1;
+    }
+
+    .cp-topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        margin-bottom: 18px;
+        padding: 14px 18px;
+        border-radius: 24px;
+        background: var(--cp-topbar);
+        border: 1px solid rgba(255,255,255,0.52);
+        box-shadow: 0 16px 36px rgba(8, 16, 31, 0.12);
+        backdrop-filter: blur(14px);
+    }
+
+    .cp-topbar-title {
+        font-size: 26px !important;
+        margin: 0 0 6px;
+        color: #10233d;
+        letter-spacing: -.4px;
+    }
+
+    .cp-topbar-sub {
+        color: var(--cp-muted);
+        font-size: 13px !important;
+    }
+
+    .cp-topbar-actions {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+    }
+
+    .cp-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 14px;
+        border-radius: 999px;
+        background: #fff;
+        border: 1px solid #e4ebf4;
+        color: #16314d;
+        box-shadow: 0 8px 20px rgba(10, 20, 36, 0.06);
+        white-space: nowrap;
+    }
+
+    .cp-pill strong {
+        font-size: 12px !important;
+        color: var(--cp-muted);
+        font-weight: 700 !important;
+    }
+
+    .cp-pill span {
+        font-size: 13px !important;
+    }
+
+    .cp-shell {
+        border-radius: 30px;
+        padding: 18px;
+        background: linear-gradient(180deg, rgba(255,255,255,0.06), rgba(255,255,255,0.02));
+        border: 1px solid rgba(255,255,255,0.08);
+        box-shadow: inset 0 1px 0 rgba(255,255,255,0.04);
+    }
+
+    .cp-brand {
+        position: relative;
+        overflow: hidden;
+    }
+
+    .cp-brand::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        border-radius: 24px;
+        pointer-events: none;
+        background:
+            radial-gradient(circle at top right, rgba(255,255,255,0.18), transparent 22%),
+            linear-gradient(180deg, rgba(255,255,255,0.08), transparent 40%);
+    }
+
+    .cp-topbar,
+    .cp-shell,
+    #m2 > .tab-pane {
+        position: relative;
+        overflow: hidden;
+    }
+
+    .cp-topbar::before,
+    .cp-shell::before,
+    #m2 > .tab-pane::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+    }
+
+    .cp-topbar::before {
+        border-radius: 24px;
+        background:
+            linear-gradient(180deg, rgba(255,255,255,0.45), transparent 32%),
+            radial-gradient(circle at top right, rgba(20,166,160,0.08), transparent 18%);
+    }
+
+    .cp-shell::before {
+        border-radius: 30px;
+        background:
+            linear-gradient(180deg, rgba(255,255,255,0.07), transparent 24%),
+            radial-gradient(circle at 100% 0%, rgba(227,169,59,0.08), transparent 16%);
+    }
+
+    #m2 > .tab-pane::before {
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 72px;
+        border-radius: 28px 28px 0 0;
+        background: linear-gradient(180deg, rgba(237,244,255,0.88), transparent);
+    }
+
+    .nav-pills > li > a {
+        position: relative;
+        overflow: hidden;
+    }
+
+    .nav-pills > li > a::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        opacity: 0;
+        transition: opacity .18s ease;
+        background: linear-gradient(90deg, rgba(255,255,255,0.14), transparent 60%);
+    }
+
+    .nav-pills > li > a:hover::before,
+    .nav-pills > li.active > a::before {
+        opacity: 1;
+    }
+
+    .cp-pill i {
+        width: 28px;
+        height: 28px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 50%;
+        background: linear-gradient(135deg, var(--cp-accent-soft), #fff);
+        color: #94620b;
+        box-shadow: inset 0 1px 0 rgba(255,255,255,0.85);
+    }
+
+    .cp-stat-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 12px;
+        margin-bottom: 16px;
+    }
+
+    .cp-stat-card {
+        padding: 14px 16px;
+        border-radius: 22px;
+        background: linear-gradient(180deg, rgba(255,255,255,0.96), rgba(246,249,255,0.92));
+        border: 1px solid #e5ebf3;
+        box-shadow: 0 12px 24px rgba(8, 17, 34, 0.05);
+    }
+
+    .cp-stat-card strong {
+        display: block;
+        color: #10233d;
+        margin-bottom: 4px;
+        font-size: 15px !important;
+    }
+
+    .cp-stat-card span {
+        color: var(--cp-muted);
+        font-size: 12px !important;
+    }
+
+    .table tbody tr:nth-child(even) td {
+        background: #f9fbff;
+    }
+
+    .table tbody tr:hover td {
+        background: #f1f7ff;
+    }
+
+    .label-info,
+    .label-primary,
+    .btn {
+        position: relative;
+        overflow: hidden;
+    }
+
+    .label-info::after,
+    .btn::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(180deg, rgba(255,255,255,0.18), transparent 42%);
+        pointer-events: none;
     }
 
     #m2 > .tab-pane {
         padding: 20px;
-        border-radius: 24px;
+        border-radius: 28px;
         background: var(--cp-panel);
         border: 1px solid var(--cp-border);
         box-shadow: var(--cp-shadow);
@@ -199,7 +415,7 @@
     .bb,
     .b,
     .border {
-        border-radius: 18px !important;
+        border-radius: 22px !important;
     }
 
     .label {
@@ -215,6 +431,19 @@
     .label-primary {
         background: #edf4ff !important;
         color: #18406e !important;
+    }
+
+    .cp-section-card,
+    #sett .border.corner,
+    #hostin .corner,
+    #micprovidercp .border.corner,
+    #giftsgit > div,
+    #bots > div,
+    #powers,
+    #messages > div {
+        background: linear-gradient(180deg, rgba(255,255,255,0.96), rgba(247,250,255,0.92));
+        border: 1px solid #e6edf5 !important;
+        box-shadow: inset 0 1px 0 rgba(255,255,255,0.8), 0 10px 26px rgba(11, 21, 40, 0.06);
     }
 
     .btn {
@@ -275,8 +504,9 @@
 
     .table {
         background: #fff;
-        border-radius: 18px;
+        border-radius: 22px;
         overflow: hidden;
+        box-shadow: 0 10px 26px rgba(11, 21, 40, 0.05);
     }
 
     .backupImport th,
@@ -338,6 +568,15 @@
             width: 100%;
         }
 
+        .cp-topbar {
+            flex-direction: column;
+            align-items: flex-start;
+        }
+
+        .cp-stat-grid {
+            grid-template-columns: 1fr;
+        }
+
         #m2 > .tab-pane {
             padding: 14px;
             border-radius: 20px;
@@ -397,6 +636,32 @@
 
 
 	<div class="fl tab-content" id="m2">
+        <div class="cp-topbar">
+            <div>
+                <h1 class="cp-topbar-title">Admin Dashboard</h1>
+                <div class="cp-topbar-sub">استلهام بصري من Smart Home Dashboard: أسطح راقية، عمق هادئ، وتنظيم حديث مع نفس السرعة الحالية.</div>
+            </div>
+            <div class="cp-topbar-actions">
+                <div class="cp-pill"><i class="fa fa-cube"></i><strong>Surface</strong><span>Layered Cards</span></div>
+                <div class="cp-pill"><i class="fa fa-sliders"></i><strong>Style</strong><span>Modern Control</span></div>
+                <div class="cp-pill"><i class="fa fa-line-chart"></i><strong>UX</strong><span>Fast & Clean</span></div>
+            </div>
+        </div>
+        <div class="cp-stat-grid">
+            <div class="cp-stat-card">
+                <strong>Modern Sidebar</strong>
+                <span>تنقل أوضح، حضور أقوى، وتوازن بصري أفخم</span>
+            </div>
+            <div class="cp-stat-card">
+                <strong>Layered Surfaces</strong>
+                <span>بطاقات متعددة الطبقات مستلهمة من لوحات التحكم الحديثة</span>
+            </div>
+            <div class="cp-stat-card">
+                <strong>Zero Heavy Scripts</strong>
+                <span>تحديث بصري فقط بدون أي حمل إضافي على الأداء</span>
+            </div>
+        </div>
+        <div class="cp-shell">
 
 		<div id="fps" class="tab-pane fade  cpevents  " >
 			<input placeholder="البحث" id="fpsearch" value="" onchange="fps();">
@@ -969,7 +1234,7 @@
 				<button class="btn btn-success fa fa-save" onclick="saveMicProviderSetting()">حفظ</button>
 			</div>
 		</div>
-		
+		</div>
 	</div>
     </div>
 	<x id="lpop" style="display:none;">
