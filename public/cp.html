@@ -803,6 +803,7 @@
         box-shadow: 0 28px 60px rgba(8, 17, 34, 0.24), 0 8px 22px rgba(8, 17, 34, 0.12) !important;
         backdrop-filter: none !important;
         overflow: hidden;
+        animation: cpPopIn .2s ease;
     }
 
     .pop-overlay {
@@ -810,6 +811,34 @@
         inset: 0;
         background: rgba(9, 18, 34, 0.42);
         backdrop-filter: blur(6px);
+        animation: cpOverlayIn .18s ease;
+    }
+
+    @keyframes cpOverlayIn {
+        from {
+            opacity: 0;
+        }
+        to {
+            opacity: 1;
+        }
+    }
+
+    @keyframes cpPopIn {
+        from {
+            opacity: 0;
+            transform: translate(-50%, calc(-50% + 14px)) scale(0.97);
+        }
+        to {
+            opacity: 1;
+            transform: translate(-50%, -50%) scale(1);
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .pop,
+        .pop-overlay {
+            animation: none !important;
+        }
     }
 
     .pophead {
