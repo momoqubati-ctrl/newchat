@@ -2139,6 +2139,23 @@ if (io && typeof io.on === "function") {
             state: payload.state == null ? 2 : payload.state
         });
     });
+    io.on("virtual_user_disconnect_bulk", function (payload) {
+        const ids = payload && Array.isArray(payload.ids) ? payload.ids : [];
+        for (let i = 0; i < ids.length; i += 1) {
+            const userId = String(ids[i] || "").trim();
+            if (!userId) {
+                continue;
+            }
+            const localUser = UserInfo[userId];
+            if (!localUser || localUser.islogin !== "بوت") {
+                continue;
+            }
+            UserDisconnect({
+                id: userId,
+                state: payload && payload.state == null ? 2 : payload.state
+            });
+        }
+    });
 }
 
 if (SHARED_STATE_ENABLED) {
@@ -2251,6 +2268,30 @@ async function deleteDistributedVirtualPresence(userId) {
         return true;
     }
     delete current[safeId];
+    return sharedStateSet("virtual_presence", VIRTUAL_PRESENCE_SHARED_ID, current);
+}
+
+async function deleteDistributedVirtualPresenceMany(userIds) {
+    if (!SharedStateRedisClient) {
+        return false;
+    }
+    const ids = Array.isArray(userIds) ? userIds.map(function (id) {
+        return String(id || "").trim();
+    }).filter(Boolean) : [];
+    if (!ids.length) {
+        return true;
+    }
+    const current = await getDistributedVirtualPresenceMap();
+    let changed = false;
+    ids.forEach(function (id) {
+        if (current[id]) {
+            delete current[id];
+            changed = true;
+        }
+    });
+    if (!changed) {
+        return true;
+    }
     return sharedStateSet("virtual_presence", VIRTUAL_PRESENCE_SHARED_ID, current);
 }
 
@@ -8745,6 +8786,7 @@ app.get("/cp/cp.nd", function (req, res) {
                     if (data.power == "chatmaster" || data.power == "Hide" || data.power == "ispower") {
                         BotsRepo.getAll().then(async function (botsRows) {
                             const rows = Array.isArray(botsRows) ? botsRows : [];
+                            const targetIds = [];
                             let exited = 0;
                             for (let i = 0; i < rows.length; i += 1) {
                                 const botRow = rows[i];
@@ -8756,19 +8798,32 @@ app.get("/cp/cp.nd", function (req, res) {
                                 if (!distributedBotPresence && !localBot) {
                                     continue;
                                 }
-                                if (io && typeof io.serverSideEmit === "function") {
-                                    try {
-                                        io.serverSideEmit("virtual_user_disconnect", {
-                                            id: String(botRow.id),
-                                            state: 2
-                                        });
-                                    } catch (error) {
-                                        UserDisconnect({ id: botRow.id, state: 2 });
-                                    }
-                                } else {
+                                targetIds.push(String(botRow.id));
+                                if (localBot && localBot.islogin === "بوت") {
                                     UserDisconnect({ id: botRow.id, state: 2 });
                                 }
                                 exited += 1;
+                            }
+                            if (targetIds.length) {
+                                await deleteDistributedVirtualPresenceMany(targetIds).catch(() => {});
+                                await Promise.all(targetIds.map(function (id) {
+                                    return sharedStateDel("user_session", id).catch(() => {});
+                                }));
+                                PublicOnlineCountCache = { expiresAt: 0, value: 0 };
+                                if (io && typeof io.serverSideEmit === "function") {
+                                    try {
+                                        io.serverSideEmit("virtual_user_disconnect_bulk", {
+                                            ids: targetIds,
+                                            state: 2
+                                        });
+                                    } catch (error) {}
+                                }
+                                targetIds.forEach(function (id) {
+                                    io.emit("msg", { cmd: "u-", data: id });
+                                    emitUserRoomUpdate(id, null);
+                                });
+                                markPresenceDirty();
+                                queueRoomCountsBroadcast();
                             }
                             res.end(JSON.stringify({ err: false, msg: "تم إخراج " + exited + " بوت", count: exited }));
                         }).catch(function (error) {
