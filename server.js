@@ -188,8 +188,8 @@ let BotTalkLoopState = {
     active: false,
     message: "منورين",
     intervalMs: 5000,
-    index: 0,
-    timer: null
+    staggerMs: 1000,
+    timers: new Map()
 };
 
 function normalizeBrbText(text) {
@@ -244,50 +244,60 @@ function emitBotTalkMessage(botRow, messageText) {
 
 function stopBotTalkLoop() {
     BotTalkLoopState.active = false;
-    if (BotTalkLoopState.timer) {
-        clearTimeout(BotTalkLoopState.timer);
-        BotTalkLoopState.timer = null;
+    if (BotTalkLoopState.timers && typeof BotTalkLoopState.timers.forEach === "function") {
+        BotTalkLoopState.timers.forEach(function (handles) {
+            if (handles && handles.initial) {
+                clearTimeout(handles.initial);
+            }
+            if (handles && handles.repeat) {
+                clearInterval(handles.repeat);
+            }
+        });
     }
-}
-
-function scheduleBotTalkLoopTick() {
-    if (!BotTalkLoopState.active) {
-        return;
-    }
-    if (BotTalkLoopState.timer) {
-        clearTimeout(BotTalkLoopState.timer);
-    }
-    BotTalkLoopState.timer = setTimeout(async function () {
-        if (!BotTalkLoopState.active) {
-            return;
-        }
-        const bots = await getTalkingBotTargets();
-        if (!bots.length) {
-            BotTalkLoopState.index = 0;
-            scheduleBotTalkLoopTick();
-            return;
-        }
-        const currentIndex = ((BotTalkLoopState.index % bots.length) + bots.length) % bots.length;
-        const targetBot = bots[currentIndex];
-        emitBotTalkMessage(targetBot, BotTalkLoopState.message);
-        BotTalkLoopState.index = (currentIndex + 1) % bots.length;
-        scheduleBotTalkLoopTick();
-    }, Math.max(1000, parseInt(BotTalkLoopState.intervalMs, 10) || 5000));
+    BotTalkLoopState.timers = new Map();
 }
 
 function startBotTalkLoop(messageText, intervalMs) {
     BotTalkLoopState.active = true;
     BotTalkLoopState.message = String(messageText || "منورين").trim() || "منورين";
     BotTalkLoopState.intervalMs = Math.max(1000, parseInt(intervalMs, 10) || 5000);
-    BotTalkLoopState.index = 0;
+    BotTalkLoopState.staggerMs = 1000;
+    if (BotTalkLoopState.timers && typeof BotTalkLoopState.timers.forEach === "function") {
+        BotTalkLoopState.timers.forEach(function (handles) {
+            if (handles && handles.initial) {
+                clearTimeout(handles.initial);
+            }
+            if (handles && handles.repeat) {
+                clearInterval(handles.repeat);
+            }
+        });
+    }
+    BotTalkLoopState.timers = new Map();
     getTalkingBotTargets().then(function (bots) {
         if (!BotTalkLoopState.active || !Array.isArray(bots) || !bots.length) {
             return;
         }
-        emitBotTalkMessage(bots[0], BotTalkLoopState.message);
-        BotTalkLoopState.index = 1 % bots.length;
+        bots.forEach(function (botRow, index) {
+            if (!botRow || !botRow.id) {
+                return;
+            }
+            const initialDelay = Math.max(0, index * BotTalkLoopState.staggerMs);
+            const handles = { initial: null, repeat: null };
+            handles.initial = setTimeout(function () {
+                if (!BotTalkLoopState.active) {
+                    return;
+                }
+                emitBotTalkMessage(botRow, BotTalkLoopState.message);
+                handles.repeat = setInterval(function () {
+                    if (!BotTalkLoopState.active) {
+                        return;
+                    }
+                    emitBotTalkMessage(botRow, BotTalkLoopState.message);
+                }, BotTalkLoopState.intervalMs);
+            }, initialDelay);
+            BotTalkLoopState.timers.set(String(botRow.id), handles);
+        });
     }).catch(() => {});
-    scheduleBotTalkLoopTick();
 }
 
 function buildWallTextMessage(rawMsg, link, limit) {
