@@ -23,6 +23,18 @@
       <script src="/js/app1.js?v=20260319-bot-bulk-controls"></script>
       <script type="text/javascript" src="/jscolor/jscolor.js"></script>
       <link rel="stylesheet" href="/css/admin.css">
+      <script>
+        try {
+          if ("scrollRestoration" in history) {
+            history.scrollRestoration = "manual";
+          }
+          window.addEventListener("load", function () {
+            window.scrollTo(0, 0);
+            document.documentElement.scrollTop = 0;
+            document.body.scrollTop = 0;
+          });
+        } catch (e) {}
+      </script>
 	
     </head>
     
@@ -585,7 +597,7 @@
 </style>
 
 
-<body id="body" onload="start();">
+<body id="body" onload="start(); window.scrollTo(0,0); document.documentElement.scrollTop=0; document.body.scrollTop=0;">
     <div class="cp-layout">
 	<div class="fl border corner" id="m1">
 		<div class="cp-brand">
