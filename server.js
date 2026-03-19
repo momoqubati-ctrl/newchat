@@ -5470,7 +5470,6 @@ app.post("/upload", function (req, res) {
                                 };
                                 if (uploadState === "entry_slides") {
                                     try {
-                                        removeOtherEntrySlideFiles(req.file["filename"]);
                                         savestate({ state: "رفع صورة وضع الابتوب", topic: data.topic, topic1: data.username, room: "", ip: data.ip, time: new Date().getTime() });
                                     } catch (error) {
                                         console.log(error);
@@ -6400,17 +6399,18 @@ function listEntrySlideFiles() {
     }
 }
 
-function removeOtherEntrySlideFiles(keepFileName) {
+function removeEntrySlideFile(fileName) {
     const slidesDir = path.join(__dirname, "uploads", "entry_slides");
-    listEntrySlideFiles().forEach(function (fileName) {
-        if (fileName === keepFileName) {
-            return;
+    try {
+        if (!fileName) {
+            return false;
         }
-        try {
-            fs.unlinkSync(path.join(slidesDir, fileName));
-        } catch (error) {}
-    });
-    clearEntrySlidesCache();
+        fs.unlinkSync(path.join(slidesDir, path.basename(String(fileName))));
+        clearEntrySlidesCache();
+        return true;
+    } catch (error) {
+        return false;
+    }
 }
 
 function removeAllEntrySlideFiles() {
@@ -6426,9 +6426,9 @@ function removeAllEntrySlideFiles() {
 function getEntrySlideAdminPayload() {
     const slides = getEntrySlides();
     if (!slides.length) {
-        return { exists: false, url: "" };
+        return { exists: false, slides: [] };
     }
-    return { exists: true, url: slides[0] };
+    return { exists: true, slides: slides };
 }
 
 function refreshSiteCacheAfterAssetChange(meta) {
@@ -7742,12 +7742,20 @@ app.get("/cp/cp.nd", function (req, res) {
                         res.end(JSON.stringify({ err: true, msg: "لا تملك صلاحية" }));
                         return;
                     }
-                    removeAllEntrySlideFiles();
+                    const fileName = String(req.query.file || "").trim();
+                    if (!fileName) {
+                        res.end(JSON.stringify({ err: true, msg: "اسم الصورة مطلوب" }));
+                        return;
+                    }
+                    if (!removeEntrySlideFile(fileName)) {
+                        res.end(JSON.stringify({ err: true, msg: "الصورة غير موجودة أو تعذر حذفها" }));
+                        return;
+                    }
                     refreshSiteCacheAfterAssetChange({ by: data.username, ip: data.ip }).then(function () {
-                        savestate({ state: "حذف صورة وضع الابتوب", topic: data.topic, topic1: data.username, room: "", ip: data.ip, time: new Date().getTime() });
-                        res.end(JSON.stringify({ err: false, msg: "تم حذف صورة وضع الابتوب" }));
+                        savestate({ state: "حذف صورة وضع الابتوب", topic: data.topic, topic1: fileName, room: "", ip: data.ip, time: new Date().getTime() });
+                        res.end(JSON.stringify({ err: false, msg: "تم حذف الصورة" }));
                     }).catch(function () {
-                        res.end(JSON.stringify({ err: false, msg: "تم حذف صورة وضع الابتوب" }));
+                        res.end(JSON.stringify({ err: false, msg: "تم حذف الصورة" }));
                     });
                 } else if (req.query.cmd == "gifts_git_get") {
                     if (MyCpA != -1 && !ShowPowers[MyCpA].owner) {

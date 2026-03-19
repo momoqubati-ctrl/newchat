@@ -2140,25 +2140,34 @@ $('#sett_head').val(data1.setthead);
 			}
 			return url + (url.indexOf('?') === -1 ? '?' : '&') + 'v=' + Date.now();
 		}
-		function renderEntrySlidePreview(slideUrl){
-			if(slideUrl){
-				$('.p-entry-slide').attr('src',cacheBustAsset(slideUrl)).show();
+		function renderEntrySlidePreview(slides){
+			var box = $('.p-entry-slide');
+			box.empty();
+			if($.isArray(slides) && slides.length){
 				$('.p-entry-slide-empty').hide();
-				$('.entry-slide-delete').show();
+				$.each(slides, function(i, slideUrl){
+					var fileName = String(slideUrl || '').split('/').pop().split('?')[0];
+					var ht = $('<div style="display:inline-block;padding:2px;margin:2px;margin-top:2px;" class="border"></div>');
+					ht.append('<img style="width:130px;height:90px;object-fit:cover;display:block;">');
+					ht.append('<a style="margin-top:4px;padding:4px;display:block;" class="btn btn-danger fa fa-times"> حذف</a>');
+					ht.find('img').attr('src', cacheBustAsset(slideUrl));
+					ht.find('a').attr('data-file', fileName).click(function(){
+						del_entry_slide($(this).attr('data-file'));
+					});
+					box.append(ht);
+				});
 			}else{
-				$('.p-entry-slide').attr('src','').hide();
 				$('.p-entry-slide-empty').show();
-				$('.entry-slide-delete').hide();
 			}
 		}
 		function loadEntrySlidePreview(){
 			$.get('cp.nd?cmd=entry_slide_get&token=' + token + '&rnd=' + Date.now(), function(d){
 				var data = JSON.parse(d || '{}');
 				if(data.err === true){
-					renderEntrySlidePreview('');
+					renderEntrySlidePreview([]);
 					return;
 				}
-				renderEntrySlidePreview(data.data && data.data.exists ? data.data.url : '');
+				renderEntrySlidePreview(data.data && $.isArray(data.data.slides) ? data.data.slides : []);
 			});
 		}
 		function u_entry_slide(fn){
@@ -2166,20 +2175,23 @@ $('#sett_head').val(data1.setthead);
 				alert('فشل رفع الصوره');
 				return;
 			}
-			renderEntrySlidePreview('/entry_slides/' + fn);
+			loadEntrySlidePreview();
 			alert('تم رفع صورة وضع الابتوب وتحديث الكاش');
 		}
-		function del_entry_slide(){
-			if(!confirm('هل تريد حذف صورة وضع الابتوب؟')){
+		function del_entry_slide(fileName){
+			if(!fileName){
 				return;
 			}
-			$.get('cp.nd?cmd=entry_slide_del&token=' + token + '&rnd=' + Date.now(), function(d){
+			if(!confirm('هل تريد حذف هذه الصورة؟')){
+				return;
+			}
+			$.get('cp.nd?cmd=entry_slide_del&token=' + token + '&file=' + encodeURIComponent(fileName) + '&rnd=' + Date.now(), function(d){
 				var data = JSON.parse(d || '{}');
 				if(data.err){
 					alert(data.msg || 'فشل حذف الصورة');
 					return;
 				}
-				renderEntrySlidePreview('');
+				loadEntrySlidePreview();
 				alert(data.msg || 'تم حذف الصورة');
 			});
 		}
