@@ -932,6 +932,179 @@
         box-shadow: inset 0 1px 0 rgba(255,255,255,0.92), 0 12px 28px rgba(8, 17, 34, 0.05);
     }
 
+    #bans #browser,
+    #bans #system,
+    #hostin > .corner,
+    #sett .border.corner,
+    #micprovidercp .border.corner {
+        max-width: 960px;
+        padding: 18px !important;
+        border-radius: 24px !important;
+        background: linear-gradient(180deg, rgba(255,255,255,0.98), rgba(243,247,255,0.94)) !important;
+        border: 1px solid #dfe8f4 !important;
+        box-shadow: inset 0 1px 0 rgba(255,255,255,0.92), 0 16px 36px rgba(8, 17, 34, 0.06) !important;
+    }
+
+    #hostin > .corner + .corner,
+    #sett .border.corner + .border.corner {
+        margin-top: 14px !important;
+    }
+
+    #bans > style {
+        display: none;
+    }
+
+    #bans .checkbox-inline {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        min-height: 42px;
+        padding: 10px 14px 10px 18px;
+        border-radius: 16px;
+        background: linear-gradient(180deg, #ffffff, #f6faff);
+        border: 1px solid #dce7f3;
+        box-shadow: 0 10px 22px rgba(8,17,34,0.04);
+        margin: 0 !important;
+        color: #183350;
+        font-weight: 700 !important;
+    }
+
+    #bans #browser > div,
+    #bans #system > div {
+        width: 100% !important;
+        margin: 12px 0 0 !important;
+        padding: 14px !important;
+        border-radius: 20px !important;
+        border: 1px solid #dce7f3 !important;
+        background: linear-gradient(180deg, #fbfdff, #f2f7ff) !important;
+    }
+
+    #bans hr {
+        border-top: 1px solid #e5edf7;
+        margin: 12px 0 !important;
+    }
+
+    #bans #btnbrowser,
+    #bans #btnSystem {
+        margin-top: 12px;
+    }
+
+    #bans .banit {
+        max-width: 420px;
+        margin-left: 10px;
+    }
+
+    #hostin > .corner {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        align-items: flex-start;
+    }
+
+    #hostin > .corner > .btn,
+    #hostin > .corner > .label.btn {
+        min-width: 180px;
+        margin: 0 !important;
+    }
+
+    #hostin > .corner > span {
+        display: inline-flex;
+        align-items: center;
+        min-height: 40px;
+        padding: 8px 12px;
+        border-radius: 14px;
+        background: linear-gradient(180deg, #f8fbff, #edf4ff);
+        border: 1px solid #dce7f3;
+        color: #6d819a;
+        font-weight: 700;
+    }
+
+    #hostin > .corner > table {
+        width: 100%;
+        margin-top: 8px;
+    }
+
+    #hostin #gust,
+    #hostin #users,
+    #hostin #vistor,
+    #sett .chatfinish {
+        display: inline-flex;
+        align-items: center;
+        min-height: 40px;
+        padding: 8px 14px;
+        border-radius: 14px;
+        background: linear-gradient(180deg, #1b2c46, #142338);
+        color: #fff !important;
+        box-shadow: 0 12px 28px rgba(8,17,34,0.14);
+    }
+
+    #sett .chatfinish {
+        width: auto;
+        text-align: center;
+        background: linear-gradient(135deg, #214267, #12243d) !important;
+    }
+
+    #sett textarea,
+    #sett select,
+    #hostin input,
+    #hostin select,
+    #micprovidercp select {
+        max-width: 100%;
+    }
+
+    #sett .border.corner:first-child {
+        max-width: 760px;
+    }
+
+    #sett .border.corner:last-child {
+        max-width: 760px;
+    }
+
+    #sett .p-banner,
+    #sett .p-logo,
+    #sett .p-entry-slide-wrap,
+    #sett .p-sico,
+    #sett .p-them,
+    #sett .p-cover,
+    #sett .p-dro3,
+    #sett .p-emo {
+        margin-top: 10px;
+        padding: 12px;
+        border-radius: 18px;
+        background: linear-gradient(180deg, #fbfdff, #f2f7ff);
+        border: 1px solid #dce7f3;
+    }
+
+    #sett .p-banner,
+    #sett .p-logo {
+        display: block;
+    }
+
+    #sett .p-banner {
+        max-width: 100%;
+        border-radius: 18px;
+        border: 1px solid #dce7f3;
+        box-shadow: 0 10px 24px rgba(8,17,34,0.06);
+    }
+
+    #sett .p-logo {
+        border-radius: 20px;
+        border: 1px solid #dce7f3;
+        box-shadow: 0 10px 24px rgba(8,17,34,0.06);
+    }
+
+    #micprovidercp .border.corner {
+        max-width: 460px;
+    }
+
+    #micprovider_hint {
+        padding: 12px 14px;
+        border-radius: 16px;
+        background: linear-gradient(180deg, #f8fbff, #edf4ff);
+        border: 1px solid #dce7f3;
+        color: #6f819b !important;
+    }
+
     #fltred {
         padding: 8px;
         border-radius: 16px;
@@ -1248,6 +1421,29 @@
         .cp-form-actions .btn {
             width: 100%;
             min-width: 0;
+        }
+
+        #bans .checkbox-inline,
+        #hostin > .corner > .btn,
+        #hostin > .corner > .label.btn,
+        #hostin input,
+        #hostin select,
+        #sett textarea,
+        #sett select,
+        #micprovidercp select,
+        #micprovidercp .btn {
+            width: 100% !important;
+            min-width: 0 !important;
+            max-width: 100% !important;
+        }
+
+        #hostin > .corner > span,
+        #hostin #gust,
+        #hostin #users,
+        #hostin #vistor,
+        #sett .chatfinish {
+            width: 100%;
+            justify-content: center;
         }
 
         .table,
