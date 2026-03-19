@@ -2126,6 +2126,19 @@ if (io && typeof io.on === "function") {
         }
         applyCompetitionHint(payload.key, payload.hint);
     });
+    io.on("virtual_user_disconnect", function (payload) {
+        if (!payload || !payload.id) {
+            return;
+        }
+        const localUser = UserInfo[String(payload.id)];
+        if (!localUser || localUser.islogin !== "بوت") {
+            return;
+        }
+        UserDisconnect({
+            id: String(payload.id),
+            state: payload.state == null ? 2 : payload.state
+        });
+    });
 }
 
 if (SHARED_STATE_ENABLED) {
@@ -2148,6 +2161,8 @@ scheduleAutoCacheMaintenance();
 function getSharedStateKey(scope, id) {
     return "alhawia:state:" + String(scope || "").trim() + ":" + String(id || "").trim();
 }
+
+const VIRTUAL_PRESENCE_SHARED_ID = "__all__";
 
 async function sharedStateGet(scope, id) {
     if (!SharedStateRedisClient) {
@@ -2189,6 +2204,63 @@ async function sharedStateDel(scope, id) {
         console.log("[STATE-REDIS] del failed:", error && error.message ? error.message : error);
         return false;
     }
+}
+
+function normalizeVirtualPresenceMap(input) {
+    const source = input && typeof input === "object" ? input : {};
+    const out = Object.create(null);
+    Object.keys(source).forEach(function (id) {
+        const row = source[id];
+        if (!row || !row.id) {
+            return;
+        }
+        out[String(row.id)] = Object.assign({}, row, {
+            id: String(row.id)
+        });
+    });
+    return out;
+}
+
+async function getDistributedVirtualPresenceMap() {
+    const shared = await sharedStateGet("virtual_presence", VIRTUAL_PRESENCE_SHARED_ID);
+    return normalizeVirtualPresenceMap(shared);
+}
+
+async function upsertDistributedVirtualPresence(userRow) {
+    const meta = buildPresenceMetaFromUserRow(userRow);
+    if (!meta || !meta.id) {
+        return false;
+    }
+    if (!SharedStateRedisClient) {
+        return false;
+    }
+    const current = await getDistributedVirtualPresenceMap();
+    current[String(meta.id)] = Object.assign({}, meta, {
+        id: String(meta.id)
+    });
+    return sharedStateSet("virtual_presence", VIRTUAL_PRESENCE_SHARED_ID, current);
+}
+
+async function deleteDistributedVirtualPresence(userId) {
+    const safeId = String(userId || "").trim();
+    if (!safeId || !SharedStateRedisClient) {
+        return false;
+    }
+    const current = await getDistributedVirtualPresenceMap();
+    if (!current[safeId]) {
+        return true;
+    }
+    delete current[safeId];
+    return sharedStateSet("virtual_presence", VIRTUAL_PRESENCE_SHARED_ID, current);
+}
+
+async function getDistributedVirtualPresenceEntry(userId) {
+    const safeId = String(userId || "").trim();
+    if (!safeId) {
+        return null;
+    }
+    const current = await getDistributedVirtualPresenceMap();
+    return current[safeId] || null;
 }
 
 function normalizeOwnerRuntimeState(input) {
@@ -3676,12 +3748,38 @@ async function getPresenceRowsSnapshot() {
     try {
         const sockets = await io.fetchSockets();
         const rows = [];
+        const seenIds = new Set();
         for (let i = 0; i < sockets.length; i += 1) {
             const sock = sockets[i];
             if (!sock || !sock.data || !sock.data.presenceMeta) {
                 continue;
             }
-            rows.push(Object.assign({}, sock.data.presenceMeta));
+            const row = Object.assign({}, sock.data.presenceMeta);
+            const rowId = String(row.id || "").trim();
+            if (rowId) {
+                seenIds.add(rowId);
+            }
+            rows.push(row);
+        }
+        const virtualPresenceMap = await getDistributedVirtualPresenceMap();
+        Object.keys(virtualPresenceMap).forEach(function (id) {
+            if (seenIds.has(id)) {
+                return;
+            }
+            rows.push(Object.assign({}, virtualPresenceMap[id]));
+            seenIds.add(id);
+        });
+        const localVirtualRows = Array.isArray(online) ? online.filter(function (row) {
+            return row && row.islogin === "بوت" && row.id;
+        }) : [];
+        for (let i = 0; i < localVirtualRows.length; i += 1) {
+            const localRow = localVirtualRows[i];
+            const localId = String(localRow.id || "").trim();
+            if (!localId || seenIds.has(localId)) {
+                continue;
+            }
+            rows.push(Object.assign({}, localRow));
+            seenIds.add(localId);
         }
         if (rows.length) {
             return rows;
@@ -7143,6 +7241,11 @@ function UserDisconnect(data) {
                     online.splice(online.findIndex((v) => v.id == data.id), 1);
                     io.emit("msg", { cmd: "u-", data: data.id });
                     markPresenceDirty();
+                    PublicOnlineCountCache = { expiresAt: 0, value: 0 };
+                    if (userData.islogin == "بوت") {
+                        deleteDistributedVirtualPresence(data.id).catch(() => {});
+                        sharedStateDel("user_session", data.id).catch(() => {});
+                    }
                     delete UserInfo[data.id];
                     queueRoomCountsBroadcast();
                 };
@@ -8615,10 +8718,11 @@ app.get("/cp/cp.nd", function (req, res) {
     
                 } else if (req.query.cmd == "enterbot") {
                     if (data.power == "chatmaster" || data.power == "Hide" || data.power == "ispower") {
-                        BotsRepo.getById(req.query['id']).then((isbot) => {
+                        BotsRepo.getById(req.query['id']).then(async (isbot) => {
                             if (isbot) {
                                 const isdos = online.findIndex((x) => x.topic == isbot['topic']);
-                                if (isdos == -1) {
+                                const distributedBotPresence = await getDistributedVirtualPresenceEntry(isbot['id']);
+                                if (isdos == -1 && !distributedBotPresence) {
                                     EnterBoot({
                                         rank: isbot['power'] || '',
                                         loginG: false,
@@ -8655,7 +8759,19 @@ app.get("/cp/cp.nd", function (req, res) {
                                     });
                                     res.end(JSON.stringify({ err: true, msg: "تم إدخال البوت بنجاح" }));
                                 } else {
-                                    UserDisconnect({ id: online[isdos].id, state: 2 });
+                                    const targetBotId = isdos != -1 ? online[isdos].id : isbot['id'];
+                                    if (io && typeof io.serverSideEmit === "function") {
+                                        try {
+                                            io.serverSideEmit("virtual_user_disconnect", {
+                                                id: String(targetBotId || ""),
+                                                state: 2
+                                            });
+                                        } catch (error) {
+                                            UserDisconnect({ id: targetBotId, state: 2 });
+                                        }
+                                    } else {
+                                        UserDisconnect({ id: targetBotId, state: 2 });
+                                    }
                                     res.end(JSON.stringify({ err: true, msg: "تم إخراج البوت" }));
                                 };
                             };
@@ -9415,6 +9531,7 @@ function isgusts(data) {
 
 function EnterBoot(data) {
     if (data) {
+        const botMetaTs = Date.now();
         UserInfo[data.id] = {
             ucol: data.ucol,
             mcol: data.mcol,
@@ -9460,6 +9577,7 @@ function EnterBoot(data) {
             site_badge_id: String(data.site_badge_id || "").trim(),
             site_badge: data.site_badge || "",
             idroom: data.idroom,
+            meta_ts: botMetaTs
         };
 
         var isenter = UserEntre.findIndex((x) => x == data.id);
@@ -9469,7 +9587,7 @@ function EnterBoot(data) {
 
         const index0 = online.findIndex((x) => x.id == data.id);
         if (index0 == -1) {
-            online.push({
+            const botOnlineRow = {
                 bg: data.bg,
                 co: data.code,
                 evaluation: data.eva,
@@ -9498,7 +9616,9 @@ function EnterBoot(data) {
                 site_badge: data.site_badge || "",
                 topic: data.topic.split("<").join("&#x3C;"),
                 ucol: data.ucol,
-            });
+                meta_ts: botMetaTs
+            };
+            online.push(botOnlineRow);
 
             io.emit("msg", {
                 cmd: "u+",
@@ -9532,6 +9652,9 @@ function EnterBoot(data) {
                     ucol: data.ucol,
                 }
             });
+            sharedStateSet("user_session", String(data.id), buildUserSessionMeta(UserInfo[data.id])).catch(() => {});
+            upsertDistributedVirtualPresence(botOnlineRow).catch(() => {});
+            PublicOnlineCountCache = { expiresAt: 0, value: 0 };
         };
         const index = roomslists.findIndex((x) => x.id == data.idroom);
         if (index != -1) {
