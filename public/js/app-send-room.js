@@ -201,9 +201,8 @@ function resolvePendingRoomMsgAck(data) {
 function noteRoomMessageAck(data) {
     var resolved = resolvePendingRoomMsgAck(data);
     if (!resolved || !resolved.item) {
-        if (window.__roomMsgLatencyDebugEnabled && data && String(data.uid || "") === String(myid || "") && window.console && console.debug) {
+        if (window.__roomMsgLatencyDebugEnabled && data && String(data.uid || "") === String(myid || "")) {
             window.__lastRoomMsgAckMiss = data;
-            console.debug("[ROOM-MSG-LATENCY] ack-miss", data);
         }
         return null;
     }

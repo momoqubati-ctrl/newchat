@@ -177,6 +177,10 @@ const API_SHORT_CACHE_TTL_MS = Math.max(1000, parseInt(process.env.API_SHORT_CAC
 const ONLINE_COUNT_CACHE_TTL_MS = Math.max(500, parseInt(process.env.ONLINE_COUNT_CACHE_TTL_MS || "2000", 10) || 2000);
 const HomePageRenderCache = new Map();
 const HomePageHtmlCache = new Map();
+let InternalCacheTelemetry = {
+    lastWarmupAt: 0,
+    lastPurgeAt: 0
+};
 const SiteScriptCache = new Map();
 const ApiResponseCache = new Map();
 const HomePageHtmlInflight = new Map();
@@ -3297,6 +3301,7 @@ function pruneInternalSiteCaches() {
 
 async function publishInternalCachePurge(meta) {
     clearInternalSiteCaches();
+    InternalCacheTelemetry.lastPurgeAt = Date.now();
     const payload = {
         by: String((meta && meta.by) || ""),
         ip: String((meta && meta.ip) || ""),
@@ -3431,6 +3436,7 @@ async function warmInternalSiteCaches() {
 
 async function publishInternalCacheWarmup(meta) {
     const result = await warmInternalSiteCaches();
+    InternalCacheTelemetry.lastWarmupAt = Date.now();
     const payload = {
         by: String((meta && meta.by) || ""),
         ip: String((meta && meta.ip) || ""),
@@ -3522,6 +3528,62 @@ function canEditMicProvider(powerName) {
     return !!(powerDef && Number(powerDef.micprovideredit || 0));
 }
 
+const HOSTING_SECTION_KEYS = ["hostcleanup", "hostcontrols", "hostsettings", "hostdomains"];
+
+function isLegacyHostingSuperPower(powerName) {
+    return powerName == "chatmaster" || powerName == "Hide" || powerName == "ispower";
+}
+
+function getHostingSectionAccess(powerName) {
+    const access = {
+        hostcleanup: false,
+        hostcontrols: false,
+        hostsettings: false,
+        hostdomains: false
+    };
+    if (isLegacyHostingSuperPower(powerName)) {
+        HOSTING_SECTION_KEYS.forEach(function (key) {
+            access[key] = true;
+        });
+        return access;
+    }
+    const powerDef = getPowerDefinitionByName(powerName);
+    if (!powerDef) {
+        return access;
+    }
+    HOSTING_SECTION_KEYS.forEach(function (key) {
+        access[key] = !!Number(powerDef[key] || 0);
+    });
+    return access;
+}
+
+function canAccessHostingSection(powerName, sectionKey) {
+    if (isLegacyHostingSuperPower(powerName)) {
+        return true;
+    }
+    const powerDef = getPowerDefinitionByName(powerName);
+    return !!(powerDef && Number(powerDef[sectionKey] || 0));
+}
+
+function canAccessAnyHostingSection(powerName) {
+    const access = getHostingSectionAccess(powerName);
+    return HOSTING_SECTION_KEYS.some(function (key) {
+        return access[key];
+    });
+}
+
+function denyHostingAccess(res) {
+    res.end(JSON.stringify({ err: true, msg: "لا تملك صلاحيات" }));
+}
+
+function ensureHostingSectionAccess(res, powerName, sectionKey) {
+    if (!canAccessHostingSection(powerName, sectionKey)) {
+        denyHostingAccess(res);
+        return false;
+    }
+    return true;
+}
+
 function normalizePowerShape(powerEntry) {
     const base = Object.assign({}, Config.PowerNon);
     const source = powerEntry && typeof powerEntry === "object" ? powerEntry : {};
@@ -3552,7 +3614,11 @@ function normalizePowerShape(powerEntry) {
         msgs: Number(source.msgs || 0) ? 1 : 0,
         grupes: Number(source.grupes || 0) ? 1 : 0,
         delmsg: Number(source.delmsg || 0) ? 1 : 0,
-        delpic: Number(source.delpic || 0) ? 1 : 0
+        delpic: Number(source.delpic || 0) ? 1 : 0,
+        hostcleanup: Number(source.hostcleanup || 0) ? 1 : 0,
+        hostcontrols: Number(source.hostcontrols || 0) ? 1 : 0,
+        hostsettings: Number(source.hostsettings || 0) ? 1 : 0,
+        hostdomains: Number(source.hostdomains || 0) ? 1 : 0
     });
 }
 
@@ -7453,7 +7519,7 @@ function UserDisconnect(data) {
             };
     
             if (userData.uid && userData.islogin == "عضو" && data.state != 3) {
-                UsersRepo.updateTokenAndSeen({ token: stringGen(177), lastssen: new Date().getTime(), ip: userData.ip, fp: userData.fp, uid: userData.uid });
+                UsersRepo.updateSeenOnly({ lastssen: new Date().getTime(), ip: userData.ip, fp: userData.fp, uid: userData.uid });
             }
             if (userData.uid && userData.islogin == "عضو") {
                 UsersRepo.updatelike({ evaluation: userData.evaluation, rep: userData.rep, uid: userData.uid });
@@ -8382,13 +8448,12 @@ app.get("/cp/cp.nd", function (req, res) {
                         res.end(JSON.stringify({ msg: false }));
                     }
                 } else if (req.query.cmd == "IsStart") {
-                    if (data.power == "chatmaster" || data.power == "Hide" || data.power == "ispower") {
-                        res.end(JSON.stringify({ msg: true }));
-                    } else {
-                        res.end(JSON.stringify({ msg: false }));
-                    }
+                    res.end(JSON.stringify({
+                        msg: canAccessAnyHostingSection(data.power),
+                        sections: getHostingSectionAccess(data.power)
+                    }));
                 } else if (req.query.cmd == "socketIo") {
-                    if (data.power == "chatmaster" || data.power == "Hide" || data.power == "ispower") {
+                    if (canAccessHostingSection(data.power, "hostcleanup")) {
                         savestate({ state: "إعادة تشغيل", topic: data.username, topic1: data.topic, room: "", ip: data.ip, time: new Date().getTime() });
                         setTimeout(function () {
                             process.exit(1);
@@ -8397,7 +8462,7 @@ app.get("/cp/cp.nd", function (req, res) {
                         res.end(JSON.stringify({ err: true, msg: "لا تملك صلاحية" }));
                     }
                 } else if (req.query.cmd == "removedmoin") {
-                    if (data.power == "Hide" || data.power == "ispower") {
+                    if (canAccessHostingSection(data.power, "hostdomains")) {
                         if (req.query["event"] == 1) {
                             res.end(JSON.stringify({ err: true, data: "لا يمكنك حذف الدومين الاصلي" }));
                             return;
@@ -8414,7 +8479,7 @@ app.get("/cp/cp.nd", function (req, res) {
                         res.end(JSON.stringify({ err: true, data: "ليس لديك صلاحية" }));
                     }
                 } else if (req.query.cmd == "tfinish") {
-                    if (data.power == "Hide" || data.power == "ispower") {
+                    if (canAccessHostingSection(data.power, "hostdomains")) {
                         OwnerRepo.updateTF({ time: req.query["event"], id: 1 });
                         res.end(JSON.stringify({ err: false, data: "تم تعديل الاشتراك" }));
                         OwnerList();
@@ -8423,7 +8488,7 @@ app.get("/cp/cp.nd", function (req, res) {
                         res.end(JSON.stringify({ err: true, data: "ليس لديك صلاحية" }));
                     }
                 } else if (req.query.cmd == "adddmoin") {
-                    if (data.power == "Hide" || data.power == "ispower") {
+                    if (canAccessHostingSection(data.power, "hostdomains")) {
                         SettingRepo.create({
                             site: JSON.stringify({
                                 allowg: true,
@@ -8474,15 +8539,17 @@ app.get("/cp/cp.nd", function (req, res) {
                         res.end(JSON.stringify({ err: true, data: "ليس لديك صلاحية" }));
                     }
                 } else if (req.query.cmd == "addtv") {
-                    if (data.power == "chatmaster" || data.power == "Hide" || data.power == "ispower") {
+                    if (canAccessHostingSection(data.power, "hostsettings")) {
                         OwnerRepo.updateTv({ Tv: req.query["event"], id: 1 });
                         OwnerList();
                         publishOwnerRuntimeState({ tv: req.query["event"] }).catch(() => {});
                         io.emit("msg", { cmd: "IsTv", data: req.query["event"] });
                         res.end(JSON.stringify({ err: false, data: "تم إظافة راديو" }));
+                    } else {
+                        res.end(JSON.stringify({ err: true, data: "ليس لديك صلاحية" }));
                     }
                 } else if (req.query.cmd == "addrep") {
-                    if (data.power == "chatmaster" || data.power == "Hide" || data.power == "ispower") {
+                    if (canAccessHostingSection(data.power, "hostsettings")) {
                         if (req.query["event"] > 3 && req.query["event"] < 100) {
                             OwnerRepo.updateMaxRep({ max: req.query["event"], id: 1 });
                             OwnerList();
@@ -8492,6 +8559,8 @@ app.get("/cp/cp.nd", function (req, res) {
                         } else {
                             res.end(JSON.stringify({ err: false, data: "يجب ان يكون الرقم بين 3 و  100" }));
                         }
+                    } else {
+                        res.end(JSON.stringify({ err: true, data: "ليس لديك صلاحية" }));
                     }
                 } else if (req.query.cmd == "delfpc") {
                     if (req.query["event"] == "vpns") {
@@ -8516,7 +8585,30 @@ app.get("/cp/cp.nd", function (req, res) {
                                 }
                         });
                     };
-                    if (data.power == "chatmaster" || data.power == "Hide" || data.power == "ispower") {
+                    const hostingEventSectionMap = {
+                        fps: "hostcleanup",
+                        actions: "hostcleanup",
+                        filter: "hostcleanup",
+                        names: "hostcleanup",
+                        filesClear: "hostcleanup",
+                        bars: "hostcleanup",
+                        strdel: "hostcleanup",
+                        purgecache: "hostcleanup",
+                        warmcache: "hostcleanup",
+                        ficbar: "hostcontrols",
+                        fixuser: "hostcontrols",
+                        rc: "hostcontrols",
+                        coom: "hostcontrols",
+                        mbnr: "hostcontrols",
+                        backup: "hostsettings",
+                        import: "hostsettings"
+                    };
+                    const hostingEventSection = hostingEventSectionMap[req.query["event"]];
+                    if (hostingEventSection && !canAccessHostingSection(data.power, hostingEventSection)) {
+                        denyHostingAccess(res);
+                        return;
+                    }
+                    if (isLegacyHostingSuperPower(data.power) || hostingEventSection) {
                         if (req.query["event"] == "fps") {
                             LogsRepo.deleteall().then((isdf) => {
                                 if (isdf) {
@@ -8537,53 +8629,62 @@ app.get("/cp/cp.nd", function (req, res) {
                             OwnerRepo.getById(1).then((isfd) => {
                                 if (isfd) {
                                     if (isfd.isbanner) {
-                                        OwnerRepo.updateBann({ bnr: false, id: 1 });
-                                        OwnerList();
-                                        savestate({ state: "ايقاف البنر", topic: data.username, topic1: data.topic, room: "", ip: data.ip, time: new Date().getTime() });
-                                        publishOwnerRuntimeState({ isbanner: false }).catch(() => {});
+                                        OwnerRepo.updateBann({ bnr: false, id: 1 }).then(() => {
+                                            OwnerList();
+                                            savestate({ state: "ايقاف البنر", topic: data.username, topic1: data.topic, room: "", ip: data.ip, time: new Date().getTime() });
+                                            publishOwnerRuntimeState({ isbanner: false }).catch(() => {});
+                                            res.end(JSON.stringify({ err: false, data: "", state: false, control: "mbnr" }));
+                                        });
                                     } else {
-                                        OwnerRepo.updateBann({ bnr: true, id: 1 });
-                                        OwnerList();
-                                        savestate({ state: "تفعيل البنر", topic: data.username, topic1: data.topic, room: "", ip: data.ip, time: new Date().getTime() });
-                                        publishOwnerRuntimeState({ isbanner: true }).catch(() => {});
+                                        OwnerRepo.updateBann({ bnr: true, id: 1 }).then(() => {
+                                            OwnerList();
+                                            savestate({ state: "تفعيل البنر", topic: data.username, topic1: data.topic, room: "", ip: data.ip, time: new Date().getTime() });
+                                            publishOwnerRuntimeState({ isbanner: true }).catch(() => {});
+                                            res.end(JSON.stringify({ err: false, data: "", state: true, control: "mbnr" }));
+                                        });
                                     }
-                                    res.end(JSON.stringify({ err: false, data: "" }));
                                 }
                             });
                         } else if (req.query["event"] == "rc") {
                             OwnerRepo.getById(1).then((isfd) => {
                                 if (isfd) {
                                     if (isfd.rc) {
-                                        OwnerRepo.updateRc({ rc: false, id: 1 });
-                                        OwnerList();
-                                        savestate({ state: "ايقاف إعادة الاتصال", topic: data.username, topic1: data.topic, room: "", ip: data.ip, time: new Date().getTime() });
-                                        publishOwnerRuntimeState({ rc: false }).catch(() => {});
+                                        OwnerRepo.updateRc({ rc: false, id: 1 }).then(() => {
+                                            OwnerList();
+                                            savestate({ state: "ايقاف إعادة الاتصال", topic: data.username, topic1: data.topic, room: "", ip: data.ip, time: new Date().getTime() });
+                                            publishOwnerRuntimeState({ rc: false }).catch(() => {});
+                                            res.end(JSON.stringify({ err: false, data: "", state: false, control: "rc" }));
+                                        });
                                     } else {
-                                        OwnerRepo.updateRc({ rc: true, id: 1 });
-                                        OwnerList();
-                                        savestate({ state: "تفعيل إعادة الاتصال", topic: data.username, topic1: data.topic, room: "", ip: data.ip, time: new Date().getTime() });
-                                        publishOwnerRuntimeState({ rc: true }).catch(() => {});
+                                        OwnerRepo.updateRc({ rc: true, id: 1 }).then(() => {
+                                            OwnerList();
+                                            savestate({ state: "تفعيل إعادة الاتصال", topic: data.username, topic1: data.topic, room: "", ip: data.ip, time: new Date().getTime() });
+                                            publishOwnerRuntimeState({ rc: true }).catch(() => {});
+                                            res.end(JSON.stringify({ err: false, data: "", state: true, control: "rc" }));
+                                        });
                                     }
-                                    res.end(JSON.stringify({ err: false, data: "" }));
                                 }
                             });
                         } else if (req.query["event"] == "coom") {
                             OwnerRepo.getById(1).then((isfd) => {
                                 if (isfd) {
                                     if (isfd.cooment) {
-                                        OwnerRepo.updateCom({ cooment: false, id: 1 });
-                                        OwnerList();
-                                        savestate({ state: "الغاء تفعيل تعليقات الجدار", topic: data.username, topic1: data.topic, room: "", ip: data.ip, time: new Date().getTime() });
-                                        publishOwnerRuntimeState({ cooment: false }).catch(() => {});
-                                        io.emit("msg", { cmd: "coom", data: false });
+                                        OwnerRepo.updateCom({ cooment: false, id: 1 }).then(() => {
+                                            OwnerList();
+                                            savestate({ state: "الغاء تفعيل تعليقات الجدار", topic: data.username, topic1: data.topic, room: "", ip: data.ip, time: new Date().getTime() });
+                                            publishOwnerRuntimeState({ cooment: false }).catch(() => {});
+                                            io.emit("msg", { cmd: "coom", data: false });
+                                            res.end(JSON.stringify({ err: false, data: "", state: false, control: "coom" }));
+                                        });
                                     } else {
-                                        OwnerRepo.updateCom({ cooment: true, id: 1 });
-                                        OwnerList();
-                                        savestate({ state: "تفعيل تعليقات الجدار", topic: data.username, topic1: data.topic, room: "", ip: data.ip, time: new Date().getTime() });
-                                        publishOwnerRuntimeState({ cooment: true }).catch(() => {});
-                                        io.emit("msg", { cmd: "coom", data: true });
+                                        OwnerRepo.updateCom({ cooment: true, id: 1 }).then(() => {
+                                            OwnerList();
+                                            savestate({ state: "تفعيل تعليقات الجدار", topic: data.username, topic1: data.topic, room: "", ip: data.ip, time: new Date().getTime() });
+                                            publishOwnerRuntimeState({ cooment: true }).catch(() => {});
+                                            io.emit("msg", { cmd: "coom", data: true });
+                                            res.end(JSON.stringify({ err: false, data: "", state: true, control: "coom" }));
+                                        });
                                     }
-                                    res.end(JSON.stringify({ err: false, data: "" }));
                                 }
                             });
                         } else if (req.query["event"] == "names") {
@@ -8652,34 +8753,40 @@ app.get("/cp/cp.nd", function (req, res) {
                             OwnerRepo.getById(1).then((isfd) => {
                                 if (isfd) {
                                     if (isfd.offline) {
-                                        OwnerRepo.updateOff({ offline: false, id: 1 });
-                                        OwnerList();
-                                        savestate({ state: "الغاء تثبيت العضويات", topic: data.username, topic1: data.topic, room: "", ip: data.ip, time: new Date().getTime() });
-                                        publishOwnerRuntimeState({ offline: false }).catch(() => {});
+                                        OwnerRepo.updateOff({ offline: false, id: 1 }).then(() => {
+                                            OwnerList();
+                                            savestate({ state: "الغاء تثبيت العضويات", topic: data.username, topic1: data.topic, room: "", ip: data.ip, time: new Date().getTime() });
+                                            publishOwnerRuntimeState({ offline: false }).catch(() => {});
+                                            res.end(JSON.stringify({ err: false, data: "", state: false, control: "fixuser" }));
+                                        });
                                     } else {
-                                        OwnerRepo.updateOff({ offline: true, id: 1 });
-                                        OwnerList();
-                                        savestate({ state: "تثبيت العضويات", topic: data.username, topic1: data.topic, room: "", ip: data.ip, time: new Date().getTime() });
-                                        publishOwnerRuntimeState({ offline: true }).catch(() => {});
+                                        OwnerRepo.updateOff({ offline: true, id: 1 }).then(() => {
+                                            OwnerList();
+                                            savestate({ state: "تثبيت العضويات", topic: data.username, topic1: data.topic, room: "", ip: data.ip, time: new Date().getTime() });
+                                            publishOwnerRuntimeState({ offline: true }).catch(() => {});
+                                            res.end(JSON.stringify({ err: false, data: "", state: true, control: "fixuser" }));
+                                        });
                                     }
-                                    res.end(JSON.stringify({ err: false, data: "" }));
                                 }
                             });
                         } else if (req.query["event"] == "ficbar") {
                             OwnerRepo.getById(1).then((isfd) => {
                                 if (isfd) {
                                     if (isfd.bars) {
-                                        OwnerRepo.update({ bars: false, id: 1 });
-                                        OwnerList();
-                                        savestate({ state: "الغاء تثبيت الحائط", topic: data.username, topic1: data.topic, room: "", ip: data.ip, time: new Date().getTime() });
-                                        publishOwnerRuntimeState({ bars: false }).catch(() => {});
+                                        OwnerRepo.update({ bars: false, id: 1 }).then(() => {
+                                            OwnerList();
+                                            savestate({ state: "الغاء تثبيت الحائط", topic: data.username, topic1: data.topic, room: "", ip: data.ip, time: new Date().getTime() });
+                                            publishOwnerRuntimeState({ bars: false }).catch(() => {});
+                                            res.end(JSON.stringify({ err: false, data: "", state: false, control: "ficbar" }));
+                                        });
                                     } else {
-                                        OwnerRepo.update({ bars: true, id: 1 });
-                                        OwnerList();
-                                        savestate({ state: "تثبيت الحائط", topic: data.username, topic1: data.topic, room: "", ip: data.ip, time: new Date().getTime() });
-                                        publishOwnerRuntimeState({ bars: true }).catch(() => {});
+                                        OwnerRepo.update({ bars: true, id: 1 }).then(() => {
+                                            OwnerList();
+                                            savestate({ state: "تثبيت الحائط", topic: data.username, topic1: data.topic, room: "", ip: data.ip, time: new Date().getTime() });
+                                            publishOwnerRuntimeState({ bars: true }).catch(() => {});
+                                            res.end(JSON.stringify({ err: false, data: "", state: true, control: "ficbar" }));
+                                        });
                                     }
-                                    res.end(JSON.stringify({ err: false, data: "" }));
                                 }
                             });
                         } else if (req.query["event"] == "bars") {
@@ -9363,14 +9470,131 @@ app.get("/cp/cp.nd", function (req, res) {
                     });
                 } else if (req.query.cmd == "hostingr") {
                     res.end(JSON.stringify({ err: true, msg: isVPN }));
+                } else if (req.query.cmd == "dashboardstats") {
+                    UsersRepo.getAll().then((users) => {
+                        if (users) {
+                            OwnerRepo.getById(1).then((vus) => {
+                                if (vus) {
+                                    var isv = vus["Vistor"] ? JSON.parse(vus["Vistor"]).length : 0;
+                                    var isg = vus["Gust"] ? JSON.parse(vus["Gust"]).length : 0;
+                                    res.end(JSON.stringify({
+                                        err: false,
+                                        users: Math.max(0, users.length - 3),
+                                        guests: isg,
+                                        visitors: isv
+                                    }));
+                                }
+                            });
+                        }
+                    });
+                } else if (req.query.cmd == "cpme") {
+                    res.end(JSON.stringify({
+                        err: false,
+                        data: {
+                            username: String(data.username || ""),
+                            topic: String(data.topic || data.username || ""),
+                            power: String(data.power || ""),
+                            pic: String(data.pic || "pic.png")
+                        }
+                    }));
+                } else if (req.query.cmd == "cplogout") {
+                    UsersRepo.updateTokenAndSeen({
+                        token: stringGen(177),
+                        lastssen: new Date().getTime(),
+                        ip: data.ip,
+                        fp: data.fp,
+                        uid: data.uid
+                    }).then(function () {
+                        res.end(JSON.stringify({ err: false, msg: "ok" }));
+                    }).catch(function () {
+                        res.end(JSON.stringify({ err: true, msg: "تعذر تسجيل الخروج" }));
+                    });
+                } else if (req.query.cmd == "dashboardfull") {
+                    Promise.all([
+                        UsersRepo.getAll(),
+                        OwnerRepo.getById(1),
+                        RoomsRepo.getAll(),
+                        BandRepo.getAll(),
+                        StateRepo.getAll(),
+                        IntroRepo.getAll(),
+                        HostRepo.getAll()
+                    ]).then((results) => {
+                        const users = Array.isArray(results[0]) ? results[0] : [];
+                        const owner = results[1] || {};
+                        const rooms = Array.isArray(results[2]) ? results[2] : [];
+                        const bans = Array.isArray(results[3]) ? results[3] : [];
+                        const actions = Array.isArray(results[4]) ? results[4] : [];
+                        const intros = Array.isArray(results[5]) ? results[5] : [];
+                        const hosts = Array.isArray(results[6]) ? results[6] : [];
+                        const guests = owner["Gust"] ? JSON.parse(owner["Gust"]).length : 0;
+                        const visitors = owner["Vistor"] ? JSON.parse(owner["Vistor"]).length : 0;
+                        const finishTs = new Date(DataFinish || owner.datafinish || Date.now()).getTime();
+                        const nowTs = Date.now();
+                        const diffDays = Math.ceil((finishTs - nowTs) / (24 * 60 * 60 * 1000));
+                        const backupFile = "database/database0.sql";
+                        const hasBackup = fs.existsSync(backupFile);
+                        const backupStat = hasBackup ? fs.statSync(backupFile) : null;
+                        const welcomeMsgs = intros.filter((item) => item && item.category == "w").length;
+                        const dailyMsgs = intros.filter((item) => item && item.category == "d").length;
+                        const latestActions = actions
+                            .slice()
+                            .sort((a, b) => Number(b.time || 0) - Number(a.time || 0))
+                            .slice(0, 6)
+                            .map((item) => ({
+                                state: String(item.state || ""),
+                                topic: String(item.topic || ""),
+                                topic1: String(item.topic1 || ""),
+                                room: String(item.room || ""),
+                                time: Number(item.time || 0)
+                            }));
+                        res.end(JSON.stringify({
+                            err: false,
+                            stats: {
+                                users: Math.max(0, users.length - 3),
+                                guests: guests,
+                                visitors: visitors,
+                                rooms: rooms.length,
+                                bans: bans.length,
+                                gifts: Array.isArray(GiftsGit) ? GiftsGit.length : 0,
+                                hosts: hosts.length,
+                                welcomeMsgs: welcomeMsgs,
+                                dailyMsgs: dailyMsgs
+                            },
+                            status: {
+                                wallFixed: !!BarFix,
+                                usersFixed: !!Offline,
+                                reconnect: !!isrc,
+                                comments: !!cooment,
+                                banner: !!isbannerdone,
+                                maxRep: Number(MaxRep || 0),
+                                radio: String(IsTV || ""),
+                                finish: DataFinish || "",
+                                finishDays: diffDays,
+                                finishWarning: diffDays <= 7 ? (diffDays < 0 ? "expired" : "soon") : "ok",
+                                backupExists: hasBackup,
+                                backupUpdatedAt: backupStat && backupStat.mtime ? backupStat.mtime.getTime() : 0,
+                                cacheRenderItems: HomePageRenderCache.size,
+                                cacheHtmlItems: HomePageHtmlCache.size,
+                                cacheLastWarmupAt: Number(InternalCacheTelemetry.lastWarmupAt || 0),
+                                cacheLastPurgeAt: Number(InternalCacheTelemetry.lastPurgeAt || 0)
+                            },
+                            recentActions: latestActions
+                        }));
+                    }).catch((error) => {
+                        console.log(error);
+                        res.end(JSON.stringify({ err: true, msg: "تعذر تحميل الداش بورد" }));
+                    });
                 } else if (req.query.cmd == "hostnames") {
+                    if (!ensureHostingSectionAccess(res, data.power, "hostdomains")) {
+                        return;
+                    }
                     HostRepo.getAll().then((host) => {
                         if (host) {
                             res.end(JSON.stringify({ err: true, msg: host, power: data.power }));
                         }
                     });
                 } else if (req.query.cmd == "iscondb") {
-                    if (data.power == "Hide" || data.power == "ispower") {
+                    if (canAccessHostingSection(data.power, "hostdomains")) {
                         if (req.query["state"] == 1) {
                             fs.unlink("database/" + req.query["data"], (err) => {
                                 if (err) {
@@ -9399,20 +9623,41 @@ app.get("/cp/cp.nd", function (req, res) {
                         res.end(JSON.stringify({ err: true, msg: "لا تملك صلاحية" }));
                     }
                 } else if (req.query.cmd == "rc") {
+                    if (!ensureHostingSectionAccess(res, data.power, "hostcontrols")) {
+                        return;
+                    }
                     res.end(JSON.stringify({ err: true, msg: isrc }));
                 } else if (req.query.cmd == "coom") {
+                    if (!ensureHostingSectionAccess(res, data.power, "hostcontrols")) {
+                        return;
+                    }
                     res.end(JSON.stringify({ err: true, msg: cooment }));
                 } else if (req.query.cmd == "bnr") {
+                    if (!ensureHostingSectionAccess(res, data.power, "hostcontrols")) {
+                        return;
+                    }
                     res.end(JSON.stringify({ err: true, msg: isbannerdone }));
                 } else if (req.query.cmd == "hostinge") {
+                    if (!ensureHostingSectionAccess(res, data.power, "hostcontrols")) {
+                        return;
+                    }
                     res.end(JSON.stringify({ err: true, msg: Offline }));
                 } else if (req.query.cmd == "maxrep") {
                     res.end(JSON.stringify({ err: true, msg: MaxRep }));
                 } else if (req.query.cmd == "tvtv") {
+                    if (!ensureHostingSectionAccess(res, data.power, "hostsettings")) {
+                        return;
+                    }
                     res.end(JSON.stringify({ err: true, msg: IsTV }));
                 } else if (req.query.cmd == "mxpr") {
+                    if (!ensureHostingSectionAccess(res, data.power, "hostsettings")) {
+                        return;
+                    }
                     res.end(JSON.stringify({ err: true, msg: MaxRep }));
                 } else if (req.query.cmd == "databaseinfo") {
+                    if (!ensureHostingSectionAccess(res, data.power, "hostdomains")) {
+                        return;
+                    }
                     var filedb = [];
                     fs.readdir("database/", (err, files) => {
                         files.forEach((file) => {
@@ -9425,6 +9670,10 @@ app.get("/cp/cp.nd", function (req, res) {
                         res.end(JSON.stringify({ err: true, msg: filedb }));
                     }, 1000);
                 } else if (req.query.cmd == "hosting") {
+                    if (!canAccessAnyHostingSection(data.power)) {
+                        denyHostingAccess(res);
+                        return;
+                    }
                     UsersRepo.getAll().then((users) => {
                         if (users) {
                             OwnerRepo.getById(1).then((vus) => {
@@ -9440,7 +9689,15 @@ app.get("/cp/cp.nd", function (req, res) {
                                     } else {
                                         var isg = 0;
                                     }
-                                    res.end(JSON.stringify({ err: true, tf: DataFinish, msg: BarFix, u: users.length - 3, g: isg, v: isv }));
+                                    res.end(JSON.stringify({
+                                        err: true,
+                                        tf: DataFinish,
+                                        msg: BarFix,
+                                        u: users.length - 3,
+                                        g: isg,
+                                        v: isv,
+                                        sections: getHostingSectionAccess(data.power)
+                                    }));
                                 }
                             });
                         }
@@ -11638,7 +11895,14 @@ io.on("connection", function (socket) {
                 if (noletter[noletter1].path == "bmsgs" || noletter[noletter1].path == "wmsgs") {
                     HistLetterRepo.createTable().then((table) => {
                         if (table) {
-                            HistLetterRepo.create({ ip: UserInfo[socket.id].ip, msg: data.slice(0, walllikes.lengthMsgRoom), topic: UserInfo[socket.id].topic, v: noletter[noletter1].v });
+                            HistLetterRepo.create({
+                                ip: UserInfo[socket.id].ip,
+                                msg: data.slice(0, walllikes.lengthMsgRoom),
+                                topic: UserInfo[socket.id].topic,
+                                v: noletter[noletter1].v,
+                                path: noletter[noletter1].path,
+                                time: new Date().getTime()
+                            });
                             HistLetterRepo.getAll().then((hidv) => {
                                 if (hidv) {
                                     for (var i = 0; i < hidv.length; i++) {

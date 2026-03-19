@@ -126,6 +126,10 @@ var Config = {
     bootedit: 0,
     brbbot: 0,
     micprovideredit: 0,
+    hostcleanup: 0,
+    hostcontrols: 0,
+    hostsettings: 0,
+    hostdomains: 0,
     grupes: 0,
     delmsg: 0,
     delpic: 0

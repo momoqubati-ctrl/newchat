@@ -61,19 +61,12 @@ function ondata(cmd, data) {
                 };
                 break;
             case "coom":
-                setInterval(function () {
-
-
-                    if (myid) {
-                        // alert(data);
-                        if (data == true) {
-                            // alert("yes");
-                            cooment = true;
-                        } else {
-                            cooment = false;
-                        }
-                    };
-                }, 50);
+                if (myid) {
+                    cooment = (data === true);
+                    if (typeof window.syncWallCommentControls === "function") {
+                        window.syncWallCommentControls();
+                    }
+                }
                 break;
             case "stopTyping":
                 if (myid) {

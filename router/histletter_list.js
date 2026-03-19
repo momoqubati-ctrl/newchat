@@ -1,6 +1,22 @@
 class GetHistLetter {
     constructor(dao) {
         this.dao = dao;
+        this._createTablePromise = null;
+    }
+
+    ensureColumn(columnName, columnDefinition) {
+        const checkSql = `
+      SELECT COUNT(*) AS count
+      FROM INFORMATION_SCHEMA.COLUMNS
+      WHERE TABLE_SCHEMA = DATABASE()
+        AND TABLE_NAME = 'histletter'
+        AND COLUMN_NAME = ?`;
+        return this.dao.get(checkSql, [columnName]).then((row) => {
+            if (row && Number(row.count) > 0) {
+                return true;
+            }
+            return this.dao.run("ALTER TABLE histletter ADD COLUMN " + columnName + " " + columnDefinition).catch(() => true);
+        }).catch(() => true);
     }
 
     createTable() {
@@ -10,13 +26,26 @@ class GetHistLetter {
       ip VARCHAR(255),
       msg VARCHAR(255),
       topic VARCHAR(255),
-      v VARCHAR(255))`;
-        return this.dao.run(sql);
+      v VARCHAR(255),
+      path VARCHAR(255),
+      time VARCHAR(255))`;
+        if (this._createTablePromise) {
+            return this._createTablePromise;
+        }
+        this._createTablePromise = this.dao.run(sql).then(() => {
+            return Promise.all([
+                this.ensureColumn("path", "VARCHAR(255)"),
+                this.ensureColumn("time", "VARCHAR(255)")
+            ]);
+        });
+        return this._createTablePromise;
     }
 
     create(data) {
         if (data) {
-            return this.dao.run("INSERT INTO histletter (ip,msg,topic,v) VALUES (?,?,?,?)", [data.ip, data.msg,data.topic,data.v]);
+            return this.createTable().then(() => {
+                return this.dao.run("INSERT INTO histletter (ip,msg,topic,v,path,time) VALUES (?,?,?,?,?,?)", [data.ip, data.msg, data.topic, data.v, data.path || '', data.time || '']);
+            });
         }
     }
 
@@ -35,7 +64,9 @@ class GetHistLetter {
 
 
     getAll() {
-        return this.dao.all(`SELECT * FROM histletter`);
+        return this.createTable().then(() => {
+            return this.dao.all(`SELECT * FROM histletter ORDER BY id DESC`);
+        });
     }
 	
 }

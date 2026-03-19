@@ -221,6 +221,12 @@ class GetUsers {
         }
     }
 	
+	  updateSeenOnly(data) {
+        if (data) {
+            return this.dao.run(`UPDATE users SET lastssen = ? , ip = ? , fp = ? WHERE uid = ?`, [data.lastssen,data.ip,data.fp,data.uid]);
+        }
+    }
+	
 	
 								
 	updateprofile(data) {

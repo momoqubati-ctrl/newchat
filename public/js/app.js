@@ -942,6 +942,23 @@ function sendCarromSync() {
     });
 }
 
+function resetCarromForRoomChange(options) {
+    var shouldSync = !!(options && options.sync);
+    var modalVisible = $("#carromModal").is(":visible");
+    stopCarromAnimation();
+    resetCarromDragState();
+    carromState = null;
+    carromRenderState = null;
+    carromRemotePreview = null;
+    carromStatusText = "";
+    updateCarromRoomLabel();
+    refreshCarromPanels();
+    drawCarromBoard();
+    if (shouldSync && modalVisible && getCarromCurrentRoomId()) {
+        sendCarromSync();
+    }
+}
+
 function sendCarromPreview(payload) {
     if (!getCarromCurrentRoomId()) {
         return;
@@ -2208,6 +2225,7 @@ window.submitCarromShot = submitCarromShot;
 window.updateCarromControlReadout = updateCarromControlReadout;
 window.drawCarromBoard = drawCarromBoard;
 window.handleCarromStateUpdate = handleCarromStateUpdate;
+window.resetCarromForRoomChange = resetCarromForRoomChange;
 window.handleCarromNotice = handleCarromNotice;
 window.handleCarromPreviewUpdate = handleCarromPreviewUpdate;
 
@@ -2569,24 +2587,7 @@ function removegifs(data) {
     return data.indexOf("gif") !== -1 ? data.replace("gif", "jpg") + ".jpg" : data;
 }
 function sendbc(wfile) {
-    try {
-        if (window.__wallSendDebugEnabled && window.console && console.log) {
-            console.log("[WALL-SENDBC-WRAPPER]", {
-                withFile: !!wfile,
-                ready: !!window.__appSendWallReady,
-                hasDeferred: typeof window.__sendbcDeferredLoader === "function"
-            });
-        }
-    } catch (err) {}
     ensureAppSendWallLoaded().then(function () {
-        try {
-            if (window.__wallSendDebugEnabled && window.console && console.log) {
-                console.log("[WALL-SENDBC-LOADED]", {
-                    ready: !!window.__appSendWallReady,
-                    hasDeferred: typeof window.__sendbcDeferredLoader === "function"
-                });
-            }
-        } catch (err) {}
         if (typeof window.__sendbcDeferredLoader === "function") {
             window.__sendbcDeferredLoader(wfile);
         }
@@ -5097,6 +5098,48 @@ function wallLikeClick(el, bid, state, ev) {
     return false;
 }
 
+function syncWallCommentControls() {
+    $(".d2bc > div, .d2bc > .u-msg").each(function () {
+        var row = $(this);
+        var className = String(row.attr("class") || "");
+        var match = className.match(/\bbid([^ \t\r\n]+)/);
+        if (!match || !match[1]) {
+            return;
+        }
+        var bid = match[1];
+        var commentsWrap = row.children(".bccos").first();
+        var commentCount = commentsWrap.length ? commentsWrap.children().length : 0;
+        var toggle = row.children(".wall-comment-toggle, #cooment").first();
+        var box = row.children(".wall-comment-box, .sco").first();
+        var giftButton = row.children("#giftbc, .fa-gift").first();
+
+        if (cooment) {
+            if (!toggle.length) {
+                toggle = $('<a id="cooment" onclick="$(this).parent().children(\'.sco\').toggle();return false;" style="padding:2px;border:2px solid #47525d;background:#47525d !important;border-radius:5px;margin:1px 0 0 1px;" class="wall-comment-toggle btn minix btn-primary fa fa-comment fr"></a>');
+                if (giftButton.length) {
+                    giftButton.after(toggle);
+                } else {
+                    row.append(toggle);
+                }
+            }
+            toggle.html(commentCount > 0 ? commentCount : "&nbsp;").show();
+            if (!box.length) {
+                box = $('<div class="sco wall-comment-box" style="display: none;width: 100%;"><input class="fl" style="margin-left:10px" placeholder="أكتب تعليقك هنا" type="text" ><button style="margin-top:2px;margin-left:2px;" class="fa fa-send sndbc fl btn btn-primary">إرسال</button></div>');
+                box.find("button").attr("onclick", "send('sco',{bid:'" + bid + "',c:$(this).parent().children('input').val()});$(this).parent().toggle()");
+                if (commentsWrap.length) {
+                    commentsWrap.before(box);
+                } else {
+                    row.append(box);
+                }
+            }
+        } else {
+            toggle.remove();
+            box.remove();
+        }
+    });
+}
+window.syncWallCommentControls = syncWallCommentControls;
+
 var pendingWallLikeCounts = {};
 
 function parseArrayPayload(value) {
@@ -5614,7 +5657,6 @@ function ccode() {
         }
         return c;
     } catch (err) {
-        console.log(err);
         return "ERR";
     }
 }
@@ -6751,4 +6793,3 @@ ensureAppRuntimeLoaded().catch(function () {});
 ensureAppLayoutLoaded().catch(function () {});
 ensureAppSendWallLoaded().catch(function () {});
 ensureAppSendRoomLoaded().catch(function () {});
-window.__wallSendDebugEnabled = true;

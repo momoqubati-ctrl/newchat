@@ -78,6 +78,124 @@
         text-decoration: none;
     }
 
+    .cp-toast-stack {
+        position: fixed;
+        top: 22px;
+        left: 22px;
+        z-index: 99999;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        width: min(360px, calc(100vw - 32px));
+        pointer-events: none;
+    }
+
+    .cp-toast {
+        position: relative;
+        overflow: hidden;
+        padding: 16px 18px 16px 52px;
+        border-radius: 18px;
+        background: linear-gradient(180deg, rgba(255,255,255,.98), rgba(241,247,255,.96));
+        border: 1px solid rgba(134, 154, 184, 0.24);
+        box-shadow: 0 20px 45px rgba(9, 18, 35, 0.22);
+        color: #18314d;
+        line-height: 1.8;
+        font-size: 14px;
+        transform: translateY(-8px) scale(.98);
+        opacity: 0;
+        transition: opacity .24s ease, transform .24s ease;
+        pointer-events: auto;
+    }
+
+    .cp-toast.is-visible {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+
+    .cp-toast.is-hiding {
+        opacity: 0;
+        transform: translateY(-10px) scale(.98);
+    }
+
+    .cp-toast:before {
+        content: "\f00c";
+        font-family: FontAwesome;
+        position: absolute;
+        top: 16px;
+        right: 18px;
+        width: 24px;
+        height: 24px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: linear-gradient(135deg, #22c55e, #16a34a);
+        color: #fff;
+        font-size: 12px;
+        box-shadow: 0 8px 18px rgba(34, 197, 94, 0.28);
+    }
+
+    .cp-toast:after {
+        content: "";
+        position: absolute;
+        inset: auto 0 0 0;
+        height: 4px;
+        background: linear-gradient(90deg, #14b8a6, #38bdf8, #22c55e);
+        opacity: .95;
+    }
+
+    .cp-toast.cp-toast-error:before {
+        content: "\f00d";
+        background: linear-gradient(135deg, #ef4444, #dc2626);
+        box-shadow: 0 8px 18px rgba(239, 68, 68, 0.28);
+    }
+
+    .cp-toast.cp-toast-error:after {
+        background: linear-gradient(90deg, #ef4444, #f97316);
+    }
+
+    .cp-toast.cp-toast-warning:before {
+        content: "\f071";
+        background: linear-gradient(135deg, #f59e0b, #d97706);
+        box-shadow: 0 8px 18px rgba(245, 158, 11, 0.28);
+    }
+
+    .cp-toast.cp-toast-warning:after {
+        background: linear-gradient(90deg, #f59e0b, #facc15);
+    }
+
+    .cp-toast-close {
+        position: absolute;
+        top: 10px;
+        left: 10px;
+        width: 28px;
+        height: 28px;
+        border: 0;
+        border-radius: 50%;
+        background: rgba(148, 163, 184, 0.14);
+        color: #5d728d;
+        font-size: 14px;
+        cursor: pointer;
+        transition: background .2s ease, color .2s ease;
+    }
+
+    .cp-toast-close:hover {
+        background: rgba(148, 163, 184, 0.24);
+        color: #173255;
+    }
+
+    @media (max-width: 720px) {
+        .cp-toast-stack {
+            top: 12px;
+            left: 12px;
+            width: calc(100vw - 24px);
+        }
+
+        .cp-toast {
+            padding-left: 48px;
+        }
+    }
+
     .cp-layout {
         display: flex;
         align-items: flex-start;
@@ -1293,11 +1411,194 @@
     }
 
     #fltred {
-        padding: 8px;
-        border-radius: 16px;
+        min-height: 220px;
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+        gap: 14px;
+        align-content: start;
+        padding: 14px;
+        border-radius: 22px;
         background: linear-gradient(180deg, #fbfdff, #f2f7ff);
         border: 1px solid #dce7f3;
         overflow: auto;
+    }
+
+    .cp-filter-feed-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 14px;
+    }
+
+    .cp-filter-feed-sub {
+        margin: 4px 0 0;
+        color: var(--cp-muted);
+        font-size: 13px;
+    }
+
+    .cp-filter-feed-count {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 14px;
+        border-radius: 999px;
+        background: linear-gradient(135deg, rgba(15,109,104,.12), rgba(20,166,160,.08));
+        color: #17414a;
+        font-weight: 800;
+        white-space: nowrap;
+    }
+
+    .cp-filter-log-card {
+        position: relative;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        min-height: 170px;
+        padding: 18px;
+        border-radius: 22px;
+        border: 1px solid rgba(152, 174, 206, 0.22);
+        background: linear-gradient(180deg, rgba(255,255,255,.97), rgba(238,245,255,.94));
+        box-shadow: 0 14px 34px rgba(15, 23, 42, 0.08);
+    }
+
+    .cp-filter-log-card:before {
+        content: "";
+        position: absolute;
+        inset: auto -34px -34px auto;
+        width: 104px;
+        height: 104px;
+        border-radius: 50%;
+        background: radial-gradient(circle, rgba(20,166,160,.16), transparent 70%);
+    }
+
+    .cp-filter-log-top,
+    .cp-filter-log-meta,
+    .cp-filter-log-user {
+        position: relative;
+        z-index: 1;
+    }
+
+    .cp-filter-log-top {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 12px;
+    }
+
+    .cp-filter-log-label {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 12px;
+        border-radius: 999px;
+        background: rgba(15, 109, 104, 0.1);
+        color: #0f5b61;
+        font-size: 12px;
+        font-weight: 800;
+    }
+
+    .cp-filter-log-label.cp-filter-log-banned {
+        background: rgba(239, 68, 68, 0.12);
+        color: #b42318;
+    }
+
+    .cp-filter-log-label.cp-filter-log-watch {
+        background: rgba(14, 165, 233, 0.12);
+        color: #0f5f8f;
+    }
+
+    .cp-filter-log-label.cp-filter-log-allow {
+        background: rgba(34, 197, 94, 0.12);
+        color: #19713d;
+    }
+
+    .cp-filter-log-word {
+        margin: 0;
+        color: #18314d;
+        font-size: 26px;
+        font-weight: 900;
+        line-height: 1.2;
+        word-break: break-word;
+    }
+
+    .cp-filter-log-meta {
+        display: grid;
+        gap: 10px;
+    }
+
+    .cp-filter-log-message {
+        padding: 14px 16px;
+        border-radius: 18px;
+        background: rgba(15, 23, 42, 0.04);
+        border: 1px solid rgba(148, 163, 184, 0.18);
+        color: #21364f;
+        line-height: 1.9;
+        word-break: break-word;
+    }
+
+    .cp-filter-log-user {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+
+    .cp-filter-log-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 9px 12px;
+        border-radius: 14px;
+        background: rgba(255,255,255,.78);
+        border: 1px solid rgba(148, 163, 184, 0.18);
+        color: #4b627e;
+        font-size: 13px;
+    }
+
+    .cp-filter-log-chip strong {
+        color: #173255;
+        font-weight: 900;
+    }
+
+    .cp-filter-log-count {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 8px 11px;
+        border-radius: 999px;
+        background: rgba(24, 49, 77, 0.08);
+        color: #173255;
+        font-size: 12px;
+        font-weight: 800;
+        white-space: nowrap;
+    }
+
+    .cp-filter-log-empty {
+        grid-column: 1 / -1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        min-height: 190px;
+        padding: 24px;
+        border-radius: 22px;
+        border: 1px dashed rgba(148, 163, 184, 0.3);
+        background: linear-gradient(180deg, rgba(255,255,255,.65), rgba(242,247,255,.88));
+        color: var(--cp-muted);
+        text-align: center;
+    }
+
+    .cp-filter-log-empty i {
+        margin-bottom: 12px;
+        font-size: 28px;
+        color: #7b94b5;
+    }
+
+    .cp-filter-log-empty strong {
+        color: #18314d;
+        font-size: 18px;
+        margin-bottom: 6px;
     }
 
     #powers .sico {
@@ -1760,9 +2061,9 @@
 		<div class="cp-brand">
             <div class="cp-brand-badge"><i class="fa fa-shield"></i> Admin Control Center</div>
             <div class="cp-brand-title">لوحة التحكم</div>
-            <div class="cp-brand-sub">واجهة حديثة بخفة أعلى ولمسة فخمة مع الحفاظ على نفس الوظائف والأداء الحالي.</div>
         </div>
 		<ul class="nav nav-pills nav-stacked">
+			<li class="active"><a data-toggle="tab" onclick="dashboardTab();" href="#dashboard">داش بورد</a></li>
 
 			<li><a data-toggle="tab" onclick="fps();" href="#fps">السجل</a></li>
 			<li><a data-toggle="tab" onclick="actions();" href="#actions">الحالات</a></li>
@@ -1792,6 +2093,10 @@
 			
 			<li><a data-toggle="tab" onclick="micprovidersett(1);" href="#micprovidercp">تحديد مزود المايكات</a></li>
 			<li id='host' style="display:none"><a data-toggle="tab" onclick="hostin();" href="#hostin">الاضافات</a></li>
+			<li id='hostcleanupnav' style="display:none"><a data-toggle="tab" onclick="hostCleanupTab();" href="#hostcleanup">صيانة الاضافات</a></li>
+			<li id='hostcontrolsnav' style="display:none"><a data-toggle="tab" onclick="hostControlsTab();" href="#hostcontrols">مفاتيح الاضافات</a></li>
+			<li id='hostsettingsnav' style="display:none"><a data-toggle="tab" onclick="hostSettingsTab();" href="#hostsettings">روابط ونسخ الاضافات</a></li>
+			<li id='hostdomainsnav' style="display:none"><a data-toggle="tab" onclick="hostDomainsTab();" href="#hostdomains">دومينات وبيانات الاضافات</a></li>
 			
 
 			<!--
@@ -1806,31 +2111,107 @@
 
 	<div class="fl tab-content" id="m2">
         <div class="cp-topbar">
-            <div>
-                <h1 class="cp-topbar-title">Admin Dashboard</h1>
-                <div class="cp-topbar-sub">استلهام بصري من Smart Home Dashboard: أسطح راقية، عمق هادئ، وتنظيم حديث مع نفس السرعة الحالية.</div>
+            <div class="cp-topbar-main">
+                <h1 class="cp-topbar-title">لوحة التحكم</h1>
+                <div class="cp-topbar-sub">متابعة سريعة للحالة العامة وإدارة الأدوات من مكان واحد.</div>
             </div>
-            <div class="cp-topbar-actions">
-                <div class="cp-pill"><i class="fa fa-cube"></i><strong>Surface</strong><span>Layered Cards</span></div>
-                <div class="cp-pill"><i class="fa fa-sliders"></i><strong>Style</strong><span>Modern Control</span></div>
-                <div class="cp-pill"><i class="fa fa-line-chart"></i><strong>UX</strong><span>Fast & Clean</span></div>
-            </div>
-        </div>
-        <div class="cp-stat-grid">
-            <div class="cp-stat-card">
-                <strong>Modern Sidebar</strong>
-                <span>تنقل أوضح، حضور أقوى، وتوازن بصري أفخم</span>
-            </div>
-            <div class="cp-stat-card">
-                <strong>Layered Surfaces</strong>
-                <span>بطاقات متعددة الطبقات مستلهمة من لوحات التحكم الحديثة</span>
-            </div>
-            <div class="cp-stat-card">
-                <strong>Zero Heavy Scripts</strong>
-                <span>تحديث بصري فقط بدون أي حمل إضافي على الأداء</span>
+            <div class="cp-topbar-user">
+                <button type="button" id="cpProfileToggle" class="cp-profile-toggle">
+                    <img id="cpProfileAvatar" src="/pic.png" alt="profile">
+                    <span class="cp-profile-meta">
+                        <strong id="cpProfileName">العضو</strong>
+                        <small id="cpProfilePower">-</small>
+                    </span>
+                    <i class="fa fa-angle-down"></i>
+                </button>
+                <div id="cpProfileMenu" class="cp-profile-menu">
+                    <div class="cp-profile-card">
+                        <img id="cpProfileMenuAvatar" src="/pic.png" alt="profile">
+                        <div>
+                            <strong id="cpProfileMenuName">العضو</strong>
+                            <small id="cpProfileMenuTopic">-</small>
+                        </div>
+                    </div>
+                    <button type="button" class="cp-profile-logout" onclick="logoutCpSession();">
+                        <i class="fa fa-sign-out"></i>
+                        <span>تسجيل الخروج</span>
+                    </button>
+                </div>
             </div>
         </div>
         <div class="cp-shell">
+		<div id="dashboard" class="tab-pane fade in active">
+			<div class="dashboard-shell">
+				<section class="dashboard-hero">
+					<div class="dashboard-hero-copy">
+						<div class="dashboard-eyebrow">Dashboard</div>
+						<h2 class="dashboard-title">متابعة تشغيل الموقع</h2>
+						<p class="dashboard-lead">إحصائيات أساسية، حالة النظام، النسخة الاحتياطية، الكاش، وآخر العمليات الإدارية بشكل مباشر وواضح.</p>
+					</div>
+					<div class="dashboard-hero-side">
+						<div class="dashboard-glow"></div>
+						<div class="dashboard-spotlight-card">
+							<div class="dashboard-spotlight-head">ملخص سريع</div>
+							<div class="dashboard-spotlight-grid">
+								<div class="dashboard-spotlight-item">
+									<span>الاشتراك</span>
+									<strong id="dashboardFinishStateText">ساري</strong>
+									<small id="dashboardFinishDate">-</small>
+								</div>
+								<div class="dashboard-spotlight-item">
+									<span>النسخة الاحتياطية</span>
+									<strong id="dashboardBackupState">-</strong>
+									<small id="dashboardBackupTime">-</small>
+								</div>
+								<div class="dashboard-spotlight-item">
+									<span>آخر بناء كاش</span>
+									<strong id="dashboardCacheWarmupTime">-</strong>
+									<small>تحديث داخلي</small>
+								</div>
+								<div class="dashboard-spotlight-item">
+									<span>آخر مسح كاش</span>
+									<strong id="dashboardCachePurgeTime">-</strong>
+									<small>تنظيف داخلي</small>
+								</div>
+							</div>
+						</div>
+					</div>
+				</section>
+				<section id="dashboardStatsGrid" class="dashboard-metrics-grid">
+					<article class="dashboard-metric-card dashboard-metric-primary">
+						<div class="dashboard-metric-head">عدد الزوار</div>
+						<div class="dashboard-metric-value" id="gust">0</div>
+						<div class="dashboard-metric-foot">إجمالي الزوار المحفوظين في النظام</div>
+					</article>
+					<article class="dashboard-metric-card dashboard-metric-secondary">
+						<div class="dashboard-metric-head">عدد المستخدمين</div>
+						<div class="dashboard-metric-value" id="users">0</div>
+						<div class="dashboard-metric-foot">إجمالي الحسابات داخل الموقع</div>
+					</article>
+					<article class="dashboard-metric-card dashboard-metric-accent">
+						<div class="dashboard-metric-head">مشاهدات الموقع</div>
+						<div class="dashboard-metric-value" id="vistor">0</div>
+						<div class="dashboard-metric-foot">عدد المشاهدات الحالية والمحفوظة</div>
+					</article>
+				</section>
+				<section class="dashboard-main-grid">
+					<div class="dashboard-panel">
+						<div class="dashboard-panel-head">
+							<h3>حالة النظام</h3>
+							<p>مؤشرات التشغيل والميزات الأساسية للموقع.</p>
+						</div>
+						<div id="dashboardStatusGrid" class="dashboard-status-grid"></div>
+					</div>
+					<div class="dashboard-panel dashboard-panel-timeline">
+						<div class="dashboard-panel-head">
+							<h3>آخر النشاطات</h3>
+							<p>أحدث ما تم تنفيذه داخل لوحة التحكم.</p>
+						</div>
+						<div id="dashboardActivityList" class="dashboard-activity-list"></div>
+					</div>
+				</section>
+			</div>
+		</div>
 
 		<div id="fps" class="tab-pane fade  cpevents  " >
 			<input placeholder="البحث" id="fpsearch" value="" onchange="fps();">
@@ -2095,8 +2476,14 @@
 				</div>
 			</div>
 			<div class="cp-list-card">
-				<div class="cp-msg-list-title">آخر الكلمات الممنوعة</div>
-				<div id="fltred" class="break" style="width:100%;height:220px;"></div>
+				<div class="cp-filter-feed-head">
+					<div>
+						<div class="cp-msg-list-title">آخر الكلمات الممنوعة</div>
+						<div class="cp-filter-feed-sub">سجل مرئي لآخر الكلمات التي التقطها الفلتر مع تفاصيل الرسالة والعضو.</div>
+					</div>
+					<div id="fltredCount" class="cp-filter-feed-count"><i class="fa fa-shield"></i> 0 سجل</div>
+				</div>
+				<div id="fltred" class="break"></div>
 			</div>
 		</div>
 		
@@ -2296,13 +2683,13 @@
   </tbody>
 </table>
 
-				<br>
-				 <div id="gust">عدد الزوار : 0</div> 
-				<div id="users">عدد المستخدمين : 0</div>
-				 <div id="vistor">عدد مشاهدين الموقع : 0</div> 
             </div>
          
 		</div>
+		<div id="hostcleanup" class="tab-pane fade"></div>
+		<div id="hostcontrols" class="tab-pane fade"></div>
+		<div id="hostsettings" class="tab-pane fade"></div>
+		<div id="hostdomains" class="tab-pane fade"></div>
 		
 		<div id="sett" class="tab-pane fade">
 			<div class="border corner" style="padding:4px;">
@@ -2469,6 +2856,7 @@
 		</div>
 	</div>
     </div>
+    <div id="cpToastStack" class="cp-toast-stack" aria-live="polite" aria-atomic="true"></div>
 	<x id="lpop" style="display:none;">
 		<div style="height:100%;padding:4px;">
 			<table class="table table-condensed">
