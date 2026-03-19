@@ -11882,8 +11882,9 @@ io.on("connection", function (socket) {
         }
     });
 
-    function FilterChat(data) {
+    function FilterChat(data, meta) {
         if (data && UserInfo[socket.id]) {
+            meta = meta || {};
             const noletter1 = noletter.findIndex((x) => data.includes(x.v));
             const isfls = noletter.findIndex((x) => data.includes(x.v) && x.path == "amsgs");
             if (noletter1 != -1 && isfls == -1) {
@@ -11901,6 +11902,8 @@ io.on("connection", function (socket) {
                                 topic: UserInfo[socket.id].topic,
                                 v: noletter[noletter1].v,
                                 path: noletter[noletter1].path,
+                                source: meta.source || '',
+                                target: meta.target || '',
                                 time: new Date().getTime()
                             });
                             HistLetterRepo.getAll().then((hidv) => {
@@ -13435,7 +13438,9 @@ io.on("connection", function (socket) {
                             emitSocketMessage(io.to(UserInfo[socket.id].idroom), "msg", roomPayload);
                             queueRecentChatMessageCache("room", UserInfo[socket.id].idroom, roomPayload);
                             setImmediate(function () {
-                                FilterChat(data.data.msg);
+                                FilterChat(data.data.msg, {
+                                    source: "الغرفة: " + String(getname(UserInfo[socket.id].idroom) || UserInfo[socket.id].idroom || "غير معروفة")
+                                });
                                 if (!data.data.msg.includes("@")) {
                                     return;
                                 }
@@ -13751,7 +13756,9 @@ io.on("connection", function (socket) {
                                console.log(error) ;
                             }      
                         }
-                        FilterChat(data.data.msg);
+                        FilterChat(data.data.msg, {
+                            source: "الحائط"
+                        });
                         try {
                             const wallPayload = {
                                 numb: 1,
@@ -13985,7 +13992,9 @@ io.on("connection", function (socket) {
                                 ucol: senderBase.ucol,
                             });
                         }
-                        FilterChat(data.data.msg);
+                        FilterChat(data.data.msg, {
+                            source: "الحائط"
+                        });
 
                         const wallCardPayload = {
                             numb: 1,
@@ -14695,7 +14704,10 @@ io.on("connection", function (socket) {
 
 
                 if (UserInfo[socket.id].rep >= SiteSetting["pmlikes"]) {
-                    FilterChat(data.data.msg);
+                    FilterChat(data.data.msg, {
+                        source: "الخاص",
+                        target: UserInfo[data.data.id] ? UserInfo[data.data.id].topic : ""
+                    });
                     if (data.data.msg || data.data.link) {
                         const pmMsgLimit = getWallLikeNumber("lengthMsgPm", 250);
                         if (pmMsgLimit <= 0) {

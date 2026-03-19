@@ -1718,44 +1718,16 @@ function bansIs(){
 					}
 					return moment(n).format('YYYY-MM-DD HH:mm');
 				}
-				var grouped = {};
-				$.each(data, function(_, item){
-					var key = String(item.path || 'bmsgs') + '||' + String(item.v || '');
-					var rowTime = Number(item.time || 0);
-					if(!grouped[key]){
-						grouped[key] = {
-							v: item.v,
-							path: item.path || 'bmsgs',
-							msg: item.msg,
-							topic: item.topic,
-							ip: item.ip,
-							time: rowTime,
-							count: 1,
-							lastId: Number(item.id || 0)
-						};
-						return;
-					}
-					grouped[key].count += 1;
-					if(rowTime > Number(grouped[key].time || 0) || Number(item.id || 0) > Number(grouped[key].lastId || 0)){
-						grouped[key].msg = item.msg;
-						grouped[key].topic = item.topic;
-						grouped[key].ip = item.ip;
-						grouped[key].time = rowTime;
-						grouped[key].lastId = Number(item.id || 0);
-					}
-				});
-				var cards = Object.keys(grouped).map(function(key){
-					return grouped[key];
-				}).sort(function(a,b){
+				var cards = (data || []).slice().sort(function(a,b){
 					var ta = Number(a.time || 0);
 					var tb = Number(b.time || 0);
 					if(tb !== ta){
 						return tb - ta;
 					}
-					return Number(b.lastId || 0) - Number(a.lastId || 0);
+					return Number(b.id || 0) - Number(a.id || 0);
 				});
 				$('#fltred').html('');
-				$('#fltredCount').html('<i class="fa fa-shield"></i> ' + cards.length + ' كلمة | ' + (data.length || 0) + ' رصد');
+				$('#fltredCount').html('<i class="fa fa-shield"></i> ' + cards.length + ' رصد');
 				if(!cards.length){
 					$('#fltred').html('<div class="cp-filter-log-empty"><i class="fa fa-inbox"></i><strong>لا توجد كلمات ملتقطة بعد</strong><span>عندما يلتقط الفلتر أي كلمة ستظهر هنا بشكل منظم وواضح.</span></div>');
 					return;
@@ -1771,11 +1743,12 @@ function bansIs(){
 									'<h4 class="cp-filter-log-word">' + esc(e.v) + '</h4>' +
 									'<div class="cp-filter-feed-sub">آخر رصد: ' + esc(formatLogTime(e.time)) + '</div>' +
 								'</div>' +
-								'<div class="cp-filter-log-count"><i class="fa fa-repeat"></i> ' + esc(e.count) + ' مرة</div>' +
 							'</div>' +
 							'<div class="cp-filter-log-meta">' +
 								'<div class="cp-filter-log-message">' + esc(e.msg) + '</div>' +
 								'<div class="cp-filter-log-user">' +
+									(e.source ? '<div class="cp-filter-log-chip"><i class="fa fa-map-marker"></i> <strong>' + esc(e.source) + '</strong></div>' : '') +
+									(e.target ? '<div class="cp-filter-log-chip"><i class="fa fa-share"></i> <strong>إلى ' + esc(e.target) + '</strong></div>' : '') +
 									'<div class="cp-filter-log-chip"><i class="fa fa-user"></i> <strong>' + esc(e.topic) + '</strong></div>' +
 									'<div class="cp-filter-log-chip"><i class="fa fa-globe"></i> <strong>' + esc(e.ip) + '</strong></div>' +
 								'</div>' +

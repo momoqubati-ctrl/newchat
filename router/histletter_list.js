@@ -28,6 +28,8 @@ class GetHistLetter {
       topic VARCHAR(255),
       v VARCHAR(255),
       path VARCHAR(255),
+      source VARCHAR(255),
+      target VARCHAR(255),
       time VARCHAR(255))`;
         if (this._createTablePromise) {
             return this._createTablePromise;
@@ -35,6 +37,8 @@ class GetHistLetter {
         this._createTablePromise = this.dao.run(sql).then(() => {
             return Promise.all([
                 this.ensureColumn("path", "VARCHAR(255)"),
+                this.ensureColumn("source", "VARCHAR(255)"),
+                this.ensureColumn("target", "VARCHAR(255)"),
                 this.ensureColumn("time", "VARCHAR(255)")
             ]);
         });
@@ -44,7 +48,7 @@ class GetHistLetter {
     create(data) {
         if (data) {
             return this.createTable().then(() => {
-                return this.dao.run("INSERT INTO histletter (ip,msg,topic,v,path,time) VALUES (?,?,?,?,?,?)", [data.ip, data.msg, data.topic, data.v, data.path || '', data.time || '']);
+                return this.dao.run("INSERT INTO histletter (ip,msg,topic,v,path,source,target,time) VALUES (?,?,?,?,?,?,?,?)", [data.ip, data.msg, data.topic, data.v, data.path || '', data.source || '', data.target || '', data.time || '']);
             });
         }
     }
