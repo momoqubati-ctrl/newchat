@@ -796,6 +796,73 @@
         cursor: not-allowed;
     }
 
+    .pop {
+        border: 1px solid #d8e3f0 !important;
+        border-radius: 24px !important;
+        background: linear-gradient(180deg, rgba(255,255,255,0.98), rgba(246,249,255,0.97)) !important;
+        box-shadow: 0 28px 60px rgba(8, 17, 34, 0.24), 0 8px 22px rgba(8, 17, 34, 0.12) !important;
+        backdrop-filter: none !important;
+        overflow: hidden;
+    }
+
+    .pophead {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        min-height: 54px;
+        padding: 10px 14px !important;
+        background: linear-gradient(135deg, #2f6fa8, #1d4d79) !important;
+        color: #fff !important;
+        border-bottom: 1px solid rgba(255,255,255,0.16);
+        border-radius: 24px 24px 0 0 !important;
+        text-shadow: none !important;
+        font-weight: 700 !important;
+    }
+
+    .popbody {
+        padding: 14px !important;
+        background: transparent !important;
+        color: #16314d !important;
+        overflow: auto;
+    }
+
+    .popbody table,
+    .popbody .table {
+        background: rgba(255,255,255,0.96) !important;
+        box-shadow: 0 12px 28px rgba(10, 20, 36, 0.08);
+    }
+
+    .popbody th,
+    .popbody td {
+        color: #16314d !important;
+        background: rgba(255,255,255,0.94) !important;
+    }
+
+    .popbody .label,
+    .popbody .btn,
+    .popbody input,
+    .popbody select,
+    .popbody textarea {
+        position: relative;
+        z-index: 1;
+    }
+
+    .pop .phide {
+        min-width: 44px;
+        min-height: 44px;
+        padding: 0 !important;
+        border-radius: 50% !important;
+        border: 1px solid rgba(255,255,255,0.32) !important;
+        background: linear-gradient(180deg, #ffe8e3, #ffd1c8) !important;
+        color: #a63f34 !important;
+        box-shadow: 0 10px 22px rgba(0,0,0,0.12), inset 0 1px 0 rgba(255,255,255,0.7) !important;
+    }
+
+    .pop .phide i {
+        margin: 0 !important;
+    }
+
     #fps .prevpage,
     #fps .nextpage,
     #actions .prevpages,
@@ -1063,6 +1130,20 @@
         td {
             font-size: 12px !important;
             padding: 8px 5px;
+        }
+
+        .pop {
+            border-radius: 18px !important;
+        }
+
+        .pophead {
+            min-height: 48px;
+            padding: 8px 10px !important;
+            border-radius: 18px 18px 0 0 !important;
+        }
+
+        .popbody {
+            padding: 10px !important;
         }
     }
 </style>
