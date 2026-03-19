@@ -805,6 +805,13 @@
         overflow: hidden;
     }
 
+    .pop-overlay {
+        position: fixed;
+        inset: 0;
+        background: rgba(9, 18, 34, 0.42);
+        backdrop-filter: blur(6px);
+    }
+
     .pophead {
         display: flex;
         align-items: center;
@@ -818,6 +825,9 @@
         border-radius: 24px 24px 0 0 !important;
         text-shadow: none !important;
         font-weight: 700 !important;
+        position: sticky;
+        top: 0;
+        z-index: 3;
     }
 
     .popbody {

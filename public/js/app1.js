@@ -432,7 +432,9 @@ $('#btnSystem').click(function(){
 					case 'show':
 						if (this.parent().hasClass('popbody') == false) { this.pop(); }
 						$('.pop').css('z-index', 2000);
+						$('.pop-overlay').css('z-index', 1999).hide();
 						this.parent().parent().css('z-index', 2001)
+						this.parent().parent().siblings('.pop-overlay').show();
 						this.parent().parent().css('display', '');
 						$(window).trigger('resize');
 
@@ -440,40 +442,53 @@ $('#btnSystem').click(function(){
 						break;
 					case 'hide':
 						this.parent().parent().css('display', 'none');
+						this.parent().parent().siblings('.pop-overlay').hide();
 						return this;
 						break;
 						return this;
 					case 'remove':
+						this.parent().parent().siblings('.pop-overlay').remove();
 						this.parent().parent().remove();
 						return this;
 						break;
 				}
 				var settings = $.extend({
 					// These are the defaults.
-					width: '50%', height: '50%', top: '5px', left: '5px',
+					width: '50%', height: '50%', top: '50%', left: '50%',
 					title: "",
 					close: 'hide',
-					bg: $(document.body).css('background-color')
+					bg: $(document.body).css('background-color'),
+					center: true,
+					position: 'fixed'
 				}, options);
 
-				var popup = $('<div class="pop corner" style="border:1px solid lightgrey;display:none;max-width:95%;position:absolute;z-index:2000;top:' + settings.top + ';left:' + settings.left + '"></div>')
-				.css({ "background-color": settings.bg, "width": settings.width, "height": settings.height });
+				var overlay = $('<div class="pop-overlay" style="display:none;"></div>');
+				var popup = $('<div class="pop corner" style="border:1px solid lightgrey;display:none;max-width:95%;z-index:2000;"></div>')
+				.css({
+					"background-color": settings.bg,
+					"width": settings.width,
+					"height": settings.height,
+					"position": settings.position,
+					"top": settings.top,
+					"left": settings.left,
+					"transform": settings.center ? 'translate(-50%, -50%)' : 'none'
+				});
 				var pophead = $('<div class="pophead dots corner bg-primary" style="padding:2px;width:100%!important;"></div>').first();
 				var popbody = $('<div style="margin-top:-5px;" class="popbody"></div>');
-				var oldpar = this.parent();
 				popbody.append(this);
 				pophead.html(settings.title);
 				pophead.prepend('<span onclick="$(this).pop(\'' + settings.close + '\')" class="phide pull-right clickable border label label-danger"><i class="fa fa-times"></i></span>')
 				popup.on('resize', function () { popbody.css('height', popup.height() - pophead.outerHeight(true) + 'px'); });
+				overlay.on('click', function(){
+					if(settings.close === 'remove'){
+						popbody.children(0).pop('remove');
+					}else{
+						popbody.children(0).pop('hide');
+					}
+				});
 				popup.append(pophead);
 				popup.append(popbody);
-
-				if (oldpar.length == 0) {
-					$(document.body).append(popup);
-				}
-				else {
-					oldpar.append(popup);
-				}
+				$(document.body).append(overlay).append(popup);
 				// Greenify the collection based on the settings variable.
 				return this;
 			};}( jQuery ));
@@ -524,7 +539,7 @@ $('#btnSystem').click(function(){
 						alert(data.msg)
 					});
 				});
-				ht.pop({left:'20%',width:'340px',height:'80%',close:'remove',title:lg.t} ).pop('show');
+				ht.pop({width:'360px',height:'80%',close:'remove',title:lg.t,center:true} ).pop('show');
 			}
 		}
 		function powerchange(){
