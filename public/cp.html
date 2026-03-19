@@ -438,18 +438,44 @@
     }
 
     .label {
-        border-radius: 12px;
-        padding: 8px 12px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        min-height: 38px;
+        padding: 8px 14px;
+        border-radius: 14px;
+        border: 1px solid #dce6f2;
+        background: linear-gradient(180deg, #ffffff, #f3f8ff);
+        color: #183350 !important;
+        font-weight: 700 !important;
+        letter-spacing: .1px;
+        box-shadow: 0 10px 24px rgba(10, 20, 36, 0.06), inset 0 1px 0 rgba(255,255,255,0.92);
     }
 
     .label-info {
-        background: linear-gradient(135deg, var(--cp-primary-2), var(--cp-primary)) !important;
+        background: linear-gradient(135deg, #1ab8b1, #0f6d68) !important;
+        border-color: rgba(15,109,104,0.22) !important;
         color: #fff !important;
+        box-shadow: 0 12px 26px rgba(15, 109, 104, 0.22), inset 0 1px 0 rgba(255,255,255,0.18);
     }
 
     .label-primary {
-        background: #edf4ff !important;
+        background: linear-gradient(180deg, #f8fbff, #e8f0fb) !important;
+        border-color: #d8e3f0 !important;
         color: #18406e !important;
+    }
+
+    .label-danger {
+        background: linear-gradient(135deg, #ffebe8, #ffd6d1) !important;
+        border-color: #f4c0ba !important;
+        color: #a53f35 !important;
+    }
+
+    .label-success {
+        background: linear-gradient(135deg, #ebfff1, #d5f6df) !important;
+        border-color: #bfe9ca !important;
+        color: #257449 !important;
     }
 
     .cp-section-card,
@@ -466,16 +492,92 @@
     }
 
     .btn {
+        display: inline-flex !important;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        min-height: 40px;
+        padding: 9px 16px !important;
         border-radius: 14px !important;
-        box-shadow: none !important;
-        transition: transform .16s ease, box-shadow .16s ease, opacity .16s ease;
+        border: 1px solid #d7e1ee !important;
+        background: linear-gradient(180deg, #ffffff, #edf4ff) !important;
+        color: #17324d !important;
+        text-shadow: none !important;
+        box-shadow: 0 12px 24px rgba(10, 20, 36, 0.08), inset 0 1px 0 rgba(255,255,255,0.9) !important;
+        transition: transform .16s ease, box-shadow .16s ease, opacity .16s ease, filter .16s ease;
     }
 
     .btn:hover,
     .btn:focus {
         transform: translateY(-1px);
-        box-shadow: 0 8px 22px rgba(15, 109, 104, 0.14) !important;
+        box-shadow: 0 16px 28px rgba(15, 109, 104, 0.12), inset 0 1px 0 rgba(255,255,255,0.92) !important;
+        filter: saturate(1.04);
         background-position: 0 !important;
+    }
+
+    .btn:active {
+        transform: translateY(0);
+        box-shadow: 0 8px 18px rgba(10, 20, 36, 0.08), inset 0 1px 0 rgba(255,255,255,0.88) !important;
+    }
+
+    .btn-info {
+        background: linear-gradient(135deg, #36c5f4, #1793d2) !important;
+        border-color: rgba(23,147,210,0.28) !important;
+        color: #fff !important;
+        box-shadow: 0 14px 26px rgba(23, 147, 210, 0.22), inset 0 1px 0 rgba(255,255,255,0.18) !important;
+    }
+
+    .btn-primary {
+        background: linear-gradient(135deg, #4f7fd8, #24538f) !important;
+        border-color: rgba(36,83,143,0.28) !important;
+        color: #fff !important;
+        box-shadow: 0 14px 26px rgba(36, 83, 143, 0.22), inset 0 1px 0 rgba(255,255,255,0.18) !important;
+    }
+
+    .btn-success {
+        background: linear-gradient(135deg, #57c66d, #2e9444) !important;
+        border-color: rgba(46,148,68,0.28) !important;
+        color: #fff !important;
+        box-shadow: 0 14px 26px rgba(46, 148, 68, 0.22), inset 0 1px 0 rgba(255,255,255,0.18) !important;
+    }
+
+    .btn-warning {
+        background: linear-gradient(135deg, #ffbf47, #ee8f12) !important;
+        border-color: rgba(238,143,18,0.3) !important;
+        color: #fff !important;
+        box-shadow: 0 14px 26px rgba(238, 143, 18, 0.22), inset 0 1px 0 rgba(255,255,255,0.18) !important;
+    }
+
+    .btn-danger {
+        background: linear-gradient(135deg, #ff6d63, #d93b34) !important;
+        border-color: rgba(217,59,52,0.28) !important;
+        color: #fff !important;
+        box-shadow: 0 14px 26px rgba(217, 59, 52, 0.22), inset 0 1px 0 rgba(255,255,255,0.18) !important;
+    }
+
+    .btn-default {
+        background: linear-gradient(180deg, #ffffff, #edf4ff) !important;
+        border-color: #d7e1ee !important;
+        color: #17324d !important;
+    }
+
+    .btn.btn-xs,
+    .btn.btn-sm,
+    .minix,
+    .btn.fa {
+        min-height: 36px;
+        min-width: 36px;
+        padding: 8px 12px !important;
+        border-radius: 12px !important;
+    }
+
+    .btn.fa {
+        font-size: 13px !important;
+    }
+
+    .btn + .btn,
+    .label + .label {
+        margin-right: 6px;
     }
 
     input[type="text"],
@@ -483,20 +585,28 @@
     input[type="password"],
     select,
     textarea {
-        border-radius: 14px !important;
-        border: 1px solid #d6dfeb !important;
-        background: #fff !important;
+        min-height: 44px;
+        border-radius: 16px !important;
+        border: 1px solid #d8e3f0 !important;
+        background: linear-gradient(180deg, #ffffff, #f7faff) !important;
         color: #0f233f !important;
-        padding: 10px 12px !important;
-        box-shadow: inset 0 1px 2px rgba(8, 15, 30, 0.04);
+        padding: 11px 14px !important;
+        font-weight: 700;
+        box-shadow: inset 0 1px 2px rgba(8, 15, 30, 0.04), 0 8px 20px rgba(10, 20, 36, 0.04);
+    }
+
+    input::placeholder,
+    textarea::placeholder {
+        color: #93a4bc;
+        font-weight: 700;
     }
 
     input:focus,
     select:focus,
     textarea:focus {
         outline: none !important;
-        border-color: rgba(20, 166, 160, 0.65) !important;
-        box-shadow: 0 0 0 4px rgba(20, 166, 160, 0.12) !important;
+        border-color: rgba(20, 166, 160, 0.58) !important;
+        box-shadow: 0 0 0 4px rgba(20, 166, 160, 0.12), 0 14px 28px rgba(20, 166, 160, 0.08) !important;
     }
 
     th {
