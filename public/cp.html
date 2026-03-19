@@ -285,14 +285,16 @@
 
     .cp-topbar,
     .cp-shell,
-    #m2 > .tab-pane {
+    #m2 > .tab-pane,
+    .cp-shell > .tab-pane {
         position: relative;
         overflow: hidden;
     }
 
     .cp-topbar::before,
     .cp-shell::before,
-    #m2 > .tab-pane::before {
+    #m2 > .tab-pane::before,
+    .cp-shell > .tab-pane::before {
         content: "";
         position: absolute;
         inset: 0;
@@ -313,7 +315,8 @@
             radial-gradient(circle at 100% 0%, rgba(227,169,59,0.08), transparent 16%);
     }
 
-    #m2 > .tab-pane::before {
+    #m2 > .tab-pane::before,
+    .cp-shell > .tab-pane::before {
         top: 0;
         left: 0;
         right: 0;
@@ -404,7 +407,8 @@
         pointer-events: none;
     }
 
-    #m2 > .tab-pane {
+    #m2 > .tab-pane,
+    .cp-shell > .tab-pane {
         padding: 20px;
         border-radius: 28px;
         background: var(--cp-panel);
@@ -413,12 +417,15 @@
         backdrop-filter: blur(10px);
     }
 
-    #m2 > .tab-pane.fade {
+    #m2 > .tab-pane.fade,
+    .cp-shell > .tab-pane.fade {
         display: none;
     }
 
     #m2 > .tab-pane.active,
-    #m2 > .tab-pane.in {
+    #m2 > .tab-pane.in,
+    .cp-shell > .tab-pane.active,
+    .cp-shell > .tab-pane.in {
         display: block;
     }
 
@@ -589,7 +596,8 @@
             grid-template-columns: 1fr;
         }
 
-        #m2 > .tab-pane {
+        #m2 > .tab-pane,
+        .cp-shell > .tab-pane {
             padding: 14px;
             border-radius: 20px;
         }
