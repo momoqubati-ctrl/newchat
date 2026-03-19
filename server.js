@@ -5305,6 +5305,10 @@ if (!fs.existsSync("uploads/site")) {
     fs.mkdirSync("uploads/site");
 }
 
+if (!fs.existsSync("uploads/entry_slides")) {
+    fs.mkdirSync("uploads/entry_slides");
+}
+
 if (!fs.existsSync("uploads/picroom")) {
     fs.mkdirSync("uploads/picroom");
 }
@@ -5437,11 +5441,14 @@ app.post("/upload", function (req, res) {
             UsersRepo.getByToken(req.query["token"]).then(function (data) {
                 if (data && VerAdminPanel(data.power)) {
                     if (VerOwner(data.power)) {
+                        const uploadState = String(req.query["state"] || "").trim();
                         if (req.query["state"] == 'banner' || req.query["state"] == 'logo') {
                             islink = '/site';
                         } else {
-                            islink = "/" + req.query["state"];
+                            islink = "/" + uploadState;
                         };
+                        const uploadFolder = String(islink || "").replace(/^\//, "");
+                        const uploadPath = path.join("uploads", uploadFolder);
                         upload(req, res, function (err) {
                             if (err) {
                                 res.sendStatus(401);
@@ -5462,19 +5469,32 @@ app.post("/upload", function (req, res) {
                                     return;
                                 };
                                 void (async () => {
-                                    const image = await readImageSafe("uploads/" + islink + "/" + req.file["filename"]);
-                                    if (!image) {
-                                        return;
+                                    try {
+                                        const filePath = path.join(uploadPath, req.file["filename"]);
+                                        if (uploadState === "entry_slides") {
+                                            const image = await readImageSafe(filePath);
+                                            if (image && !req.file["filename"].toLowerCase().includes(".gif")) {
+                                                await writeImageSafe(image, filePath);
+                                            }
+                                            removeOtherEntrySlideFiles(req.file["filename"]);
+                                            await refreshSiteCacheAfterAssetChange({ by: data.username, ip: data.ip });
+                                            savestate({ state: "رفع صورة وضع الابتوب", topic: data.topic, topic1: data.username, room: "", ip: data.ip, time: new Date().getTime() });
+                                        } else {
+                                            const image = await readImageSafe(filePath);
+                                            if (image) {
+                                                if (req.file["filename"].includes("gif")) {
+                                                    await resizeWriteImageSafe(image, 100, 100, path.join(uploadPath, req.file["filename"].replace("gif", "jpg.jpg")));
+                                                } else {
+                                                    await writeImageSafe(image, filePath);
+                                                    await resizeWriteImageSafe(image, 100, 100, path.join(uploadPath, req.file["filename"] + ".jpg"));
+                                                }
+                                            }
+                                        }
+                                    } catch (error) {
+                                        console.log(error);
                                     }
-                                    if (req.file["filename"].includes("gif")) {
-                                        await resizeWriteImageSafe(image, 100, 100, "uploads/" + islink + "/" + req.file["filename"].replace("gif", "jpg.jpg"));
-                                    } else {
-                                        await writeImageSafe(image, "uploads/" + islink + "/" + req.file["filename"]);
-                                        await resizeWriteImageSafe(image, 100, 100, "uploads/" + islink + "/" + req.file["filename"] + ".jpg");
-                                    }
+                                    res.end(JSON.stringify({ err: false, msg: req.file["filename"] }));
                                 })();
-    
-                                res.end(JSON.stringify({ err: false, msg: req.file["filename"] }));
                             }
                         });
                     } else {
@@ -6338,7 +6358,14 @@ function getEntrySlides() {
         }
         const slides = fs
             .readdirSync(slidesDir)
-            .filter((fileName) => allowed.has(path.extname(fileName).toLowerCase()))
+            .filter((fileName) => allowed.has(path.extname(fileName).toLowerCase()) && !/\.jpg\.jpg$/i.test(fileName))
+            .sort(function (a, b) {
+                try {
+                    return fs.statSync(path.join(slidesDir, b)).mtimeMs - fs.statSync(path.join(slidesDir, a)).mtimeMs;
+                } catch (error) {
+                    return String(b).localeCompare(String(a));
+                }
+            })
             .slice(0, 12)
             .map((fileName) => "/entry_slides/" + fileName);
         EntrySlidesCache = { expiresAt: now + HOME_PAGE_CACHE_TTL_MS, data: slides };
@@ -6348,6 +6375,65 @@ function getEntrySlides() {
         EntrySlidesCache = { expiresAt: now + 5000, data: [] };
         return [];
     }
+}
+
+function clearEntrySlidesCache() {
+    EntrySlidesCache = { expiresAt: 0, data: [] };
+}
+
+function listEntrySlideFiles() {
+    const slidesDir = path.join(__dirname, "uploads", "entry_slides");
+    const allowed = new Set([".jpg", ".jpeg", ".png", ".gif", ".webp", ".bmp"]);
+    try {
+        if (!fs.existsSync(slidesDir)) {
+            return [];
+        }
+        return fs
+            .readdirSync(slidesDir)
+            .filter((fileName) => allowed.has(path.extname(fileName).toLowerCase()) && !/\.jpg\.jpg$/i.test(fileName));
+    } catch (error) {
+        console.log("entry slide files read failed:", error.message);
+        return [];
+    }
+}
+
+function removeOtherEntrySlideFiles(keepFileName) {
+    const slidesDir = path.join(__dirname, "uploads", "entry_slides");
+    listEntrySlideFiles().forEach(function (fileName) {
+        if (fileName === keepFileName) {
+            return;
+        }
+        try {
+            fs.unlinkSync(path.join(slidesDir, fileName));
+        } catch (error) {}
+    });
+    clearEntrySlidesCache();
+}
+
+function removeAllEntrySlideFiles() {
+    const slidesDir = path.join(__dirname, "uploads", "entry_slides");
+    listEntrySlideFiles().forEach(function (fileName) {
+        try {
+            fs.unlinkSync(path.join(slidesDir, fileName));
+        } catch (error) {}
+    });
+    clearEntrySlidesCache();
+}
+
+function getEntrySlideAdminPayload() {
+    const slides = getEntrySlides();
+    if (!slides.length) {
+        return { exists: false, url: "" };
+    }
+    return { exists: true, url: slides[0] };
+}
+
+function refreshSiteCacheAfterAssetChange(meta) {
+    return publishInternalCachePurge(meta).then(function () {
+        return publishInternalCacheWarmup(meta).catch(function () {});
+    }).catch(function () {
+        return null;
+    });
 }
 
 function getSiteScriptJson(siteScriptName, callback) {
@@ -7642,6 +7728,24 @@ app.get("/cp/cp.nd", function (req, res) {
                         });
                     };
                     res.end(JSON.stringify({ err: false, msg: req.query.tar + "/" + req.query.pid }));
+                } else if (req.query.cmd == "entry_slide_get") {
+                    if (MyCpA != -1 && !ShowPowers[MyCpA].owner) {
+                        res.end(JSON.stringify({ err: true, msg: "لا تملك صلاحية" }));
+                        return;
+                    }
+                    res.end(JSON.stringify({ err: false, data: getEntrySlideAdminPayload() }));
+                } else if (req.query.cmd == "entry_slide_del") {
+                    if (MyCpA != -1 && !ShowPowers[MyCpA].owner) {
+                        res.end(JSON.stringify({ err: true, msg: "لا تملك صلاحية" }));
+                        return;
+                    }
+                    removeAllEntrySlideFiles();
+                    refreshSiteCacheAfterAssetChange({ by: data.username, ip: data.ip }).then(function () {
+                        savestate({ state: "حذف صورة وضع الابتوب", topic: data.topic, topic1: data.username, room: "", ip: data.ip, time: new Date().getTime() });
+                        res.end(JSON.stringify({ err: false, msg: "تم حذف صورة وضع الابتوب" }));
+                    }).catch(function () {
+                        res.end(JSON.stringify({ err: false, msg: "تم حذف صورة وضع الابتوب" }));
+                    });
                 } else if (req.query.cmd == "gifts_git_get") {
                     if (MyCpA != -1 && !ShowPowers[MyCpA].owner) {
                         res.end(JSON.stringify({ err: true, msg: "لا تملك صلاحية" }));

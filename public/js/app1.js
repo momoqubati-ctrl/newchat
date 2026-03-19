@@ -2131,6 +2131,56 @@ $('#sett_head').val(data1.setthead);
 					ht.find('a').attr('pid','/emo/'+e);
 					pico.append(ht); 
 				});
+				loadEntrySlidePreview();
+			});
+		}
+		function cacheBustAsset(url){
+			if(!url){
+				return '';
+			}
+			return url + (url.indexOf('?') === -1 ? '?' : '&') + 'v=' + Date.now();
+		}
+		function renderEntrySlidePreview(slideUrl){
+			if(slideUrl){
+				$('.p-entry-slide').attr('src',cacheBustAsset(slideUrl)).show();
+				$('.p-entry-slide-empty').hide();
+				$('.entry-slide-delete').show();
+			}else{
+				$('.p-entry-slide').attr('src','').hide();
+				$('.p-entry-slide-empty').show();
+				$('.entry-slide-delete').hide();
+			}
+		}
+		function loadEntrySlidePreview(){
+			$.get('cp.nd?cmd=entry_slide_get&token=' + token + '&rnd=' + Date.now(), function(d){
+				var data = JSON.parse(d || '{}');
+				if(data.err === true){
+					renderEntrySlidePreview('');
+					return;
+				}
+				renderEntrySlidePreview(data.data && data.data.exists ? data.data.url : '');
+			});
+		}
+		function u_entry_slide(fn){
+			if(!fn){
+				alert('فشل رفع الصوره');
+				return;
+			}
+			renderEntrySlidePreview('/entry_slides/' + fn);
+			alert('تم رفع صورة وضع الابتوب وتحديث الكاش');
+		}
+		function del_entry_slide(){
+			if(!confirm('هل تريد حذف صورة وضع الابتوب؟')){
+				return;
+			}
+			$.get('cp.nd?cmd=entry_slide_del&token=' + token + '&rnd=' + Date.now(), function(d){
+				var data = JSON.parse(d || '{}');
+				if(data.err){
+					alert(data.msg || 'فشل حذف الصورة');
+					return;
+				}
+				renderEntrySlidePreview('');
+				alert(data.msg || 'تم حذف الصورة');
 			});
 		}
 		function micprovidersett(dom){
