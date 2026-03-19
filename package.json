@@ -12,7 +12,8 @@
     "perf:clinic:doctor": "clinic doctor -- node server.js",
     "perf:clinic:flame": "clinic flame -- node server.js",
     "loadtest:create-users": "node scripts/create-load-users.js",
-    "loadtest:chat": "node scripts/load-chat-users.js"
+    "loadtest:chat": "node scripts/load-chat-users.js",
+    "bots:create-talking": "node scripts/create-talking-bots.js"
   },
   "dependencies": {
     "@citoyasha/yt-search": "^1.0.1",
