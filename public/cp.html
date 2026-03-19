@@ -796,6 +796,68 @@
         cursor: not-allowed;
     }
 
+    .cp-msg-composer {
+        max-width: 760px;
+        margin-bottom: 18px;
+        padding: 18px;
+        border-radius: 24px;
+        background: linear-gradient(180deg, rgba(255,255,255,0.98), rgba(243,247,255,0.94));
+        border: 1px solid #dfe8f4;
+        box-shadow: inset 0 1px 0 rgba(255,255,255,0.92), 0 16px 36px rgba(8, 17, 34, 0.06);
+    }
+
+    .cp-msg-head {
+        margin-bottom: 14px;
+    }
+
+    .cp-msg-title {
+        margin: 0 0 6px;
+        color: #16314d;
+        font-size: 20px !important;
+        font-weight: 800 !important;
+    }
+
+    .cp-msg-sub {
+        color: #70839e;
+        font-size: 13px !important;
+        line-height: 1.8;
+    }
+
+    .cp-msg-grid {
+        display: grid;
+        gap: 12px;
+    }
+
+    .cp-msg-field {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    .cp-msg-field textarea {
+        min-height: 108px;
+        resize: vertical;
+    }
+
+    .cp-msg-actions {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+        margin-top: 6px;
+    }
+
+    .cp-msg-actions .btn {
+        min-width: 220px;
+    }
+
+    .cp-msg-list-title {
+        display: inline-block;
+        margin: 6px 0 10px;
+        color: #1a3553;
+        font-size: 18px !important;
+        font-weight: 800 !important;
+    }
+
     .pop {
         border: 1px solid #d8e3f0 !important;
         border-radius: 24px !important;
@@ -1065,6 +1127,20 @@
         .cp-dt-table-scroll {
             margin: 0 -4px;
             padding: 0 4px 6px;
+        }
+
+        .cp-msg-composer {
+            padding: 14px;
+            border-radius: 18px;
+        }
+
+        .cp-msg-title {
+            font-size: 18px !important;
+        }
+
+        .cp-msg-actions .btn {
+            width: 100%;
+            min-width: 0;
         }
 
         .table,
@@ -1585,12 +1661,27 @@
 		<div id="subs" class="tab-pane fade"></div>
 		
 		<div id="msgs" class="tab-pane fade  msgs">
-			<input class="msgt" placeholder="عنوان الرساله">
-			<br> 
-			<textarea class="msgm" placeholder="الرساله" maxlength="250"></textarea>
-			<br><button style="margin:5px;width:200px;" onclick="msgsit('w',$('.msgt').val(),$('.msgm').val());" class="fa fa-check btn btn-success">إضافه ألى رسائل الترحيب</button>
-			<br><button style="margin:5px;width:200px;" onclick="msgsit('d',$('.msgt').val(),$('.msgm').val());" class="fa fa-check btn btn-danger">إضافه ألى الرسائل اليوميه</button>
-			<br><b>الرسائل</b><br>
+			<div class="cp-msg-composer">
+				<div class="cp-msg-head">
+					<div class="cp-msg-title">إدارة الرسائل</div>
+					<div class="cp-msg-sub">اكتب عنوان الرسالة ومحتواها ثم اختر إضافتها إلى رسائل الترحيب أو الرسائل اليومية.</div>
+				</div>
+				<div class="cp-msg-grid">
+					<div class="cp-msg-field">
+						<label class="label label-primary">عنوان الرسالة</label>
+						<input class="msgt" placeholder="عنوان الرسالة">
+					</div>
+					<div class="cp-msg-field">
+						<label class="label label-primary">نص الرسالة</label>
+						<textarea class="msgm" placeholder="اكتب الرسالة هنا بشكل واضح ومباشر..." maxlength="250"></textarea>
+					</div>
+					<div class="cp-msg-actions">
+						<button onclick="msgsit('w',$('.msgt').val(),$('.msgm').val());" class="fa fa-check btn btn-success">إضافة إلى رسائل الترحيب</button>
+						<button onclick="msgsit('d',$('.msgt').val(),$('.msgm').val());" class="fa fa-bolt btn btn-danger">إضافة إلى الرسائل اليومية</button>
+					</div>
+				</div>
+			</div>
+			<div class="cp-msg-list-title">الرسائل</div>
 		</div>
 		
 		<div id="giftsgit" class="tab-pane fade">
