@@ -914,10 +914,28 @@ $('#btnSystem').click(function(){
 		const power = $('#rankbot').val() || '';
 		const message = $('#msgbot').val() || 'مرحبا بكم';
 		const prefix = ($('#nameb').val() || 'صادق').trim() || 'صادق';
-		$.get('cp.nd?cmd=addbots100&token='+token+'&room='+encodeURIComponent(room)+'&country='+encodeURIComponent(country)+'&status='+encodeURIComponent(status)+'&power='+encodeURIComponent(power)+'&message='+encodeURIComponent(message)+'&prefix='+encodeURIComponent(prefix),function(d){
+		const reqUrl = 'cp.nd?cmd=addbots100&token='+token+'&room='+encodeURIComponent(room)+'&country='+encodeURIComponent(country)+'&status='+encodeURIComponent(status)+'&power='+encodeURIComponent(power)+'&message='+encodeURIComponent(message)+'&prefix='+encodeURIComponent(prefix);
+		console.log('[BOTS100] request', {
+			room: room,
+			country: country,
+			status: status,
+			power: power,
+			message: message,
+			prefix: prefix,
+			url: reqUrl
+		});
+		$.get(reqUrl,function(d){
+		console.log('[BOTS100] response:raw', d);
 		var data=JSON.parse(d);
+		console.log('[BOTS100] response:json', data);
 				alert(data.msg);
 		   bots();
+		}).fail(function(xhr){
+		console.log('[BOTS100] response:fail', {
+			status: xhr && xhr.status,
+			responseText: xhr && xhr.responseText
+		});
+		alert('فشل طلب إضافة 100 وهمي ناطق');
 		});
 		};
 

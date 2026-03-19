@@ -8694,11 +8694,20 @@ app.get("/cp/cp.nd", function (req, res) {
                             message: req.query.message || "مرحبا بكم",
                             power: req.query.power || ""
                         };
-                        runTalkingBotsSeed(bulkConfig).then(function () {
-                            res.end(JSON.stringify({ err: false, msg: "تمت إضافة 100 وهمي ناطق" }));
+                        console.log("[BOTS100] cp:addbots100", bulkConfig);
+                        runTalkingBotsSeed(bulkConfig).then(function (result) {
+                            res.end(JSON.stringify({
+                                err: false,
+                                msg: "تمت إضافة 100 وهمي ناطق",
+                                data: result
+                            }));
                         }).catch(function (error) {
                             console.log(error);
-                            res.end(JSON.stringify({ err: true, msg: "فشل إضافة 100 وهمي ناطق" }));
+                            res.end(JSON.stringify({
+                                err: true,
+                                msg: "فشل إضافة 100 وهمي ناطق",
+                                error: error && error.message ? error.message : String(error || "")
+                            }));
                         });
                     } else {
                         res.end(JSON.stringify({ err: true, msg: "لا تملك صلاحية" }));
@@ -9656,15 +9665,25 @@ function runTalkingBotsSeed(options) {
         args.push("--power=" + String(options.power));
     }
     return new Promise(function (resolve, reject) {
+        console.log("[BOTS100] exec:start", JSON.stringify(args));
         cp.execFile(process.execPath, args, {
             cwd: __dirname,
             windowsHide: true,
             timeout: 120000
         }, function (error, stdout, stderr) {
             if (error) {
+                console.log("[BOTS100] exec:error", {
+                    message: error && error.message ? error.message : String(error || "seed failed"),
+                    stdout: String(stdout || "").trim(),
+                    stderr: String(stderr || "").trim()
+                });
                 reject(new Error((stderr || stdout || error.message || "seed failed").trim()));
                 return;
             }
+            console.log("[BOTS100] exec:done", {
+                stdout: String(stdout || "").trim(),
+                stderr: String(stderr || "").trim()
+            });
             resolve({
                 stdout: String(stdout || "").trim(),
                 stderr: String(stderr || "").trim()
