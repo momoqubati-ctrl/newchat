@@ -995,16 +995,23 @@
     }
 
     #hostin > .corner {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 10px;
-        align-items: flex-start;
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        gap: 12px;
+        align-items: start;
     }
 
     #hostin > .corner > .btn,
     #hostin > .corner > .label.btn {
         min-width: 180px;
         margin: 0 !important;
+    }
+
+    #hostin > .corner > br,
+    #sett .border.corner > br,
+    #micprovidercp .border.corner > br,
+    #giftsgit > div > br {
+        display: none;
     }
 
     #hostin > .corner > span {
@@ -1019,9 +1026,11 @@
         font-weight: 700;
     }
 
+    #hostin > .corner > #isdmon,
     #hostin > .corner > table {
         width: 100%;
-        margin-top: 8px;
+        margin-top: 4px;
+        grid-column: 1 / -1;
     }
 
     #hostin #gust,
@@ -1054,10 +1063,86 @@
 
     #sett .border.corner:first-child {
         max-width: 760px;
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        gap: 12px;
+        align-items: start;
     }
 
     #sett .border.corner:last-child {
         max-width: 760px;
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        gap: 12px;
+        align-items: start;
+    }
+
+    #sett .border.corner:first-child > .label.label-info,
+    #sett .border.corner:last-child > .label.label-info,
+    #sett .border.corner:first-child > .chatfinish,
+    #sett .border.corner:first-child > div[style*="width: 330px"] {
+        grid-column: 1 / -1;
+    }
+
+    #sett .border.corner:first-child > .btn,
+    #sett .border.corner:first-child > .label.btn,
+    #sett .border.corner:last-child > .btn,
+    #sett .border.corner:last-child > .label.btn {
+        justify-self: start;
+    }
+
+    #sett .border.corner:first-child > textarea,
+    #sett .border.corner:first-child > select,
+    #sett .border.corner:first-child > input,
+    #sett .border.corner:last-child > textarea,
+    #sett .border.corner:last-child > select,
+    #sett .border.corner:last-child > input {
+        width: 100% !important;
+        margin-top: -2px;
+    }
+
+    #sett .border.corner:first-child > b,
+    #sett .border.corner:last-child > b,
+    #sett .border.corner:first-child > .likeMsgRoom,
+    #sett .border.corner:first-child > .likeUpImgBc,
+    #sett .border.corner:first-child > .likeTopicEdit,
+    #sett .border.corner:first-child > .likeUpPic,
+    #sett .border.corner:first-child > .statanther {
+        grid-column: 1 / -1;
+    }
+
+    #sett .border.corner:last-child > .label.label-primary,
+    #sett .border.corner:last-child > .label.hid {
+        justify-self: start;
+    }
+
+    #sett .border.corner:last-child > div:not(.p-entry-slide-wrap):not(.p-sico):not(.p-them):not(.p-cover):not(.p-dro3):not(.p-emo) {
+        grid-column: 1 / -1;
+    }
+
+    #giftsgit > div {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 12px;
+        align-items: start;
+    }
+
+    #giftsgit > div > .label.label-info,
+    #giftsgit > div > #giftGitList,
+    #giftsgit > div > hr {
+        grid-column: 1 / -1;
+    }
+
+    #giftsgit > div > hr {
+        width: 100%;
+        margin: 0;
+        border-top: 1px solid #e5edf7;
+    }
+
+    #micprovidercp .border.corner {
+        display: grid;
+        gap: 12px;
+        align-items: start;
     }
 
     #sett .p-banner,
@@ -1103,6 +1188,17 @@
         background: linear-gradient(180deg, #f8fbff, #edf4ff);
         border: 1px solid #dce7f3;
         color: #6f819b !important;
+    }
+
+    #hostin > .corner > #tvurl,
+    #hostin > .corner > #Numberep {
+        min-width: 0;
+    }
+
+    #hostin > .corner > #hostname,
+    #hostin > .corner > #dtfi,
+    #hostin > .corner > #domineurl {
+        min-width: 0;
     }
 
     #fltred {
