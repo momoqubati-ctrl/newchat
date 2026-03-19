@@ -211,28 +211,32 @@ function buildSenderMessageBase(user, socketId) {
     };
 }
 
-function getOnlineTalkingBots() {
-    return (Array.isArray(online) ? online : []).filter(function (row) {
-        return row && row.id && row.islogin === "بوت" && UserInfo[row.id] && UserInfo[row.id].islogin === "بوت" && UserInfo[row.id].idroom;
+async function getTalkingBotTargets() {
+    const distributedBots = await getDistributedVirtualPresenceMap().catch(() => ({}));
+    return Object.keys(distributedBots).map(function (id) {
+        return distributedBots[id];
+    }).filter(function (row) {
+        return row && row.id && row.islogin === "بوت" && row.roomid;
+    }).sort(function (a, b) {
+        return String(a.id || "").localeCompare(String(b.id || ""));
     });
 }
 
 function emitBotTalkMessage(botRow, messageText) {
-    if (!botRow || !botRow.id || !UserInfo[botRow.id] || !UserInfo[botRow.id].idroom) {
+    if (!botRow || !botRow.id || !botRow.roomid) {
         return false;
     }
-    const botUser = UserInfo[botRow.id];
-    io.to(botUser.idroom).emit("msg", {
+    io.to(String(botRow.roomid)).emit("msg", {
         cmd: "msg",
         data: {
-            bg: botUser.bg,
+            bg: botRow.bg,
             mi: stringGen(10),
-            mcol: botUser.mcol,
-            uid: botUser.id,
+            mcol: botRow.mcol,
+            uid: botRow.id,
             msg: ektisara(String(messageText || "منورين").slice(0, walllikes.lengthMsgRoom)),
-            pic: botUser.pic,
-            topic: String(botUser.topic || "").split("<").join("&#x3C;"),
-            ucol: botUser.ucol
+            pic: botRow.pic,
+            topic: String(botRow.topic || "").split("<").join("&#x3C;"),
+            ucol: botRow.ucol
         }
     });
     return true;
@@ -253,11 +257,11 @@ function scheduleBotTalkLoopTick() {
     if (BotTalkLoopState.timer) {
         clearTimeout(BotTalkLoopState.timer);
     }
-    BotTalkLoopState.timer = setTimeout(function () {
+    BotTalkLoopState.timer = setTimeout(async function () {
         if (!BotTalkLoopState.active) {
             return;
         }
-        const bots = getOnlineTalkingBots();
+        const bots = await getTalkingBotTargets();
         if (!bots.length) {
             BotTalkLoopState.index = 0;
             scheduleBotTalkLoopTick();
@@ -276,6 +280,13 @@ function startBotTalkLoop(messageText, intervalMs) {
     BotTalkLoopState.message = String(messageText || "منورين").trim() || "منورين";
     BotTalkLoopState.intervalMs = Math.max(1000, parseInt(intervalMs, 10) || 5000);
     BotTalkLoopState.index = 0;
+    getTalkingBotTargets().then(function (bots) {
+        if (!BotTalkLoopState.active || !Array.isArray(bots) || !bots.length) {
+            return;
+        }
+        emitBotTalkMessage(bots[0], BotTalkLoopState.message);
+        BotTalkLoopState.index = 1 % bots.length;
+    }).catch(() => {});
     scheduleBotTalkLoopTick();
 }
 
@@ -8918,15 +8929,13 @@ app.get("/cp/cp.nd", function (req, res) {
                     if (data.power == "chatmaster" || data.power == "Hide" || data.power == "ispower") {
                         const talkMessage = req.query.message || "منورين";
                         const talkIntervalMs = 5000;
-                        startBotTalkLoop(talkMessage, talkIntervalMs);
                         if (io && typeof io.serverSideEmit === "function") {
                             try {
-                                io.serverSideEmit("virtual_bots_talk_start", {
-                                    message: talkMessage,
-                                    intervalMs: talkIntervalMs
-                                });
+                                io.serverSideEmit("virtual_bots_talk_stop", {});
                             } catch (error) {}
                         }
+                        stopBotTalkLoop();
+                        startBotTalkLoop(talkMessage, talkIntervalMs);
                         res.end(JSON.stringify({ err: false, msg: "تم بدء الحديث", intervalMs: talkIntervalMs }));
                     } else {
                         res.end(JSON.stringify({ err: true, msg: "لا تملك صلاحية" }));
