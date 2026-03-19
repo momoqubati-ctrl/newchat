@@ -11883,11 +11883,18 @@ io.on("connection", function (socket) {
     });
 
     function FilterChat(data, meta) {
-        if (data && UserInfo[socket.id]) {
+        const userSnapshot = UserInfo[socket.id];
+        if (data && userSnapshot) {
             meta = meta || {};
             const noletter1 = noletter.findIndex((x) => data.includes(x.v));
             const isfls = noletter.findIndex((x) => data.includes(x.v) && x.path == "amsgs");
             if (noletter1 != -1 && isfls == -1) {
+                const filterWord = noletter[noletter1];
+                const safeIp = String(meta.ip || userSnapshot.ip || "");
+                const safeTopic = String(meta.topic || userSnapshot.topic || "");
+                const safeSource = String(meta.source || "");
+                const safeTarget = String(meta.target || "");
+                const safeMsg = String(data || "").slice(0, walllikes.lengthMsgRoom);
                 if (noletter[noletter1].path == "bmsgs") {
                     FilterOff({ msg: data, state: 'ممنوعة' });
                 } else if (noletter[noletter1].path == "wmsgs") {
@@ -11897,13 +11904,13 @@ io.on("connection", function (socket) {
                     HistLetterRepo.createTable().then((table) => {
                         if (table) {
                             HistLetterRepo.create({
-                                ip: UserInfo[socket.id].ip,
-                                msg: data.slice(0, walllikes.lengthMsgRoom),
-                                topic: UserInfo[socket.id].topic,
-                                v: noletter[noletter1].v,
-                                path: noletter[noletter1].path,
-                                source: meta.source || '',
-                                target: meta.target || '',
+                                ip: safeIp,
+                                msg: safeMsg,
+                                topic: safeTopic,
+                                v: filterWord.v,
+                                path: filterWord.path,
+                                source: safeSource,
+                                target: safeTarget,
                                 time: new Date().getTime()
                             });
                             HistLetterRepo.getAll().then((hidv) => {
