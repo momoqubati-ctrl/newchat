@@ -10583,8 +10583,10 @@ io.on("connection", function (socket) {
             if (typeof data != "object") { return; }
             UsersRepo.getByToken(data['token']).then(function (sagin) {
                 if (sagin) {
+                    deleteDistributedPinnedPresence(sagin.id).catch(() => {});
                     const islog = online.findIndex((v) => v.lid == sagin.lid)
                     if (islog != -1) {
+                        deleteDistributedPinnedPresence(online[islog].id).catch(() => {});
                         if (UserInfo[online[islog].id]) {
                             UserInfo[online[islog].id].id = socket.id;
                         };
@@ -11269,6 +11271,7 @@ io.on("connection", function (socket) {
 
     async function EnterUserGust(data) {
         if (data) {
+            deleteDistributedPinnedPresence(socket.id).catch(() => {});
             if (data.uid && data.islogin == "عضو") {
                 UsersRepo.updateId({ uid: data.uid, ip: data.ip, id: socket.id });
             };
@@ -17640,6 +17643,7 @@ io.on("connection", function (socket) {
                                         }
                                         const islog = online.findIndex((v) => v.lid == sagin.lid)
                                         if (islog != -1) {
+                                            deleteDistributedPinnedPresence(online[islog].id).catch(() => {});
                                             // if(online[islog].stat == 3){
                                             io.to(online[islog].id).emit("msg", {
                                                 cmd: "ev",
