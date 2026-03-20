@@ -128,8 +128,7 @@ function applyBubbleMessageTheme(msg) {
         display: "inline-block",
         float: "none",
         clear: "both",
-        margin: "8px 0 0 0",
-        padding: "12px 18px",
+        padding: "3px 12px",
         "min-width": "170px",
         "max-width": "min(100%, 320px)",
         background: "linear-gradient(180deg,#0e9d42,#0b8c39)",
@@ -137,7 +136,6 @@ function applyBubbleMessageTheme(msg) {
         "font-weight": "700",
         "font-size": "16px",
         "text-align": "center",
-        "line-height": "1.8",
         "border-radius": "18px",
         "box-shadow": "inset -3px 0 0 #f04452, 0 12px 22px rgba(11,140,57,.18)"
     });
