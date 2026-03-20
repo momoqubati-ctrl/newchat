@@ -132,13 +132,14 @@ function applyBubbleMessageTheme(msg) {
         padding: "7px 12px",
         "min-width": "170px",
         "max-width": "min(100%, 300px)",
-        background: "linear-gradient(180deg,#EEEEEE,#EEEEEE)",
+
         color: "#070707",
         "margin-top": "7px",
         "font-weight": "700",
         "font-size": "16px",
         "text-align": "center",
-        "border-radius": "18px"
+        "border-radius": "18px",
+         "box-shadow": "inset -3px 0 0 #f04452, 0 12px 22px rgba(11,140,57,.18)"
        
     });
     if (msgReply.length && $.trim(msgReply.text())) {
