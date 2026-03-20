@@ -20,6 +20,25 @@ function shouldUseBubbleMessageTheme(wid, data) {
     return true;
 }
 
+function resolveBubbleMessageTone(data, userObj) {
+    var msgData = data || {};
+    var topic = String(msgData.topic || "").trim();
+    var pic = String(msgData.pic || "").trim().toLowerCase();
+    var className = String(msgData.class || "").trim().toLowerCase();
+    var userLoginType = String((userObj && userObj.islogin) || msgData.islogin || "").trim();
+
+    if (userLoginType === "بوت" || topic.indexOf("بوت") !== -1) {
+        return "bot";
+    }
+    if (className.indexOf("pmsgc") !== -1 && pic.indexOf("prv1.png") !== -1) {
+        return "welcome";
+    }
+    if (className.indexOf("pmsgc") !== -1 && pic.indexOf("room.png") !== -1) {
+        return "periodic";
+    }
+    return "member";
+}
+
 function applyBubbleMessageTheme(msg) {
     if (!msg || !msg.length) {
         return;
@@ -156,6 +175,44 @@ function applyBubbleMessageTheme(msg) {
     }
 }
 
+function applyBubbleMessageTone(msg, tone) {
+    if (!msg || !msg.length) {
+        return;
+    }
+    var msgBody = msg.find(".u-msg").first();
+    msg.removeClass("room-msg-tone-member room-msg-tone-welcome room-msg-tone-periodic room-msg-tone-bot");
+    msg.addClass("room-msg-tone-" + tone);
+    if (tone === "welcome") {
+        setImportantStyles(msgBody, {
+            background: "linear-gradient(180deg,#0b8f6a,#067457)",
+            color: "#ffffff",
+            "box-shadow": "inset -3px 0 0 #ffd166, 0 12px 22px rgba(6,116,87,.18)"
+        });
+        return;
+    }
+    if (tone === "periodic") {
+        setImportantStyles(msgBody, {
+            background: "linear-gradient(180deg,#1f6feb,#1657b8)",
+            color: "#ffffff",
+            "box-shadow": "inset -3px 0 0 #8ec5ff, 0 12px 22px rgba(22,87,184,.18)"
+        });
+        return;
+    }
+    if (tone === "bot") {
+        setImportantStyles(msgBody, {
+            background: "linear-gradient(180deg,#7c3aed,#5b21b6)",
+            color: "#ffffff",
+            "box-shadow": "inset -3px 0 0 #34d399, 0 12px 22px rgba(91,33,182,.2)"
+        });
+        return;
+    }
+    setImportantStyles(msgBody, {
+        background: "linear-gradient(180deg,#0e9d42,#0b8c39)",
+        color: "#ffffff",
+        "box-shadow": "inset -3px 0 0 #f04452, 0 12px 22px rgba(11,140,57,.18)"
+    });
+}
+
 function AddMsg(wid, data, options) {
     options = options || {};
 
@@ -225,6 +282,7 @@ function AddMsg(wid, data, options) {
     applyOwnerBadgeInline(msg, u);
     if (shouldUseBubbleMessageTheme(wid, data)) {
         applyBubbleMessageTheme(msg);
+        applyBubbleMessageTone(msg, resolveBubbleMessageTone(data, u));
     }
     var isbc = wid == ".d2bc";
     if (data.bid != null) {
