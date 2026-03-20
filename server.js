@@ -97,6 +97,8 @@ const CHAT_HISTORY_REDIS_TTL_SEC = Math.max(300, parseInt(process.env.CHAT_HISTO
 const TYPING_THROTTLE_MS = Math.max(250, parseInt(process.env.TYPING_THROTTLE_MS || "900", 10) || 900);
 const SOCKET_DIAG_ENABLED = /^(1|true|yes)$/i.test(String(process.env.SOCKET_DIAG_ENABLED || ""));
 const SOCKET_DIAG_INTERVAL_MS = Math.max(5000, parseInt(process.env.SOCKET_DIAG_INTERVAL_MS || "10000", 10) || 10000);
+const PRESENCE_TRACE_ENABLED = /^(1|true|yes)$/i.test(String(process.env.PRESENCE_TRACE || ""));
+const PRESENCE_TRACE_MATCH = String(process.env.PRESENCE_TRACE_MATCH || "").trim().toLowerCase();
 const SECRET_COINS_SESSION_TTL_MS = 10 * 60 * 1000;
 const SecretCoinsSessions = new Map();
 const GIFT_RATE_LIMIT_WINDOW_MS = 15 * 1000;
@@ -3772,10 +3774,13 @@ function removeOnlineEntryImmediately(socketId) {
     if (idx === -1) {
         delete UserInfo[safeId];
         deleteDistributedPinnedPresence(safeId).catch(() => {});
+        clearSocketUserSessionMeta(safeId).catch(() => {});
         return false;
     }
     const existing = online[idx];
+    tracePresence("removeOnlineEntryImmediately", existing, { socketId: safeId });
     deleteDistributedPinnedPresence(safeId).catch(() => {});
+    clearSocketUserSessionMeta(safeId).catch(() => {});
     io.emit("msg", { cmd: "u-", data: safeId });
     if (existing && existing.roomid != null) {
         emitUserRoomUpdate(safeId, null);
@@ -3826,6 +3831,43 @@ function getPresenceIdentityKey(u) {
     if (idreg) return "idreg:" + idreg;
     const sid = String(u.id || "").trim();
     return sid ? ("id:" + sid) : "";
+}
+
+function shouldTracePresence(target) {
+    if (!PRESENCE_TRACE_ENABLED) {
+        return false;
+    }
+    if (!PRESENCE_TRACE_MATCH) {
+        return true;
+    }
+    const haystack = [];
+    if (target && typeof target === "object") {
+        haystack.push(target.id, target.lid, target.uid, target.idreg, target.username, target.topic, target.msg);
+    } else {
+        haystack.push(target);
+    }
+    return haystack.some(function (value) {
+        return String(value || "").toLowerCase().indexOf(PRESENCE_TRACE_MATCH) !== -1;
+    });
+}
+
+function tracePresence(label, target, extra) {
+    if (!shouldTracePresence(target)) {
+        return;
+    }
+    const row = target && typeof target === "object" ? target : {};
+    const payload = Object.assign({
+        id: String(row.id || ""),
+        lid: String(row.lid || ""),
+        uid: String(row.uid || ""),
+        idreg: String(row.idreg || ""),
+        username: String(row.username || ""),
+        roomid: row.roomid == null ? (row.idroom == null ? null : String(row.idroom)) : String(row.roomid),
+        stat: row.stat == null ? null : parseInt(row.stat, 10),
+        offline: row.offline === true,
+        onlineCount: Array.isArray(online) ? online.length : 0
+    }, extra && typeof extra === "object" ? extra : {});
+    console.log("[PRESENCE_TRACE]", label, JSON.stringify(payload));
 }
 
 function shouldThrottleTyping(socketId, targetId, action, throttleMs) {
@@ -3907,7 +3949,9 @@ function buildUserSessionMeta(userRow) {
         pich: String(userRow.pich || ""),
         rank: String(userRow.rank || userRow.power || ""),
         power: String(userRow.power || userRow.rank || ""),
-        roomid: userRow.idroom == null || userRow.idroom === "" ? null : String(userRow.idroom),
+        roomid: userRow.roomid == null || userRow.roomid === ""
+            ? (userRow.idroom == null || userRow.idroom === "" ? null : String(userRow.idroom))
+            : String(userRow.roomid),
         fp: String(userRow.fp || ""),
         ip: String(userRow.ip || ""),
         islogin: String(userRow.islogin || ""),
@@ -3915,6 +3959,7 @@ function buildUserSessionMeta(userRow) {
         ucol: String(userRow.ucol || ""),
         mcol: String(userRow.mcol || ""),
         stat: userRow.stat == null ? 0 : parseInt(userRow.stat, 10) || 0,
+        offline: !!userRow.offline,
         yp: String(userRow.yp || ""),
         ico: String(userRow.ico || ""),
         them: String(userRow.them || ""),
@@ -4211,6 +4256,7 @@ async function buildOnlineSnapshotForClient() {
             ucol: sessionMeta.ucol || rawRow.ucol,
             mcol: sessionMeta.mcol || rawRow.mcol,
             stat: sessionMeta.stat == null ? rawRow.stat : sessionMeta.stat,
+            offline: sessionMeta.offline === true || rawRow.offline === true,
             yp: sessionMeta.yp || rawRow.yp,
             site_badge_id: sessionMeta.site_badge_id || rawRow.site_badge_id || "",
             site_badge: sessionMeta.site_badge || rawRow.site_badge || "",
@@ -4245,6 +4291,7 @@ function buildLoginOnlinePreview(onlineSnapshot, limit) {
             ucol: u.ucol,
             mcol: u.mcol,
             stat: u.stat,
+            offline: !!u.offline,
             co: u.co,
             ico: u.ico,
             gift_ico: u.gift_ico,
@@ -4264,7 +4311,9 @@ async function buildPresenceSyncSnapshot() {
         const rawRow = rows[i];
         const sessionMeta = rawRow && rawRow.id ? await getUserSessionMetaForSnapshot(rawRow.id) : null;
         const u = sessionMeta ? Object.assign({}, rawRow, {
-            roomid: sessionMeta.roomid == null ? rawRow.roomid : sessionMeta.roomid
+            roomid: sessionMeta.roomid == null ? rawRow.roomid : sessionMeta.roomid,
+            stat: sessionMeta.stat == null ? rawRow.stat : sessionMeta.stat,
+            offline: sessionMeta.offline === true || rawRow.offline === true
         }) : rawRow;
         if (!u || u.s != null || !u.id) continue;
         const ident = getPresenceIdentityKey(u);
@@ -7613,6 +7662,7 @@ function UserDisconnect(data) {
         };
         var userData = UserInfo[data.id];
         if (typeof userData !== "undefined") {
+            tracePresence("UserDisconnect:start", userData, { state: data.state, socketId: data.id });
             if (userData.username.toLowerCase().trim() != AccountUserName.toLowerCase().trim()) {
                 if (VerStealthPanel(userData.rank) && userData.stealth) {
                 } else {
@@ -7677,17 +7727,25 @@ function UserDisconnect(data) {
                         userData.idroom = null;
                         userData.stat = 3;
                         userData.offline = true;
+                        patchDistributedUserSessionMeta(data.id, {
+                            roomid: null,
+                            stat: 3,
+                            offline: true
+                        }).catch(() => {});
                         upsertDistributedPinnedPresence(online[isoffonline]).catch(() => {});
+                        tracePresence("UserDisconnect:pinned-offline", online[isoffonline], { state: data.state });
                         broadcastUserUpdateAllMembers(online[isoffonline]);
                         markPresenceDirty();
                         queueRoomCountsBroadcast();
                     }
                 } else {
+                    tracePresence("UserDisconnect:remove", userData, { state: data.state });
                     online.splice(online.findIndex((v) => v.id == data.id), 1);
                     io.emit("msg", { cmd: "u-", data: data.id });
                     markPresenceDirty();
                     PublicOnlineCountCache = { expiresAt: 0, value: 0 };
                     deleteDistributedPinnedPresence(data.id).catch(() => {});
+                    clearSocketUserSessionMeta(data.id).catch(() => {});
                     if (userData.islogin == "بوت") {
                         deleteDistributedVirtualPresence(data.id).catch(() => {});
                         sharedStateDel("user_session", data.id).catch(() => {});
@@ -10643,6 +10701,7 @@ io.on("connection", function (socket) {
             if (typeof data != "object") { return; }
             UsersRepo.getByToken(data['token']).then(function (sagin) {
                 if (sagin) {
+                    tracePresence("rc:found-user", sagin, { socketId: socket.id });
                     deleteDistributedPinnedPresence(sagin.id).catch(() => {});
                     let islog = online.findIndex((v) => v.lid == sagin.lid)
                     if (islog != -1) {
@@ -11338,6 +11397,7 @@ io.on("connection", function (socket) {
 
     async function EnterUserGust(data) {
         if (data) {
+            tracePresence("EnterUserGust:start", data, { socketId: socket.id, islogin: data.islogin });
             deleteDistributedPinnedPresence(socket.id).catch(() => {});
             purgeDuplicateOnlinePresence({
                 lid: data.lid,
@@ -11604,6 +11664,7 @@ io.on("connection", function (socket) {
             if (selfOnlineIndex !== -1) {
                 setSocketPresenceMeta(socket, online[selfOnlineIndex]);
                 await setSocketUserSessionMeta(socket, UserInfo[socket.id] || online[selfOnlineIndex]);
+                tracePresence("EnterUserGust:ready", UserInfo[socket.id] || online[selfOnlineIndex], { socketId: socket.id });
                 markPresenceDirty();
             }
             await emitAuthoritativePresenceToSocket(socket);
@@ -17713,10 +17774,12 @@ io.on("connection", function (socket) {
                                                 return;
                                             }
                                         }
+                                        tracePresence("sagin:found-user", sagin, { socketId: socket.id });
                                         let islog = online.findIndex((v) => v.lid == sagin.lid)
                                         if (islog != -1) {
                                             const previousSocketId = online[islog].id;
                                             const previousUser = UserInfo[previousSocketId] || online[islog];
+                                            tracePresence("sagin:existing-session", previousUser, { previousSocketId: previousSocketId, socketId: socket.id });
                                             if (previousUser && (previousUser.offline === true || (parseInt(online[islog].stat, 10) || 0) === 3)) {
                                                 removeOnlineEntryImmediately(previousSocketId);
                                                 islog = online.findIndex((v) => v.lid == sagin.lid);
