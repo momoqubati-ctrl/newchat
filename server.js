@@ -3763,6 +3763,31 @@ function broadcastUserUpdateAllMembers(userPayload) {
     PendingGlobalUserUpdatesTimer = setTimeout(flushPendingGlobalUserUpdates, USER_UPDATE_BATCH_MS);
 }
 
+function removeOnlineEntryImmediately(socketId) {
+    const safeId = String(socketId || "").trim();
+    if (!safeId) {
+        return false;
+    }
+    const idx = online.findIndex((x) => String(x && x.id || "") === safeId);
+    if (idx === -1) {
+        delete UserInfo[safeId];
+        deleteDistributedPinnedPresence(safeId).catch(() => {});
+        return false;
+    }
+    const existing = online[idx];
+    deleteDistributedPinnedPresence(safeId).catch(() => {});
+    io.emit("msg", { cmd: "u-", data: safeId });
+    if (existing && existing.roomid != null) {
+        emitUserRoomUpdate(safeId, null);
+    }
+    online.splice(idx, 1);
+    delete UserInfo[safeId];
+    markPresenceDirty();
+    queueRoomCountsBroadcast();
+    PublicOnlineCountCache = { expiresAt: 0, value: 0 };
+    return true;
+}
+
 function getPresenceIdentityKey(u) {
     if (!u) return "";
     const lid = String(u.lid || "").trim();
@@ -10591,9 +10616,16 @@ io.on("connection", function (socket) {
             UsersRepo.getByToken(data['token']).then(function (sagin) {
                 if (sagin) {
                     deleteDistributedPinnedPresence(sagin.id).catch(() => {});
-                    const islog = online.findIndex((v) => v.lid == sagin.lid)
+                    let islog = online.findIndex((v) => v.lid == sagin.lid)
                     if (islog != -1) {
-                        deleteDistributedPinnedPresence(online[islog].id).catch(() => {});
+                        const previousSocketId = online[islog].id;
+                        const previousUser = UserInfo[previousSocketId] || online[islog];
+                        if (previousUser && (previousUser.offline === true || (parseInt(online[islog].stat, 10) || 0) === 3)) {
+                            removeOnlineEntryImmediately(previousSocketId);
+                            islog = online.findIndex((v) => v.lid == sagin.lid);
+                        }
+                    }
+                    if (islog != -1) {
                         if (UserInfo[online[islog].id]) {
                             UserInfo[online[islog].id].id = socket.id;
                         };
@@ -11279,6 +11311,19 @@ io.on("connection", function (socket) {
     async function EnterUserGust(data) {
         if (data) {
             deleteDistributedPinnedPresence(socket.id).catch(() => {});
+            for (let i = online.length - 1; i >= 0; i -= 1) {
+                const row = online[i];
+                if (!row || String(row.id || "") === String(socket.id || "")) {
+                    continue;
+                }
+                if (String(row.lid || "") !== String(data.lid || "")) {
+                    continue;
+                }
+                const staleUser = UserInfo[row.id] || row;
+                if (staleUser && (staleUser.offline === true || (parseInt(row.stat, 10) || 0) === 3)) {
+                    removeOnlineEntryImmediately(row.id);
+                }
+            }
             if (data.uid && data.islogin == "عضو") {
                 UsersRepo.updateId({ uid: data.uid, ip: data.ip, id: socket.id });
             };
