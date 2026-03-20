@@ -168,7 +168,9 @@ async function joinRoom() {
         return;
     }
     await call.join();
-    call.setLocalAudio(false);
+    if (typeof call.setLocalAudio === "function") {
+        call.setLocalAudio(shouldEnableStageMicAfterJoin());
+    }
 }
 
 async function leaveRoom() {
@@ -201,6 +203,22 @@ function handleActiveSpeakerChange(evt) {
     });
 }
 // ----
+
+function shouldEnableStageMicAfterJoin() {
+    try {
+        if (!myid || !ia || typeof ia !== "object") {
+            return false;
+        }
+        for (var i = 1; i <= 5; i++) {
+            var slotId = String(i);
+            var slotState = ia[slotId];
+            if (slotState && slotState.ev && slotState.id === myid) {
+                return !(micMutedUsers && micMutedUsers[String(myid)]);
+            }
+        }
+    } catch (err) {}
+    return false;
+}
 
 function playTrack(evt) {
     sessid = evt.participant.session_id;
@@ -680,7 +698,7 @@ joinRoom = async function () {
 
     await call.join();
     if (typeof call.setLocalAudio === "function") {
-        call.setLocalAudio(false);
+        call.setLocalAudio(shouldEnableStageMicAfterJoin());
     }
 };
 

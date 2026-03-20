@@ -1301,7 +1301,19 @@ function lstat(stat, msg) {
     hl(".loginstat", stat).text(msg);
 }
 function shouldUseLegacyStageRtc() {
-    return !(typeof livekitLocalTrack !== "undefined" && livekitLocalTrack);
+    var provider = "LIVEKIT";
+    if (typeof getConfiguredMicProviderName === "function") {
+        provider = getConfiguredMicProviderName();
+    } else if (typeof window.MIC_PROVIDER === "string" && window.MIC_PROVIDER.trim()) {
+        provider = String(window.MIC_PROVIDER).trim().toUpperCase();
+    }
+    if (provider === "JITSI") {
+        return !(typeof jitsiApi !== "undefined" && jitsiApi);
+    }
+    if (provider === "LIVEKIT") {
+        return !(typeof livekitLocalTrack !== "undefined" && livekitLocalTrack);
+    }
+    return true;
 }
 function getMyStageSlot() {
     if (!ia || typeof ia !== "object") {

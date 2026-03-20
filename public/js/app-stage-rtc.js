@@ -161,6 +161,24 @@ function setStageLocalAudioEnabled(enabled) {
 
     return applied;
 }
+async function ensureManagedStageAudioReady() {
+    var provider = "LIVEKIT";
+    if (typeof getConfiguredMicProviderName === "function") {
+        provider = getConfiguredMicProviderName();
+    } else if (typeof window.MIC_PROVIDER === "string" && window.MIC_PROVIDER.trim()) {
+        provider = String(window.MIC_PROVIDER).trim().toUpperCase();
+    }
+    if (provider !== "LIVEKIT" && provider !== "JITSI") {
+        return false;
+    }
+    if (typeof main === "function") {
+        await main(myroom || null);
+    }
+    if (typeof joinRoom === "function") {
+        await joinRoom();
+    }
+    return !shouldUseLegacyStageRtc();
+}
 function fmute(e) {
     e.preventDefault(), e.stopPropagation();
     var t = $(this);
@@ -273,14 +291,31 @@ function fp() {
                 alert("ï؟½ï؟½ï؟½ ï؟½ï؟½ï؟½ï؟½ï؟½ï؟½ ï؟½ï؟½ï؟½ ï؟½ï؟½ï؟½ï؟½ ï؟½ï؟½ ï؟½ï؟½ï؟½ ï؟½ï؟½ï؟½ï؟½ï؟½ï؟½");
                 return;
             }
-            return getuser(myid).rep >= istalkmicro ? void ( navigator.mediaDevices.getUserMedia(getStageAudioConstraints()).then(function (n) {
-                (ie = n), fq(e, !0, n), socket.emit("broadcasting", {
-                    cmd: "new",
-                    it: t
-                }), (o.ev = !0), (o.id = myid);
-            }).catch(function (e) {
-                fk(e, t, myid);
-            })) : void alert("ï؟½ï؟½ï؟½ ï؟½ï؟½ï؟½ï؟½ï؟½ï؟½ï؟½ ï؟½ï؟½ï؟½ï؟½ï؟½ï؟½ï؟½ï؟½ ï؟½ï؟½ï؟½ï؟½ï؟½ï؟½" + " " + istalkmicro);
+            return getuser(myid).rep >= istalkmicro ? void (async function () {
+                try {
+                    var managedAudioReady = await ensureManagedStageAudioReady();
+                    if (managedAudioReady) {
+                        socket.emit("broadcasting", {
+                            cmd: "new",
+                            it: t
+                        });
+                        o.ev = !0;
+                        o.id = myid;
+                        return;
+                    }
+                    var n = await navigator.mediaDevices.getUserMedia(getStageAudioConstraints());
+                    ie = n;
+                    fq(e, !0, n);
+                    socket.emit("broadcasting", {
+                        cmd: "new",
+                        it: t
+                    });
+                    o.ev = !0;
+                    o.id = myid;
+                } catch (err) {
+                    fk(err, t, myid);
+                }
+            })() : void alert("ï؟½ï؟½ï؟½ ï؟½ï؟½ï؟½ï؟½ï؟½ï؟½ï؟½ ï؟½ï؟½ï؟½ï؟½ï؟½ï؟½ï؟½ï؟½ ï؟½ï؟½ï؟½ï؟½ï؟½ï؟½" + " " + istalkmicro);
         });
         e.find(".prod .number").off("click").on("click", function (ev) {
             ev.preventDefault();
