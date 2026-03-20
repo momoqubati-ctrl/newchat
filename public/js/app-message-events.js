@@ -244,6 +244,11 @@ function ondata(cmd, data) {
                         });
                         myid = data.id;
                         token = data.ttoken;
+                        myroom = normalizeRoomId(data.room);
+                        presenceConsoleTrace("auth:sagin:set-myroom", {
+                            myid: myid || null,
+                            myroom: myroom || null
+                        });
                         $('.ispoint').text(' ' + abbreviateNumber(data.point || 0));
                         $('.iscoin').text(formatCoinNumber(data.coin || 0));
                     
@@ -263,6 +268,8 @@ function ondata(cmd, data) {
                         loadRoomBadgesCatalog();
                         loadSiteBadgesCatalog();
                         flushOutboundMsgQueue("postauth");
+                        updateRoomHeader();
+                        schedulePresencePanelsRefresh(true);
 
                         let timerValue = localStorage.getItem('timer') || 500000000000000000000000000;
                         const wait = (ms) => new Promise(r => setTimeout(r, ms));
