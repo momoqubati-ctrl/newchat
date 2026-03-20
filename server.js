@@ -7679,14 +7679,12 @@ app.get("/cp.nd", function (req, res) {
                                                                     if (isres) {
                                                                         if (!req.query["power"]) {
                                                                             res.end(JSON.stringify({ err: false, msg: "تم تنزيل رتبة المستخدم" }));
-                                                                            updtaed({ id: isu.id, power: req.query["power"] });
+                                                                            UploadUser({ id: isu.id, power: req.query["power"] });
                                                                             savestate({ state: "تعديل صلاحية", topic: data.topic, topic1: '[' + req.query["power"] + '] ' + isu.topic, room: "", ip: data.ip, time: new Date().getTime() });
-                                                                            io.to(isu.id).emit("msg", { cmd: "alert", data: "تم تنزيل رتبتك" });
                                                                         } else {
                                                                             res.end(JSON.stringify({ err: false, msg: "تم ترقية هذا المستخدم بنجاح" }));
                                                                             savestate({ state: "تعديل صلاحية", topic: data.topic, topic1: '[' + req.query["power"] + '] ' + isu.topic, room: "", ip: data.ip, time: new Date().getTime() });
-                                                                            updtaed({ id: isu.id, power: req.query["power"] });
-                                                                            // io.to(isu.id).emit("msg", { cmd: "alert", data:" لقد تمت ترقيتك الى "+req.query["power"] });
+                                                                            UploadUser({ id: isu.id, power: req.query["power"] });
                                                                         }
                                                                     }
                                                                 });
@@ -7702,10 +7700,8 @@ app.get("/cp.nd", function (req, res) {
                                                                 }).then((subdone) => {
                                                                     if (subdone) {
                                                                         res.end(JSON.stringify({ err: false, msg: "تم ترقية هذا المستخدم بنجاح" }));
-                                                                        updtaed({ id: isu.id, power: req.query["power"] });
+                                                                        UploadUser({ id: isu.id, power: req.query["power"] });
                                                                         savestate({ state: "تعديل صلاحية", topic: data.topic, topic1: '[' + req.query["power"] + '] ' + isu.topic, room: "", ip: data.ip, time: new Date().getTime() });
-    
-                                                                        // io.to(isu.id).emit("msg", { cmd: "alert", data: " لقد تمت ترقيتك الى "+req.query["power"] });
                                                                     }
                                                                 });
                                                             }
@@ -8005,13 +8001,11 @@ app.get("/cp/cp.nd", function (req, res) {
                                                                         if (!req.query["power"]) {
                                                                             res.end(JSON.stringify({ err: false, msg: "تم تنزيل رتبة المستخدم" }));
                                                                             savestate({ state: "تعديل صلاحيه", topic: data.topic, topic1: '[' + req.query["power"] + '] ' + uid.topic, room: "", ip: data.ip, time: new Date().getTime() });
-                                                                            updtaed({ id: isu.id, power: req.query["power"] });
-                                                                            io.to(isu.id).emit("msg", { cmd: "alert", data: "تم تنزيل رتبتك" });
+                                                                            UploadUser({ id: isu.id, power: req.query["power"] });
                                                                         } else {
                                                                             res.end(JSON.stringify({ err: false, msg: "تم ترقية هذا المستخدم بنجاح" }));
                                                                             savestate({ state: "تعديل صلاحيه", topic: data.topic, topic1: '[' + req.query["power"] + '] ' + uid.topic, room: "", ip: data.ip, time: new Date().getTime() });
-                                                                            updtaed({ id: isu.id, power: req.query["power"] });
-                                                                            // io.to(isu.id).emit("msg", { cmd: "alert", data: " لقد تمت ترقيتك الى "+req.query["power"] });
+                                                                            UploadUser({ id: isu.id, power: req.query["power"] });
                                                                         }
                                                                     }
                                                                 });
@@ -8028,8 +8022,7 @@ app.get("/cp/cp.nd", function (req, res) {
                                                                     if (subdone) {
                                                                         res.end(JSON.stringify({ err: false, msg: "تم ترقية هذا المستخدم بنجاح" }));
                                                                         savestate({ state: "ترقية حساب", topic: data.topic, topic1: '[' + req.query["power"] + '] ' + uid.topic, room: "", ip: data.ip, time: new Date().getTime() });
-                                                                        updtaed({ id: isu.id, power: req.query["power"] });
-                                                                        // io.to(isu.id).emit("msg", { cmd: "alert", data:" لقد تمت ترقيتك الى "+ req.query["power"] });
+                                                                        UploadUser({ id: isu.id, power: req.query["power"] });
                                                                     }
                                                                 });
                                                             }
@@ -11026,9 +11019,9 @@ io.on("connection", function (socket) {
                 }
                 const mypower = ShowPowers.findIndex((x) => x.name == data.power);
                 if (mypower != -1) {
-                    emitDirectMsg(targetSocketId, "msg", { cmd: "power", data: ShowPowers[mypower] });
+                    emitDirectMsg(targetSocketId, "power", ShowPowers[mypower]);
                 } else {
-                    emitDirectMsg(targetSocketId, "msg", { cmd: "power", data: Config.PowerNon });
+                    emitDirectMsg(targetSocketId, "power", Config.PowerNon);
                 }
                 const inme = online.findIndex((x) => x.id == targetSocketId);
                 if (inme != -1) {
@@ -11036,14 +11029,11 @@ io.on("connection", function (socket) {
                     broadcastUserUpdateAllMembers(online[inme]);
                 }
 
-                emitDirectMsg(targetSocketId, "msg", {
-                    cmd: "not",
-                    data: {
-                        topic: "",
-                        force: 1,
-                        msg: "اصبحت ترقيتك 》 " + data.power,
-                        user: "",
-                    },
+                emitDirectMsg(targetSocketId, "not", {
+                    topic: "",
+                    force: 1,
+                    msg: "اصبحت ترقيتك 》 " + data.power,
+                    user: "",
                 });
             }
         }
@@ -12184,14 +12174,11 @@ io.on("connection", function (socket) {
                         if (NoTikrar() == false) {
                             return;
                         }
-                        emitDirectMsg(targetSocketId, "msg", {
-                            cmd: "not",
-                            data: {
-                                topic: "",
-                                force: 1,
-                                msg: "تم تغيير اسمك الى > " + data.data["nick"].split("<").join("&#x3C;"),
-                                user: socket.id,
-                            },
+                        emitDirectMsg(targetSocketId, "not", {
+                            topic: "",
+                            force: 1,
+                            msg: "تم تغيير اسمك الى > " + data.data["nick"].split("<").join("&#x3C;"),
+                            user: socket.id,
                         });
                         savestate({ state: "تعديل زخرفة", topic: UserInfo[socket.id].topic, ip: UserInfo[socket.id].ip, topic1: targetUser.topic, room: data.data["nick"].split("<").join("&#x3C;"), time: new Date().getTime() });
 
@@ -12865,14 +12852,11 @@ io.on("connection", function (socket) {
                     if (NoTikrar() == false) {
                         return;
                     }
-                    emitDirectMsg(targetSocketId, "msg", {
-                        cmd: "not",
-                        data: {
-                            topic: "",
-                            force: 1,
-                            msg: " تم تغير إعجاباتك الى ↵ " + likesValue,
-                            user: socket.id,
-                        },
+                    emitDirectMsg(targetSocketId, "not", {
+                        topic: "",
+                        force: 1,
+                        msg: " تم تغير إعجاباتك الى ↵ " + likesValue,
+                        user: socket.id,
                     });
                     if (UserInfo[socket.id]) {
                         const rokda2 = roomslists.findIndex((x) => x.id == UserInfo[socket.id].idroom);
@@ -12962,14 +12946,11 @@ io.on("connection", function (socket) {
                             return;
                         }
 
-                        emitDirectMsg(targetSocketId, "msg", {
-                            cmd: "not",
-                            data: {
-                                topic: "",
-                                force: 1,
-                                msg: "تم تغيير حالتك",
-                                user: socket.id,
-                            },
+                        emitDirectMsg(targetSocketId, "not", {
+                            topic: "",
+                            force: 1,
+                            msg: "تم تغيير حالتك",
+                            user: socket.id,
                         });
                     }
 
