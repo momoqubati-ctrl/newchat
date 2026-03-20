@@ -6446,7 +6446,7 @@ function ensureAppLayoutLoaded() {
             return;
         }
         var script = document.createElement("script");
-        script.src = "/js/app-layout.js?z1";
+        script.src = "/js/app-layout.js?v=20260320-presence-fix-2";
         script.async = true;
         script.defer = true;
         script.setAttribute("data-app-layout", "1");
@@ -6569,7 +6569,7 @@ function ensureAppUsersLoaded() {
             return;
         }
         var script = document.createElement("script");
-        script.src = "/js/app-users.js?z1";
+        script.src = "/js/app-users.js?v=20260320-presence-fix-2";
         script.async = true;
         script.defer = true;
         script.setAttribute("data-app-users", "1");
@@ -6610,7 +6610,7 @@ function ensureAppMessageEventsLoaded() {
                 return;
             }
             var script = document.createElement("script");
-            script.src = "/js/app-message-events.js?z1";
+            script.src = "/js/app-message-events.js?v=20260320-presence-fix-2";
             script.async = true;
             script.defer = true;
             script.setAttribute("data-app-message-events", "1");
