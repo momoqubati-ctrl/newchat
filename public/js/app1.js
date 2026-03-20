@@ -1735,7 +1735,24 @@ function bansIs(){
 				for(var i=0;i<cards.length;i++){
 					var e=cards[i];
 					var meta = pathMeta(e.path);
-					$("#fltred").append(
+					var sourceText = e.source ? String(e.source) : '';
+					var targetText = e.target ? String(e.target) : '';
+					var topicText = e.topic ? String(e.topic) : '';
+					var ipText = e.ip ? String(e.ip) : '';
+					var summaryParts = [];
+					if(sourceText){
+						summaryParts.push('المكان: ' + sourceText);
+					}
+					if(targetText){
+						summaryParts.push('إلى: ' + targetText);
+					}
+					if(topicText){
+						summaryParts.push('العضو: ' + topicText);
+					}
+					if(ipText){
+						summaryParts.push('IP: ' + ipText);
+					}
+					var cardHtml =
 						'<article class="cp-filter-log-card">' +
 							'<div class="cp-filter-log-top">' +
 								'<div>' +
@@ -1746,15 +1763,26 @@ function bansIs(){
 							'</div>' +
 							'<div class="cp-filter-log-meta">' +
 								'<div class="cp-filter-log-message">' + esc(e.msg) + '</div>' +
+								(summaryParts.length ? '<div class="cp-filter-log-summary">' + esc(summaryParts.join(' | ')) + '</div>' : '') +
 								'<div class="cp-filter-log-user">' +
-									(e.source ? '<div class="cp-filter-log-chip"><i class="fa fa-map-marker"></i> <strong>' + esc(e.source) + '</strong></div>' : '') +
-									(e.target ? '<div class="cp-filter-log-chip"><i class="fa fa-share"></i> <strong>إلى ' + esc(e.target) + '</strong></div>' : '') +
-									'<div class="cp-filter-log-chip"><i class="fa fa-user"></i> <strong>' + esc(e.topic) + '</strong></div>' +
-									'<div class="cp-filter-log-chip"><i class="fa fa-globe"></i> <strong>' + esc(e.ip) + '</strong></div>' +
+									(sourceText ? '<div class="cp-filter-log-chip"><i class="fa fa-map-marker"></i> <strong>' + esc(sourceText) + '</strong></div>' : '') +
+									(targetText ? '<div class="cp-filter-log-chip"><i class="fa fa-share"></i> <strong>إلى ' + esc(targetText) + '</strong></div>' : '') +
+									(topicText ? '<div class="cp-filter-log-chip"><i class="fa fa-user"></i> <strong>' + esc(topicText) + '</strong></div>' : '') +
+									(ipText ? '<div class="cp-filter-log-chip"><i class="fa fa-globe"></i> <strong>' + esc(ipText) + '</strong></div>' : '') +
 								'</div>' +
 							'</div>' +
-						'</article>'
-					);
+						'</article>';
+					$("#fltred").append(cardHtml);
+					var lastCard = $("#fltred .cp-filter-log-card").last();
+					console.log('[fltred:render]', {
+						id: e.id,
+						source: sourceText,
+						target: targetText,
+						topic: topicText,
+						ip: ipText,
+						chips: lastCard.find('.cp-filter-log-chip').length,
+						html: lastCard.html()
+					});
 				}
 			});
 		}
