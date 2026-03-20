@@ -84,6 +84,7 @@ function applyBubbleMessageTheme(msg) {
         "border-radius": "50%",
         overflow: "hidden",
         "background-size": "cover",
+        border: "3px solid #607D8B",
         "background-position": "center center"
     });
     setImportantStyles(msgMeta, {
