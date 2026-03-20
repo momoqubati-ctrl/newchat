@@ -3429,18 +3429,43 @@ function applyPresenceSync(payload) {
         if (!Object.prototype.hasOwnProperty.call(syncUsers, uid)) {
             return;
         }
-        var nextRoom = syncUsers[uid];
+        var syncEntry = syncUsers[uid];
+        var nextRoom = syncEntry;
+        var nextStat = null;
+        var nextOffline = null;
+        if (syncEntry && typeof syncEntry === "object" && !$.isArray(syncEntry)) {
+            nextRoom = syncEntry.roomid;
+            nextStat = parseInt(syncEntry.stat, 10);
+            if (isNaN(nextStat)) {
+                nextStat = null;
+            }
+            nextOffline = syncEntry.offline === true;
+        }
         nextRoom = normalizeRoomId(nextRoom);
         var prevRoom = normalizeRoomId(u.roomid);
-        if (prevRoom === nextRoom) {
+        var prevStat = parseInt(u.stat, 10);
+        if (isNaN(prevStat)) {
+            prevStat = 0;
+        }
+        var prevOffline = u.offline === true;
+        var roomChanged = prevRoom !== nextRoom;
+        var stateChanged = nextStat !== null && prevStat !== nextStat;
+        var offlineChanged = nextOffline !== null && prevOffline !== nextOffline;
+        if (!roomChanged && !stateChanged && !offlineChanged) {
             return;
         }
 
         u.roomid = nextRoom;
-        if (prevRoom) {
+        if (nextStat !== null) {
+            u.stat = nextStat;
+        }
+        if (nextOffline !== null) {
+            u.offline = nextOffline;
+        }
+        if (roomChanged && prevRoom) {
             syncRoomCountLocal(prevRoom);
         }
-        if (nextRoom) {
+        if (roomChanged && nextRoom) {
             syncRoomCountLocal(nextRoom);
         }
         if (uid === String(myid || "")) {
@@ -3457,6 +3482,7 @@ function applyPresenceSync(payload) {
                 ux[u.id].removeClass("inroom");
             }
         }
+        updateu(u.id, u);
         changed = true;
     });
 
@@ -4387,6 +4413,9 @@ function updateu(id, uuu) {
     var them = getthem(u);
     var cover = getcover(u);
     var stat = "imgs/s" + u.stat + ".png?2";
+    if (u.offline === true || parseInt(u.stat, 10) === 3) {
+        stat = "imgs/s3.png?2";
+    }
     if (u.s) {
         stat = "imgs/s4.png?2";
     }

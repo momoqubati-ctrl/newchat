@@ -3825,6 +3825,7 @@ function buildPresenceMetaFromUserRow(userRow) {
         roomid: userRow.roomid == null || userRow.roomid === "" ? null : String(userRow.roomid),
         time: userRow.time || null,
         stat: userRow.stat,
+        offline: !!userRow.offline,
         s: userRow.s,
         yp: userRow.yp,
         them: userRow.them,
@@ -4219,7 +4220,11 @@ async function buildPresenceSyncSnapshot() {
         const uid = String(u.id);
         const liveRoomId = u.roomid;
         const rid = liveRoomId == null ? null : String(liveRoomId);
-        usersMap[uid] = rid && validRooms.has(rid) ? rid : null;
+        usersMap[uid] = {
+            roomid: rid && validRooms.has(rid) ? rid : null,
+            stat: parseInt(u.stat, 10) || 0,
+            offline: !!u.offline
+        };
     }
     return usersMap;
 }
@@ -7615,7 +7620,9 @@ function UserDisconnect(data) {
                         online[isoffonline].stat = 3;
                         online[isoffonline].time = null;
                         online[isoffonline].roomid = null;
+                        online[isoffonline].offline = true;
                         userData.idroom = null;
+                        userData.stat = 3;
                         userData.offline = true;
                         upsertDistributedPinnedPresence(online[isoffonline]).catch(() => {});
                         broadcastUserUpdateAllMembers(online[isoffonline]);

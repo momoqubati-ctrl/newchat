@@ -94,7 +94,10 @@ function upro(id) {
     }
     ht.find(".user-name").text(u.topic);
     ht.find(".user-pow").text(u.power);
-    if(u.stat==0){
+    if(u.offline === true || parseInt(u.stat, 10) === 3){
+        ht.find(".user-st").text("غير متصل");
+        ht.find(".stat-s").css("color","gray");
+    }else if(u.stat==0){
         ht.find(".user-st").text("متصل");
         ht.find(".stat-s").css("color","green");
         

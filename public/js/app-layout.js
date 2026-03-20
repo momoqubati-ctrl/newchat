@@ -68,6 +68,9 @@ function renderOnlinePayload(d, requestId) {
         var them = getthem(e);
         var cover = getcover(e);
         var stat = "imgs/s" + e.stat + ".png?2";
+        if (e.offline === true || parseInt(e.stat, 10) === 3) {
+            stat = "imgs/s3.png?2";
+        }
         if (e.s) {
             stat = "imgs/s4.png?2";
         }
