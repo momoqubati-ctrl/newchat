@@ -3788,6 +3788,34 @@ function removeOnlineEntryImmediately(socketId) {
     return true;
 }
 
+function purgeDuplicateOnlinePresence(identity, preserveSocketId) {
+    const safePreserveId = String(preserveSocketId || "").trim();
+    const wantedLid = String(identity && identity.lid || "").trim();
+    const wantedUid = String(identity && identity.uid || "").trim();
+    const wantedIdreg = String(identity && identity.idreg || "").trim();
+    if (!wantedLid && !wantedUid && !wantedIdreg) {
+        return 0;
+    }
+    let removed = 0;
+    for (let i = online.length - 1; i >= 0; i -= 1) {
+        const row = online[i];
+        const rowId = String(row && row.id || "").trim();
+        if (!row || !rowId || rowId === safePreserveId) {
+            continue;
+        }
+        const sameLid = wantedLid && String(row.lid || "").trim() === wantedLid;
+        const sameUid = wantedUid && String(row.uid || "").trim() === wantedUid;
+        const sameIdreg = wantedIdreg && String(row.idreg || "").trim() === wantedIdreg;
+        if (!sameLid && !sameUid && !sameIdreg) {
+            continue;
+        }
+        if (removeOnlineEntryImmediately(rowId)) {
+            removed += 1;
+        }
+    }
+    return removed;
+}
+
 function getPresenceIdentityKey(u) {
     if (!u) return "";
     const lid = String(u.lid || "").trim();
@@ -11311,19 +11339,11 @@ io.on("connection", function (socket) {
     async function EnterUserGust(data) {
         if (data) {
             deleteDistributedPinnedPresence(socket.id).catch(() => {});
-            for (let i = online.length - 1; i >= 0; i -= 1) {
-                const row = online[i];
-                if (!row || String(row.id || "") === String(socket.id || "")) {
-                    continue;
-                }
-                if (String(row.lid || "") !== String(data.lid || "")) {
-                    continue;
-                }
-                const staleUser = UserInfo[row.id] || row;
-                if (staleUser && (staleUser.offline === true || (parseInt(row.stat, 10) || 0) === 3)) {
-                    removeOnlineEntryImmediately(row.id);
-                }
-            }
+            purgeDuplicateOnlinePresence({
+                lid: data.lid,
+                uid: data.uid,
+                idreg: data.idreg
+            }, socket.id);
             if (data.uid && data.islogin == "عضو") {
                 UsersRepo.updateId({ uid: data.uid, ip: data.ip, id: socket.id });
             };
