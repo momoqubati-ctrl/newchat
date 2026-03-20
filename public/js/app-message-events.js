@@ -228,6 +228,13 @@ function ondata(cmd, data) {
                       
                         yp=data.yp;
                         $(".smsg").val(gettext($("<div>" + (data.profile_msg || "") + "</div>")));
+                        appTrace("auth:sagin:ok", {
+                            previousMyId: myid,
+                            nextMyId: data.id,
+                            token: data.ttoken ? "set" : "",
+                            room: data.room || null,
+                            uid: data.uid || ""
+                        });
                         myid = data.id;
                         token = data.ttoken;
                         $('.ispoint').text(' ' + abbreviateNumber(data.point || 0));
@@ -911,9 +918,7 @@ function ondata(cmd, data) {
                 break;
             case "u+":
                 if (myid) {
-                    removeDuplicatePresenceUsers(data, data.id);
-                    ucach[data.id] = data;
-                    users.push(data);
+                    upsertPresenceUser(data);
                     AddUser(data.id, data);
                     updateu(data.id, data);
                     needUpdate = true;

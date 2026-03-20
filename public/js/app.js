@@ -65,7 +65,21 @@ var ybshortimg;
 var inmic=false;
 prs();
 var __appTraceLogs = [];
-function appTrace() {}
+function appTrace() {
+    try {
+        var args = Array.prototype.slice.call(arguments || []);
+        __appTraceLogs.push({
+            ts: Date.now(),
+            args: args
+        });
+        if (__appTraceLogs.length > 400) {
+            __appTraceLogs = __appTraceLogs.slice(__appTraceLogs.length - 400);
+        }
+        if (window.localStorage && window.localStorage.getItem("presence_trace") === "1") {
+            console.log.apply(console, ["[APP_TRACE]"].concat(args));
+        }
+    } catch (e) {}
+}
 window.__appTrace = appTrace;
 window.__getAppTraceLogs = function () {
     return __appTraceLogs.slice(0);
@@ -5687,6 +5701,36 @@ function removeDuplicatePresenceUsers(targetUser, preserveId) {
             return;
         }
         removePresenceUserById(existingId);
+    });
+}
+function upsertPresenceUser(user) {
+    if (!user || !user.id) {
+        return;
+    }
+    var safeId = String(user.id);
+    removeDuplicatePresenceUsers(user, safeId);
+    var replaced = false;
+    for (var i = 0; i < users.length; i++) {
+        if (String(users[i] && users[i].id || "") === safeId) {
+            users[i] = user;
+            replaced = true;
+            break;
+        }
+    }
+    ucach[safeId] = user;
+    if (!replaced) {
+        users.push(user);
+    }
+    appTrace("presence:upsert", {
+        id: safeId,
+        lid: user.lid || "",
+        uid: user.uid || "",
+        idreg: user.idreg || "",
+        roomid: user.roomid || null,
+        stat: user.stat,
+        offline: user.offline === true,
+        replaced: replaced,
+        usersCount: users.length
     });
 }
 function getuserbyname(username) {
