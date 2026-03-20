@@ -5613,6 +5613,82 @@ function getuserbylid(id) {
         return value.lid == id;
     })[0];
 }
+function getPresenceIdentityKeyClient(user) {
+    if (!user) {
+        return "";
+    }
+    if (user.lid) {
+        return "lid:" + String(user.lid);
+    }
+    if (user.uid) {
+        return "uid:" + String(user.uid);
+    }
+    if (user.idreg) {
+        return "idreg:" + String(user.idreg);
+    }
+    if (user.id) {
+        return "id:" + String(user.id);
+    }
+    return "";
+}
+function comparePresencePriorityClient(a, b) {
+    function score(user) {
+        if (!user) {
+            return -999999;
+        }
+        var stat = parseInt(user.stat, 10);
+        if (isNaN(stat)) {
+            stat = 0;
+        }
+        var roomid = normalizeRoomId(user.roomid);
+        var offline = user.offline === true || stat === 3;
+        var live = offline ? 0 : 1;
+        var inRoom = roomid ? 1 : 0;
+        var metaTs = parseInt(user.meta_ts, 10);
+        if (isNaN(metaTs)) {
+            metaTs = 0;
+        }
+        return (live * 1000000000) + (inRoom * 1000000) + metaTs;
+    }
+    return score(a) - score(b);
+}
+function removePresenceUserById(userId) {
+    var safeId = String(userId || "");
+    if (!safeId) {
+        return;
+    }
+    if (ux[safeId]) {
+        ux[safeId].remove();
+    }
+    delete ux[safeId];
+    delete ucach[safeId];
+    for (var i = users.length - 1; i >= 0; i--) {
+        if (String(users[i] && users[i].id || "") === safeId) {
+            users.splice(i, 1);
+        }
+    }
+    wclose(safeId);
+}
+function removeDuplicatePresenceUsers(targetUser, preserveId) {
+    var identityKey = getPresenceIdentityKeyClient(targetUser);
+    var safePreserveId = String(preserveId || targetUser && targetUser.id || "");
+    if (!identityKey) {
+        return;
+    }
+    $.each((users || []).slice(0), function (i, existingUser) {
+        if (!existingUser || !existingUser.id) {
+            return;
+        }
+        var existingId = String(existingUser.id || "");
+        if (existingId === safePreserveId) {
+            return;
+        }
+        if (getPresenceIdentityKeyClient(existingUser) !== identityKey) {
+            return;
+        }
+        removePresenceUserById(existingId);
+    });
+}
 function getuserbyname(username) {
     return $.grep(users, function (value) {
         return value.username == username;

@@ -794,27 +794,13 @@ function ondata(cmd, data) {
             case "ulist":
                 if (myid) {
                     // console.log(data);
-                    var dedupUsers = [];
-                    var seenByIdentity = {};
+                    var dedupUsersByIdentity = {};
                     var incomingById = {};
                     $.each(data || [], function (i, e) {
                         if (!e || !e.id) {
                             return;
                         }
-                        var identityKey = "";
-                        if (e.lid) {
-                            identityKey = "lid:" + String(e.lid);
-                        } else if (e.uid) {
-                            identityKey = "uid:" + String(e.uid);
-                        } else if (e.idreg) {
-                            identityKey = "idreg:" + String(e.idreg);
-                        } else {
-                            identityKey = "id:" + String(e.id);
-                        }
-                        if (seenByIdentity[identityKey]) {
-                            return;
-                        }
-                        seenByIdentity[identityKey] = true;
+                        var identityKey = getPresenceIdentityKeyClient(e);
                         var existingUserState = ucach[String(e.id)] || null;
                         var incomingMetaTs = parseInt(e.meta_ts, 10) || 0;
                         var existingMetaTs = existingUserState ? (parseInt(existingUserState.meta_ts, 10) || 0) : 0;
@@ -828,7 +814,15 @@ function ondata(cmd, data) {
                             });
                         }
                         incomingById[String(e.id)] = true;
-                        dedupUsers.push(e);
+                        if (!dedupUsersByIdentity[identityKey] || comparePresencePriorityClient(e, dedupUsersByIdentity[identityKey]) > 0) {
+                            dedupUsersByIdentity[identityKey] = e;
+                        }
+                    });
+                    var dedupUsers = [];
+                    $.each(dedupUsersByIdentity, function (identityKey, userRow) {
+                        if (userRow) {
+                            dedupUsers.push(userRow);
+                        }
                     });
                     // Authoritative reconcile: remove stale users that are not present in snapshot.
                     $.each(users || [], function (i, existingUser) {
@@ -917,10 +911,7 @@ function ondata(cmd, data) {
                 break;
             case "u+":
                 if (myid) {
-                    var ou = getuserbylid(data.lid);
-                    if (ou != null) {
-                        ondata("u-", ou.id);
-                    }
+                    removeDuplicatePresenceUsers(data, data.id);
                     ucach[data.id] = data;
                     users.push(data);
                     AddUser(data.id, data);
