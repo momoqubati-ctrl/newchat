@@ -1452,11 +1452,12 @@
 
     .cp-filter-log-card {
         position: relative;
-        overflow: hidden;
+        overflow: visible;
         display: flex;
         flex-direction: column;
         gap: 14px;
-        min-height: 170px;
+        min-height: 0;
+        height: auto;
         width: 100%;
         padding: 18px;
         border-radius: 22px;
@@ -1528,6 +1529,8 @@
     .cp-filter-log-meta {
         display: grid;
         gap: 10px;
+        height: auto;
+        overflow: visible;
     }
 
     .cp-filter-log-message {
@@ -1540,20 +1543,13 @@
         word-break: break-word;
     }
 
-    .cp-filter-log-summary {
-        padding: 10px 12px;
-        border-radius: 14px;
-        background: rgba(15, 109, 104, 0.07);
-        border: 1px dashed rgba(15, 109, 104, 0.2);
-        color: #244565;
-        line-height: 1.8;
-        word-break: break-word;
-    }
-
     .cp-filter-log-user {
         display: flex;
         flex-wrap: wrap;
         gap: 10px;
+        height: auto;
+        overflow: visible;
+        align-items: flex-start;
     }
 
     .cp-filter-log-chip {
