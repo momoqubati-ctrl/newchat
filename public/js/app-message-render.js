@@ -130,7 +130,7 @@ function applyBubbleMessageTheme(msg) {
         clear: "both",
         padding: "3px 12px",
         "min-width": "170px",
-        "max-width": "min(100%, 320px)",
+        "max-width": "min(100%, 300px)",
         background: "linear-gradient(180deg,#0e9d42,#0b8c39)",
         color: "#ffffff",
         "font-weight": "700",
