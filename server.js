@@ -2345,6 +2345,38 @@ async function sharedStateDel(scope, id) {
     }
 }
 
+async function sharedStateList(scope) {
+    if (!SharedStateRedisClient) {
+        return [];
+    }
+    const safeScope = String(scope || "").trim();
+    if (!safeScope) {
+        return [];
+    }
+    const prefix = getSharedStateKey(safeScope, "");
+    const out = [];
+    try {
+        for await (const key of SharedStateRedisClient.scanIterator({ MATCH: prefix + "*" })) {
+            if (!key) {
+                continue;
+            }
+            try {
+                const raw = await SharedStateRedisClient.get(key);
+                if (!raw) {
+                    continue;
+                }
+                const parsed = JSON.parse(raw);
+                if (parsed && typeof parsed === "object") {
+                    out.push(parsed);
+                }
+            } catch (innerError) {}
+        }
+    } catch (error) {
+        console.log("[STATE-REDIS] list failed:", error && error.message ? error.message : error);
+    }
+    return out;
+}
+
 function normalizeVirtualPresenceMap(input) {
     const source = input && typeof input === "object" ? input : {};
     const out = Object.create(null);
@@ -4005,6 +4037,19 @@ async function getPresenceRowsSnapshot() {
             }
             rows.push(Object.assign({}, localRow));
             seenIds.add(localId);
+        }
+        const distributedUserSessions = await sharedStateList("user_session");
+        for (let i = 0; i < distributedUserSessions.length; i += 1) {
+            const sessionRow = distributedUserSessions[i];
+            const sessionId = String(sessionRow && sessionRow.id || "").trim();
+            if (!sessionId || seenIds.has(sessionId)) {
+                continue;
+            }
+            rows.push(Object.assign({}, sessionRow, {
+                id: sessionId,
+                roomid: sessionRow && sessionRow.roomid == null ? null : String(sessionRow.roomid || "")
+            }));
+            seenIds.add(sessionId);
         }
         if (rows.length) {
             return rows;
@@ -7572,8 +7617,14 @@ function UserDisconnect(data) {
                         online[isoffonline].stat = 3;
                         online[isoffonline].time = null;
                         online[isoffonline].roomid = null;
+                        online[isoffonline].offline = true;
                         userData.idroom = null;
+                        userData.stat = 3;
                         userData.offline = true;
+                        patchDistributedUserSessionMeta(data.id, {
+                            stat: 3,
+                            roomid: null
+                        }).catch(() => {});
                         broadcastUserUpdateAllMembers(online[isoffonline]);
                         markPresenceDirty();
                         queueRoomCountsBroadcast();
@@ -7583,9 +7634,9 @@ function UserDisconnect(data) {
                     io.emit("msg", { cmd: "u-", data: data.id });
                     markPresenceDirty();
                     PublicOnlineCountCache = { expiresAt: 0, value: 0 };
+                    clearSocketUserSessionMeta(data.id).catch(() => {});
                     if (userData.islogin == "بوت") {
                         deleteDistributedVirtualPresence(data.id).catch(() => {});
-                        sharedStateDel("user_session", data.id).catch(() => {});
                     }
                     delete UserInfo[data.id];
                     queueRoomCountsBroadcast();
@@ -11085,7 +11136,6 @@ io.on("connection", function (socket) {
     socket.on("disconnect", function (e) {
         clearSocketTransientState(socket.id);
         removeUserFromCarromGames(socket.id, UserInfo[socket.id] && UserInfo[socket.id].idroom ? UserInfo[socket.id].idroom : "");
-        clearSocketUserSessionMeta(socket.id).catch(() => {});
         UserDisconnect({ id: socket.id, state: 1 });
     });
 
