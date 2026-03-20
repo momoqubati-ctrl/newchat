@@ -7915,22 +7915,25 @@ app.get("/cp/cp.nd", function (req, res) {
                         return;
                     }
                     UsersRepo.getById(req.query["id"]).then(function (uid) {
-                        if (uid) {
-                            if (VerPower({ to: data.power, me: uid.power })) {
-                                UsersRepo.updatelikeI({ rep: repValue, idreg: req.query["id"] }).then((drlg) => {
+                if (uid) {
+                    if (VerPower({ to: data.power, me: uid.power })) {
+                        UsersRepo.updatelikeI({ rep: repValue, idreg: req.query["id"] }).then((drlg) => {
                                     if (drlg) {
                                         if (UserInfo[uid.id]) {
                                             const indexa = online.findIndex((x) => x.id == uid.id);
                                             if (indexa != -1) {
                                                 online[indexa].rep = repValue;
                                                 UserInfo[uid.id].rep = repValue;
+                                                UserInfo[uid.id].meta_ts = Date.now();
+                                                online[indexa].meta_ts = UserInfo[uid.id].meta_ts;
                                                 broadcastUserUpdateAllMembers(online[indexa]);
                                             }
                                         }
-                                        res.end(JSON.stringify({ err: false, msg: "تم تعديل اللايكات" }));
-                                        savestate({ state: "تعديل لايكات", topic: data.topic, topic1: uid.topic, room: "", ip: data.ip, time: new Date().getTime() });
-                                    }
-                                });
+                                        patchDistributedUserSessionMeta(uid.id, { rep: repValue }).catch(() => {});
+                                res.end(JSON.stringify({ err: false, msg: "تم تعديل اللايكات" }));
+                                savestate({ state: "تعديل لايكات", topic: data.topic, topic1: uid.topic, room: "", ip: data.ip, time: new Date().getTime() });
+                            }
+                        });
                             } else {
                                 res.end(JSON.stringify({ err: true, msg: "لا يمكنك التعديل على من هوا اعلى منك رتبة" }));
                             }
@@ -12794,7 +12797,10 @@ io.on("connection", function (socket) {
                 return;
             }
             const targetSocketId = String(data.data["id"] || "");
-            const targetUser = getSocketUserSnapshot(targetSocketId);
+            let targetUser = getSocketUserSnapshot(targetSocketId);
+            if (!targetUser) {
+                targetUser = await getDistributedUserSessionMeta(targetSocketId);
+            }
             if (targetUser && UserInfo[socket.id]) {
 
                 if (!VerPower({ to: UserInfo[socket.id].rank, me: targetUser.rank })) {
@@ -12870,9 +12876,14 @@ io.on("connection", function (socket) {
                         online[indexa].rep = likesValue;
                         if (UserInfo[targetSocketId]) {
                             UserInfo[targetSocketId].rep = likesValue;
+                            UserInfo[targetSocketId].meta_ts = Date.now();
+                            online[indexa].meta_ts = UserInfo[targetSocketId].meta_ts;
                         }
                         broadcastUserUpdateAllMembers(online[indexa]);
                     }
+                    patchDistributedUserSessionMeta(targetSocketId, {
+                        rep: likesValue
+                    }).catch(() => {});
 
                     if (targetUser.uid) {
                         UsersRepo.updatelike({ uid: targetUser.uid, rep: likesValue });
@@ -12889,7 +12900,10 @@ io.on("connection", function (socket) {
                 return;
             }
             const targetSocketId = String(data.data["id"] || "");
-            const targetUser = getSocketUserSnapshot(targetSocketId);
+            let targetUser = getSocketUserSnapshot(targetSocketId);
+            if (!targetUser) {
+                targetUser = await getDistributedUserSessionMeta(targetSocketId);
+            }
             if (targetUser && UserInfo[socket.id]) {
                 if (!VerPower({ to: UserInfo[socket.id].rank, me: targetUser.rank })) {
                     socket.emit("msg", {
@@ -12961,9 +12975,14 @@ io.on("connection", function (socket) {
                         online[indexa].msg = data.data["msg"].split("<").join("&#x3C;");
                         if (UserInfo[targetSocketId]) {
                             UserInfo[targetSocketId].msg = data.data["msg"].split("<").join("&#x3C;");
+                            UserInfo[targetSocketId].meta_ts = Date.now();
+                            online[indexa].meta_ts = UserInfo[targetSocketId].meta_ts;
                         }
                         broadcastUserUpdateAllMembers(online[indexa]);
                     };
+                    patchDistributedUserSessionMeta(targetSocketId, {
+                        msg: data.data["msg"].split("<").join("&#x3C;")
+                    }).catch(() => {});
 
                     if (targetUser.uid) {
                         UsersRepo.updateMsg({ uid: targetUser.uid, msg: data.data["msg"].split("<").join("&#x3C;") });
@@ -12977,10 +12996,18 @@ io.on("connection", function (socket) {
             if (!data.data["id"]) {
                 return;
             }
-            if (!UserInfo[data.data["id"]] || !UserInfo[socket.id]) {
+            if (!UserInfo[socket.id]) {
                 return;
             }
-            if (!VerPower({ to: UserInfo[socket.id].rank, me: UserInfo[data.data["id"]].rank })) {
+            const targetSocketId = String(data.data["id"] || "");
+            let targetUser = getSocketUserSnapshot(targetSocketId);
+            if (!targetUser) {
+                targetUser = await getDistributedUserSessionMeta(targetSocketId);
+            }
+            if (!targetUser) {
+                return;
+            }
+            if (!VerPower({ to: UserInfo[socket.id].rank, me: targetUser.rank })) {
                 socket.emit("msg", {
                     cmd: "not",
                     data: { topic: "", force: 1, msg: "اعلى منك رتبة", user: "" },
@@ -12995,7 +13022,6 @@ io.on("connection", function (socket) {
                 });
                 return;
             }
-            const targetUser = UserInfo[data.data["id"]];
             const badgeId = String(data.data["badgeId"] || "").trim();
             const badgeObj = badgeId ? getSiteBadgeById(badgeId) : null;
             if (badgeId && !badgeObj) {
@@ -13014,14 +13040,18 @@ io.on("connection", function (socket) {
             } : {};
             targetUser.site_badge_id = badgeId;
             targetUser.site_badge = safeBadge;
-            const indexa = online.findIndex((x) => x.id == data.data["id"]);
+            const indexa = online.findIndex((x) => x.id == targetSocketId);
             if (indexa != -1) {
                 online[indexa].site_badge_id = badgeId;
                 online[indexa].site_badge = safeBadge;
                 broadcastUserUpdateAllMembers(online[indexa]);
             } else {
-                io.to(data.data["id"]).emit("msg", { cmd: "u^", data: { id: data.data["id"], site_badge_id: badgeId, site_badge: safeBadge } });
+                io.to(targetSocketId).emit("msg", { cmd: "u^", data: { id: targetSocketId, site_badge_id: badgeId, site_badge: safeBadge } });
             }
+            patchDistributedUserSessionMeta(targetSocketId, {
+                site_badge_id: badgeId,
+                site_badge: safeBadge
+            }).catch(() => {});
             if (targetUser.uid) {
                 UsersRepo.updateSiteBadge({
                     uid: targetUser.uid,
@@ -13035,7 +13065,7 @@ io.on("connection", function (socket) {
             } else {
                 badgeNotifyMsg = "تمت إزالة شارة الموقع";
             }
-            io.to(data.data["id"]).emit("msg", {
+            io.to(targetSocketId).emit("msg", {
                 cmd: "not",
                 data: { topic: "", force: 1, msg: badgeNotifyMsg, user: socket.id },
             });
