@@ -10565,7 +10565,7 @@ io.on("connection", function (socket) {
                             }, 500);
                             socket.emit("msg", { cmd: "ok", data: {} });
                             reconnectmuc();
-                            socket.emit("msg", { cmd: "sagin", data: { uid: sagin.uid, point: sagin.evaluation, rep: Math.max(0, parseInt(sagin.rep, 10) || 0), coin: Math.max(0, parseInt(sagin.coins, 10) || 0), id: socket.id, room: MyRoom(sagin.fp), msg: "ok", ttoken: sagin.token, pic: sagin.pic,pich: sagin.pich,yp:sagin.youtub,them:sagin.them,cover:sagin.cover,site_badge_id: sagin.site_badge_id || "", site_badge: sagin.site_badge || "" } });
+                            socket.emit("msg", { cmd: "sagin", data: { uid: sagin.uid, point: sagin.evaluation, rep: Math.max(0, parseInt(sagin.rep, 10) || 0), coin: Math.max(0, parseInt(sagin.coins, 10) || 0), id: socket.id, room: MyRoom(sagin.fp), msg: "ok", profile_msg: sagin.msg || "", ttoken: sagin.token, pic: sagin.pic,pich: sagin.pich,yp:sagin.youtub,them:sagin.them,cover:sagin.cover,site_badge_id: sagin.site_badge_id || "", site_badge: sagin.site_badge || "" } });
                             emitUnreadGiftNotifications(socket, sagin);
                         }, 150);
                     } else {
@@ -17615,7 +17615,7 @@ io.on("connection", function (socket) {
                                                 return;				
                                             };*/
                                         };
-                                        socket.emit("msg", { cmd: "sagin", data: { uid: sagin.uid, point: sagin.evaluation, rep: Math.max(0, parseInt(sagin.rep, 10) || 0), coin: Math.max(0, parseInt(sagin.coins, 10) || 0), id: socket.id, room: MyRoom(myserails), msg: "ok", ttoken: sagin.token, pic: sagin.pic,pich: sagin.pich,yp:sagin.youtub,them:sagin.them,cover:sagin.cover,site_badge_id: sagin.site_badge_id || "", site_badge: sagin.site_badge || ""} });
+                                        socket.emit("msg", { cmd: "sagin", data: { uid: sagin.uid, point: sagin.evaluation, rep: Math.max(0, parseInt(sagin.rep, 10) || 0), coin: Math.max(0, parseInt(sagin.coins, 10) || 0), id: socket.id, room: MyRoom(myserails), msg: "ok", profile_msg: sagin.msg || "", ttoken: sagin.token, pic: sagin.pic,pich: sagin.pich,yp:sagin.youtub,them:sagin.them,cover:sagin.cover,site_badge_id: sagin.site_badge_id || "", site_badge: sagin.site_badge || ""} });
                                         emitUnreadGiftNotifications(socket, sagin);
                                         save_names({ iduser: sagin.idreg, fp: myserails, ip: MyIp(), topic: sagin.topic, username: sagin.username });
                                         EnterUserGust({

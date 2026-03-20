@@ -227,6 +227,7 @@ function ondata(cmd, data) {
                     case "ok":
                       
                         yp=data.yp;
+                        $(".smsg").val(gettext($("<div>" + (data.profile_msg || "") + "</div>")));
                         myid = data.id;
                         token = data.ttoken;
                         $('.ispoint').text(' ' + abbreviateNumber(data.point || 0));
