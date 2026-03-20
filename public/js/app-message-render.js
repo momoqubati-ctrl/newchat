@@ -36,6 +36,9 @@ function resolveBubbleMessageTone(data, userObj) {
     if (className.indexOf("pmsgc") !== -1 && pic.indexOf("room.png") !== -1) {
         return "periodic";
     }
+    if (className.indexOf("pmsgc") !== -1 || className.indexOf("ppmsgc") !== -1) {
+        return "announcement";
+    }
     return "member";
 }
 
@@ -180,7 +183,7 @@ function applyBubbleMessageTone(msg, tone) {
         return;
     }
     var msgBody = msg.find(".u-msg").first();
-    msg.removeClass("room-msg-tone-member room-msg-tone-welcome room-msg-tone-periodic room-msg-tone-bot");
+    msg.removeClass("room-msg-tone-member room-msg-tone-welcome room-msg-tone-periodic room-msg-tone-bot room-msg-tone-announcement");
     msg.addClass("room-msg-tone-" + tone);
     if (tone === "welcome") {
         setImportantStyles(msgBody, {
@@ -203,6 +206,14 @@ function applyBubbleMessageTone(msg, tone) {
             background: "linear-gradient(180deg,#7c3aed,#5b21b6)",
             color: "#ffffff",
             "box-shadow": "inset -3px 0 0 #34d399, 0 12px 22px rgba(91,33,182,.2)"
+        });
+        return;
+    }
+    if (tone === "announcement") {
+        setImportantStyles(msgBody, {
+            background: "linear-gradient(180deg,#f97316,#ea580c)",
+            color: "#ffffff",
+            "box-shadow": "inset -3px 0 0 #7c2d12, 0 12px 22px rgba(234,88,12,.2)"
         });
         return;
     }
