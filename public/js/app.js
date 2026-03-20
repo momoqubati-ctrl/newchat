@@ -80,6 +80,14 @@ function appTrace() {
         }
     } catch (e) {}
 }
+function presenceConsoleTrace(label, payload) {
+    try {
+        if (!(window.localStorage && window.localStorage.getItem("presence_trace") === "1")) {
+            return;
+        }
+        console.log("[PRESENCE_UI]", label, payload || {});
+    } catch (e) {}
+}
 window.__appTrace = appTrace;
 window.__getAppTraceLogs = function () {
     return __appTraceLogs.slice(0);
@@ -3429,6 +3437,13 @@ function applyPresenceSync(payload) {
     }
     lastPresenceSyncVer = syncVer;
     lastPresenceSyncTs = syncTs;
+    presenceConsoleTrace("presence_sync:received", {
+        ver: syncVer,
+        ts: syncTs,
+        usersCount: Object.keys(payload.users || {}).length,
+        myid: myid || null,
+        myroom: myroom || null
+    });
 
     var syncUsers = payload.users || {};
     var changed = false;
@@ -3468,6 +3483,15 @@ function applyPresenceSync(payload) {
         if (!roomChanged && !stateChanged && !offlineChanged) {
             return;
         }
+        presenceConsoleTrace("presence_sync:apply", {
+            id: uid,
+            prevRoom: prevRoom,
+            nextRoom: nextRoom,
+            prevStat: prevStat,
+            nextStat: nextStat,
+            prevOffline: prevOffline,
+            nextOffline: nextOffline
+        });
 
         u.roomid = nextRoom;
         if (nextStat !== null) {
@@ -5722,6 +5746,17 @@ function upsertPresenceUser(user) {
         users.push(user);
     }
     appTrace("presence:upsert", {
+        id: safeId,
+        lid: user.lid || "",
+        uid: user.uid || "",
+        idreg: user.idreg || "",
+        roomid: user.roomid || null,
+        stat: user.stat,
+        offline: user.offline === true,
+        replaced: replaced,
+        usersCount: users.length
+    });
+    presenceConsoleTrace("presence:upsert", {
         id: safeId,
         lid: user.lid || "",
         uid: user.uid || "",

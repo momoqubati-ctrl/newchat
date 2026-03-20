@@ -235,6 +235,13 @@ function ondata(cmd, data) {
                             room: data.room || null,
                             uid: data.uid || ""
                         });
+                        presenceConsoleTrace("auth:sagin:ok", {
+                            previousMyId: myid,
+                            nextMyId: data.id,
+                            token: data.ttoken ? "set" : "",
+                            room: data.room || null,
+                            uid: data.uid || ""
+                        });
                         myid = data.id;
                         token = data.ttoken;
                         $('.ispoint').text(' ' + abbreviateNumber(data.point || 0));
@@ -801,6 +808,11 @@ function ondata(cmd, data) {
             case "ulist":
                 if (myid) {
                     // console.log(data);
+                    presenceConsoleTrace("ulist:received", {
+                        count: $.isArray(data) ? data.length : 0,
+                        myid: myid || null,
+                        myroom: myroom || null
+                    });
                     var dedupUsersByIdentity = {};
                     var incomingById = {};
                     $.each(data || [], function (i, e) {
@@ -830,6 +842,11 @@ function ondata(cmd, data) {
                         if (userRow) {
                             dedupUsers.push(userRow);
                         }
+                    });
+                    presenceConsoleTrace("ulist:deduped", {
+                        count: dedupUsers.length,
+                        myid: myid || null,
+                        myroom: myroom || null
                     });
                     // Authoritative reconcile: remove stale users that are not present in snapshot.
                     $.each(users || [], function (i, existingUser) {
@@ -918,6 +935,16 @@ function ondata(cmd, data) {
                 break;
             case "u+":
                 if (myid) {
+                    presenceConsoleTrace("u+:received", {
+                        id: data.id || "",
+                        lid: data.lid || "",
+                        uid: data.uid || "",
+                        idreg: data.idreg || "",
+                        roomid: data.roomid || null,
+                        stat: data.stat,
+                        offline: data.offline === true,
+                        myid: myid || null
+                    });
                     upsertPresenceUser(data);
                     AddUser(data.id, data);
                     updateu(data.id, data);
