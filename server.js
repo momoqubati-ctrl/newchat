@@ -2429,6 +2429,51 @@ async function deleteDistributedPinnedPresence(userId) {
     return sharedStateSet("pinned_presence", VIRTUAL_PRESENCE_SHARED_ID, current);
 }
 
+function matchesPresenceIdentity(candidate, identity) {
+    if (!candidate || !identity) {
+        return false;
+    }
+    const candidateLid = String(candidate.lid || "").trim();
+    const identityLid = String(identity.lid || "").trim();
+    if (candidateLid && identityLid) {
+        return candidateLid === identityLid;
+    }
+    const candidateUid = String(candidate.uid || "").trim();
+    const identityUid = String(identity.uid || "").trim();
+    if (candidateUid && identityUid) {
+        return candidateUid === identityUid;
+    }
+    const candidateIdreg = String(candidate.idreg || "").trim().replace(/^#/, "");
+    const identityIdreg = String(identity.idreg || "").trim().replace(/^#/, "");
+    if (candidateIdreg && identityIdreg) {
+        return candidateIdreg === identityIdreg;
+    }
+    return false;
+}
+
+async function deleteDistributedPinnedPresenceByIdentity(identity, preserveSocketId) {
+    if (!SharedStateRedisClient || !identity) {
+        return false;
+    }
+    const current = await getDistributedPinnedPresenceMap();
+    const preserveId = String(preserveSocketId || "").trim();
+    let changed = false;
+    Object.keys(current).forEach(function (id) {
+        if (preserveId && id === preserveId) {
+            return;
+        }
+        if (!matchesPresenceIdentity(current[id], identity)) {
+            return;
+        }
+        delete current[id];
+        changed = true;
+    });
+    if (!changed) {
+        return true;
+    }
+    return sharedStateSet("pinned_presence", VIRTUAL_PRESENCE_SHARED_ID, current);
+}
+
 async function deleteDistributedVirtualPresenceMany(userIds) {
     if (!SharedStateRedisClient) {
         return false;
@@ -4159,14 +4204,10 @@ async function getPresenceRowsSnapshot() {
 async function buildRoomCountsSnapshot() {
     const counts = Object.create(null);
     const validRooms = new Set((Array.isArray(roomslists) ? roomslists : []).map((r) => String(r && r.id || "")));
-    const seenUsers = new Set();
-    const rows = await getPresenceRowsSnapshot();
-    for (let i = rows.length - 1; i >= 0; i -= 1) {
+    const rows = await buildResolvedPresenceRows();
+    for (let i = 0; i < rows.length; i += 1) {
         const u = rows[i];
         if (!u || u.s != null || !u.id) continue;
-        const ident = getPresenceIdentityKey(u);
-        if (!ident || seenUsers.has(ident)) continue;
-        seenUsers.add(ident);
         const liveRoomId = String(u.roomid || "");
         if (!liveRoomId || !validRooms.has(liveRoomId)) continue;
         counts[liveRoomId] = (counts[liveRoomId] || 0) + 1;
@@ -4227,15 +4268,33 @@ function sortOnlineSnapshots(list) {
     return rows;
 }
 
-async function buildOnlineSnapshotForClient() {
+function comparePresencePriorityServer(a, b) {
+    function score(user) {
+        if (!user) {
+            return -999999;
+        }
+        const stat = parseInt(user.stat, 10);
+        const safeStat = Number.isFinite(stat) ? stat : 0;
+        const roomid = user.roomid == null ? "" : String(user.roomid);
+        const offline = user.offline === true || safeStat === 3;
+        const live = offline ? 0 : 1;
+        const inRoom = roomid ? 1 : 0;
+        const metaTs = Math.max(0, parseInt(user.meta_ts, 10) || 0);
+        return (live * 1000000000) + (inRoom * 1000000) + metaTs;
+    }
+    return score(a) - score(b);
+}
+
+async function buildResolvedPresenceRows() {
     const rows = await getPresenceRowsSnapshot();
-    const seenUsers = new Set();
-    const out = [];
-    for (let i = rows.length - 1; i >= 0; i -= 1) {
+    const preferredByIdentity = new Map();
+    for (let i = 0; i < rows.length; i += 1) {
         const rawRow = rows[i];
-        if (!rawRow || !rawRow.id) continue;
+        if (!rawRow || !rawRow.id) {
+            continue;
+        }
         const sessionMeta = await getUserSessionMetaForSnapshot(rawRow.id);
-        const u = sessionMeta ? Object.assign({}, rawRow, sessionMeta, {
+        const merged = sessionMeta ? Object.assign({}, rawRow, sessionMeta, {
             uid: sessionMeta.uid || rawRow.uid || "",
             idreg: sessionMeta.idreg || rawRow.idreg,
             topic: sessionMeta.topic || rawRow.topic,
@@ -4262,13 +4321,28 @@ async function buildOnlineSnapshotForClient() {
             site_badge: sessionMeta.site_badge || rawRow.site_badge || "",
             meta_ts: sessionMeta.meta_ts || rawRow.meta_ts || 0
         }) : rawRow;
-        if (!u || !u.id) continue;
-        const ident = getPresenceIdentityKey(u);
-        if (!ident || seenUsers.has(ident)) continue;
-        seenUsers.add(ident);
-        const snap = buildOnlineUserSnapshot(u);
+        if (!merged || !merged.id) {
+            continue;
+        }
+        const ident = getPresenceIdentityKey(merged);
+        if (!ident) {
+            continue;
+        }
+        const previous = preferredByIdentity.get(ident);
+        if (!previous || comparePresencePriorityServer(merged, previous) > 0) {
+            preferredByIdentity.set(ident, merged);
+        }
+    }
+    return Array.from(preferredByIdentity.values());
+}
+
+async function buildOnlineSnapshotForClient() {
+    const rows = await buildResolvedPresenceRows();
+    const out = [];
+    for (let i = 0; i < rows.length; i += 1) {
+        const snap = buildOnlineUserSnapshot(rows[i]);
         if (snap) {
-            out.unshift(snap);
+            out.push(snap);
         }
     }
     return sortOnlineSnapshots(out);
@@ -4303,22 +4377,12 @@ function buildLoginOnlinePreview(onlineSnapshot, limit) {
 }
 
 async function buildPresenceSyncSnapshot() {
-    const rows = await getPresenceRowsSnapshot();
+    const rows = await buildResolvedPresenceRows();
     const validRooms = new Set((Array.isArray(roomslists) ? roomslists : []).map((r) => String(r && r.id || "")));
-    const seenUsers = new Set();
     const usersMap = Object.create(null);
-    for (let i = rows.length - 1; i >= 0; i -= 1) {
-        const rawRow = rows[i];
-        const sessionMeta = rawRow && rawRow.id ? await getUserSessionMetaForSnapshot(rawRow.id) : null;
-        const u = sessionMeta ? Object.assign({}, rawRow, {
-            roomid: sessionMeta.roomid == null ? rawRow.roomid : sessionMeta.roomid,
-            stat: sessionMeta.stat == null ? rawRow.stat : sessionMeta.stat,
-            offline: sessionMeta.offline === true || rawRow.offline === true
-        }) : rawRow;
+    for (let i = 0; i < rows.length; i += 1) {
+        const u = rows[i];
         if (!u || u.s != null || !u.id) continue;
-        const ident = getPresenceIdentityKey(u);
-        if (!ident || seenUsers.has(ident)) continue;
-        seenUsers.add(ident);
         const uid = String(u.id);
         const liveRoomId = u.roomid;
         const rid = liveRoomId == null ? null : String(liveRoomId);
@@ -11399,6 +11463,11 @@ io.on("connection", function (socket) {
         if (data) {
             tracePresence("EnterUserGust:start", data, { socketId: socket.id, islogin: data.islogin });
             deleteDistributedPinnedPresence(socket.id).catch(() => {});
+            deleteDistributedPinnedPresenceByIdentity({
+                lid: data.lid,
+                uid: data.uid,
+                idreg: data.idreg
+            }, socket.id).catch(() => {});
             purgeDuplicateOnlinePresence({
                 lid: data.lid,
                 uid: data.uid,
