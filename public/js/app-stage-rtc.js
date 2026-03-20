@@ -179,6 +179,16 @@ function syncSelfStageMuteVisualState(isMuted) {
         }
     }
 }
+function rollbackPendingStageJoin(slotId) {
+    var slotKey = String(slotId || "");
+    if (!slotKey || !ia || !ia[slotKey]) {
+        return;
+    }
+    if (ia[slotKey].id === myid) {
+        ia[slotKey].id = "";
+        ia[slotKey].ev = false;
+    }
+}
 async function ensureManagedStageAudioReady() {
     var provider = "LIVEKIT";
     if (typeof getConfiguredMicProviderName === "function") {
@@ -317,8 +327,6 @@ function fp() {
                             cmd: "new",
                             it: t
                         });
-                        o.ev = !0;
-                        o.id = myid;
                         return;
                     }
                     var n = await navigator.mediaDevices.getUserMedia(getStageAudioConstraints());
@@ -328,9 +336,8 @@ function fp() {
                         cmd: "new",
                         it: t
                     });
-                    o.ev = !0;
-                    o.id = myid;
                 } catch (err) {
+                    rollbackPendingStageJoin(t);
                     fk(err, t, myid);
                 }
             })() : void alert("ï؟½ï؟½ï؟½ ï؟½ï؟½ï؟½ï؟½ï؟½ï؟½ï؟½ ï؟½ï؟½ï؟½ï؟½ï؟½ï؟½ï؟½ï؟½ ï؟½ï؟½ï؟½ï؟½ï؟½ï؟½" + " " + istalkmicro);

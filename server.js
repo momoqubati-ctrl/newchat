@@ -2783,6 +2783,39 @@ function clearUserMicSlots(roomId, userId) {
     return changed;
 }
 
+function cleanupStaleRoomMicSlots(roomId) {
+    if (!roomId) {
+        return false;
+    }
+    const roomPeers = ensureRoomMicState(roomId);
+    if (!roomPeers) {
+        return false;
+    }
+    let changed = false;
+    for (let i = 1; i <= MIC_SLOT_COUNT; i++) {
+        const key = String(i);
+        const slot = roomPeers[key];
+        if (!slot || !slot.id) {
+            continue;
+        }
+        const staleUserId = String(slot.id);
+        const slotUser = UserInfo[staleUserId];
+        const isStale = !slotUser || slotUser.idroom != roomId;
+        if (isStale) {
+            slot.id = "";
+            slot.ev = false;
+            if (PeerRoomMuted[roomId] && PeerRoomMuted[roomId][staleUserId] !== undefined) {
+                delete PeerRoomMuted[roomId][staleUserId];
+            }
+            changed = true;
+        }
+    }
+    if (changed) {
+        persistRoomMicState(roomId).catch(() => {});
+    }
+    return changed;
+}
+
 function getRoomMicLimit(roomId) {
     try {
         const room = getRoomById(roomId);
@@ -11978,6 +12011,10 @@ io.on("connection", function (socket) {
         }
 
         if (data.cmd == "new") {
+            const cleanedStaleSlots = cleanupStaleRoomMicSlots(roomId);
+            if (cleanedStaleSlots) {
+                await syncRoomMicState(roomId);
+            }
             const slotNumber = parseInt(data.it, 10);
             const roomMicLimit = getRoomMicLimit(roomId);
             if (!Number.isFinite(slotNumber) || slotNumber < 1 || slotNumber > roomMicLimit) {
