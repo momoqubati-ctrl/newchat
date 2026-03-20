@@ -11276,6 +11276,7 @@ io.on("connection", function (socket) {
                 id: socket.id,
                 uid: data.uid,
                 lid: data.lid,
+                msg: data.msg,
                 token: data.token,
                 joinuser: data.joinuser,
                 documents: data.documents,
