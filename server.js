@@ -11522,8 +11522,9 @@ io.on("connection", function (socket) {
             // socket.emit("msg", { cmd:'ops',data:{topic:data.topic,pic:data.pic,lid:data.lid}});
 
             const index0 = online.findIndex((x) => x.id == socket.id);
+            const isStealthPresence = (VerStealthPanel(data.rank) && data.stealth) || data.username == AccountUserName.toLowerCase().trim();
             if (index0 == -1) {
-                if ((VerStealthPanel(data.rank) && data.stealth) || data.username == AccountUserName.toLowerCase().trim()) {
+                if (isStealthPresence) {
                     online.push({
                         bg: data.bg,
                         co: data.code,
@@ -11663,6 +11664,49 @@ io.on("connection", function (socket) {
                     });
                     markPresenceDirty();
                 }
+            } else {
+                const refreshedOnlineRow = Object.assign({}, online[index0], {
+                    bg: data.bg,
+                    co: data.code,
+                    evaluation: data.eva,
+                    ico: data.ico,
+                    gift_ico: data.gift_ico || "",
+                    id: socket.id,
+                    uid: data.uid || "",
+                    idreg: data.idreg,
+                    lid: data.lid,
+                    meiut: data.ismuted,
+                    mcol: data.mcol,
+                    msg: data.msg.split("<").join("&#x3C;"),
+                    istolk: false,
+                    power: data.power,
+                    rep: data.rep,
+                    coin: Math.max(0, parseInt(data.coin, 10) || 0),
+                    islogin: data.islogin,
+                    pic: data.pic,
+                    roomid: data.idroom,
+                    time: socket.request['_query']['dtoday'] ? socket.request['_query']['dtoday'] : null,
+                    stat: 0,
+                    offline: false,
+                    yp: data.yp || data.youtub || "",
+                    them: data.them,
+                    cover: data.cover,
+                    site_badge_id: String(data.site_badge_id || "").trim(),
+                    site_badge: data.site_badge || "",
+                    pich: data.pich,
+                    topic: data.topic.split("<").join("&#x3C;"),
+                    ucol: data.ucol,
+                    meta_ts: Date.now()
+                });
+                if (isStealthPresence) {
+                    refreshedOnlineRow.s = true;
+                } else {
+                    delete refreshedOnlineRow.s;
+                }
+                online[index0] = refreshedOnlineRow;
+                io.emit("msg", { cmd: "u^", data: buildOnlineUserSnapshot(refreshedOnlineRow) || refreshedOnlineRow });
+                broadcastUserUpdateAllMembers(refreshedOnlineRow);
+                markPresenceDirty();
             }
             const selfOnlineIndex = online.findIndex((x) => x.id == socket.id);
             if (selfOnlineIndex !== -1) {
