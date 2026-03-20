@@ -17713,10 +17713,17 @@ io.on("connection", function (socket) {
                                                 return;
                                             }
                                         }
-                                        const islog = online.findIndex((v) => v.lid == sagin.lid)
+                                        let islog = online.findIndex((v) => v.lid == sagin.lid)
+                                        if (islog != -1) {
+                                            const previousSocketId = online[islog].id;
+                                            const previousUser = UserInfo[previousSocketId] || online[islog];
+                                            if (previousUser && (previousUser.offline === true || (parseInt(online[islog].stat, 10) || 0) === 3)) {
+                                                removeOnlineEntryImmediately(previousSocketId);
+                                                islog = online.findIndex((v) => v.lid == sagin.lid);
+                                            }
+                                        }
                                         if (islog != -1) {
                                             deleteDistributedPinnedPresence(online[islog].id).catch(() => {});
-                                            // if(online[islog].stat == 3){
                                             io.to(online[islog].id).emit("msg", {
                                                 cmd: "ev",
                                                 data: 'window.onbeforeunload = null; location.href="/";',
