@@ -2964,6 +2964,7 @@ $('#sett_head').val(data1.setthead);
 				$('.pmlikes').val(data.site.pmlikes||0);
 				$('.miclikes').val(data.site.miclikes||0);
 				$('.msgstt').val(data.site.msgst||5);
+				$('.room-message-theme').val(data.site.roomMessageTheme || 'classic');
 				$('.notlikes').val(data.site.notlikes||0);
 				$('.fileslikes').val(data.site.fileslikes||0);
 				$('.allowg').prop('checked',data.site.allowg == true);
@@ -3573,6 +3574,7 @@ var setthead = $("#sett_head").val()
 				wallminutes:$('.wall_minutes').val(),
 				bclikes:$('.wall_likes').val(),
 				msgst:$('.msgstt').val(),
+				roomMessageTheme:$('.room-message-theme').val() || 'classic',
 				pmlikes:$('.pmlikes').val(),
 				miclikes:$('.miclikes').val(),
 				notlikes:$('.notlikes').val(),

@@ -40,11 +40,13 @@
         window.JITSI_MEETING_URL = <%- JSON.stringify(typeof jitsiMeetingUrl !== "undefined" ? jitsiMeetingUrl : "") %>;
         window.LIVEKIT_WS_URL = <%- JSON.stringify(typeof liveKitWsUrl !== "undefined" ? liveKitWsUrl : "") %>;
         window.MIC_PROVIDER = <%- JSON.stringify(typeof micProvider !== "undefined" ? micProvider : "LIVEKIT") %>;
+        window.ROOM_MESSAGE_THEME = <%- JSON.stringify(typeof roomMessageTheme !== "undefined" ? roomMessageTheme : "classic") %>;
         window.LIVEKIT_TOKEN = <%- JSON.stringify(typeof liveKitToken !== "undefined" ? liveKitToken : "") %>;
         window.LIVEKIT_ROOM_NAME = <%- JSON.stringify(typeof liveKitRoomName !== "undefined" ? liveKitRoomName : "") %>;
         window.RTC_ICE_SERVERS = <%- JSON.stringify(typeof rtcIceServers !== "undefined" ? rtcIceServers : []) %>;
         window.ENTRY_SLIDES = <%- JSON.stringify(typeof entrySlides !== "undefined" ? entrySlides : []) %>;
         window.INITIAL_ONLINE_PAYLOAD = <%- JSON.stringify(typeof initialOnlinePayload !== "undefined" ? initialOnlinePayload : null) %>;
+        document.documentElement.setAttribute("data-room-message-theme", window.ROOM_MESSAGE_THEME || "classic");
     </script>
     <script>
         (function () {
@@ -129,10 +131,65 @@
         })();
     </script>
     <script type="text/javascript" src="/js/zuck-runtime.js?z1" defer></script>
-    <script type="text/javascript" src="/js/app.js?v=20260320-presence-fix-2" defer></script>
+    <script type="text/javascript" src="/js/app.js?v=20260321-message-theme-4" defer></script>
     <link rel="stylesheet" href="/css/app-inline-extracted.css?z5" />
     <link rel="stylesheet" href="/css/customize.css?z3" />
     <style>
+        .room-msg-theme-bubble {
+            background: transparent !important;
+            border: 0 !important;
+            box-shadow: none !important;
+            padding: 8px 0 !important;
+            margin: 0 0 4px 0 !important;
+            border-radius: 0 !important;
+        }
+
+        .room-msg-theme-bubble .room-msg-theme-bubble-main {
+            display: flex !important;
+            align-items: flex-start !important;
+            gap: 10px !important;
+            width: 100% !important;
+            direction: ltr !important;
+        }
+
+        .room-msg-theme-bubble .u-pic {
+            border-radius: 50% !important;
+            width: 58px !important;
+            height: 58px !important;
+            min-width: 58px !important;
+            max-width: 58px !important;
+            margin: 0 !important;
+            background-size: cover !important;
+            background-position: center center !important;
+            box-shadow: 0 10px 22px rgba(15, 23, 42, 0.12);
+        }
+
+        .room-msg-theme-bubble .u-msg {
+            border-radius: 18px !important;
+        }
+
+        .room-msg-theme-bubble .u-msg img,
+        .room-msg-theme-bubble .u-msg video,
+        .room-msg-theme-bubble .u-msg audio,
+        .room-msg-theme-bubble .u-msg iframe {
+            max-width: 100% !important;
+            border-radius: 14px !important;
+        }
+
+        .room-msg-theme-bubble .u-msg a {
+            color: #fff !important;
+            text-decoration: underline !important;
+        }
+
+        .room-msg-theme-bubble .site-badge-inline,
+        .room-msg-theme-bubble .room-owner-badge-inline {
+            display: inline-flex !important;
+            align-items: center !important;
+            gap: 4px !important;
+            margin: 0 4px 0 0 !important;
+            vertical-align: middle !important;
+        }
+
         :root {
             --bt-primary: #<%= colors && colors.btcolor ? colors.btcolor : "40404f" %>;
             --bg-primary: #<%= colors && colors.bgcolor ? colors.bgcolor : "40404f" %>;

@@ -3291,9 +3291,18 @@ function normalizeMicProviderSetting(value) {
     return "LIVEKIT";
 }
 
+function normalizeRoomMessageThemeSetting(value) {
+    const raw = String(value || "").trim().toLowerCase();
+    if (raw === "bubble") {
+        return "bubble";
+    }
+    return "classic";
+}
+
 function normalizeSiteSettingShape(siteSetting) {
     const source = siteSetting && typeof siteSetting === "object" ? siteSetting : {};
     source.micprovider = normalizeMicProviderSetting(source.micprovider);
+    source.roomMessageTheme = normalizeRoomMessageThemeSetting(source.roomMessageTheme);
     return source;
 }
 
@@ -3487,6 +3496,7 @@ async function warmInternalSiteCaches() {
                                 logo: "/site/" + issi.logo,
                                 banner: "/site/" + issi.banner,
                                 micProvider: normalizeMicProviderSetting(siteSettings["micprovider"]),
+                                roomMessageTheme: normalizeRoomMessageThemeSetting(siteSettings["roomMessageTheme"]),
                                 dailyRoomUrl: Config.DailyRoomUrl || "",
                                 jitsiMeetingUrl: Config.JitsiMeetingUrl || "",
                                 liveKitWsUrl: Config.LiveKitWsUrl || "wss://group-z3b4iud3.livekit.cloud",
@@ -7590,6 +7600,7 @@ app.get("/", async function (req, res) {
                                     logo: "/site/" + issi.logo,
                                     banner: "/site/" + issi.banner,
                                     micProvider: normalizeMicProviderSetting(SiteSettings["micprovider"]),
+                                    roomMessageTheme: normalizeRoomMessageThemeSetting(SiteSettings["roomMessageTheme"]),
                                     dailyRoomUrl: Config.DailyRoomUrl || "",
                                     jitsiMeetingUrl: Config.JitsiMeetingUrl || "",
                                     liveKitWsUrl: Config.LiveKitWsUrl || "wss://group-z3b4iud3.livekit.cloud",

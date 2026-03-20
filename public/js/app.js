@@ -6290,7 +6290,7 @@ function ensureAppMessageRenderLoaded() {
             return;
         }
         var script = document.createElement("script");
-        script.src = "/js/app-message-render.js?z1";
+        script.src = "/js/app-message-render.js?v=20260321-message-theme-4";
         script.async = true;
         script.defer = true;
         script.setAttribute("data-app-message-render", "1");
