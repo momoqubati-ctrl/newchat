@@ -3,6 +3,8 @@ var jitsiAudioMuted = true;
 var __jitsiApiLoaderPromise = null;
 var __micProviderName = "";
 var __jitsiConnectedRoomName = "";
+var __jitsiConferenceJoined = false;
+var __jitsiLastParticipantCount = 0;
 
 function normalizeMicProviderName(value) {
     var raw = String(value || "").trim().toUpperCase();
@@ -127,13 +129,67 @@ async function main(xxx) {
         }
     });
 
+    try {
+        var iframe = typeof jitsiApi.getIFrame === "function" ? jitsiApi.getIFrame() : null;
+        if (iframe) {
+            iframe.setAttribute("allow", "microphone; camera; autoplay; display-capture; clipboard-write; fullscreen; speaker-selection");
+        }
+    } catch (iframeErr) {
+        console.error("Jitsi iframe permission setup failed:", iframeErr);
+    }
+
     jitsiApi.addEventListener("audioMuteStatusChanged", function (evt) {
         jitsiAudioMuted = !!evt.muted;
+        if (window.__voiceTrace) {
+            window.__voiceTrace("jitsi:audioMuteStatusChanged", { muted: jitsiAudioMuted });
+        }
     });
-    jitsiApi.addEventListener("participantJoined", updateParticipants);
-    jitsiApi.addEventListener("participantLeft", updateParticipants);
+    jitsiApi.addEventListener("audioAvailabilityChanged", function (evt) {
+        if (window.__voiceTrace) {
+            window.__voiceTrace("jitsi:audioAvailabilityChanged", evt || {});
+        }
+    });
+    jitsiApi.addEventListener("participantJoined", function (evt) {
+        updateParticipants(evt);
+        if (window.__voiceTrace) {
+            window.__voiceTrace("jitsi:participantJoined", evt || {});
+        }
+    });
+    jitsiApi.addEventListener("participantLeft", function (evt) {
+        updateParticipants(evt);
+        if (window.__voiceTrace) {
+            window.__voiceTrace("jitsi:participantLeft", evt || {});
+        }
+    });
     jitsiApi.addEventListener("dominantSpeakerChanged", handleActiveSpeakerChange);
-    jitsiApi.addEventListener("videoConferenceJoined", updateParticipants);
+    jitsiApi.addEventListener("videoConferenceJoined", function (evt) {
+        __jitsiConferenceJoined = true;
+        updateParticipants(evt);
+        if (window.__voiceTrace) {
+            window.__voiceTrace("jitsi:videoConferenceJoined", evt || {});
+        }
+        try {
+            if (window.call && typeof window.call.setLocalAudio === "function") {
+                window.call.setLocalAudio(shouldEnableStageMicAfterJoin());
+            }
+        } catch (joinSyncErr) {
+            console.error("Jitsi join sync failed:", joinSyncErr);
+        }
+    });
+    jitsiApi.addEventListener("videoConferenceLeft", function (evt) {
+        __jitsiConferenceJoined = false;
+        __jitsiLastParticipantCount = 0;
+        if (window.__voiceTrace) {
+            window.__voiceTrace("jitsi:videoConferenceLeft", evt || {});
+        }
+    });
+    jitsiApi.addEventListener("readyToClose", function () {
+        __jitsiConferenceJoined = false;
+        __jitsiLastParticipantCount = 0;
+        if (window.__voiceTrace) {
+            window.__voiceTrace("jitsi:readyToClose");
+        }
+    });
 
     window.call = {
         join: async function () {},
@@ -144,6 +200,8 @@ async function main(xxx) {
                 jitsiApi = null;
                 jitsiAudioMuted = true;
             }
+            __jitsiConferenceJoined = false;
+            __jitsiLastParticipantCount = 0;
             __jitsiConnectedRoomName = "";
             __micProviderName = "";
             updateMicProviderLabel();
@@ -248,6 +306,7 @@ function updateParticipants(evt) {
 
 
     var count = jitsiApi && jitsiApi.getNumberOfParticipants ? jitsiApi.getNumberOfParticipants() : 0;
+    __jitsiLastParticipantCount = count;
     if (el) {
         el.innerHTML = `Participant count: ${count}`;
     }
@@ -1117,6 +1176,10 @@ function __setLiveKitTrackEnabled(track, enabled) {
         return false;
     }
 
+    function __jitsiTrackIsEnabled() {
+        return !jitsiAudioMuted;
+    }
+
     function __syncMySoundButtonState(enabled) {
         var buttons = getMicBarRoot().find(".prod#prod" + myid + " #showpf > .sounds");
         if (!buttons || !buttons.length) {
@@ -1138,8 +1201,6 @@ function __setLiveKitTrackEnabled(track, enabled) {
             window.__voiceTrace("button:sync", { enabled: !!enabled, count: buttons.length });
         }
     }
-
-    var __oldSetLocalAudioSync = (window.call && typeof window.call.setLocalAudio === "function") ? window.call.setLocalAudio : null;
 
     function __patchCallSetLocalAudio() {
         if (!window.call || typeof window.call.setLocalAudio !== "function") {
@@ -1184,8 +1245,69 @@ function __setLiveKitTrackEnabled(track, enabled) {
         __patchCallSetLocalAudio();
         if (typeof livekitLocalTrack !== "undefined" && livekitLocalTrack && typeof myid !== "undefined" && myid) {
             __syncMySoundButtonState(__livekitTrackIsEnabled(livekitLocalTrack));
+        } else if (typeof jitsiApi !== "undefined" && jitsiApi && typeof myid !== "undefined" && myid) {
+            __syncMySoundButtonState(__jitsiTrackIsEnabled());
         }
     }, 1500);
+})();
+
+/* Jitsi diagnostics and join-state recovery */
+(function () {
+    async function __probeJitsiState(reason) {
+        if (!jitsiApi) {
+            return;
+        }
+        try {
+            var muted = typeof jitsiApi.isAudioMuted === "function" ? await jitsiApi.isAudioMuted() : jitsiAudioMuted;
+            var available = typeof jitsiApi.isAudioAvailable === "function" ? await jitsiApi.isAudioAvailable() : null;
+            var p2p = typeof jitsiApi.isP2pActive === "function" ? await jitsiApi.isP2pActive() : null;
+            if (window.__voiceTrace) {
+                window.__voiceTrace("jitsi:probe", {
+                    reason: reason || "",
+                    joined: __jitsiConferenceJoined,
+                    muted: muted,
+                    available: available,
+                    participantCount: __jitsiLastParticipantCount,
+                    p2p: p2p
+                });
+            }
+        } catch (err) {
+            if (window.__voiceTrace) {
+                window.__voiceTrace("jitsi:probe:error", {
+                    reason: reason || "",
+                    message: err && err.message ? err.message : String(err)
+                });
+            }
+        }
+    }
+
+    var __oldJoinRoomWithProbe = typeof joinRoom === "function" ? joinRoom : null;
+    if (__oldJoinRoomWithProbe) {
+        joinRoom = async function () {
+            var result = await __oldJoinRoomWithProbe();
+            await __probeJitsiState("joinRoom");
+            return result;
+        };
+    }
+
+    var __oldPlayTrackWithProbe = typeof playTrack === "function" ? playTrack : null;
+    if (__oldPlayTrackWithProbe) {
+        playTrack = function (evt) {
+            if (window.__voiceTrace) {
+                window.__voiceTrace("provider:playTrack", {
+                    provider: getConfiguredMicProviderName(),
+                    participant: evt && evt.participant ? (evt.participant.identity || evt.participant.sid || evt.participant.session_id || "") : ""
+                });
+            }
+            return __oldPlayTrackWithProbe(evt);
+        };
+    }
+
+    setInterval(function () {
+        if (window.VOICE_TRACE && jitsiApi) {
+            __probeJitsiState("interval");
+        }
+    }, 5000);
 })();
 
 

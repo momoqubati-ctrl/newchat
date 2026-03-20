@@ -161,6 +161,24 @@ function setStageLocalAudioEnabled(enabled) {
 
     return applied;
 }
+function syncSelfStageMuteVisualState(isMuted) {
+    if (!myid) {
+        return;
+    }
+    if (typeof micMutedUsers === "object" && micMutedUsers) {
+        micMutedUsers[String(myid)] = !!isMuted;
+    }
+    var prod = $("#prod" + myid);
+    if (prod && prod.length) {
+        if (isMuted) {
+            prod.removeClass("speaking-gold").addClass("muted-red");
+            prod.find(".ismute").show();
+        } else {
+            prod.removeClass("muted-red");
+            prod.find(".ismute").hide();
+        }
+    }
+}
 async function ensureManagedStageAudioReady() {
     var provider = "LIVEKIT";
     if (typeof getConfiguredMicProviderName === "function") {
@@ -210,12 +228,12 @@ function fmute(e) {
                 setStageLocalAudioEnabled(false);
                 t.attr("data-mic-on", "0");
                 t.text("Unmute");
-                scope.find(".ismute").show();
+                syncSelfStageMuteVisualState(true);
             } else {
                 setStageLocalAudioEnabled(true);
                 t.attr("data-mic-on", "1");
                 t.text("Mute");
-                scope.find(".ismute").hide();
+                syncSelfStageMuteVisualState(false);
             }
         }
         scope.find("#showpf").hide();
@@ -266,7 +284,7 @@ function fp() {
 
         var e = $(phtml);
       
-        e.find(".sounds").attr("data-mic-on", "0").text("Mute");
+        e.find(".sounds").attr("data-mic-on", "0").text("Unmute");
         e.find(".evant").off().click(fmutes), e.find(".evant i").off().click(fmute), e.find(".prod").off().click(function () {
             var e = $(this),
                 t = e.attr("data"),
