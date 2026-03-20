@@ -5108,7 +5108,19 @@ function MyOptionDone(data) {
 setInterval(function () {
     try {
         if (online.length > 0) {
-            const isof = online.filter(function (item) { return item.stat == 3 })
+            const isof = online.filter(function (item) {
+                if (!item) {
+                    return false;
+                }
+                if (parseInt(item.stat, 10) !== 3) {
+                    return false;
+                }
+                // Keep pinned registered members visible until server restart.
+                if (Offline && item.uid && item.islogin == "عضو") {
+                    return false;
+                }
+                return true;
+            })
             if (isof.length > 0) {
                 for (var i = 0; i < isof.length; i++) {
                     emitUserRoomUpdate(isof[i].id, null);
