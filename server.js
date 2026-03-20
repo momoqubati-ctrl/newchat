@@ -2213,6 +2213,7 @@ async function initSharedStateRedis() {
         client.on("error", (err) => console.log("[STATE-REDIS]", err && err.message ? err.message : err));
         await client.connect();
         SharedStateRedisClient = client;
+        await sharedStateDel("pinned_presence", VIRTUAL_PRESENCE_SHARED_ID).catch(() => {});
         console.log("[STATE-REDIS] Shared state enabled:", REDIS_URL);
     } catch (err) {
         console.log("[STATE-REDIS] Init failed:", err && err.message ? err.message : err);
@@ -2365,6 +2366,11 @@ async function getDistributedVirtualPresenceMap() {
     return normalizeVirtualPresenceMap(shared);
 }
 
+async function getDistributedPinnedPresenceMap() {
+    const shared = await sharedStateGet("pinned_presence", VIRTUAL_PRESENCE_SHARED_ID);
+    return normalizeVirtualPresenceMap(shared);
+}
+
 async function upsertDistributedVirtualPresence(userRow) {
     const meta = buildPresenceMetaFromUserRow(userRow);
     if (!meta || !meta.id) {
@@ -2391,6 +2397,34 @@ async function deleteDistributedVirtualPresence(userId) {
     }
     delete current[safeId];
     return sharedStateSet("virtual_presence", VIRTUAL_PRESENCE_SHARED_ID, current);
+}
+
+async function upsertDistributedPinnedPresence(userRow) {
+    const meta = buildPresenceMetaFromUserRow(userRow);
+    if (!meta || !meta.id) {
+        return false;
+    }
+    if (!SharedStateRedisClient) {
+        return false;
+    }
+    const current = await getDistributedPinnedPresenceMap();
+    current[String(meta.id)] = Object.assign({}, meta, {
+        id: String(meta.id)
+    });
+    return sharedStateSet("pinned_presence", VIRTUAL_PRESENCE_SHARED_ID, current);
+}
+
+async function deleteDistributedPinnedPresence(userId) {
+    const safeId = String(userId || "").trim();
+    if (!safeId || !SharedStateRedisClient) {
+        return false;
+    }
+    const current = await getDistributedPinnedPresenceMap();
+    if (!current[safeId]) {
+        return true;
+    }
+    delete current[safeId];
+    return sharedStateSet("pinned_presence", VIRTUAL_PRESENCE_SHARED_ID, current);
 }
 
 async function deleteDistributedVirtualPresenceMany(userIds) {
@@ -4006,6 +4040,14 @@ async function getPresenceRowsSnapshot() {
             rows.push(Object.assign({}, localRow));
             seenIds.add(localId);
         }
+        const pinnedPresenceMap = await getDistributedPinnedPresenceMap();
+        Object.keys(pinnedPresenceMap).forEach(function (id) {
+            if (seenIds.has(id)) {
+                return;
+            }
+            rows.push(Object.assign({}, pinnedPresenceMap[id]));
+            seenIds.add(id);
+        });
         if (rows.length) {
             return rows;
         }
@@ -4902,6 +4944,7 @@ setInterval(function () {
                     io.emit("msg", { cmd: "u-", data: isof[i].id });
                     online.splice(online.findIndex((v) => v.id == isof[i].id), 1);
                     markPresenceDirty();
+                    deleteDistributedPinnedPresence(isof[i].id).catch(() => {});
                     delete UserInfo[isof[i].id];
                     queueRoomCountsBroadcast();
                 };
@@ -7574,6 +7617,7 @@ function UserDisconnect(data) {
                         online[isoffonline].roomid = null;
                         userData.idroom = null;
                         userData.offline = true;
+                        upsertDistributedPinnedPresence(online[isoffonline]).catch(() => {});
                         broadcastUserUpdateAllMembers(online[isoffonline]);
                         markPresenceDirty();
                         queueRoomCountsBroadcast();
@@ -7583,6 +7627,7 @@ function UserDisconnect(data) {
                     io.emit("msg", { cmd: "u-", data: data.id });
                     markPresenceDirty();
                     PublicOnlineCountCache = { expiresAt: 0, value: 0 };
+                    deleteDistributedPinnedPresence(data.id).catch(() => {});
                     if (userData.islogin == "بوت") {
                         deleteDistributedVirtualPresence(data.id).catch(() => {});
                         sharedStateDel("user_session", data.id).catch(() => {});
