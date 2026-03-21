@@ -1367,11 +1367,31 @@ function __setLiveKitTrackEnabled(track, enabled) {
         var r = __oldSetTrackForMuteSync(track, enabled);
         try {
             if (track && typeof livekitLocalTrack !== "undefined" && track === livekitLocalTrack && socket && myid) {
-                socket.emit("broadcasting", {
-                    cmd: "mic-state",
-                    muted: !enabled
-                });
-                if (window.__voiceTrace) {
+                if ((window.__stageMicStateSyncSuppressed || 0) > 0) {
+                    return r;
+                }
+                var selfOnStage = true;
+                try {
+                    if (typeof window.__appRealIsSelfOnStage === "function") {
+                        selfOnStage = !!window.__appRealIsSelfOnStage();
+                    }
+                } catch (stageErr) {}
+                if (!selfOnStage) {
+                    return r;
+                }
+                var emitted = false;
+                if (typeof window.__appRealEmitStageMicStateIfChanged === "function") {
+                    emitted = !!window.__appRealEmitStageMicStateIfChanged(!enabled, {
+                        requireStage: true
+                    });
+                } else {
+                    socket.emit("broadcasting", {
+                        cmd: "mic-state",
+                        muted: !enabled
+                    });
+                    emitted = true;
+                }
+                if (emitted && window.__voiceTrace) {
                     window.__voiceTrace("mic-state:emit", { user: myid, muted: !enabled });
                 }
             }

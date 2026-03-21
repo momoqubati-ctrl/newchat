@@ -132,6 +132,9 @@ var stagePresenceUiRefreshTimer = 0;
 var currentStageSpeakingUserId = "";
 var stageRoomTransitionPending = false;
 var stageRoomTransitionTarget = "";
+var lastStageLocalAudioEnabled = null;
+var lastStageLocalMutedState = null;
+window.__stageMicStateSyncSuppressed = 0;
 function createEmptyStageSlotsState() {
     return {
         "1": { id: "", ev: false },
@@ -197,6 +200,38 @@ function getStageListenersCount() {
         }
     }
     return count;
+}
+function isSelfOnStageNow() {
+    return !!String(getMyStageSlotSafe() || "");
+}
+function rememberStageLocalAudioState(enabled) {
+    var desired = !!enabled;
+    lastStageLocalAudioEnabled = desired;
+}
+function rememberStageLocalMutedState(isMuted) {
+    var muted = !!isMuted;
+    lastStageLocalMutedState = muted;
+    lastStageLocalAudioEnabled = !muted;
+}
+function emitStageMicStateIfChanged(isMuted, options) {
+    options = options || {};
+    var muted = !!isMuted;
+    if (!socket || !myid) {
+        return false;
+    }
+    if (options.requireStage !== false && !isSelfOnStageNow()) {
+        return false;
+    }
+    if (options.force !== true && lastStageLocalMutedState === muted) {
+        return false;
+    }
+    socket.emit("broadcasting", {
+        cmd: "mic-state",
+        muted: muted
+    });
+    lastStageLocalMutedState = muted;
+    lastStageLocalAudioEnabled = !muted;
+    return true;
 }
 function updateStageListenersCount() {
     var root = getMicBarRoot();
@@ -276,6 +311,8 @@ function resetStageRoomSnapshotUi() {
     micMutedUsers = {};
     roomLockedSlots = { "1": 0, "2": 0, "3": 0, "4": 0, "5": 0 };
     currentStageSpeakingUserId = "";
+    lastStageLocalAudioEnabled = null;
+    lastStageLocalMutedState = null;
     ib = null;
     inmic = false;
     istalkromm = false;
@@ -760,17 +797,26 @@ function applyStageMuteVisualState(userId, isMuted) {
         }
     }
 }
-function setStageLocalAudioEnabled(enabled) {
+function setStageLocalAudioEnabled(enabled, options) {
+    options = options || {};
     var desired = !!enabled;
     var applied = false;
-    
+    var shouldEmitState = options.emitState !== false;
+    var providerSyncSuppressed = false;
+
     try {
         if (window.call && typeof call.setLocalAudio === "function") {
+            window.__stageMicStateSyncSuppressed = (window.__stageMicStateSyncSuppressed || 0) + 1;
+            providerSyncSuppressed = true;
             call.setLocalAudio(desired);
             applied = true;
         }
     } catch (err) {
         console.log("setLocalAudio failed:", err);
+    } finally {
+        if (providerSyncSuppressed) {
+            window.__stageMicStateSyncSuppressed = Math.max(0, (window.__stageMicStateSyncSuppressed || 0) - 1);
+        }
     }
 
     try {
@@ -812,15 +858,18 @@ function setStageLocalAudioEnabled(enabled) {
         console.log("sender track toggle failed:", err3);
     }
 
-    try {
-        if (socket && myid) {
-            socket.emit("broadcasting", {
-                cmd: "mic-state",
-                muted: !desired
+    if (shouldEmitState) {
+        try {
+            rememberStageLocalAudioState(desired);
+            emitStageMicStateIfChanged(!desired, {
+                requireStage: options.requireStage !== false,
+                force: options.forceEmit === true
             });
+        } catch (err4) {
+            console.log("mic-state emit failed:", err4);
         }
-    } catch (err4) {
-        console.log("mic-state emit failed:", err4);
+    } else {
+        rememberStageLocalMutedState(!desired);
     }
 
     return applied;
@@ -845,7 +894,10 @@ function disconnectStageRtcSession(options) {
     options = options || {};
 
     try {
-        setStageLocalAudioEnabled(false);
+        setStageLocalAudioEnabled(false, {
+            emitState: false,
+            requireStage: false
+        });
     } catch (e) {}
 
     try {
@@ -1241,7 +1293,9 @@ function fx(e) {
                     o = getMicBarRoot().find(".prod[data='" + e.it + "']");
                 if (e.user === myid) {
                     var isMutedByStateNew = !!(micMutedUsers && micMutedUsers[String(myid)]);
-                    setStageLocalAudioEnabled(!isMutedByStateNew);
+                    setStageLocalAudioEnabled(!isMutedByStateNew, {
+                        emitState: false
+                    });
                     if (shouldUseLegacyStageRtcSafe()) {
                         ib = e.it;
                         for (var uix = 0; uix < users.length; uix++) {
@@ -1283,6 +1337,9 @@ function fx(e) {
             break;
         case "mic-state":
             applyStageMuteVisualState(e.user || "", !!e.muted);
+            if (String(e.user || "") === String(myid || "")) {
+                rememberStageLocalMutedState(!!e.muted);
+            }
             scheduleStagePresenceUiRefresh();
             break;
         case "rleave":
@@ -1361,7 +1418,9 @@ function fx(e) {
                 if (slotState && slotState.ev && slotState.id) {
                     if (slotState.id === myid) {
                         var isMutedByState = !!(micMutedUsers && micMutedUsers[String(myid)]);
-                        setStageLocalAudioEnabled(!isMutedByState);
+                        setStageLocalAudioEnabled(!isMutedByState, {
+                            emitState: false
+                        });
                         if (window.__voiceTrace) {
                             window.__voiceTrace("stage:autoAudioStateFromAll", { slot: slotKey, user: slotState.id, enabled: !isMutedByState });
                         }
@@ -1410,7 +1469,10 @@ function fo(t) {
                 resetMicSlotUi(o.it);
             
                 if (myid === o.target)
-                setStageLocalAudioEnabled(false);
+                setStageLocalAudioEnabled(false, {
+                    emitState: false,
+                    requireStage: false
+                });
 
                 inmic=false;
             }
@@ -1742,6 +1804,8 @@ window.__appRealCanManageStageMicSlots = canManageStageMicSlots;
 window.__appRealApplyMicAvailabilityUI = applyMicAvailabilityUI;
 window.__appRealSetStageLocalAudioEnabled = setStageLocalAudioEnabled;
 window.__appRealDisconnectStageAudioSession = disconnectStageRtcSession;
+window.__appRealEmitStageMicStateIfChanged = emitStageMicStateIfChanged;
+window.__appRealIsSelfOnStage = isSelfOnStageNow;
 window.__appRealFmute = fmute;
 window.__appRealFmutes = fmutes;
 window.__appRealMutedAll = mutedall;
