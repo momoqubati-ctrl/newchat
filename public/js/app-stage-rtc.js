@@ -160,6 +160,7 @@ function getStageListenersCount() {
     }
     var speakerIds = getStageSpeakerIdsMap();
     var count = 0;
+    var countedSelf = false;
     for (var i = 0; i < users.length; i++) {
         var row = users[i];
         if (!row || !row.id || row.s != null) {
@@ -180,7 +181,20 @@ function getStageListenersCount() {
         if (speakerIds[String(row.id)]) {
             continue;
         }
+        if (String(row.id || "") === String(myid || "")) {
+            countedSelf = true;
+        }
         count += 1;
+    }
+    if (myid && !countedSelf && !speakerIds[String(myid)]) {
+        var me = null;
+        try {
+            me = getuser(myid);
+        } catch (e2) {}
+        var meOffline = !!(me && (me.offline === true || (parseInt(me.stat, 10) || 0) === 3));
+        if (!meOffline) {
+            count += 1;
+        }
     }
     return count;
 }

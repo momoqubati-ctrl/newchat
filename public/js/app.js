@@ -3899,6 +3899,11 @@ function roomChanged(isme) {
     updateRoomHeader();
     syncMicConnectionWithCurrentRoom();
     requestCurrentRoomMicState(false);
+    try {
+        if (typeof window.__appRealRefreshStageAudience === "function") {
+            window.__appRealRefreshStageAudience();
+        }
+    } catch (stageAudienceRefreshErr) {}
 }
 function emopop(eid) {
     var emo = $(eid);

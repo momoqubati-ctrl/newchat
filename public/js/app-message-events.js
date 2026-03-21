@@ -998,6 +998,10 @@ function ondata(cmd, data) {
                     var changed = uid == myid || roomid == normalizeRoomId(myroom) || orid == normalizeRoomId(myroom);
                     if (uid == myid) {
                         myroom = roomid;
+                        u.offline = false;
+                        if ((parseInt(u.stat, 10) || 0) === 3) {
+                            u.stat = 1;
+                        }
                         if (typeof window.resetCarromForRoomChange === "function" && String(orid || "") !== String(roomid || "")) {
                             window.resetCarromForRoomChange({ sync: true });
                         }
@@ -1061,6 +1065,9 @@ function ondata(cmd, data) {
                         if (changed) {
                             roomChanged(uid == myid);
                             schedulePresencePanelsRefresh(true);
+                            if (typeof window.__appRealRefreshStageAudience === "function") {
+                                window.__appRealRefreshStageAudience();
+                            }
                         }
                         // Room counters are now updated from server-side rooms_counts snapshot
                         // to avoid race conditions when ur events arrive out of order.
