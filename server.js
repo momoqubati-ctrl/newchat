@@ -2672,6 +2672,7 @@ function ensureRoomMicState(roomId) {
 }
 
 function buildRoomMicState(roomId) {
+    cleanupStaleRoomMicSlots(roomId);
     const data = ensureRoomMicState(roomId) || createPeerSlots();
     const roomMicLimit = getRoomMicLimit(roomId);
     const lockedSlots = normalizeLockedSlots(PeerRoomLocks[roomId]);
@@ -2809,6 +2810,15 @@ function cleanupStaleRoomMicSlots(roomId) {
             }
             changed = true;
         }
+    }
+    if (PeerRoomMuted[roomId] && typeof PeerRoomMuted[roomId] === "object") {
+        Object.keys(PeerRoomMuted[roomId]).forEach((mutedUserId) => {
+            const mutedUser = UserInfo[String(mutedUserId)];
+            if (!mutedUser || mutedUser.idroom != roomId) {
+                delete PeerRoomMuted[roomId][mutedUserId];
+                changed = true;
+            }
+        });
     }
     if (changed) {
         persistRoomMicState(roomId).catch(() => {});
