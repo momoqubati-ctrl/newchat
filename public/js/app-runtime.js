@@ -250,6 +250,9 @@ function load() {
         $('img[data-toggle="popover"]').removeClass("chroo");
         fxi();
     }
+    uhtml = $("#uhtml").html();
+    rhtml = $("#rhtml").html();
+    phtml = getMicTemplateHtml();
     if (typeof appTrace === "function") {
         appTrace("runtime:load:newsock", "About to create socket connection");
     }
@@ -280,9 +283,6 @@ function load() {
     if (getv("isl") == "yes") {
         $('.nav-tabs a[href="#l2"]').tab("show");
     }
-    uhtml = $("#uhtml").html();
-    rhtml = $("#rhtml").html();
-    phtml = getMicTemplateHtml();
     $(".ae").click(function () {
         $(".phide").click();
     });

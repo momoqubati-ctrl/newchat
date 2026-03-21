@@ -96,9 +96,25 @@ function applyMicAvailabilityUI() {
         }
     });
 }
+function getStageMicTemplateHtml() {
+    var templateHtml = "";
+    if (typeof getMicTemplateHtml === "function") {
+        templateHtml = getMicTemplateHtml();
+    }
+    if ((!templateHtml || !String(templateHtml).trim()) && typeof phtml === "string") {
+        templateHtml = phtml;
+    }
+    if (typeof templateHtml !== "string") {
+        templateHtml = "";
+    }
+    if (templateHtml.trim()) {
+        phtml = templateHtml;
+    }
+    return templateHtml;
+}
 function ensureMicBarInitialized() {
     var root = getMicBarRoot();
-    if (!root.length || !root.children().length) {
+    if (!root.length || !root.find(".prod").length) {
         fp();
         root = getMicBarRoot();
     }
@@ -338,9 +354,15 @@ function mutedall() {
 }
 function fp() {
     if (isrecorder == false && istalkromm == false) {
-
-        var e = $(phtml);
-      
+        var templateHtml = getStageMicTemplateHtml();
+        if (!templateHtml) {
+            return;
+        }
+        var e = $(templateHtml);
+        if (!e.length) {
+            return;
+        }
+       
         e.find(".sounds").attr("data-mic-on", "0").text("Unmute");
         e.find(".evant").off().click(fmutes), e.find(".evant i").off().click(fmute), e.find(".prod").off().click(function () {
             var e = $(this),
@@ -411,8 +433,9 @@ function fp() {
                 it: slot
             });
         });
-        getMicBarRoot().html(e);
+        getMicBarRoot().empty().append(e);
         getMicBarRoot().css("padding", "3px");
+        applyMicAvailabilityUI();
     } else {
         alert("الرجاء المحاولة في وقت لاحق");
     }

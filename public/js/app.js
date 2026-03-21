@@ -2936,6 +2936,16 @@ function getCurrentMicProviderLabel() {
     if (jitsiApi) {
         return "Jitsi";
     }
+    try {
+        var configuredProvider = (typeof getConfiguredMicProviderName === "function") ? getConfiguredMicProviderName() : "";
+        var room = getroom(normalizeRoomId(myroom));
+        var broadcastEnabled = !!(room && (room.broadcast === true || room.broadcast === 1 || room.broadcast === "1"));
+        var micCount = room ? parseInt((typeof room.stage_count !== "undefined" ? room.stage_count : room.mic), 10) : 0;
+        var micsEnabled = broadcastEnabled && !isNaN(micCount) && micCount > 0;
+        if (micsEnabled && configuredProvider === "JITSI" && typeof shouldUseLegacyStageRtc === "function" && shouldUseLegacyStageRtc()) {
+            return "RTC داخلي";
+        }
+    } catch (e) {}
     return "غير متصل";
 }
 function updateMicProviderLabel() {
