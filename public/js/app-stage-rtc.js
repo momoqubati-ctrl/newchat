@@ -1346,30 +1346,140 @@ function fq(e, t, o, userId, slotId) {
     n.addEventListener("canplay", () => {
         targetNode.addClass("is_speaking");
     });
-    var retryPlay = function () {
+    var getTrackSnapshot = function () {
+        try {
+            if (!o || typeof o.getAudioTracks !== "function") {
+                return [];
+            }
+            return (o.getAudioTracks() || []).map(function (track) {
+                return {
+                    id: String(track.id || ""),
+                    enabled: !!track.enabled,
+                    muted: !!track.muted,
+                    readyState: String(track.readyState || "")
+                };
+            });
+        } catch (trackErr) {
+            return [];
+        }
+    };
+    var retryPlay = function (reason) {
         if (typeof n.play !== "function") {
             return;
         }
         var playPromise = n.play();
+        stageTrace("audio:play:attempt", {
+            user: safeUserId,
+            slot: safeSlotId,
+            reason: String(reason || ""),
+            paused: !!n.paused,
+            muted: !!n.muted,
+            readyState: n.readyState,
+            roomid: getEffectiveStageRoomId(),
+            tracks: getTrackSnapshot()
+        });
+        if (playPromise && typeof playPromise.then === "function") {
+            playPromise.then(function () {
+                stageTrace("audio:play:ok", {
+                    user: safeUserId,
+                    slot: safeSlotId,
+                    reason: String(reason || ""),
+                    paused: !!n.paused,
+                    currentTime: Number(n.currentTime || 0),
+                    roomid: getEffectiveStageRoomId()
+                });
+            });
+        }
         if (playPromise && typeof playPromise.catch === "function") {
-            playPromise.catch(function () {});
+            playPromise.catch(function (err) {
+                stageTrace("audio:play:blocked", {
+                    user: safeUserId,
+                    slot: safeSlotId,
+                    reason: String(reason || ""),
+                    paused: !!n.paused,
+                    muted: !!n.muted,
+                    readyState: n.readyState,
+                    roomid: getEffectiveStageRoomId(),
+                    error: err && (err.name || err.message) ? String(err.name || err.message) : String(err || "")
+                });
+            });
         }
     };
     var unlockOnce = function () {
-        retryPlay();
+        retryPlay("user-gesture");
         document.removeEventListener("touchstart", unlockOnce, true);
         document.removeEventListener("pointerdown", unlockOnce, true);
         document.removeEventListener("click", unlockOnce, true);
     };
+    n.addEventListener("play", function () {
+        stageTrace("audio:event:play", {
+            user: safeUserId,
+            slot: safeSlotId,
+            currentTime: Number(n.currentTime || 0),
+            roomid: getEffectiveStageRoomId()
+        });
+    });
+    n.addEventListener("pause", function () {
+        stageTrace("audio:event:pause", {
+            user: safeUserId,
+            slot: safeSlotId,
+            currentTime: Number(n.currentTime || 0),
+            roomid: getEffectiveStageRoomId()
+        });
+    });
+    n.addEventListener("loadedmetadata", function () {
+        retryPlay("loadedmetadata");
+    });
     n.addEventListener("canplaythrough", () => {
-        retryPlay();
+        retryPlay("canplaythrough");
     });
     $(n).appendTo(targetNode);
     startStageSpeechMonitor(n, o, targetNode, safeUserId, safeSlotId);
-    retryPlay();
+    try {
+        resumeStageSpeechAudioContextSoon();
+    } catch (resumeErr) {}
+    if (typeof window.__appStageRefreshLocalMuteControls === "function") {
+        try {
+            window.__appStageRefreshLocalMuteControls();
+        } catch (localMuteErr) {}
+    }
+    retryPlay("attach");
+    [120, 350, 800, 1600, 3200].forEach(function (delayMs) {
+        setTimeout(function () {
+            if (!document.body || !document.body.contains(n)) {
+                return;
+            }
+            if (n.paused) {
+                retryPlay("retry-" + delayMs);
+            }
+        }, delayMs);
+    });
     document.addEventListener("touchstart", unlockOnce, true);
     document.addEventListener("pointerdown", unlockOnce, true);
     document.addEventListener("click", unlockOnce, true);
+    try {
+        var audioTracks = typeof o.getAudioTracks === "function" ? (o.getAudioTracks() || []) : [];
+        audioTracks.forEach(function (track) {
+            if (!track || typeof track.addEventListener !== "function") {
+                return;
+            }
+            track.addEventListener("unmute", function () {
+                stageTrace("audio:track:unmute", {
+                    user: safeUserId,
+                    slot: safeSlotId,
+                    roomid: getEffectiveStageRoomId()
+                });
+                retryPlay("track-unmute");
+            });
+            track.addEventListener("ended", function () {
+                stageTrace("audio:track:ended", {
+                    user: safeUserId,
+                    slot: safeSlotId,
+                    roomid: getEffectiveStageRoomId()
+                });
+            });
+        });
+    } catch (trackBindErr) {}
 }
 var ib = null;
 
