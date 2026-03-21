@@ -168,12 +168,64 @@ function ensureMicBarInitialized() {
     }
     return root;
 }
+var pendingStageRemoteStreamsByUser = {};
+var pendingStageRemoteStreamsBySlot = {};
+function rememberPendingStageRemoteStream(userId, slotId, stream) {
+    var safeUserId = String(userId || "");
+    var safeSlotId = String(slotId || "");
+    if (safeUserId) {
+        pendingStageRemoteStreamsByUser[safeUserId] = stream;
+    }
+    if (safeSlotId) {
+        pendingStageRemoteStreamsBySlot[safeSlotId] = {
+            userId: safeUserId,
+            stream: stream
+        };
+    }
+}
+function consumePendingStageRemoteStream(userId, slotId) {
+    var safeUserId = String(userId || "");
+    var safeSlotId = String(slotId || "");
+    var pending = null;
+    if (safeUserId && pendingStageRemoteStreamsByUser[safeUserId]) {
+        pending = pendingStageRemoteStreamsByUser[safeUserId];
+        delete pendingStageRemoteStreamsByUser[safeUserId];
+    }
+    if (!pending && safeSlotId && pendingStageRemoteStreamsBySlot[safeSlotId] && pendingStageRemoteStreamsBySlot[safeSlotId].stream) {
+        pending = pendingStageRemoteStreamsBySlot[safeSlotId].stream;
+    }
+    if (safeSlotId) {
+        delete pendingStageRemoteStreamsBySlot[safeSlotId];
+    }
+    return pending;
+}
+function clearPendingStageRemoteStream(userId, slotId) {
+    var safeUserId = String(userId || "");
+    var safeSlotId = String(slotId || "");
+    if (safeUserId) {
+        delete pendingStageRemoteStreamsByUser[safeUserId];
+    }
+    if (safeSlotId) {
+        delete pendingStageRemoteStreamsBySlot[safeSlotId];
+    }
+}
+function getStageRemoteAudioTarget(userId, slotId) {
+    var root = ensureMicBarInitialized();
+    var safeUserId = String(userId || "");
+    var safeSlotId = String(slotId || "");
+    var slotNode = safeUserId ? root.find("#prod" + safeUserId).first() : $();
+    if (!slotNode.length && safeSlotId) {
+        slotNode = root.find(".prod[data='" + safeSlotId + "']").first();
+    }
+    return slotNode;
+}
 function resetMicSlotUi(slotKey) {
     var root = ensureMicBarInitialized();
     var slotNode = root.find(".prod[data='" + String(slotKey || "") + "']");
     if (!slotNode.length) {
         return;
     }
+    clearPendingStageRemoteStream("", slotKey);
     slotNode.children().show();
     slotNode.find(".ismute").hide();
     slotNode.removeClass("is_speaking speaking-gold muted-red listener-muted-local");
@@ -200,6 +252,10 @@ function renderMicSlotUi(slotKey, userId) {
     slotNode.find("#name").text(String(userInfo.topic || userInfo.id || "").slice(0, 8));
     slotNode.css("background-image", "url(" + removegifpic(userInfo.pic || "pic.png") + ")");
     slotNode.find(".evant").show();
+    var pendingStream = consumePendingStageRemoteStream(userInfo.id, slotKey);
+    if (pendingStream) {
+        fq(slotNode, false, pendingStream, userInfo.id, slotKey);
+    }
 }
 function setStageLocalAudioEnabled(enabled) {
     var desired = !!enabled;
@@ -584,10 +640,22 @@ function fp() {
         alert("الرجاء المحاولة في وقت لاحق");
     }
 }
-function fq(e, t, o) {
+function fq(e, t, o, userId, slotId) {
     if (t) {
         // Never loop local microphone audio back to the same speaker.
         return;
+    }
+    var targetNode = e && e.jquery ? e.first() : $(e).first();
+    if (!targetNode.length || !o) {
+        rememberPendingStageRemoteStream(userId, slotId, o);
+        return;
+    }
+    var safeUserId = String(userId || "");
+    var safeSlotId = String(slotId || "");
+    if (safeUserId) {
+        targetNode.find("audio[data-stage-user='" + safeUserId + "']").remove();
+    } else {
+        targetNode.find("audio[data-stage-audio='1']").remove();
     }
     var n = document.createElement("audio");
     n.srcObject = o;
@@ -599,17 +667,23 @@ function fq(e, t, o) {
     n.setAttribute("playsinline", "playsinline");
     n.setAttribute("webkit-playsinline", "webkit-playsinline");
     n.setAttribute("data-stage-audio", "1");
+    if (safeUserId) {
+        n.setAttribute("data-stage-user", safeUserId);
+    }
+    if (safeSlotId) {
+        n.setAttribute("data-stage-slot", safeSlotId);
+    }
     n.onpause = function () {
        // e.removeClass("is_speaking");
     };
     n.onplay = function () {
-        e.addClass("is_speaking");
+        targetNode.addClass("is_speaking");
     };
     n.addEventListener("ended", () => {
         //e.removeClass("is_speaking");
     });
     n.addEventListener("canplay", () => {
-        e.addClass("is_speaking");
+        targetNode.addClass("is_speaking");
     });
     var retryPlay = function () {
         if (typeof n.play !== "function") {
@@ -629,7 +703,7 @@ function fq(e, t, o) {
     n.addEventListener("canplaythrough", () => {
         retryPlay();
     });
-    $(n).appendTo(e);
+    $(n).appendTo(targetNode);
     retryPlay();
     document.addEventListener("touchstart", unlockOnce, true);
     document.addEventListener("pointerdown", unlockOnce, true);
@@ -947,7 +1021,12 @@ function ff(t) {
     if (!target || !target.socketId || !t.streams || !t.streams[0]) {
         return;
     }
-    fq($("#prod" + target.socketId), !1, t.streams[0]);
+    var slotNode = getStageRemoteAudioTarget(target.socketId, target.it);
+    if (!slotNode.length) {
+        rememberPendingStageRemoteStream(target.socketId, target.it, t.streams[0]);
+        return;
+    }
+    fq(slotNode, !1, t.streams[0], target.socketId, target.it);
 }
 function fm(e) {
     var t = JSON.stringify(e);
@@ -964,6 +1043,7 @@ function fj(t, o) {
         clearTimeout(iceDisconnectTimers[timerKey]);
         delete iceDisconnectTimers[timerKey];
     }
+    clearPendingStageRemoteStream(t, o);
          
     if (n) {
         if (((n.ontrack = null), (n.onicecandidate = null), (n.oniceconnectionstatechange = null), (n.onsignalingstatechange = null), (n.onicegatheringstatechange = null), (n.onnegotiationneeded = null), typeof n.getTransceivers === "function" && n.getTransceivers().forEach((e) => e.stop()), s.length && s.parent().attr("data") === o)) {
