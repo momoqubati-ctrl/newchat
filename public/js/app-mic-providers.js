@@ -5,6 +5,7 @@ var __micProviderName = "";
 var __jitsiConnectedRoomName = "";
 var __jitsiConferenceJoined = false;
 var __jitsiLastParticipantCount = 0;
+var __jitsiPendingLocalAudioEnabled = false;
 
 function normalizeMicProviderName(value) {
     var raw = String(value || "").trim().toUpperCase();
@@ -170,7 +171,7 @@ async function main(xxx) {
         }
         try {
             if (window.call && typeof window.call.setLocalAudio === "function") {
-                window.call.setLocalAudio(shouldEnableStageMicAfterJoin());
+                window.call.setLocalAudio(__jitsiPendingLocalAudioEnabled);
             }
         } catch (joinSyncErr) {
             console.error("Jitsi join sync failed:", joinSyncErr);
@@ -202,12 +203,17 @@ async function main(xxx) {
             }
             __jitsiConferenceJoined = false;
             __jitsiLastParticipantCount = 0;
+            __jitsiPendingLocalAudioEnabled = false;
             __jitsiConnectedRoomName = "";
             __micProviderName = "";
             updateMicProviderLabel();
         },
         setLocalAudio: function (enabled) {
+            __jitsiPendingLocalAudioEnabled = !!enabled;
             if (!jitsiApi) {
+                return;
+            }
+            if (!__jitsiConferenceJoined) {
                 return;
             }
             var shouldBeMuted = !enabled;
@@ -264,6 +270,9 @@ function handleActiveSpeakerChange(evt) {
 
 function shouldEnableStageMicAfterJoin() {
     try {
+        if (getConfiguredMicProviderName() === "JITSI" && !__jitsiConferenceJoined) {
+            return !!__jitsiPendingLocalAudioEnabled;
+        }
         if (!myid || !ia || typeof ia !== "object") {
             return false;
         }
@@ -1177,6 +1186,9 @@ function __setLiveKitTrackEnabled(track, enabled) {
     }
 
     function __jitsiTrackIsEnabled() {
+        if (!__jitsiConferenceJoined) {
+            return !!__jitsiPendingLocalAudioEnabled;
+        }
         return !jitsiAudioMuted;
     }
 
