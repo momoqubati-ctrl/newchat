@@ -240,10 +240,10 @@ function updateStageListenersCount() {
     }
     root.find("[data-stage-listeners]").text(getStageListenersCount());
 }
-function isStageUserInCurrentRoom(userId) {
+function isStageUserInRoom(userId, roomId) {
     var safeUserId = String(userId || "");
-    var currentRoomId = String(myroom || "");
-    if (!safeUserId || !currentRoomId) {
+    var expectedRoomId = String(roomId || "");
+    if (!safeUserId || !expectedRoomId) {
         return false;
     }
     var info = null;
@@ -263,7 +263,10 @@ function isStageUserInCurrentRoom(userId) {
             }
         }
     }
-    return roomId && String(roomId) === currentRoomId;
+    return roomId && String(roomId) === expectedRoomId;
+}
+function isStageUserInCurrentRoom(userId) {
+    return isStageUserInRoom(userId, myroom || "");
 }
 function isStageEventForCurrentRoom(evt, fallbackUserId) {
     var currentRoomId = String(myroom || "");
@@ -1478,10 +1481,13 @@ function fx(e) {
 function fo(t) {
     var o = JSON.parse(t);
     var signalRoomId = String(o && o.roomid || "");
-    if (signalRoomId && String(myroom || "") && signalRoomId !== String(myroom || "")) {
+    var activeRoomId = String(myroom || "");
+    var transitionRoomId = String(stageRoomTransitionPending ? (stageRoomTransitionTarget || "") : "");
+    var effectiveRoomId = signalRoomId || transitionRoomId || activeRoomId;
+    if (signalRoomId && activeRoomId && signalRoomId !== activeRoomId && signalRoomId !== transitionRoomId) {
         return;
     }
-    if ((o.type === "video-offer" || o.type === "video-answer" || o.type === "new-ice-candidate") && o.user && !isStageUserInCurrentRoom(o.user)) {
+    if ((o.type === "video-offer" || o.type === "video-answer" || o.type === "new-ice-candidate") && o.user && !isStageUserInRoom(o.user, effectiveRoomId)) {
         return;
     }
     switch (o.type) {
