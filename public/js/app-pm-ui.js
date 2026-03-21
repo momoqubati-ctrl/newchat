@@ -201,11 +201,13 @@ function ensurePmVideoStage(id) {
     var stage = win.find(".pm-call-stage");
     if (!stage.length) {
         stage = $(
-            '<div class="pm-call-stage" style="display:none;position:absolute;top:0;left:0;right:0;z-index:3;padding:8px 8px 0 8px;box-sizing:border-box;">' +
-                '<div class="pm-call-stage-inner" style="position:relative;width:100%;background:#10151f;border:1px solid rgba(255,255,255,.08);border-radius:14px;overflow:hidden;box-shadow:0 12px 30px rgba(0,0,0,.26);">' +
-                    '<div class="pm-call-stage-badge" style="position:absolute;top:12px;right:12px;z-index:2;padding:3px 8px;border-radius:999px;background:rgba(0,0,0,.45);color:#fff;font-size:12px;">مكالمة فيديو</div>' +
-                    '<video class="pm-call-remote-video" autoplay playsinline style="display:block;width:100%;height:220px;background:#05070c;object-fit:cover;"></video>' +
-                    '<video class="pm-call-local-video" autoplay playsinline muted style="position:absolute;left:14px;bottom:14px;width:92px;height:124px;background:#0d1320;border:2px solid rgba(255,255,255,.18);border-radius:12px;object-fit:cover;"></video>' +
+            '<div class="pm-call-stage" style="display:none;position:absolute;top:0;left:0;right:0;z-index:3;padding:12px 10px 0 10px;box-sizing:border-box;">' +
+                '<div class="pm-call-stage-inner" style="position:relative;width:100%;max-width:280px;height:360px;max-height:calc(100vh - 230px);margin:0 auto;background:linear-gradient(180deg,#151c28 0%,#0a0f16 100%);border:1px solid rgba(255,255,255,.08);border-radius:28px;overflow:hidden;box-shadow:0 16px 40px rgba(0,0,0,.32);">' +
+                    '<div class="pm-call-stage-notch" style="position:absolute;top:0;left:50%;transform:translateX(-50%);z-index:2;width:104px;height:20px;border-radius:0 0 14px 14px;background:rgba(0,0,0,.58);"></div>' +
+                    '<div class="pm-call-stage-badge" style="position:absolute;top:34px;right:14px;z-index:2;padding:4px 10px;border-radius:999px;background:rgba(0,0,0,.45);color:#fff;font-size:12px;">مكالمة فيديو</div>' +
+                    '<video class="pm-call-remote-video" autoplay playsinline style="display:block;width:100%;height:100%;background:#05070c;object-fit:cover;"></video>' +
+                    '<video class="pm-call-local-video" autoplay playsinline muted style="position:absolute;right:14px;bottom:18px;width:96px;height:132px;background:#0d1320;border:2px solid rgba(255,255,255,.22);border-radius:18px;object-fit:cover;box-shadow:0 10px 24px rgba(0,0,0,.28);"></video>' +
+                    '<div class="pm-call-stage-home" style="position:absolute;left:50%;bottom:8px;transform:translateX(-50%);width:110px;height:4px;border-radius:999px;background:rgba(255,255,255,.38);"></div>' +
                 '</div>' +
             '</div>'
         );
