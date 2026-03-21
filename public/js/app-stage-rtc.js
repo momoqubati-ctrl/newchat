@@ -199,7 +199,7 @@ function decorateStageSlotPlaceholder(slotNode, slotKey) {
     slotNode.removeClass("slot-occupied slot-empty slot-locked is_speaking speaking-gold stage-speaking-live muted-red listener-muted-local");
     slotNode.addClass(locked ? "slot-locked" : "slot-empty");
     slotNode.find(".xqv-slot-icon").removeClass("fa-lock fa-microphone").addClass(locked ? "fa-lock" : "fa-microphone");
-    slotNode.find("#name").text(locked ? "مغلق" : "فارغ");
+    slotNode.find("#name").text(locked ? "مغلق" : "فارغ").attr("title", locked ? "مغلق" : "فارغ");
     slotNode.find(".xqv-slot-state").text(locked ? "المايك مقفل" : "متاح للصعود");
     slotNode.find(".number").text(safeSlotKey);
     slotNode.find(".ismute").hide();
@@ -530,7 +530,8 @@ function renderMicSlotUi(slotKey, userId) {
         return;
     }
     var userInfo = getStageUserInfo(userId);
-    var resolvedTopic = String(userInfo.topic || userInfo.username || slotNode.data("stage-last-topic") || userInfo.id || "");
+    var fallbackTopic = String(slotNode.data("stage-last-topic") || (userInfo.id === myid ? "أنت" : "متحدث"));
+    var resolvedTopic = String(userInfo.topic || userInfo.username || userInfo.name || fallbackTopic || "");
     var resolvedPic = String(userInfo.pic || slotNode.data("stage-last-pic") || "pic.png");
     slotNode.data("stage-last-topic", resolvedTopic);
     slotNode.data("stage-last-pic", resolvedPic);
@@ -541,7 +542,7 @@ function renderMicSlotUi(slotKey, userId) {
     slotNode.find("#showpf > .profiles").attr("id", userInfo.id);
     slotNode.find(".xqv-slot-icon").removeClass("fa-lock").addClass("fa-microphone");
     slotNode.find(".number").text(String(slotKey || ""));
-    slotNode.find("#name").text(resolvedTopic.slice(0, 12));
+    slotNode.find("#name").text(resolvedTopic).attr("title", resolvedTopic);
     slotNode.find(".xqv-slot-state").text(userInfo.id === myid ? "أنت على المايك" : "على المايك");
     slotNode.css({
         "background-image": "url(" + removegifpic(resolvedPic) + ")",
