@@ -11,6 +11,1092 @@ function onvnot(vnot, id) {
         recordStop();
     });
 }
+
+var pmCallStatus = window.pmCallStatus || {};
+var pmCallSessions = window.pmCallSessions || {};
+var pmCallDialogPosition = window.pmCallDialogPosition || {
+    top: 86,
+    right: 16,
+    left: null
+};
+var pmCallDialogDragState = null;
+window.pmCallStatus = pmCallStatus;
+window.pmCallSessions = pmCallSessions;
+window.pmCallDialogPosition = pmCallDialogPosition;
+
+function getPmCallIceServers() {
+    if (Array.isArray(window.RTC_ICE_SERVERS) && window.RTC_ICE_SERVERS.length) {
+        return window.RTC_ICE_SERVERS;
+    }
+    return [
+        { urls: "stun:stun.l.google.com:19302" },
+        { urls: "stun:stun1.l.google.com:19302" }
+    ];
+}
+
+function getPmAudioConstraints() {
+    return {
+        audio: {
+            channelCount: 1,
+            echoCancellation: true,
+            noiseSuppression: true,
+            autoGainControl: true
+        }
+    };
+}
+
+function normalizePmMediaKind(kind) {
+    return String(kind || "").trim().toLowerCase() === "video" ? "video" : "audio";
+}
+
+function getPmCallLabel(kind) {
+    return normalizePmMediaKind(kind) === "video" ? "مكالمة فيديو" : "مكالمة صوتية";
+}
+
+function getPmCallConstraints(kind) {
+    if (normalizePmMediaKind(kind) === "video") {
+        return {
+            audio: getPmAudioConstraints().audio,
+            video: {
+                facingMode: "user",
+                width: { ideal: 1280 },
+                height: { ideal: 720 }
+            }
+        };
+    }
+    return getPmAudioConstraints();
+}
+
+function normalizePmSessionDescription(description) {
+    if (!description) {
+        return null;
+    }
+    if (typeof description === "string") {
+        try {
+            description = JSON.parse(description);
+        } catch (e) {
+            return null;
+        }
+    }
+    if (typeof description.toJSON === "function") {
+        try {
+            description = description.toJSON();
+        } catch (e) {}
+    }
+    if (typeof description !== "object") {
+        return null;
+    }
+    var type = String(description.type || "").trim();
+    var sdp = String(description.sdp || "");
+    if (!type || !sdp) {
+        return null;
+    }
+    return {
+        type: type,
+        sdp: sdp
+    };
+}
+
+function normalizePmIceCandidate(candidate) {
+    if (!candidate) {
+        return null;
+    }
+    if (typeof candidate === "string") {
+        try {
+            candidate = JSON.parse(candidate);
+        } catch (e) {
+            return null;
+        }
+    }
+    if (typeof candidate.toJSON === "function") {
+        try {
+            candidate = candidate.toJSON();
+        } catch (e) {}
+    }
+    if (typeof candidate !== "object" || !candidate.candidate) {
+        return null;
+    }
+    return {
+        candidate: String(candidate.candidate || ""),
+        sdpMid: candidate.sdpMid == null ? null : String(candidate.sdpMid),
+        sdpMLineIndex: candidate.sdpMLineIndex == null ? null : Number(candidate.sdpMLineIndex),
+        usernameFragment: candidate.usernameFragment == null ? null : String(candidate.usernameFragment)
+    };
+}
+
+function createPmCallId(id) {
+    return ["pm", String(myid || "guest"), String(id || ""), Date.now(), Math.floor(Math.random() * 1e6)].join("-");
+}
+
+function getPmCallSession(id, createIfMissing) {
+    var key = String(id || "");
+    if (!key) {
+        return null;
+    }
+    if (!pmCallSessions[key] && createIfMissing) {
+        pmCallSessions[key] = {
+            callId: "",
+            role: "",
+            mediaKind: "audio",
+            pc: null,
+            localStream: null,
+            remoteStream: null,
+            pendingCandidates: [],
+            audioEl: null,
+            remoteVideoEl: null,
+            localVideoEl: null
+        };
+    }
+    return pmCallSessions[key] || null;
+}
+
+function ensurePmCallSession(id, callId) {
+    var session = getPmCallSession(id, true);
+    if (!session) {
+        return null;
+    }
+    if (session.callId && callId && session.callId !== callId) {
+        cleanupPmCall(id, { preserveStatus: true });
+        session = getPmCallSession(id, true);
+    }
+    if (!Array.isArray(session.pendingCandidates)) {
+        session.pendingCandidates = [];
+    }
+    session.mediaKind = normalizePmMediaKind(session.mediaKind);
+    if (callId) {
+        session.callId = String(callId);
+    }
+    return session;
+}
+
+function ensurePmRemoteAudio(id) {
+    var win = $(".w" + id);
+    if (!win.length) {
+        return null;
+    }
+    var audio = win.find("audio.pm-call-remote");
+    if (!audio.length) {
+        audio = $('<audio class="pm-call-remote" autoplay playsinline style="display:none;"></audio>');
+        win.append(audio);
+    }
+    return audio;
+}
+
+function ensurePmVideoStage(id) {
+    var win = $(".w" + id);
+    if (!win.length) {
+        return null;
+    }
+    var cont = win.find(".cont").first();
+    var messagesWrap = win.find(".d2").first();
+    if (cont.length) {
+        cont.css("position", "relative");
+    }
+    if (messagesWrap.length) {
+        messagesWrap.css({
+            position: "relative",
+            "box-sizing": "border-box"
+        });
+    }
+    var stage = win.find(".pm-call-stage");
+    if (!stage.length) {
+        stage = $(
+            '<div class="pm-call-stage" style="display:none;position:absolute;top:0;left:0;right:0;z-index:3;padding:8px 8px 0 8px;box-sizing:border-box;">' +
+                '<div class="pm-call-stage-inner" style="position:relative;width:100%;background:#10151f;border:1px solid rgba(255,255,255,.08);border-radius:14px;overflow:hidden;box-shadow:0 12px 30px rgba(0,0,0,.26);">' +
+                    '<div class="pm-call-stage-badge" style="position:absolute;top:12px;right:12px;z-index:2;padding:3px 8px;border-radius:999px;background:rgba(0,0,0,.45);color:#fff;font-size:12px;">مكالمة فيديو</div>' +
+                    '<video class="pm-call-remote-video" autoplay playsinline style="display:block;width:100%;height:220px;background:#05070c;object-fit:cover;"></video>' +
+                    '<video class="pm-call-local-video" autoplay playsinline muted style="position:absolute;left:14px;bottom:14px;width:92px;height:124px;background:#0d1320;border:2px solid rgba(255,255,255,.18);border-radius:12px;object-fit:cover;"></video>' +
+                '</div>' +
+            '</div>'
+        );
+        cont.prepend(stage);
+    }
+    return stage;
+}
+
+function ensurePmRemoteVideo(id) {
+    var stage = ensurePmVideoStage(id);
+    return stage ? stage.find(".pm-call-remote-video").first() : null;
+}
+
+function ensurePmLocalPreview(id) {
+    var stage = ensurePmVideoStage(id);
+    return stage ? stage.find(".pm-call-local-video").first() : null;
+}
+
+function syncPmCallMediaStage(id) {
+    var win = $(".w" + id);
+    if (!win.length) {
+        return;
+    }
+    var messagesWrap = win.find(".d2").first();
+    var session = getPmCallSession(id, false);
+    var status = String(pmCallStatus[id] || "");
+    var kind = session ? normalizePmMediaKind(session.mediaKind) : "audio";
+    var stage = ensurePmVideoStage(id);
+    if (!stage || !stage.length) {
+        return;
+    }
+    var showStage = !!session && kind === "video" && status && status !== "ended" && status !== "rejected";
+    stage.find(".pm-call-stage-badge").text(getPmCallLabel(kind));
+    if (!showStage) {
+        stage.hide();
+        if (messagesWrap.length) {
+            messagesWrap.css("padding-top", "");
+        }
+        return;
+    }
+    stage.show();
+    if (messagesWrap.length) {
+        messagesWrap.css({
+            "box-sizing": "border-box",
+            "padding-top": Math.max(0, Math.ceil(stage.outerHeight(true) || 0) + 8) + "px"
+        });
+    }
+    var remoteVideo = ensurePmRemoteVideo(id);
+    var localVideo = ensurePmLocalPreview(id);
+    if (remoteVideo && remoteVideo.length && session && session.remoteStream) {
+        try {
+            remoteVideo[0].srcObject = session.remoteStream;
+        } catch (e) {}
+        try {
+            remoteVideo[0].play().catch(function () {});
+        } catch (e) {}
+    }
+    if (localVideo && localVideo.length && session && session.localStream) {
+        try {
+            localVideo[0].srcObject = session.localStream;
+        } catch (e) {}
+        try {
+            localVideo[0].play().catch(function () {});
+        } catch (e) {}
+    }
+}
+
+function getPmDisplayName(id, fallbackName) {
+    var user = typeof getuser === "function" ? getuser(id) : null;
+    var name = fallbackName || (user && (user.topic || user.name || user.username)) || "المستخدم";
+    try {
+        name = gettext($("<div>" + String(name || "") + "</div>"));
+    } catch (e) {}
+    name = String(name || "").trim();
+    return name || "المستخدم";
+}
+
+function ensurePmCallDialog() {
+    var dialog = $("#pmCallDialog");
+    if (dialog.length) {
+        return dialog;
+    }
+    dialog = $(
+        '<div id="pmCallDialog" role="dialog" aria-live="polite" style="position:fixed;top:86px;right:16px;left:auto;bottom:auto;z-index:100120 !important;display:none;pointer-events:none;max-width:calc(100vw - 20px);">' +
+            '<div class="pm-call-dialog-shell" style="width:320px;max-width:95vw;margin:0;pointer-events:auto;box-shadow:0 18px 45px rgba(0,0,0,.28);border-radius:12px;overflow:hidden;background:#fff;border:1px solid rgba(0,0,0,.08);">' +
+                '<div class="modal-header label-primary pm-call-dialog-drag-handle" style="cursor:move;user-select:none;">' +
+                    '<span class="pull-right clickable badge pm-call-dialog-close" style="display:none;"><i class="fa fa-times"></i></span>' +
+                    '<label class="mini modal-title pm-call-dialog-title" style="margin:1px;max-width:86%;">مكالمة صوتية</label>' +
+                '</div>' +
+                '<div class="modal-body" style="padding:12px 10px;background:#f7f7f7;">' +
+                    '<div class="pm-call-dialog-message" style="line-height:1.9;text-align:center;color:#222;margin-bottom:12px;"></div>' +
+                    '<div class="pm-call-dialog-actions" style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;"></div>' +
+                '</div>' +
+            '</div>' +
+        '</div>'
+    );
+    dialog.on("click", ".pm-call-dialog-close", function () {
+        hidePmCallDialog();
+    });
+    $("body").append(dialog);
+    enablePmCallDialogDragging(dialog);
+    applyPmCallDialogPosition(dialog);
+    return dialog;
+}
+
+function cleanupPmCallDialogBackdrops() {
+    try {
+        $("body").removeClass("modal-open").css("padding-right", "");
+        $(".modal-backdrop").remove();
+    } catch (e) {}
+}
+
+function clampPmCallDialogPosition(dialog, nextLeft, nextTop) {
+    var targetDialog = dialog && dialog.length ? dialog : $("#pmCallDialog");
+    var shell = targetDialog.find(".pm-call-dialog-shell").first();
+    var shellWidth = shell.length ? (shell.outerWidth() || 320) : 320;
+    var shellHeight = shell.length ? (shell.outerHeight() || 170) : 170;
+    var viewportWidth = Math.max(document.documentElement.clientWidth || 0, window.innerWidth || 0);
+    var viewportHeight = Math.max(document.documentElement.clientHeight || 0, window.innerHeight || 0);
+    var minLeft = 8;
+    var minTop = 8;
+    var maxLeft = Math.max(minLeft, viewportWidth - shellWidth - 8);
+    var maxTop = Math.max(minTop, viewportHeight - shellHeight - 8);
+    return {
+        left: Math.max(minLeft, Math.min(maxLeft, Math.round(nextLeft))),
+        top: Math.max(minTop, Math.min(maxTop, Math.round(nextTop)))
+    };
+}
+
+function applyPmCallDialogPosition(dialog) {
+    var targetDialog = dialog && dialog.length ? dialog : $("#pmCallDialog");
+    if (!targetDialog.length) {
+        return;
+    }
+    var top = typeof pmCallDialogPosition.top === "number" ? pmCallDialogPosition.top : 86;
+    if (typeof pmCallDialogPosition.left === "number") {
+        var clamped = clampPmCallDialogPosition(targetDialog, pmCallDialogPosition.left, top);
+        pmCallDialogPosition.top = clamped.top;
+        pmCallDialogPosition.left = clamped.left;
+        pmCallDialogPosition.right = null;
+        window.pmCallDialogPosition = pmCallDialogPosition;
+        targetDialog.css({
+            top: clamped.top + "px",
+            left: clamped.left + "px",
+            right: "auto",
+            bottom: "auto"
+        });
+        return;
+    }
+    var right = typeof pmCallDialogPosition.right === "number" ? pmCallDialogPosition.right : 16;
+    targetDialog.css({
+        top: top + "px",
+        right: right + "px",
+        left: "auto",
+        bottom: "auto"
+    });
+}
+
+function enablePmCallDialogDragging(dialog) {
+    var targetDialog = dialog && dialog.length ? dialog : $("#pmCallDialog");
+    if (!targetDialog.length) {
+        return;
+    }
+    var handle = targetDialog.find(".pm-call-dialog-drag-handle").first();
+    if (!handle.length) {
+        return;
+    }
+    handle.off(".pmcalldrag");
+    handle.on("mousedown.pmcalldrag touchstart.pmcalldrag", function (event) {
+        if ($(event.target).closest("button, .btn, .pm-call-dialog-close").length) {
+            return;
+        }
+        var point = event.type.indexOf("touch") === 0
+            ? (event.originalEvent && event.originalEvent.touches && event.originalEvent.touches[0] ? event.originalEvent.touches[0] : null)
+            : event;
+        if (!point) {
+            return;
+        }
+        var offset = targetDialog.offset() || {
+            left: parseInt(targetDialog.css("left"), 10) || 0,
+            top: parseInt(targetDialog.css("top"), 10) || 0
+        };
+        pmCallDialogDragState = {
+            startX: point.pageX,
+            startY: point.pageY,
+            left: offset.left,
+            top: offset.top
+        };
+        event.preventDefault();
+    });
+    $(document).off(".pmcalldragmove");
+    $(document).on("mousemove.pmcalldragmove touchmove.pmcalldragmove", function (event) {
+        if (!pmCallDialogDragState) {
+            return;
+        }
+        var point = event.type.indexOf("touch") === 0
+            ? (event.originalEvent && event.originalEvent.touches && event.originalEvent.touches[0] ? event.originalEvent.touches[0] : null)
+            : event;
+        if (!point) {
+            return;
+        }
+        var nextLeft = pmCallDialogDragState.left + (point.pageX - pmCallDialogDragState.startX);
+        var nextTop = pmCallDialogDragState.top + (point.pageY - pmCallDialogDragState.startY);
+        var clamped = clampPmCallDialogPosition(targetDialog, nextLeft, nextTop);
+        pmCallDialogPosition.left = clamped.left;
+        pmCallDialogPosition.top = clamped.top;
+        pmCallDialogPosition.right = null;
+        window.pmCallDialogPosition = pmCallDialogPosition;
+        applyPmCallDialogPosition(targetDialog);
+        event.preventDefault();
+    });
+    $(document).off(".pmcalldragend");
+    $(document).on("mouseup.pmcalldragend touchend.pmcalldragend touchcancel.pmcalldragend", function () {
+        pmCallDialogDragState = null;
+    });
+    $(window).off("resize.pmcalldrag").on("resize.pmcalldrag", function () {
+        applyPmCallDialogPosition(targetDialog);
+    });
+}
+
+function hidePmCallDialog() {
+    var dialog = $("#pmCallDialog");
+    if (!dialog.length) {
+        return;
+    }
+    cleanupPmCallDialogBackdrops();
+    dialog.removeAttr("data-peer-id data-call-id data-peer-name");
+    dialog.hide();
+}
+
+function renderPmCallDialog(options) {
+    options = options || {};
+    var dialog = ensurePmCallDialog();
+    var peerId = String(options.peerId || "");
+    var callId = String(options.callId || "");
+    var peerName = getPmDisplayName(peerId, options.peerName || "");
+    var title = String(options.title || "مكالمة صوتية");
+    var message = String(options.message || "");
+    var buttons = Array.isArray(options.buttons) ? options.buttons : [];
+    var closable = !!options.closable;
+    dialog.attr("data-peer-id", peerId);
+    dialog.attr("data-call-id", callId);
+    dialog.attr("data-peer-name", peerName);
+    dialog.find(".pm-call-dialog-title").text(title);
+    dialog.find(".pm-call-dialog-message").text(message);
+    dialog.find(".pm-call-dialog-close").toggle(closable);
+    var actions = dialog.find(".pm-call-dialog-actions");
+    actions.empty();
+    buttons.forEach(function (btn) {
+        var button = $('<button type="button" class="btn"></button>');
+        button.addClass(btn.className || "btn-default");
+        button.text(String(btn.label || "زر"));
+        if (btn.disabled) {
+            button.prop("disabled", true);
+        }
+        button.on("click", function () {
+            if (typeof btn.onClick === "function") {
+                btn.onClick();
+            }
+        });
+        actions.append(button);
+    });
+    cleanupPmCallDialogBackdrops();
+    applyPmCallDialogPosition(dialog);
+    dialog.show();
+    return dialog;
+}
+
+function showPmCallNoticeDialog(title, message, options) {
+    options = options || {};
+    return renderPmCallDialog({
+        title: title || "مكالمة صوتية",
+        message: message || "",
+        peerId: options.peerId || "",
+        callId: options.callId || "",
+        peerName: options.peerName || "",
+        closable: true,
+        buttons: [
+            {
+                label: "إغلاق",
+                className: "btn-primary",
+                onClick: function () {
+                    hidePmCallDialog();
+                }
+            }
+        ]
+    });
+}
+
+function showPmPendingCallDialog(id, peerName, mediaKind) {
+    var name = getPmDisplayName(id, peerName);
+    var kind = normalizePmMediaKind(mediaKind || ((getPmCallSession(id, false) || {}).mediaKind || "audio"));
+    return renderPmCallDialog({
+        title: getPmCallLabel(kind),
+        message: "جارٍ إرسال طلب " + getPmCallLabel(kind) + " إلى " + name,
+        peerId: id,
+        peerName: name,
+        callId: (getPmCallSession(id, false) || {}).callId || "",
+        buttons: [
+            {
+                label: "إلغاء",
+                className: "btn-danger",
+                onClick: function () {
+                    endPmCall(id);
+                    hidePmCallDialog();
+                }
+            }
+        ]
+    });
+}
+
+function showPmConnectingCallDialog(id, peerName, mediaKind) {
+    var name = getPmDisplayName(id, peerName);
+    var kind = normalizePmMediaKind(mediaKind || ((getPmCallSession(id, false) || {}).mediaKind || "audio"));
+    return renderPmCallDialog({
+        title: "جاري الاتصال",
+        message: "يتم الآن تجهيز " + getPmCallLabel(kind) + " مع " + name,
+        peerId: id,
+        peerName: name,
+        callId: (getPmCallSession(id, false) || {}).callId || "",
+        buttons: [
+            {
+                label: "إنهاء",
+                className: "btn-danger",
+                onClick: function () {
+                    endPmCall(id);
+                    hidePmCallDialog();
+                }
+            }
+        ]
+    });
+}
+
+function showPmActiveCallDialog(id, peerName, mediaKind) {
+    var name = getPmDisplayName(id, peerName);
+    var kind = normalizePmMediaKind(mediaKind || ((getPmCallSession(id, false) || {}).mediaKind || "audio"));
+    return renderPmCallDialog({
+        title: getPmCallLabel(kind),
+        message: "أنت الآن في " + getPmCallLabel(kind) + " مع " + name,
+        peerId: id,
+        peerName: name,
+        callId: (getPmCallSession(id, false) || {}).callId || "",
+        buttons: [
+            {
+                label: "إنهاء المكالمة",
+                className: "btn-danger",
+                onClick: function () {
+                    endPmCall(id);
+                    hidePmCallDialog();
+                }
+            }
+        ]
+    });
+}
+
+function showPmIncomingCallDialog(id, peerName, callId, mediaKind) {
+    var name = getPmDisplayName(id, peerName);
+    var kind = normalizePmMediaKind(mediaKind || "audio");
+    return renderPmCallDialog({
+        title: "مكالمة واردة",
+        message: "لديك " + getPmCallLabel(kind) + " من " + name,
+        peerId: id,
+        peerName: name,
+        callId: callId || "",
+        buttons: [
+            {
+                label: "قبول",
+                className: "btn-success",
+                onClick: function () {
+                    setPmCallStatus(id, "connecting", {
+                        callId: callId,
+                        role: "callee",
+                        peerName: name,
+                        mediaKind: kind
+                    });
+                    showPmConnectingCallDialog(id, name, kind);
+                    send("call-accept", {
+                        caller: id,
+                        called: myid,
+                        callId: callId,
+                        mediaKind: kind
+                    });
+                }
+            },
+            {
+                label: "رفض",
+                className: "btn-default",
+                onClick: function () {
+                    setPmCallStatus(id, "rejected", {
+                        callId: callId,
+                        role: "callee",
+                        peerName: name,
+                        mediaKind: kind
+                    });
+                    hidePmCallDialog();
+                    send("call-reject", {
+                        caller: id,
+                        called: myid,
+                        callId: callId
+                    });
+                }
+            }
+        ]
+    });
+}
+
+function showPmDialogForCurrentState(id) {
+    var name = getPmDisplayName(id, "");
+    var status = String(pmCallStatus[id] || "");
+    var session = getPmCallSession(id, false);
+    var callId = session && session.callId ? session.callId : "";
+    var mediaKind = session && session.mediaKind ? session.mediaKind : "audio";
+    if (status === "incoming") {
+        showPmIncomingCallDialog(id, name, callId, mediaKind);
+        return;
+    }
+    if (status === "pending") {
+        showPmPendingCallDialog(id, name, mediaKind);
+        return;
+    }
+    if (status === "connecting") {
+        showPmConnectingCallDialog(id, name, mediaKind);
+        return;
+    }
+    if (status === "active") {
+        showPmActiveCallDialog(id, name, mediaKind);
+    }
+}
+
+function syncPmCallDialogToStatus(id, status, meta) {
+    var dialog = $("#pmCallDialog");
+    var peerId = String(id || "");
+    var dialogPeerId = dialog.length ? String(dialog.attr("data-peer-id") || "") : "";
+    var peerName = getPmDisplayName(id, meta && meta.peerName ? meta.peerName : "");
+    var mediaKind = normalizePmMediaKind((meta && meta.mediaKind) || ((getPmCallSession(id, false) || {}).mediaKind || "audio"));
+    if (status === "pending") {
+        showPmPendingCallDialog(peerId, peerName, mediaKind);
+        return;
+    }
+    if (status === "connecting") {
+        if (dialogPeerId && dialogPeerId !== peerId) {
+            return;
+        }
+        showPmConnectingCallDialog(peerId, peerName, mediaKind);
+        return;
+    }
+    if (status === "active") {
+        showPmActiveCallDialog(peerId, peerName, mediaKind);
+        return;
+    }
+    if (status === "rejected" || status === "ended" || !status) {
+        if (dialogPeerId === peerId) {
+            hidePmCallDialog();
+        }
+    }
+}
+
+function applyPmCallButtonState(id) {
+    var btn = $(".w" + id).find(".call").first();
+    if (!btn.length) {
+        return;
+    }
+    var status = String(pmCallStatus[id] || "");
+    var title = "مكالمة صوتية";
+    btn.removeClass("btn-success btn-warning btn-danger btn-default");
+    btn.removeClass("fa-phone fa-phone-square fa-phone-slash");
+    btn.addClass("fa");
+    switch (status) {
+        case "pending":
+            title = "جاري إرسال طلب المكالمة";
+            btn.addClass("btn-warning fa-phone");
+            break;
+        case "incoming":
+            title = "مكالمة واردة";
+            btn.addClass("btn-warning fa-phone");
+            break;
+        case "connecting":
+            title = "جاري بدء المكالمة";
+            btn.addClass("btn-warning fa-phone");
+            break;
+        case "active":
+            title = "إنهاء المكالمة";
+            btn.addClass("btn-danger fa-phone");
+            break;
+        case "rejected":
+        case "ended":
+            title = "إعادة الاتصال";
+            btn.addClass("btn-default fa-phone");
+            break;
+        default:
+            btn.addClass("btn-success fa-phone");
+            break;
+    }
+    btn.attr("title", title);
+    btn.attr("aria-label", title);
+}
+
+function setPmCallStatus(id, status, meta) {
+    if (!id) {
+        return;
+    }
+    if (status) {
+        pmCallStatus[id] = status;
+    } else {
+        delete pmCallStatus[id];
+    }
+    if (meta && (meta.callId || meta.role)) {
+        var session = ensurePmCallSession(id, meta.callId || "");
+        if (session && meta.role) {
+            session.role = String(meta.role);
+        }
+    }
+    applyPmCallButtonState(id);
+    syncPmCallDialogToStatus(id, status, meta || {});
+}
+
+function stopPmCallStream(stream) {
+    if (!stream || typeof stream.getTracks !== "function") {
+        return;
+    }
+    stream.getTracks().forEach(function (track) {
+        try {
+            track.stop();
+        } catch (e) {}
+    });
+}
+
+function cleanupPmCall(id, options) {
+    options = options || {};
+    var session = getPmCallSession(id, false);
+    if (session) {
+        if (session.pc) {
+            try {
+                session.pc.onicecandidate = null;
+                session.pc.ontrack = null;
+                session.pc.onconnectionstatechange = null;
+                session.pc.oniceconnectionstatechange = null;
+                if (typeof session.pc.getTransceivers === "function") {
+                    session.pc.getTransceivers().forEach(function (transceiver) {
+                        try {
+                            transceiver.stop();
+                        } catch (e) {}
+                    });
+                }
+                session.pc.close();
+            } catch (e) {}
+        }
+        if (!options.keepLocalStream) {
+            stopPmCallStream(session.localStream);
+        }
+        var audio = session.audioEl || $(".w" + id).find("audio.pm-call-remote");
+        if (audio && audio.length) {
+            try {
+                audio[0].pause();
+            } catch (e) {}
+            try {
+                audio[0].srcObject = null;
+            } catch (e) {}
+        }
+        delete pmCallSessions[String(id)];
+    }
+    if (!options.preserveStatus) {
+        delete pmCallStatus[String(id)];
+    }
+    applyPmCallButtonState(id);
+}
+
+function showPmCallError(err) {
+    var code = String((err && (err.name || err.code)) || "");
+    if (code === "NotAllowedError" || code === "PermissionDeniedError" || code === "SecurityError") {
+        showPmCallNoticeDialog("إذن الميكروفون", "تم رفض إذن الميكروفون. اسمح للمتصفح باستخدام الميكروفون ثم أعد المحاولة.");
+        return;
+    }
+    if (code === "NotFoundError" || code === "DevicesNotFoundError") {
+        showPmCallNoticeDialog("الميكروفون", "تعذر العثور على ميكروفون متصل بالجهاز.");
+        return;
+    }
+    showPmCallNoticeDialog("تعذر بدء المكالمة", "تعذر بدء المكالمة الصوتية الآن. حاول مرة أخرى.");
+}
+
+function sendPmCallSignal(targetId, callId, signalType, payload) {
+    if (!socket || !socket.connected || !targetId || !callId || !signalType) {
+        return;
+    }
+    var data = {
+        target: String(targetId),
+        callId: String(callId),
+        signalType: String(signalType)
+    };
+    if (signalType === "ice") {
+        data.candidate = normalizePmIceCandidate(payload && payload.candidate ? payload.candidate : null);
+    } else {
+        data.sdp = normalizePmSessionDescription(payload && payload.sdp ? payload.sdp : null);
+    }
+    if ((signalType === "ice" && !data.candidate) || (signalType !== "ice" && !data.sdp)) {
+        return;
+    }
+    socket.emit("msg", {
+        cmd: "pm-call-signal",
+        data: data
+    });
+}
+
+function ensurePmLocalStream(id, callId) {
+    var session = ensurePmCallSession(id, callId);
+    if (!session) {
+        return Promise.reject(new Error("missing-session"));
+    }
+    if (session.localStream && typeof session.localStream.getTracks === "function") {
+        var activeTracks = session.localStream.getTracks().filter(function (track) {
+            return track && track.readyState !== "ended";
+        });
+        if (activeTracks.length) {
+            return Promise.resolve(session.localStream);
+        }
+    }
+    if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== "function") {
+        return Promise.reject(new Error("unsupported-media-devices"));
+    }
+    return navigator.mediaDevices.getUserMedia(getPmAudioConstraints()).then(function (stream) {
+        session.localStream = stream;
+        return stream;
+    });
+}
+
+function addLocalStreamToPmPeer(id, stream) {
+    var session = getPmCallSession(id, false);
+    if (!session || !session.pc || !stream || typeof stream.getTracks !== "function") {
+        return;
+    }
+    var existingTrackIds = {};
+    if (typeof session.pc.getSenders === "function") {
+        session.pc.getSenders().forEach(function (sender) {
+            if (sender && sender.track && sender.track.id) {
+                existingTrackIds[sender.track.id] = true;
+            }
+        });
+    }
+    stream.getTracks().forEach(function (track) {
+        if (!track || track.readyState === "ended" || existingTrackIds[track.id]) {
+            return;
+        }
+        try {
+            session.pc.addTrack(track, stream);
+        } catch (e) {}
+    });
+}
+
+function flushPmPendingCandidates(id) {
+    var session = getPmCallSession(id, false);
+    if (!session || !session.pc || !session.pendingCandidates.length) {
+        return;
+    }
+    if (!session.pc.remoteDescription || !session.pc.remoteDescription.type) {
+        return;
+    }
+    var queued = session.pendingCandidates.slice();
+    session.pendingCandidates = [];
+    queued.forEach(function (candidate) {
+        if (!candidate) {
+            return;
+        }
+        session.pc.addIceCandidate(candidate).catch(function () {});
+    });
+}
+
+function ensurePmPeerConnection(id, callId) {
+    var session = ensurePmCallSession(id, callId);
+    if (!session) {
+        return null;
+    }
+    if (session.pc) {
+        return session.pc;
+    }
+    if (typeof RTCPeerConnection !== "function") {
+        alert("متصفحك لا يدعم المكالمات الصوتية المباشرة.");
+        return null;
+    }
+    var pc = new RTCPeerConnection({
+        iceServers: getPmCallIceServers()
+    });
+    session.pc = pc;
+    session.audioEl = ensurePmRemoteAudio(id);
+    pc.onicecandidate = function (event) {
+        if (!event || !event.candidate) {
+            return;
+        }
+        sendPmCallSignal(id, session.callId, "ice", {
+            candidate: event.candidate
+        });
+    };
+    pc.ontrack = function (event) {
+        if (!event || !event.streams || !event.streams[0]) {
+            return;
+        }
+        var audio = session.audioEl || ensurePmRemoteAudio(id);
+        if (audio && audio.length) {
+            session.audioEl = audio;
+            try {
+                audio[0].srcObject = event.streams[0];
+            } catch (e) {}
+            try {
+                audio[0].play().catch(function () {});
+            } catch (e) {}
+        }
+        setPmCallStatus(id, "active", {
+            callId: session.callId,
+            role: session.role
+        });
+    };
+    var syncState = function () {
+        var state = String(pc.connectionState || pc.iceConnectionState || "");
+        if (state === "connected" || state === "completed") {
+            setPmCallStatus(id, "active", {
+                callId: session.callId,
+                role: session.role
+            });
+            return;
+        }
+        if (state === "connecting") {
+            setPmCallStatus(id, "connecting", {
+                callId: session.callId,
+                role: session.role
+            });
+            return;
+        }
+        if (state === "failed" || state === "closed") {
+            handlePmCallEnded(id, {
+                callId: session.callId,
+                silent: true
+            });
+        }
+    };
+    pc.onconnectionstatechange = syncState;
+    pc.oniceconnectionstatechange = syncState;
+    return pc;
+}
+
+async function startPmCallOffer(id, callId) {
+    var session = ensurePmCallSession(id, callId);
+    if (!session) {
+        return;
+    }
+    session.role = "caller";
+    setPmCallStatus(id, "connecting", {
+        callId: session.callId,
+        role: session.role
+    });
+    try {
+        openw(id, true);
+        var stream = await ensurePmLocalStream(id, session.callId);
+        var pc = ensurePmPeerConnection(id, session.callId);
+        if (!pc) {
+            return;
+        }
+        addLocalStreamToPmPeer(id, stream);
+        var offer = await pc.createOffer({
+            offerToReceiveAudio: true
+        });
+        await pc.setLocalDescription(offer);
+        sendPmCallSignal(id, session.callId, "offer", {
+            sdp: pc.localDescription
+        });
+    } catch (err) {
+        cleanupPmCall(id, { preserveStatus: true });
+        setPmCallStatus(id, "ended", {
+            callId: session.callId,
+            role: session.role
+        });
+        showPmCallError(err);
+    }
+}
+
+async function handlePmCallOffer(id, callId, remoteSdp) {
+    var session = ensurePmCallSession(id, callId);
+    if (!session) {
+        return;
+    }
+    session.role = "callee";
+    setPmCallStatus(id, "connecting", {
+        callId: session.callId,
+        role: session.role
+    });
+    try {
+        openw(id, true);
+        var stream = await ensurePmLocalStream(id, session.callId);
+        var pc = ensurePmPeerConnection(id, session.callId);
+        if (!pc) {
+            return;
+        }
+        remoteSdp = normalizePmSessionDescription(remoteSdp);
+        if (!remoteSdp) {
+            throw new Error("invalid-offer");
+        }
+        addLocalStreamToPmPeer(id, stream);
+        await pc.setRemoteDescription(remoteSdp);
+        flushPmPendingCandidates(id);
+        var answer = await pc.createAnswer();
+        await pc.setLocalDescription(answer);
+        sendPmCallSignal(id, session.callId, "answer", {
+            sdp: pc.localDescription
+        });
+    } catch (err) {
+        cleanupPmCall(id, { preserveStatus: true });
+        setPmCallStatus(id, "ended", {
+            callId: session.callId,
+            role: session.role
+        });
+        showPmCallError(err);
+    }
+}
+
+async function handlePmCallAnswer(id, callId, remoteSdp) {
+    var session = ensurePmCallSession(id, callId);
+    if (!session || !session.pc) {
+        return;
+    }
+    try {
+        remoteSdp = normalizePmSessionDescription(remoteSdp);
+        if (!remoteSdp) {
+            throw new Error("invalid-answer");
+        }
+        await session.pc.setRemoteDescription(remoteSdp);
+        flushPmPendingCandidates(id);
+        setPmCallStatus(id, "connecting", {
+            callId: session.callId,
+            role: session.role
+        });
+    } catch (err) {
+        cleanupPmCall(id, { preserveStatus: true });
+        setPmCallStatus(id, "ended", {
+            callId: session.callId,
+            role: session.role
+        });
+    }
+}
+
+async function handlePmCallIce(id, callId, rawCandidate) {
+    var session = ensurePmCallSession(id, callId);
+    if (!session) {
+        return;
+    }
+    var candidate = normalizePmIceCandidate(rawCandidate);
+    if (!candidate) {
+        return;
+    }
+    candidate = new RTCIceCandidate(candidate);
+    if (!session.pc || !session.pc.remoteDescription || !session.pc.remoteDescription.type) {
+        session.pendingCandidates.push(candidate);
+        return;
+    }
+    try {
+        await session.pc.addIceCandidate(candidate);
+    } catch (err) {}
+}
+
+function handlePmCallSignal(data) {
+    if (!data) {
+        return;
+    }
+    var id = String(data.from || data.caller || data.user || "");
+    var callId = String(data.callId || "");
+    var signalType = String(data.signalType || data.type || "").toLowerCase();
+    if (!id || !callId || !signalType) {
+        return;
+    }
+    if (signalType === "offer") {
+        handlePmCallOffer(id, callId, data.sdp);
+        return;
+    }
+    if (signalType === "answer") {
+        handlePmCallAnswer(id, callId, data.sdp);
+        return;
+    }
+    if (signalType === "ice") {
+        handlePmCallIce(id, callId, data.candidate);
+    }
+}
+
+function handlePmCallEnded(id, options) {
+    options = options || {};
+    cleanupPmCall(id, { preserveStatus: true });
+    setPmCallStatus(id, "ended", {
+        callId: options.callId || "",
+        role: options.role || ""
+    });
+    if (!options.silent) {
+        alert("تم إنهاء المكالمة.");
+    }
+}
+
 function openw(id, open) {
     var u = getuser(id);
     if (u == null) {
@@ -79,6 +1165,9 @@ function openw(id, open) {
         $(dod).find(".call").click(function () {
             call(id);
         });
+        $(dod).find(".videocall").click(function () {
+            videoCall(id);
+        });
         $(dod).find(".tbox").addClass("tbox" + id).keyup(function (e) {
             if (e.keyCode == 13) {
                 e.preventDefault();
@@ -115,6 +1204,7 @@ function openw(id, open) {
             $("#c" + id).removeClass("unread");
             msgs();
         });
+        applyPmCallButtonState(id);
         updateu(id);
     }
     if (open) {
@@ -131,26 +1221,478 @@ function openw(id, open) {
             $("#c" + id).addClass("unread");
         }
     }
+    applyPmCallButtonState(id);
     msgs();
 }
+
+function endPmCall(id) {
+    if (!socket || !socket.connected) {
+        showPmCallNoticeDialog("الاتصال", "غير متصل بالسيرفر.");
+        return;
+    }
+    var session = getPmCallSession(id, false);
+    var callId = session && session.callId ? session.callId : "";
+    cleanupPmCall(id, { preserveStatus: true });
+    setPmCallStatus(id, "ended", {
+        callId: callId
+    });
+    socket.emit("msg", {
+        cmd: "calldone",
+        data: {
+            id: id,
+            callId: callId
+        }
+    });
+}
+
 function call(id) {
     if (!socket || !socket.connected) {
-        alert("غير متصل بالسيرفر");
+        showPmCallNoticeDialog("الاتصال", "غير متصل بالسيرفر.");
         return;
     }
     var u = getuser(id);
     if (!u) {
-        alert("المستخدم غير موجود");
+        showPmCallNoticeDialog("المستخدم", "المستخدم غير موجود.");
         return;
     }
-    // Send call request
+    if (String(id) === String(myid || "")) {
+        showPmCallNoticeDialog("مكالمة صوتية", "لا يمكنك إجراء مكالمة مع نفسك.");
+        return;
+    }
+    var currentStatus = String(pmCallStatus[id] || "");
+    if (currentStatus === "pending" || currentStatus === "incoming" || currentStatus === "connecting" || currentStatus === "active") {
+        showPmDialogForCurrentState(id);
+        return;
+    }
+    var callId = createPmCallId(id);
+    setPmCallStatus(id, "pending", {
+        callId: callId,
+        role: "caller"
+    });
     socket.emit("msg", {
         cmd: "call-request",
-        target: id
+        data: {
+            target: id,
+            callId: callId
+        }
     });
-    alert("تم إرسال طلب مكالمة إلى " + u.topic);
+    showPmPendingCallDialog(id, u.topic);
 }
+
+function clearPmMediaElement(mediaEl) {
+    if (!mediaEl || !mediaEl.length) {
+        return;
+    }
+    try {
+        mediaEl[0].pause();
+    } catch (e) {}
+    try {
+        mediaEl[0].srcObject = null;
+    } catch (e) {}
+}
+
+function setPmCallStatus(id, status, meta) {
+    if (!id) {
+        return;
+    }
+    if (status) {
+        pmCallStatus[id] = status;
+    } else {
+        delete pmCallStatus[id];
+    }
+    if (meta && (meta.callId || meta.role || meta.mediaKind)) {
+        var session = ensurePmCallSession(id, meta.callId || "");
+        if (session) {
+            if (meta.role) {
+                session.role = String(meta.role);
+            }
+            if (meta.mediaKind) {
+                session.mediaKind = normalizePmMediaKind(meta.mediaKind);
+            } else if (!session.mediaKind) {
+                session.mediaKind = "audio";
+            }
+        }
+    }
+    applyPmCallButtonState(id);
+    syncPmCallDialogToStatus(id, status, meta || {});
+    syncPmCallMediaStage(id);
+}
+
+function cleanupPmCall(id, options) {
+    options = options || {};
+    var session = getPmCallSession(id, false);
+    if (session) {
+        if (session.pc) {
+            try {
+                session.pc.onicecandidate = null;
+                session.pc.ontrack = null;
+                session.pc.onconnectionstatechange = null;
+                session.pc.oniceconnectionstatechange = null;
+                if (typeof session.pc.getTransceivers === "function") {
+                    session.pc.getTransceivers().forEach(function (transceiver) {
+                        try {
+                            transceiver.stop();
+                        } catch (e) {}
+                    });
+                }
+                session.pc.close();
+            } catch (e) {}
+        }
+        if (!options.keepLocalStream) {
+            stopPmCallStream(session.localStream);
+        }
+        clearPmMediaElement(session.audioEl || $(".w" + id).find("audio.pm-call-remote"));
+        clearPmMediaElement(session.remoteVideoEl || $(".w" + id).find("video.pm-call-remote-video"));
+        clearPmMediaElement(session.localVideoEl || $(".w" + id).find("video.pm-call-local-video"));
+        delete pmCallSessions[String(id)];
+    }
+    if (!options.preserveStatus) {
+        delete pmCallStatus[String(id)];
+    }
+    applyPmCallButtonState(id);
+    syncPmCallMediaStage(id);
+}
+
+function applyPmCallButtonState(id) {
+    var win = $(".w" + id);
+    var audioBtn = win.find(".call").first();
+    var videoBtn = win.find(".videocall").first();
+    if (!audioBtn.length && !videoBtn.length) {
+        return;
+    }
+    var status = String(pmCallStatus[id] || "");
+    var session = getPmCallSession(id, false);
+    var mediaKind = normalizePmMediaKind(session && session.mediaKind ? session.mediaKind : "audio");
+    var title = mediaKind === "video" ? "مكالمة فيديو" : "مكالمة صوتية";
+    audioBtn.removeClass("btn-success btn-warning btn-danger btn-default btn-info");
+    audioBtn.removeClass("fa-phone fa-phone-square fa-phone-slash");
+    audioBtn.addClass("fa");
+    videoBtn.removeClass("btn-success btn-warning btn-danger btn-default btn-info");
+    videoBtn.removeClass("fa-video-camera fa-video");
+    videoBtn.addClass("fa");
+    switch (status) {
+        case "pending":
+            title = mediaKind === "video" ? "جارٍ إرسال طلب مكالمة الفيديو" : "جارٍ إرسال طلب المكالمة الصوتية";
+            audioBtn.addClass("btn-warning fa-phone");
+            videoBtn.addClass("btn-warning fa-video-camera");
+            break;
+        case "incoming":
+            title = mediaKind === "video" ? "مكالمة فيديو واردة" : "مكالمة صوتية واردة";
+            audioBtn.addClass("btn-warning fa-phone");
+            videoBtn.addClass("btn-warning fa-video-camera");
+            break;
+        case "connecting":
+            title = mediaKind === "video" ? "جاري بدء مكالمة الفيديو" : "جاري بدء المكالمة";
+            audioBtn.addClass("btn-warning fa-phone");
+            videoBtn.addClass("btn-warning fa-video-camera");
+            break;
+        case "active":
+            title = mediaKind === "video" ? "إنهاء مكالمة الفيديو" : "إنهاء المكالمة الصوتية";
+            audioBtn.addClass("btn-danger fa-phone");
+            videoBtn.addClass("btn-danger fa-video-camera");
+            break;
+        case "rejected":
+        case "ended":
+            title = mediaKind === "video" ? "إعادة مكالمة الفيديو" : "إعادة الاتصال الصوتي";
+            audioBtn.addClass("btn-default fa-phone");
+            videoBtn.addClass("btn-default fa-video-camera");
+            break;
+        default:
+            audioBtn.addClass("btn-success fa-phone").attr("title", "مكالمة صوتية").attr("aria-label", "مكالمة صوتية");
+            videoBtn.addClass("btn-info fa-video-camera").attr("title", "مكالمة فيديو").attr("aria-label", "مكالمة فيديو");
+            syncPmCallMediaStage(id);
+            return;
+    }
+    audioBtn.attr("title", title);
+    audioBtn.attr("aria-label", title);
+    videoBtn.attr("title", title);
+    videoBtn.attr("aria-label", title);
+    syncPmCallMediaStage(id);
+}
+
+function showPmCallError(err, mediaKind) {
+    var kind = normalizePmMediaKind(mediaKind || "audio");
+    var deviceLabel = kind === "video" ? "الكاميرا والميكروفون" : "الميكروفون";
+    var callLabel = getPmCallLabel(kind);
+    var code = String((err && (err.name || err.code)) || "");
+    if (code === "NotAllowedError" || code === "PermissionDeniedError" || code === "SecurityError") {
+        showPmCallNoticeDialog("إذن " + deviceLabel, "تم رفض إذن " + deviceLabel + ". اسمح للمتصفح باستخدام " + deviceLabel + " ثم أعد المحاولة.");
+        return;
+    }
+    if (code === "NotFoundError" || code === "DevicesNotFoundError") {
+        showPmCallNoticeDialog(deviceLabel, "تعذر العثور على " + deviceLabel + " متصل بالجهاز.");
+        return;
+    }
+    showPmCallNoticeDialog("تعذر بدء المكالمة", "تعذر بدء " + callLabel + " الآن. حاول مرة أخرى.");
+}
+
+function ensurePmLocalStream(id, callId, mediaKind) {
+    var session = ensurePmCallSession(id, callId);
+    if (!session) {
+        return Promise.reject(new Error("missing-session"));
+    }
+    var kind = normalizePmMediaKind(mediaKind || session.mediaKind || "audio");
+    session.mediaKind = kind;
+    if (session.localStream && typeof session.localStream.getTracks === "function") {
+        var activeTracks = session.localStream.getTracks().filter(function (track) {
+            return track && track.readyState !== "ended";
+        });
+        var hasVideoTrack = activeTracks.some(function (track) {
+            return track.kind === "video";
+        });
+        if (activeTracks.length && (kind === "audio" || hasVideoTrack)) {
+            return Promise.resolve(session.localStream);
+        }
+        stopPmCallStream(session.localStream);
+        session.localStream = null;
+    }
+    if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== "function") {
+        return Promise.reject(new Error("unsupported-media-devices"));
+    }
+    return navigator.mediaDevices.getUserMedia(getPmCallConstraints(kind)).then(function (stream) {
+        session.localStream = stream;
+        syncPmCallMediaStage(id);
+        return stream;
+    });
+}
+
+function ensurePmPeerConnection(id, callId) {
+    var session = ensurePmCallSession(id, callId);
+    if (!session) {
+        return null;
+    }
+    if (session.pc) {
+        return session.pc;
+    }
+    if (typeof RTCPeerConnection !== "function") {
+        showPmCallNoticeDialog(getPmCallLabel(session.mediaKind), "متصفحك لا يدعم مكالمات WebRTC المباشرة.");
+        return null;
+    }
+    var pc = new RTCPeerConnection({
+        iceServers: getPmCallIceServers()
+    });
+    session.pc = pc;
+    session.audioEl = ensurePmRemoteAudio(id);
+    session.remoteVideoEl = ensurePmRemoteVideo(id);
+    session.localVideoEl = ensurePmLocalPreview(id);
+    pc.onicecandidate = function (event) {
+        if (!event || !event.candidate) {
+            return;
+        }
+        sendPmCallSignal(id, session.callId, "ice", {
+            candidate: event.candidate
+        });
+    };
+    pc.ontrack = function (event) {
+        if (!event || !event.streams || !event.streams[0]) {
+            return;
+        }
+        session.remoteStream = event.streams[0];
+        if (typeof session.remoteStream.getVideoTracks === "function" && session.remoteStream.getVideoTracks().length) {
+            session.mediaKind = "video";
+        }
+        if (normalizePmMediaKind(session.mediaKind) === "video") {
+            session.remoteVideoEl = session.remoteVideoEl || ensurePmRemoteVideo(id);
+            clearPmMediaElement(session.audioEl || ensurePmRemoteAudio(id));
+            if (session.remoteVideoEl && session.remoteVideoEl.length) {
+                try {
+                    session.remoteVideoEl[0].srcObject = session.remoteStream;
+                } catch (e) {}
+                try {
+                    session.remoteVideoEl[0].play().catch(function () {});
+                } catch (e) {}
+            }
+        } else {
+            session.audioEl = session.audioEl || ensurePmRemoteAudio(id);
+            if (session.audioEl && session.audioEl.length) {
+                try {
+                    session.audioEl[0].srcObject = session.remoteStream;
+                } catch (e) {}
+                try {
+                    session.audioEl[0].play().catch(function () {});
+                } catch (e) {}
+            }
+        }
+        syncPmCallMediaStage(id);
+        setPmCallStatus(id, "active", {
+            callId: session.callId,
+            role: session.role,
+            mediaKind: session.mediaKind
+        });
+    };
+    var syncState = function () {
+        var state = String(pc.connectionState || pc.iceConnectionState || "");
+        if (state === "connected" || state === "completed") {
+            setPmCallStatus(id, "active", {
+                callId: session.callId,
+                role: session.role,
+                mediaKind: session.mediaKind
+            });
+            return;
+        }
+        if (state === "connecting") {
+            setPmCallStatus(id, "connecting", {
+                callId: session.callId,
+                role: session.role,
+                mediaKind: session.mediaKind
+            });
+            return;
+        }
+        if (state === "failed" || state === "closed") {
+            handlePmCallEnded(id, {
+                callId: session.callId,
+                role: session.role,
+                silent: true
+            });
+        }
+    };
+    pc.onconnectionstatechange = syncState;
+    pc.oniceconnectionstatechange = syncState;
+    syncPmCallMediaStage(id);
+    return pc;
+}
+
+async function startPmCallOffer(id, callId, mediaKind) {
+    var session = ensurePmCallSession(id, callId);
+    if (!session) {
+        return;
+    }
+    session.role = "caller";
+    session.mediaKind = normalizePmMediaKind(mediaKind || session.mediaKind || "audio");
+    setPmCallStatus(id, "connecting", {
+        callId: session.callId,
+        role: session.role,
+        mediaKind: session.mediaKind
+    });
+    try {
+        openw(id, true);
+        var stream = await ensurePmLocalStream(id, session.callId, session.mediaKind);
+        var pc = ensurePmPeerConnection(id, session.callId);
+        if (!pc) {
+            return;
+        }
+        addLocalStreamToPmPeer(id, stream);
+        syncPmCallMediaStage(id);
+        var offer = await pc.createOffer({
+            offerToReceiveAudio: true,
+            offerToReceiveVideo: session.mediaKind === "video"
+        });
+        await pc.setLocalDescription(offer);
+        sendPmCallSignal(id, session.callId, "offer", {
+            sdp: pc.localDescription
+        });
+    } catch (err) {
+        cleanupPmCall(id, { preserveStatus: true });
+        setPmCallStatus(id, "ended", {
+            callId: session.callId,
+            role: session.role,
+            mediaKind: session.mediaKind
+        });
+        showPmCallError(err, session.mediaKind);
+    }
+}
+
+async function handlePmCallOffer(id, callId, remoteSdp) {
+    var session = ensurePmCallSession(id, callId);
+    if (!session) {
+        return;
+    }
+    session.role = "callee";
+    session.mediaKind = normalizePmMediaKind(session.mediaKind || "audio");
+    setPmCallStatus(id, "connecting", {
+        callId: session.callId,
+        role: session.role,
+        mediaKind: session.mediaKind
+    });
+    try {
+        openw(id, true);
+        var stream = await ensurePmLocalStream(id, session.callId, session.mediaKind);
+        var pc = ensurePmPeerConnection(id, session.callId);
+        if (!pc) {
+            return;
+        }
+        remoteSdp = normalizePmSessionDescription(remoteSdp);
+        if (!remoteSdp) {
+            throw new Error("invalid-offer");
+        }
+        addLocalStreamToPmPeer(id, stream);
+        syncPmCallMediaStage(id);
+        await pc.setRemoteDescription(remoteSdp);
+        flushPmPendingCandidates(id);
+        var answer = await pc.createAnswer();
+        await pc.setLocalDescription(answer);
+        sendPmCallSignal(id, session.callId, "answer", {
+            sdp: pc.localDescription
+        });
+    } catch (err) {
+        cleanupPmCall(id, { preserveStatus: true });
+        setPmCallStatus(id, "ended", {
+            callId: session.callId,
+            role: session.role,
+            mediaKind: session.mediaKind
+        });
+        showPmCallError(err, session.mediaKind);
+    }
+}
+
+function startPmCallRequest(id, mediaKind) {
+    if (!socket || !socket.connected) {
+        showPmCallNoticeDialog("الاتصال", "غير متصل بالسيرفر.");
+        return;
+    }
+    var kind = normalizePmMediaKind(mediaKind || "audio");
+    var u = getuser(id);
+    if (!u) {
+        showPmCallNoticeDialog("المستخدم", "المستخدم غير موجود.");
+        return;
+    }
+    if (String(id) === String(myid || "")) {
+        showPmCallNoticeDialog(getPmCallLabel(kind), "لا يمكنك إجراء مكالمة مع نفسك.");
+        return;
+    }
+    var currentStatus = String(pmCallStatus[id] || "");
+    if (currentStatus === "pending" || currentStatus === "incoming" || currentStatus === "connecting" || currentStatus === "active") {
+        showPmDialogForCurrentState(id);
+        return;
+    }
+    var callId = createPmCallId(id);
+    setPmCallStatus(id, "pending", {
+        callId: callId,
+        role: "caller",
+        mediaKind: kind
+    });
+    socket.emit("msg", {
+        cmd: "call-request",
+        data: {
+            target: id,
+            callId: callId,
+            mediaKind: kind
+        }
+    });
+    showPmPendingCallDialog(id, u.topic, kind);
+}
+
+function call(id) {
+    startPmCallRequest(id, "audio");
+}
+
+function videoCall(id) {
+    startPmCallRequest(id, "video");
+}
+
 window.__appRealOnVoiceNote = onvnot;
 window.__appRealOpenWindow = openw;
+window.__setPmCallStatus = setPmCallStatus;
+window.__startPmCallOffer = startPmCallOffer;
+window.__handlePmCallSignal = handlePmCallSignal;
+window.__handlePmCallEnded = handlePmCallEnded;
+window.__cleanupPmCall = cleanupPmCall;
+window.__applyPmCallButtonState = applyPmCallButtonState;
+window.__startPmVideoCall = videoCall;
+window.__showPmIncomingCallDialog = showPmIncomingCallDialog;
+window.__showPmConnectingCallDialog = showPmConnectingCallDialog;
+window.__showPmActiveCallDialog = showPmActiveCallDialog;
+window.__showPmCallNoticeDialog = showPmCallNoticeDialog;
+window.__showPmDialogForCurrentState = showPmDialogForCurrentState;
 window.__appPmUiReady = true;
 })();

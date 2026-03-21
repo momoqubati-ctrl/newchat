@@ -1,4 +1,65 @@
 ﻿(function () {
+
+var pmCallStatus = window.pmCallStatus || {};
+window.pmCallStatus = pmCallStatus;
+
+function resolvePmPeerIdFromCallData(data) {
+    var callerId = String((data && data.caller) || "");
+    var calledId = String((data && data.called) || "");
+    var selfId = String(myid || "");
+    if (selfId && callerId === selfId) {
+        return calledId;
+    }
+    if (selfId && calledId === selfId) {
+        return callerId;
+    }
+    return calledId || callerId;
+}
+
+function setPmCallUiState(peerId, status, meta) {
+    if (!peerId) {
+        return;
+    }
+    if (status) {
+        pmCallStatus[peerId] = status;
+    } else {
+        delete pmCallStatus[peerId];
+    }
+    if (typeof window.__setPmCallStatus === "function") {
+        window.__setPmCallStatus(peerId, status, meta || {});
+    }
+}
+
+function handlePmCallSignalEvent(data) {
+    if (!data) {
+        return;
+    }
+    var run = function () {
+        if (typeof window.__handlePmCallSignal === "function") {
+            window.__handlePmCallSignal(data);
+        }
+    };
+    if (typeof ensureAppPmUiLoaded === "function") {
+        ensureAppPmUiLoaded().then(run).catch(function () {});
+        return;
+    }
+    run();
+}
+
+function showPmCallDialogBridge(fnName) {
+    var args = Array.prototype.slice.call(arguments, 1);
+    var run = function () {
+        if (typeof window[fnName] === "function") {
+            window[fnName].apply(window, args);
+        }
+    };
+    if (typeof ensureAppPmUiLoaded === "function") {
+        ensureAppPmUiLoaded().then(run).catch(function () {});
+        return;
+    }
+    run();
+}
+
 function addElements(a) {
     var b = document.createElement("div");
     b.classList.add("vieYoutube"), (b.style.cssText = "z-index: 5;float: left;position: absolute;background-color: white;border: 1px solid black;");
@@ -245,6 +306,12 @@ function ondata(cmd, data) {
                         myid = data.id;
                         token = data.ttoken;
                         myroom = normalizeRoomId(data.room);
+                        nopm = !!data.nopm;
+                        nopmcall = !!data.nopmcall;
+                        nonot = !!data.alerts;
+                        if (typeof syncPrivatePreferenceToggles === "function") {
+                            syncPrivatePreferenceToggles();
+                        }
                         presenceConsoleTrace("auth:sagin:set-myroom", {
                             myid: myid || null,
                             myroom: myroom || null
@@ -605,41 +672,117 @@ function ondata(cmd, data) {
                     break;
                 }
                 var incomingCallerId = data.caller;
-                var incomingCallerName = data.callerName || "Unknown";
-                if (window.confirm("مكالمة واردة من " + incomingCallerName + "\n\nاضغط موافق للقبول أو إلغاء للرفض")) {
-                    send("msg", {
-                        cmd: "call-accept",
-                        data: {
-                            caller: incomingCallerId,
-                            called: myid
-                        }
-                    });
-                } else {
-                    send("msg", {
-                        cmd: "call-reject",
-                        data: {
-                            caller: incomingCallerId,
-                            called: myid
-                        }
-                    });
+                var incomingCallerName = data.callerName || "المستخدم";
+                if (typeof openw === "function") {
+                    openw(incomingCallerId, true);
                 }
+                setPmCallUiState(incomingCallerId, "incoming", {
+                    callId: data.callId,
+                    role: "callee",
+                    mediaKind: data.mediaKind || "audio"
+                });
+                showPmCallDialogBridge("__showPmIncomingCallDialog", incomingCallerId, incomingCallerName, data.callId, data.mediaKind || "audio");
                 break;
             case "call-accepted":
                 if (!myid || !data) {
                     break;
                 }
                 var acceptedByName = data.calledName || "المستخدم";
-                alert("تم قبول المكالمة من " + acceptedByName + "\nيمكنك الآن بدء الاتصال الصوتي.");
-                // TODO: بدء جلسة RTC / مكالمة صوتية هنا
+                var acceptedPeer = resolvePmPeerIdFromCallData(data);
+                if (acceptedPeer) {
+                    if (typeof openw === "function") {
+                        openw(acceptedPeer, true);
+                    }
+                    setPmCallUiState(acceptedPeer, "connecting", {
+                        callId: data.callId,
+                        role: String(data.caller || "") === String(myid || "") ? "caller" : "callee",
+                        mediaKind: data.mediaKind || "audio"
+                    });
+                    showPmCallDialogBridge("__showPmConnectingCallDialog", acceptedPeer, acceptedByName, data.mediaKind || "audio");
+                    if (String(data.caller || "") === String(myid || "") && typeof ensureAppPmUiLoaded === "function") {
+                        ensureAppPmUiLoaded().then(function () {
+                            if (typeof window.__startPmCallOffer === "function") {
+                                window.__startPmCallOffer(acceptedPeer, data.callId, data.mediaKind || "audio");
+                            }
+                        }).catch(function () {});
+                    }
+                }
                 break;
             case "call-rejected":
                 if (!myid || !data) {
                     break;
                 }
                 var rejectedByName = data.calledName || "المستخدم";
-                alert("تم رفض المكالمة بواسطة " + rejectedByName + ".");
+                var rejectedPeer = resolvePmPeerIdFromCallData(data);
+                if (rejectedPeer) {
+                    if (typeof window.__handlePmCallEnded === "function") {
+                        window.__handlePmCallEnded(rejectedPeer, {
+                            callId: data.callId,
+                            silent: true
+                        });
+                    }
+                    setPmCallUiState(rejectedPeer, "rejected", {
+                        callId: data.callId
+                    });
+                }
+                if (String(data.caller || "") === String(myid || "")) {
+                    showPmCallDialogBridge("__showPmCallNoticeDialog", "تم رفض المكالمة", "تم رفض المكالمة بواسطة " + rejectedByName + ".", {
+                        peerId: rejectedPeer,
+                        callId: data.callId
+                    });
+                }
                 break;
-            case "ppmsg":
+            case "calldeny":
+                if (!myid || !data) {
+                    break;
+                }
+                var state = data.state;
+                var denyMessage = String(data.msg || "").trim();
+                if (state == 1) {
+                    if (data.id) {
+                        setPmCallUiState(String(data.id), "ended", {
+                            callId: data.callId
+                        });
+                    }
+                    showPmCallDialogBridge("__showPmCallNoticeDialog", "تعذر الاتصال", denyMessage || "تم رفض الاتصال من الطرف الآخر أو غير متاح.", {
+                        peerId: data.id || "",
+                        callId: data.callId
+                    });
+                } else if (state == 2) {
+                    showPmCallDialogBridge("__showPmCallNoticeDialog", "تعذر الاتصال", denyMessage || "تم رفض طلب الاتصال الخاص بك.", {
+                        peerId: data.id || "",
+                        callId: data.callId
+                    });
+                }
+                break;
+            case "donecall":
+                if (!myid || !data) {
+                    break;
+                }
+                var endedPeer = String(data.id || data.caller || "");
+                if (endedPeer && typeof window.__handlePmCallEnded === "function") {
+                    window.__handlePmCallEnded(endedPeer, {
+                        callId: data.callId,
+                        silent: true
+                    });
+                }
+                if (endedPeer) {
+                    setPmCallUiState(endedPeer, "ended", {
+                        callId: data.callId
+                    });
+                }
+                showPmCallDialogBridge("__showPmCallNoticeDialog", "انتهت المكالمة", "تم إنهاء المكالمة.", {
+                    peerId: endedPeer,
+                    callId: data.callId
+                });
+                break;
+            case "pm-call-signal":
+                if (!myid || !data) {
+                    break;
+                }
+                handlePmCallSignalEvent(data);
+                break;
+            case "ppmsg": 
                 if (myid) {
                     if (power.publicmsg == 0) {
                         return;
