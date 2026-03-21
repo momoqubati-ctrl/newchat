@@ -12261,7 +12261,16 @@ io.on("connection", function (socket) {
             if (!myfr || !myfr["target"]) {
                 return;
             }
+            const targetSocketId = String(myfr["target"] || "").trim();
+            const signalRoomId = String(roomId || "");
+            const targetSignalMeta = targetSocketId ? await getDistributedUserSessionMeta(targetSocketId) : null;
+            const targetSignalRoomId = targetSignalMeta && targetSignalMeta.roomid != null ? String(targetSignalMeta.roomid) : "";
+            const targetSignalOffline = !!(targetSignalMeta && (targetSignalMeta.offline === true || (parseInt(targetSignalMeta.stat, 10) || 0) === 3));
+            const isCrossRoomSignal = !targetSocketId || !targetSignalMeta || targetSignalOffline || targetSignalRoomId !== signalRoomId;
             if (myfr.type == "new-ice-candidate") {
+                if (isCrossRoomSignal) {
+                    return;
+                }
                 const candidate = normalizeCandidate(myfr["candidate"]);
                 if (!candidate) {
                     return;
@@ -12273,10 +12282,14 @@ io.on("connection", function (socket) {
                         it: myfr["it"],
                         target: myfr["target"],
                         user: socket.id,
+                        roomid: signalRoomId,
                         candidate: candidate,
                     }),
                 });
             } else if (myfr.type == "video-offer") {
+                if (isCrossRoomSignal) {
+                    return;
+                }
                 const sdp = normalizeSdp(myfr["sdp"], "offer");
                 if (!sdp) {
                     return;
@@ -12289,6 +12302,7 @@ io.on("connection", function (socket) {
                         target: myfr["target"],
                         sdp: sdp,
                         user: socket.id,
+                        roomid: signalRoomId,
                     }),
                 });
             } else if (myfr["type"] == "hang-up") {
@@ -12314,10 +12328,16 @@ io.on("connection", function (socket) {
                     delete PeerRoomMuted[roomId][targetId];
                 }
                 await persistRoomMicState(roomId);
-                io.to(roomId).emit("broadcasting", { cmd: "send", msgString: data.mj });
+                io.to(roomId).emit("broadcasting", {
+                    cmd: "send",
+                    msgString: JSON.stringify(Object.assign({}, myfr, { roomid: signalRoomId }))
+                });
                 io.to(roomId).emit("broadcasting", { cmd: "rjoin", user: targetId });
                 await emitRoomMicStateToRoom(roomId);
             } else if (myfr["type"] == "video-answer") {
+                if (isCrossRoomSignal) {
+                    return;
+                }
                 const sdp = normalizeSdp(myfr["sdp"], "answer");
                 if (!sdp) {
                     return;
@@ -12330,6 +12350,7 @@ io.on("connection", function (socket) {
                         target: myfr["target"],
                         sdp: sdp,
                         user: socket.id,
+                        roomid: signalRoomId,
                     }),
                 });
             } else {
@@ -14711,6 +14732,7 @@ io.on("connection", function (socket) {
                                     setSocketPresenceMeta(socket, online[picdiax]);
                                     // broadcastUserUpdateAllMembers(online[picdiax]);
                                 }
+                                setSocketUserSessionMeta(socket, UserInfo[socket.id]).catch(() => {});
 
                                 
                                 // setTimeout(function(){
@@ -16434,6 +16456,7 @@ io.on("connection", function (socket) {
                     setSocketPresenceMeta(socket, online[inmed]);
                     // broadcastUserUpdateAllMembers(online[inmed]);
                 }
+                setSocketUserSessionMeta(socket, UserInfo[socket.id]).catch(() => {});
 
                 // setTimeout(function(){
                 emitUserRoomUpdate(socket.id, null);
@@ -16482,6 +16505,7 @@ io.on("connection", function (socket) {
                                 online[inmed].roomid = null;
                                 setSocketPresenceMeta(socket, online[inmed]);
                             }
+                            setSocketUserSessionMeta(socket, UserInfo[socket.id]).catch(() => {});
                             emitUserRoomUpdate(socket.id, null);
                             queueRoomCountsBroadcast();
                         }

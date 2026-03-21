@@ -1382,6 +1382,13 @@ function fx(e) {
 }
 function fo(t) {
     var o = JSON.parse(t);
+    var signalRoomId = String(o && o.roomid || "");
+    if (signalRoomId && String(myroom || "") && signalRoomId !== String(myroom || "")) {
+        return;
+    }
+    if ((o.type === "video-offer" || o.type === "video-answer" || o.type === "new-ice-candidate") && o.user && !isStageUserInCurrentRoom(o.user)) {
+        return;
+    }
     switch (o.type) {
         case "video-offer":
             fg(o);

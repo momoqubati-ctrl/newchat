@@ -13,6 +13,16 @@ function rjoin(rid) {
             return;
         }
     }
+    try {
+        if (typeof window.__appStagePrepareRoomSwitch === "function") {
+            window.__appStagePrepareRoomSwitch(targetRoomId, !!(room && (room.broadcast === true || room.broadcast === 1 || room.broadcast === "1")));
+        }
+    } catch (stageSwitchErr) {}
+    try {
+        if (typeof disconnectCurrentRoomAudioSync === "function" && currentRoomId) {
+            disconnectCurrentRoomAudioSync();
+        }
+    } catch (syncDisconnectErr) {}
     var sendJoin = function () {
         send("rjoin", {
             id: rid,
