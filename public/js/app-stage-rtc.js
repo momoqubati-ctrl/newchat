@@ -252,11 +252,7 @@ function applyMicAvailabilityUI() {
             decorateStageSlotPlaceholder(prod, slot);
         } else {
             prod.show();
-            prod.attr("data-slot-state", "occupied");
-            prod.removeClass("slot-empty slot-locked").addClass("slot-occupied");
-            prod.find(".number").text(slot);
-            prod.find(".xqv-slot-state").text("على المايك");
-            prod.find(".xqv-slot-icon").removeClass("fa-lock").addClass("fa-microphone");
+            renderMicSlotUi(slot, slotState.id);
         }
         var number = prod.find(".number");
         if (number && number.length) {
@@ -500,11 +496,18 @@ function getStageUserInfo(userId) {
     try {
         resolved = getuser(safeUserId);
     } catch (e) {}
-    if ((!resolved || !resolved.id) && typeof users !== "undefined" && users && typeof users.length === "number") {
+    if (typeof users !== "undefined" && users && typeof users.length === "number") {
         for (var i = 0; i < users.length; i++) {
             var row = users[i];
             if (row && String(row.id || "") === safeUserId) {
-                resolved = row;
+                if (!resolved || typeof resolved !== "object") {
+                    resolved = row;
+                } else {
+                    if ((!resolved.topic || resolved.topic === safeUserId) && row.topic) resolved.topic = row.topic;
+                    if (!resolved.username && row.username) resolved.username = row.username;
+                    if (!resolved.name && row.name) resolved.name = row.name;
+                    if ((!resolved.pic || resolved.pic === "pic.png") && row.pic) resolved.pic = row.pic;
+                }
                 break;
             }
         }
@@ -533,6 +536,7 @@ function renderMicSlotUi(slotKey, userId) {
     var fallbackTopic = String(slotNode.data("stage-last-topic") || (userInfo.id === myid ? "أنت" : "متحدث"));
     var resolvedTopic = String(userInfo.topic || userInfo.username || userInfo.name || fallbackTopic || "");
     var resolvedPic = String(userInfo.pic || slotNode.data("stage-last-pic") || "pic.png");
+    var safePicUrl = String(removegifpic(resolvedPic || "pic.png") || "pic.png").replace(/"/g, "%22");
     slotNode.data("stage-last-topic", resolvedTopic);
     slotNode.data("stage-last-pic", resolvedPic);
     slotNode.attr("data-slot-state", "occupied");
@@ -545,16 +549,37 @@ function renderMicSlotUi(slotKey, userId) {
     slotNode.find("#name").text(resolvedTopic).attr("title", resolvedTopic);
     slotNode.find(".xqv-slot-state").text(userInfo.id === myid ? "أنت على المايك" : "على المايك");
     slotNode.css({
-        "background-image": "url(" + removegifpic(resolvedPic) + ")",
+        "background-image": 'url("' + safePicUrl + '")',
         "background-size": "cover",
         "background-position": "center center",
         "background-repeat": "no-repeat"
     });
     slotNode.find(".evant").show();
+    applyStageMuteVisualState(userInfo.id, !!(micMutedUsers && micMutedUsers[String(userInfo.id)]));
     updateStageListenersCount();
     var pendingStream = consumePendingStageRemoteStream(userInfo.id, slotKey);
     if (pendingStream) {
         fq(slotNode, false, pendingStream, userInfo.id, slotKey);
+    }
+}
+function applyStageMuteVisualState(userId, isMuted) {
+    var safeUserId = String(userId || "");
+    if (!safeUserId) {
+        return;
+    }
+    if (typeof micMutedUsers === "object" && micMutedUsers) {
+        micMutedUsers[safeUserId] = !!isMuted;
+    }
+    var prod = $("#prod" + safeUserId);
+    if (!prod || !prod.length) {
+        return;
+    }
+    if (isMuted) {
+        prod.removeClass("speaking-gold stage-speaking-live").addClass("muted-red");
+        prod.find(".ismute").show();
+    } else {
+        prod.removeClass("muted-red");
+        prod.find(".ismute").hide();
     }
 }
 function setStageLocalAudioEnabled(enabled) {
@@ -626,19 +651,7 @@ function syncSelfStageMuteVisualState(isMuted) {
     if (!myid) {
         return;
     }
-    if (typeof micMutedUsers === "object" && micMutedUsers) {
-        micMutedUsers[String(myid)] = !!isMuted;
-    }
-    var prod = $("#prod" + myid);
-    if (prod && prod.length) {
-        if (isMuted) {
-            prod.removeClass("speaking-gold").addClass("muted-red");
-            prod.find(".ismute").show();
-        } else {
-            prod.removeClass("muted-red");
-            prod.find(".ismute").hide();
-        }
-    }
+    applyStageMuteVisualState(myid, !!isMuted);
 }
 function rollbackPendingStageJoin(slotId) {
     var slotKey = String(slotId || "");
@@ -1070,6 +1083,9 @@ function fx(e) {
         case "send":
             fo(e.msgString);
             break;
+        case "mic-state":
+            applyStageMuteVisualState(e.user || "", !!e.muted);
+            break;
         case "rleave":
            
             ft(e.user);
@@ -1132,6 +1148,9 @@ function fx(e) {
                 }
             }
             updateStageListenersCount();
+            $.each(micMutedUsers || {}, function (uid, muted) {
+                applyStageMuteVisualState(uid, !!muted);
+            });
     }
 }
 function fo(t) {

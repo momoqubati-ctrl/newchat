@@ -1393,15 +1393,21 @@ function __setLiveKitTrackEnabled(track, enabled) {
         if (!userId) {
             return;
         }
+        if (typeof applyStageMuteVisualState === "function") {
+            applyStageMuteVisualState(userId, muted);
+            return;
+        }
         micMutedUsers[String(userId)] = !!muted;
         var prod = $("#prod" + userId);
         if (!prod.length) {
             return;
         }
         if (muted) {
-            prod.removeClass("speaking-gold").addClass("muted-red");
+            prod.removeClass("speaking-gold stage-speaking-live").addClass("muted-red");
+            prod.find(".ismute").show();
         } else {
             prod.removeClass("muted-red");
+            prod.find(".ismute").hide();
         }
     }
 
@@ -1413,9 +1419,11 @@ function __setLiveKitTrackEnabled(track, enabled) {
                 return;
             }
             if (micMutedUsers[String(pid)]) {
-                prod.removeClass("speaking-gold").addClass("muted-red");
+                prod.removeClass("speaking-gold stage-speaking-live").addClass("muted-red");
+                prod.find(".ismute").show();
             } else {
                 prod.removeClass("muted-red");
+                prod.find(".ismute").hide();
             }
         });
     }
