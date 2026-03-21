@@ -1,30 +1,36 @@
 ﻿(function () {
 function ft(e) {
-    
+    var leavingUserId = String(e || "");
+    if (!leavingUserId) {
+        return;
+    }
 
-    // e === myid ? ($.each(ic.peeres, function (e, t) {
-    //     for (var o in t) o && fj(o, t[o].it);
-    // }), (ia = {}), ie && (ie.getTracks().forEach((e) => e.stop()), (ie = null))) : $.each(ic.peeres, function (t, n) {
-    //     for (var o in n) e === o && fj(e, n[o].it);
-    // });
-    var n = $("#prod" + e);
+    var n = $("#prod" + leavingUserId);
     n.children().show(), n.find(".ismute").hide(), n.removeClass("is_speaking"), n.find(".evant").hide(), n.find("audio").remove(), n.css("background-image", ""), n.attr("id", "");
 
+    try {
+        $.each(ic && ic.peeres ? ic.peeres : {}, function (slotKey, peers) {
+            var peerObj = peers && peers[leavingUserId];
+            if (peerObj) {
+                fj(leavingUserId, peerObj.it || slotKey);
+            }
+        });
+    } catch (peerCleanupErr) {}
+
     $.each(ia, function (slot, state) {
-        if (state && state.id === e) {
+        if (state && state.id === leavingUserId) {
             ia[slot].id = "";
             ia[slot].ev = !1;
         }
     });
-    istalkromm = false;
 
-    if (myid === e && typeof call !== "undefined" && call) {
-        call.leave();
-        leaveRoom();
+    if (myid === leavingUserId) {
+        disconnectStageRtcSession({ reason: "self-stage-leave" });
+        if (typeof call !== "undefined" && call) {
+            call.leave();
+            leaveRoom();
+        }
     }
-
-    inmic = false;
-
 }
 
 function isSlotAvailableForJoin(slotId) {
