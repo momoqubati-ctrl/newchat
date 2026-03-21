@@ -2,18 +2,30 @@
 function rjoin(rid) {
     var pwd = "";
     var room = getroom(rid);
+    var currentRoomId = (typeof normalizeRoomId === "function") ? normalizeRoomId(myroom) : String(myroom || "");
+    var targetRoomId = (typeof normalizeRoomId === "function") ? normalizeRoomId(rid) : String(rid || "");
+    if (currentRoomId && targetRoomId && currentRoomId === targetRoomId) {
+        return;
+    }
     if (room && room.needpass) {
         pwd = prompt("كلمه المرور؟", "");
         if (pwd == "") {
             return;
         }
     }
-    send("rjoin", {
-        id: rid,
-        pwd: pwd,
-        mr: myroom
-    });
-    flagsound = 0;
+    var sendJoin = function () {
+        send("rjoin", {
+            id: rid,
+            pwd: pwd,
+            mr: myroom
+        });
+        flagsound = 0;
+    };
+    if (typeof disconnectCurrentRoomAudio === "function" && currentRoomId) {
+        disconnectCurrentRoomAudio().finally(sendJoin);
+        return;
+    }
+    sendJoin();
 }
 function rjoinAdmin(rid, pass) {
     var room = getroom(rid);

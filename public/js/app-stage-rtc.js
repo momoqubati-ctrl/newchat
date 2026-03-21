@@ -288,6 +288,102 @@ function rollbackPendingStageJoin(slotId) {
         ia[slotKey].ev = false;
     }
 }
+function disconnectStageRtcSession(options) {
+    options = options || {};
+
+    try {
+        setStageLocalAudioEnabled(false);
+    } catch (e) {}
+
+    try {
+        $.each(ic && ic.peeres ? ic.peeres : {}, function (slotKey, peers) {
+            $.each(peers || {}, function (peerId, peerObj) {
+                var timerKey = String(slotKey || "") + ":" + String(peerId || "");
+                if (iceDisconnectTimers[timerKey]) {
+                    clearTimeout(iceDisconnectTimers[timerKey]);
+                    delete iceDisconnectTimers[timerKey];
+                }
+                try {
+                    if (peerObj) {
+                        peerObj.ontrack = null;
+                        peerObj.onicecandidate = null;
+                        peerObj.oniceconnectionstatechange = null;
+                        peerObj.onsignalingstatechange = null;
+                        peerObj.onicegatheringstatechange = null;
+                        peerObj.onnegotiationneeded = null;
+                        if (typeof peerObj.getSenders === "function") {
+                            var senders = peerObj.getSenders() || [];
+                            for (var si = 0; si < senders.length; si++) {
+                                var sender = senders[si];
+                                if (sender && sender.track && typeof sender.track.stop === "function") {
+                                    try {
+                                        sender.track.stop();
+                                    } catch (senderErr) {}
+                                }
+                            }
+                        }
+                        if (typeof peerObj.getReceivers === "function") {
+                            var receivers = peerObj.getReceivers() || [];
+                            for (var ri = 0; ri < receivers.length; ri++) {
+                                var receiver = receivers[ri];
+                                if (receiver && receiver.track && typeof receiver.track.stop === "function") {
+                                    try {
+                                        receiver.track.stop();
+                                    } catch (receiverErr) {}
+                                }
+                            }
+                        }
+                        if (typeof peerObj.close === "function") {
+                            peerObj.close();
+                        }
+                    }
+                } catch (peerErr) {}
+                try {
+                    ic.delete(peerId, slotKey);
+                } catch (deleteErr) {}
+            });
+        });
+    } catch (peerCleanupErr) {}
+
+    try {
+        if (ie && typeof ie.getTracks === "function") {
+            ie.getTracks().forEach(function (track) {
+                if (track && typeof track.stop === "function") {
+                    try {
+                        track.stop();
+                    } catch (trackErr) {}
+                }
+            });
+        }
+    } catch (streamErr) {}
+
+    ie = null;
+    ib = null;
+    inmic = false;
+    istalkromm = false;
+
+    try {
+        clearSpeakingGlow();
+    } catch (e2) {}
+
+    try {
+        if (micMutedUsers && typeof micMutedUsers === "object" && myid) {
+            delete micMutedUsers[String(myid)];
+        }
+    } catch (e3) {}
+
+    try {
+        if (ia && typeof ia === "object" && myid) {
+            $.each(ia, function (slotKey, slotState) {
+                if (slotState && slotState.id === myid) {
+                    slotState.id = "";
+                    slotState.ev = false;
+                    resetMicSlotUi(slotKey);
+                }
+            });
+        }
+    } catch (slotErr) {}
+}
 async function ensureManagedStageAudioReady() {
     var provider = "LIVEKIT";
     if (typeof getConfiguredMicProviderName === "function") {
@@ -925,6 +1021,7 @@ window.__appRealGetFirstAvailableSlot = getFirstAvailableSlot;
 window.__appRealCanManageStageMicSlots = canManageStageMicSlots;
 window.__appRealApplyMicAvailabilityUI = applyMicAvailabilityUI;
 window.__appRealSetStageLocalAudioEnabled = setStageLocalAudioEnabled;
+window.__appRealDisconnectStageAudioSession = disconnectStageRtcSession;
 window.__appRealFmute = fmute;
 window.__appRealFmutes = fmutes;
 window.__appRealMutedAll = mutedall;

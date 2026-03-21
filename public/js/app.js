@@ -3018,8 +3018,87 @@ function cleanupLiveKitAudioElements() {
         });
     } catch (e) {}
 }
+var __roomAudioEnsurePromise = null;
+var __roomAudioEnsureTarget = "";
+var __roomAudioOpSeq = 0;
+function getExpectedJitsiRoomName(roomId) {
+    var normalizedRoomId = String(roomId || "").trim();
+    if (!normalizedRoomId) {
+        return "";
+    }
+    try {
+        if (typeof resolveJitsiMeetingUrl === "function") {
+            return new URL(resolveJitsiMeetingUrl(normalizedRoomId)).pathname.replace(/^\/+/, "");
+        }
+    } catch (e) {}
+    return encodeURIComponent("room-" + normalizedRoomId);
+}
+function getManagedAudioTargetKey(roomId) {
+    var provider = (typeof getConfiguredMicProviderName === "function") ? getConfiguredMicProviderName() : "LIVEKIT";
+    var targetRoomName = provider === "JITSI"
+        ? getExpectedJitsiRoomName(roomId)
+        : ((typeof resolveLiveKitRoomName === "function") ? resolveLiveKitRoomName(roomId) : String(roomId || "").trim());
+    if (!targetRoomName) {
+        return "";
+    }
+    return provider + ":" + targetRoomName;
+}
+function isManagedAudioConnectedToRoom(roomId) {
+    var provider = (typeof getConfiguredMicProviderName === "function") ? getConfiguredMicProviderName() : "LIVEKIT";
+    if (provider === "JITSI") {
+        var expectedJitsiRoomName = getExpectedJitsiRoomName(roomId);
+        return !!(jitsiApi && __jitsiConnectedRoomName && expectedJitsiRoomName && __jitsiConnectedRoomName === expectedJitsiRoomName);
+    }
+    var expectedLiveKitRoomName = (typeof resolveLiveKitRoomName === "function") ? resolveLiveKitRoomName(roomId) : String(roomId || "").trim();
+    return !!(livekitRoom && __livekitConnectedRoomName && expectedLiveKitRoomName && __livekitConnectedRoomName === expectedLiveKitRoomName);
+}
+function hasManagedAudioConnectionForAnotherRoom(roomId) {
+    var provider = (typeof getConfiguredMicProviderName === "function") ? getConfiguredMicProviderName() : "LIVEKIT";
+    if (provider === "JITSI") {
+        var expectedJitsiRoomName = getExpectedJitsiRoomName(roomId);
+        return !!(jitsiApi && __jitsiConnectedRoomName && expectedJitsiRoomName && __jitsiConnectedRoomName !== expectedJitsiRoomName);
+    }
+    var expectedLiveKitRoomName = (typeof resolveLiveKitRoomName === "function") ? resolveLiveKitRoomName(roomId) : String(roomId || "").trim();
+    return !!((livekitRoom || __livekitConnectedRoomName) && __livekitConnectedRoomName && expectedLiveKitRoomName && __livekitConnectedRoomName !== expectedLiveKitRoomName);
+}
+function cleanupCurrentRoomAudioState() {
+    livekitRoom = null;
+    livekitLocalTrack = null;
+    __livekitConnectedRoomName = "";
+    __jitsiConnectedRoomName = "";
+    __micProviderName = "";
+    flagsound = 0;
+    inmic = false;
+    cleanupLiveKitAudioElements();
+    updateMicProviderLabel();
+}
+function disconnectCurrentRoomAudioSync() {
+    __roomAudioOpSeq++;
+    __roomAudioEnsurePromise = null;
+    __roomAudioEnsureTarget = "";
+    try {
+        if (typeof window.__appRealDisconnectStageAudioSession === "function") {
+            window.__appRealDisconnectStageAudioSession({ reason: "sync-cleanup" });
+        }
+    } catch (e) {}
+    try {
+        if (window.call && typeof window.call.leave === "function") {
+            window.call.leave();
+        }
+    } catch (e2) {}
+    cleanupCurrentRoomAudioState();
+}
+window.disconnectCurrentRoomAudioSync = disconnectCurrentRoomAudioSync;
 function disconnectCurrentRoomAudio() {
+    var opSeq = ++__roomAudioOpSeq;
+    __roomAudioEnsurePromise = null;
+    __roomAudioEnsureTarget = "";
     return Promise.resolve()
+        .then(function () {
+            if (typeof window.__appRealDisconnectStageAudioSession === "function") {
+                window.__appRealDisconnectStageAudioSession({ reason: "room-audio-disconnect" });
+            }
+        })
         .then(function () {
             if (typeof leaveRoom === "function") {
                 return leaveRoom();
@@ -3027,13 +3106,9 @@ function disconnectCurrentRoomAudio() {
         })
         .catch(function () {})
         .finally(function () {
-            livekitRoom = null;
-            livekitLocalTrack = null;
-            __livekitConnectedRoomName = "";
-            flagsound = 0;
-            inmic = false;
-            cleanupLiveKitAudioElements();
-            updateMicProviderLabel();
+            if (opSeq === __roomAudioOpSeq) {
+                cleanupCurrentRoomAudioState();
+            }
         });
 }
 function leaveCurrentRoomWithAudioCleanup() {
@@ -3042,21 +3117,103 @@ function leaveCurrentRoomWithAudioCleanup() {
     });
 }
 window.leaveCurrentRoomWithAudioCleanup = leaveCurrentRoomWithAudioCleanup;
-function syncMicConnectionWithCurrentRoom() {
-    var r = getroom(normalizeRoomId(myroom));
-    var roomName = (typeof resolveLiveKitRoomName === "function") ? resolveLiveKitRoomName(myroom) : String(myroom || "");
-    var broadcastEnabled = !!(r && (r.broadcast === true || r.broadcast === 1 || r.broadcast === "1"));
-    var micCount = r ? parseInt((typeof r.stage_count !== "undefined" ? r.stage_count : r.mic), 10) : 0;
-    var micsEnabled = broadcastEnabled && !isNaN(micCount) && micCount > 0;
-    var wrongRoomConnected = !!(livekitRoom && __livekitConnectedRoomName && roomName && __livekitConnectedRoomName !== roomName);
-    var shouldDisconnect = !r || !micsEnabled || wrongRoomConnected;
-
-    if (!shouldDisconnect) {
+function ensureCurrentRoomAudioConnected(force) {
+    var roomId = normalizeRoomId(myroom);
+    var room = getroom(roomId);
+    if (!roomSupportsStageMics(room)) {
+        return Promise.resolve(false);
+    }
+    if (!socket || !socket.connected) {
         updateMicProviderLabel();
+        return Promise.resolve(false);
+    }
+    if (!force && isManagedAudioConnectedToRoom(roomId)) {
+        flagsound = 1;
+        updateMicProviderLabel();
+        try {
+            if (window.call && typeof call.setLocalAudio === "function" && typeof shouldEnableStageMicAfterJoin === "function") {
+                call.setLocalAudio(shouldEnableStageMicAfterJoin());
+            }
+        } catch (e) {}
+        return Promise.resolve(true);
+    }
+
+    var targetKey = getManagedAudioTargetKey(roomId);
+    if (!targetKey) {
+        updateMicProviderLabel();
+        return Promise.resolve(false);
+    }
+    if (!force && __roomAudioEnsurePromise && __roomAudioEnsureTarget === targetKey) {
+        return __roomAudioEnsurePromise;
+    }
+
+    var opSeq = ++__roomAudioOpSeq;
+    flagsound = 1;
+    __roomAudioEnsureTarget = targetKey;
+    __roomAudioEnsurePromise = Promise.resolve()
+        .then(function () {
+            if (typeof main === "function") {
+                return main(roomId || null);
+            }
+        })
+        .then(function () {
+            if (typeof joinRoom === "function") {
+                return joinRoom();
+            }
+        })
+        .then(function () {
+            if (opSeq !== __roomAudioOpSeq) {
+                try {
+                    if (typeof leaveRoom === "function") {
+                        return Promise.resolve(leaveRoom()).catch(function () {}).then(function () {
+                            return false;
+                        });
+                    }
+                } catch (leaveErr) {}
+                return false;
+            }
+            flagsound = 1;
+            updateMicProviderLabel();
+            return true;
+        })
+        .catch(function (err) {
+            if (opSeq === __roomAudioOpSeq) {
+                cleanupCurrentRoomAudioState();
+            }
+            if (typeof appTrace === "function") {
+                appTrace("room:audio:ensure:error", err && err.message ? err.message : String(err || ""), "error");
+            }
+            return false;
+        })
+        .finally(function () {
+            if (__roomAudioEnsurePromise && __roomAudioEnsureTarget === targetKey && opSeq === __roomAudioOpSeq) {
+                __roomAudioEnsureTarget = "";
+            }
+            if (__roomAudioEnsurePromise) {
+                __roomAudioEnsurePromise = null;
+            }
+        });
+
+    return __roomAudioEnsurePromise;
+}
+function syncMicConnectionWithCurrentRoom(force) {
+    var roomId = normalizeRoomId(myroom);
+    var r = getroom(roomId);
+    if (!roomSupportsStageMics(r)) {
+        disconnectCurrentRoomAudio();
         return;
     }
 
-    disconnectCurrentRoomAudio();
+    if (hasManagedAudioConnectionForAnotherRoom(roomId)) {
+        disconnectCurrentRoomAudio().finally(function () {
+            if (normalizeRoomId(myroom) === roomId) {
+                ensureCurrentRoomAudioConnected(true);
+            }
+        });
+        return;
+    }
+
+    ensureCurrentRoomAudioConnected(!!force);
 }
 function getMicBarRoot() {
     return $("#room .qzbcx, #room .xqv-micbar, #room [data-micbar='live']").first();

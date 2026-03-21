@@ -15,33 +15,40 @@ const updateTyping = function (id) {
     }, 1000);
 };
 function logout() {
-    try {
-        if (socket && socket.connected) {
-            socket.emit("msg", { cmd: "logout", data: {} });
-        } else {
-            send("logout", {});
-        }
-    } catch (e) {}
-    try {
-        window.onbeforeunload = null;
-    } catch (e) {}
-    try {
-        prs();
-    } catch (e) {}
-    setTimeout(function () {
+    var finishLogout = function () {
         try {
-            if (socket && typeof socket.disconnect === "function") {
-                socket.disconnect();
+            if (socket && socket.connected) {
+                socket.emit("msg", { cmd: "logout", data: {} });
+            } else {
+                send("logout", {});
             }
         } catch (e) {}
-    }, 120);
-    setTimeout(function () {
         try {
-            window.location.replace("/?logout=" + Date.now());
-        } catch (e) {
-            window.location.href = "/?logout=" + Date.now();
-        }
-    }, 150);
+            window.onbeforeunload = null;
+        } catch (e2) {}
+        try {
+            prs();
+        } catch (e3) {}
+        setTimeout(function () {
+            try {
+                if (socket && typeof socket.disconnect === "function") {
+                    socket.disconnect();
+                }
+            } catch (e4) {}
+        }, 120);
+        setTimeout(function () {
+            try {
+                window.location.replace("/?logout=" + Date.now());
+            } catch (e5) {
+                window.location.href = "/?logout=" + Date.now();
+            }
+        }, 150);
+    };
+    if (typeof disconnectCurrentRoomAudio === "function") {
+        disconnectCurrentRoomAudio().finally(finishLogout);
+        return;
+    }
+    finishLogout();
 }
 function refr() {
     var r = document.referrer || "";
@@ -516,6 +523,13 @@ function newsock() {
                 }
             } catch (e) {}
         }, 350);
+        setTimeout(function () {
+            try {
+                if (typeof syncMicConnectionWithCurrentRoom === "function") {
+                    syncMicConnectionWithCurrentRoom(true);
+                }
+            } catch (e) {}
+        }, 500);
         if (getUrlParameter("enter") != null && cpend == false) {
             $("#u1").val(hash([new Date().getTime()], 256) + "_ط²ط§ط¦ط±");
             sagin(1);
