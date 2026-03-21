@@ -1330,7 +1330,7 @@ function shouldUseLegacyStageRtc() {
         provider = String(window.MIC_PROVIDER).trim().toUpperCase();
     }
     if (provider === "JITSI") {
-        return false;
+        return true;
     }
     if (provider === "LIVEKIT") {
         return !(typeof livekitLocalTrack !== "undefined" && livekitLocalTrack);

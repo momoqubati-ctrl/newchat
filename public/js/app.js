@@ -3006,9 +3006,6 @@ function getConfiguredMicProviderLabel() {
             return "غير مفعل";
         }
         var configuredProvider = (typeof getConfiguredMicProviderName === "function") ? getConfiguredMicProviderName() : "";
-        if (configuredProvider === "JITSI" && typeof shouldUseLegacyStageRtc === "function" && shouldUseLegacyStageRtc()) {
-            return "RTC داخلي";
-        }
         if (configuredProvider === "JITSI") {
             return "Jitsi";
         }
@@ -3068,7 +3065,7 @@ function shouldAutoJoinManagedRoomAudio(roomObj, roomId) {
         return false;
     }
     var provider = (typeof getConfiguredMicProviderName === "function") ? getConfiguredMicProviderName() : "LIVEKIT";
-    return provider === "LIVEKIT" || provider === "JITSI";
+    return provider === "LIVEKIT";
 }
 function hasAnyManagedRoomAudioSession() {
     return !!(

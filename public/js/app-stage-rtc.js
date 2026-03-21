@@ -84,7 +84,7 @@ function shouldUseLegacyStageRtcSafe() {
         }
     } catch (e2) {}
     if (provider === "JITSI") {
-        return false;
+        return true;
     }
     if (provider === "LIVEKIT") {
         return !(typeof livekitLocalTrack !== "undefined" && livekitLocalTrack);
@@ -1032,7 +1032,7 @@ async function ensureManagedStageAudioReady() {
     } else if (typeof window.MIC_PROVIDER === "string" && window.MIC_PROVIDER.trim()) {
         provider = String(window.MIC_PROVIDER).trim().toUpperCase();
     }
-    if (provider !== "LIVEKIT" && provider !== "JITSI") {
+    if (provider !== "LIVEKIT") {
         return false;
     }
     if (typeof main === "function") {
