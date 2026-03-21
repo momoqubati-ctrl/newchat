@@ -3068,7 +3068,7 @@ function shouldAutoJoinManagedRoomAudio(roomObj, roomId) {
         return false;
     }
     var provider = (typeof getConfiguredMicProviderName === "function") ? getConfiguredMicProviderName() : "LIVEKIT";
-    return provider === "LIVEKIT";
+    return provider === "LIVEKIT" || provider === "JITSI";
 }
 function hasAnyManagedRoomAudioSession() {
     return !!(

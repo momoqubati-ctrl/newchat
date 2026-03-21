@@ -84,7 +84,7 @@ function shouldUseLegacyStageRtcSafe() {
         }
     } catch (e2) {}
     if (provider === "JITSI") {
-        return true;
+        return false;
     }
     if (provider === "LIVEKIT") {
         return !(typeof livekitLocalTrack !== "undefined" && livekitLocalTrack);
@@ -278,6 +278,28 @@ function isStageEventForCurrentRoom(evt, fallbackUserId) {
         return eventRoomId === currentRoomId;
     }
     return isStageUserInCurrentRoom(fallbackUserId);
+}
+function isStageTransitionSafeEvent(evt) {
+    if (!evt || !evt.cmd) {
+        return false;
+    }
+    if (evt.cmd === "all") {
+        return true;
+    }
+    if (evt.cmd !== "send" || !evt.msgString) {
+        return false;
+    }
+    try {
+        var payload = JSON.parse(evt.msgString);
+        var payloadRoomId = String(payload && payload.roomid || "");
+        var targetRoomId = String(stageRoomTransitionTarget || myroom || "");
+        if (!payloadRoomId || !targetRoomId) {
+            return false;
+        }
+        return payloadRoomId === targetRoomId;
+    } catch (e) {
+        return false;
+    }
 }
 function clearAllStageSpeechMonitors() {
     var monitorKeys = [];
@@ -1010,7 +1032,7 @@ async function ensureManagedStageAudioReady() {
     } else if (typeof window.MIC_PROVIDER === "string" && window.MIC_PROVIDER.trim()) {
         provider = String(window.MIC_PROVIDER).trim().toUpperCase();
     }
-    if (provider !== "LIVEKIT") {
+    if (provider !== "LIVEKIT" && provider !== "JITSI") {
         return false;
     }
     if (typeof main === "function") {
@@ -1290,7 +1312,7 @@ function setSpeakingGlow(userId) {
     $("#prod" + safeUserId).addClass("speaking-gold");
 }
 function fx(e) {
-    if (stageRoomTransitionPending && e && e.cmd !== "all") {
+    if (stageRoomTransitionPending && !isStageTransitionSafeEvent(e)) {
         return;
     }
     switch (e.cmd) {
