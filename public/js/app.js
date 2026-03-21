@@ -2996,12 +2996,41 @@ function getCurrentMicProviderLabel() {
     } catch (e) {}
     return "غير متصل";
 }
+function getConfiguredMicProviderLabel() {
+    try {
+        var room = getroom(normalizeRoomId(myroom));
+        var broadcastEnabled = !!(room && (room.broadcast === true || room.broadcast === 1 || room.broadcast === "1"));
+        var micCount = room ? parseInt((typeof room.stage_count !== "undefined" ? room.stage_count : room.mic), 10) : 0;
+        var micsEnabled = broadcastEnabled && !isNaN(micCount) && micCount > 0;
+        if (!micsEnabled) {
+            return "غير مفعل";
+        }
+        var configuredProvider = (typeof getConfiguredMicProviderName === "function") ? getConfiguredMicProviderName() : "";
+        if (configuredProvider === "JITSI" && typeof shouldUseLegacyStageRtc === "function" && shouldUseLegacyStageRtc()) {
+            return "RTC داخلي";
+        }
+        if (configuredProvider === "JITSI") {
+            return "Jitsi";
+        }
+        if (configuredProvider === "LIVEKIT") {
+            return "LiveKit";
+        }
+    } catch (e) {}
+    return "غير معروف";
+}
 function updateMicProviderLabel() {
     var el = $("#roomHeaderMicProvider");
     if (!el.length) {
         return;
     }
-    el.text("مزود المايكات: " + getCurrentMicProviderLabel());
+    var configuredLabel = getConfiguredMicProviderLabel();
+    var currentLabel = getCurrentMicProviderLabel();
+    el.text("مزود الخدمة الصوتية: " + configuredLabel);
+    if (configuredLabel === "غير مفعل") {
+        el.attr("title", "المايكات غير مفعلة في هذه الغرفة");
+    } else {
+        el.attr("title", "مزود الخدمة الصوتية: " + configuredLabel + " | حالة الاتصال: " + currentLabel);
+    }
 }
 function cleanupLiveKitAudioElements() {
     try {
