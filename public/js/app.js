@@ -3033,7 +3033,28 @@ function getExpectedJitsiRoomName(roomId) {
     } catch (e) {}
     return encodeURIComponent("room-" + normalizedRoomId);
 }
+function shouldAutoJoinManagedRoomAudio(roomObj, roomId) {
+    var room = roomObj || getroom(normalizeRoomId(roomId || myroom));
+    if (!roomSupportsStageMics(room)) {
+        return false;
+    }
+    var provider = (typeof getConfiguredMicProviderName === "function") ? getConfiguredMicProviderName() : "LIVEKIT";
+    return provider === "LIVEKIT";
+}
+function hasAnyManagedRoomAudioSession() {
+    return !!(
+        jitsiApi ||
+        livekitRoom ||
+        __jitsiConnectedRoomName ||
+        __livekitConnectedRoomName ||
+        __roomAudioEnsurePromise ||
+        __roomAudioEnsureTarget
+    );
+}
 function getManagedAudioTargetKey(roomId) {
+    if (!shouldAutoJoinManagedRoomAudio(null, roomId)) {
+        return "";
+    }
     var provider = (typeof getConfiguredMicProviderName === "function") ? getConfiguredMicProviderName() : "LIVEKIT";
     var targetRoomName = provider === "JITSI"
         ? getExpectedJitsiRoomName(roomId)
@@ -3044,6 +3065,9 @@ function getManagedAudioTargetKey(roomId) {
     return provider + ":" + targetRoomName;
 }
 function isManagedAudioConnectedToRoom(roomId) {
+    if (!shouldAutoJoinManagedRoomAudio(null, roomId)) {
+        return false;
+    }
     var provider = (typeof getConfiguredMicProviderName === "function") ? getConfiguredMicProviderName() : "LIVEKIT";
     if (provider === "JITSI") {
         var expectedJitsiRoomName = getExpectedJitsiRoomName(roomId);
@@ -3053,6 +3077,9 @@ function isManagedAudioConnectedToRoom(roomId) {
     return !!(livekitRoom && __livekitConnectedRoomName && expectedLiveKitRoomName && __livekitConnectedRoomName === expectedLiveKitRoomName);
 }
 function hasManagedAudioConnectionForAnotherRoom(roomId) {
+    if (!shouldAutoJoinManagedRoomAudio(null, roomId)) {
+        return false;
+    }
     var provider = (typeof getConfiguredMicProviderName === "function") ? getConfiguredMicProviderName() : "LIVEKIT";
     if (provider === "JITSI") {
         var expectedJitsiRoomName = getExpectedJitsiRoomName(roomId);
@@ -3061,16 +3088,21 @@ function hasManagedAudioConnectionForAnotherRoom(roomId) {
     var expectedLiveKitRoomName = (typeof resolveLiveKitRoomName === "function") ? resolveLiveKitRoomName(roomId) : String(roomId || "").trim();
     return !!((livekitRoom || __livekitConnectedRoomName) && __livekitConnectedRoomName && expectedLiveKitRoomName && __livekitConnectedRoomName !== expectedLiveKitRoomName);
 }
-function cleanupCurrentRoomAudioState() {
+function cleanupManagedRoomAudioState() {
+    jitsiApi = null;
+    jitsiAudioMuted = true;
     livekitRoom = null;
     livekitLocalTrack = null;
     __livekitConnectedRoomName = "";
     __jitsiConnectedRoomName = "";
     __micProviderName = "";
     flagsound = 0;
-    inmic = false;
     cleanupLiveKitAudioElements();
     updateMicProviderLabel();
+}
+function cleanupCurrentRoomAudioState() {
+    cleanupManagedRoomAudioState();
+    inmic = false;
 }
 function disconnectCurrentRoomAudioSync() {
     __roomAudioOpSeq++;
@@ -3089,6 +3121,23 @@ function disconnectCurrentRoomAudioSync() {
     cleanupCurrentRoomAudioState();
 }
 window.disconnectCurrentRoomAudioSync = disconnectCurrentRoomAudioSync;
+function disconnectManagedRoomAudioOnly() {
+    var opSeq = ++__roomAudioOpSeq;
+    __roomAudioEnsurePromise = null;
+    __roomAudioEnsureTarget = "";
+    return Promise.resolve()
+        .then(function () {
+            if (typeof leaveRoom === "function") {
+                return leaveRoom();
+            }
+        })
+        .catch(function () {})
+        .finally(function () {
+            if (opSeq === __roomAudioOpSeq) {
+                cleanupManagedRoomAudioState();
+            }
+        });
+}
 function disconnectCurrentRoomAudio() {
     var opSeq = ++__roomAudioOpSeq;
     __roomAudioEnsurePromise = null;
@@ -3121,6 +3170,11 @@ function ensureCurrentRoomAudioConnected(force) {
     var roomId = normalizeRoomId(myroom);
     var room = getroom(roomId);
     if (!roomSupportsStageMics(room)) {
+        return Promise.resolve(false);
+    }
+    if (!shouldAutoJoinManagedRoomAudio(room, roomId)) {
+        flagsound = 0;
+        updateMicProviderLabel();
         return Promise.resolve(false);
     }
     if (!socket || !socket.connected) {
@@ -3203,9 +3257,23 @@ function syncMicConnectionWithCurrentRoom(force) {
         disconnectCurrentRoomAudio();
         return;
     }
+    if (!shouldAutoJoinManagedRoomAudio(r, roomId)) {
+        if (hasAnyManagedRoomAudioSession()) {
+            disconnectManagedRoomAudioOnly().finally(function () {
+                if (normalizeRoomId(myroom) === roomId) {
+                    requestCurrentRoomMicState(true);
+                }
+            });
+        } else {
+            flagsound = 0;
+            updateMicProviderLabel();
+            requestCurrentRoomMicState(!!force);
+        }
+        return;
+    }
 
     if (hasManagedAudioConnectionForAnotherRoom(roomId)) {
-        disconnectCurrentRoomAudio().finally(function () {
+        disconnectManagedRoomAudioOnly().finally(function () {
             if (normalizeRoomId(myroom) === roomId) {
                 ensureCurrentRoomAudioConnected(true);
             }
