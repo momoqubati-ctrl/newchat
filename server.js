@@ -149,6 +149,14 @@ var PeerRoom = {};
 var PeerRoomLocks = {};
 var PeerRoomMuted = {};
 const MIC_SLOT_COUNT = 5;
+const PM_CALL_LOCK_TTL_MS = 15 * 60 * 1000;
+const PM_CALL_BUSY_STATES = {
+    pending: 1,
+    incoming: 1,
+    connecting: 1,
+    active: 1
+};
+var PmCallPresence = {};
 const BrbGames = {};
 const CapitalsGames = {};
 const CompetitionHints = Object.create(null);
@@ -2922,6 +2930,156 @@ async function applyRoomMicLocks(roomId, inputLocks) {
     return removedUsers;
 }
 
+function findUserActiveMicSlotInRoom(roomId, userId) {
+    const safeRoomId = String(roomId || "").trim();
+    const safeUserId = String(userId || "").trim();
+    if (!safeRoomId || !safeUserId) {
+        return "";
+    }
+    const roomPeers = ensureRoomMicState(safeRoomId);
+    if (!roomPeers) {
+        return "";
+    }
+    for (let i = 1; i <= MIC_SLOT_COUNT; i += 1) {
+        const key = String(i);
+        const slot = roomPeers[key];
+        if (slot && slot.ev && String(slot.id || "") === safeUserId) {
+            return key;
+        }
+    }
+    return "";
+}
+
+async function getUserActiveStageVoiceSession(userId) {
+    const safeUserId = String(userId || "").trim();
+    if (!safeUserId) {
+        return null;
+    }
+    const roomIds = [];
+    const appendRoomId = (value) => {
+        const safeRoomId = String(value || "").trim();
+        if (safeRoomId && roomIds.indexOf(safeRoomId) === -1) {
+            roomIds.push(safeRoomId);
+        }
+    };
+    const userSnapshot = getSocketUserSnapshot(safeUserId);
+    if (userSnapshot) {
+        appendRoomId(userSnapshot.roomid);
+        appendRoomId(userSnapshot.idroom);
+    }
+    Object.keys(PeerRoom || {}).forEach(appendRoomId);
+    for (let i = 0; i < roomIds.length; i += 1) {
+        const roomId = roomIds[i];
+        if (!roomId) {
+            continue;
+        }
+        try {
+            await syncRoomMicState(roomId);
+        } catch (error) {}
+        const slotId = findUserActiveMicSlotInRoom(roomId, safeUserId);
+        if (slotId) {
+            return {
+                userId: safeUserId,
+                roomId: roomId,
+                slotId: slotId,
+                muted: !!(PeerRoomMuted[roomId] && PeerRoomMuted[roomId][safeUserId])
+            };
+        }
+    }
+    return null;
+}
+
+function normalizePmCallState(state) {
+    const safeState = String(state || "").trim().toLowerCase();
+    return PM_CALL_BUSY_STATES[safeState] ? safeState : "";
+}
+
+function normalizePmCallMediaKind(kind) {
+    return String(kind || "").trim().toLowerCase() === "video" ? "video" : "audio";
+}
+
+function getPmCallPresence(socketId) {
+    const safeId = String(socketId || "").trim();
+    if (!safeId) {
+        return null;
+    }
+    const row = PmCallPresence[safeId];
+    if (!row) {
+        return null;
+    }
+    const updatedAt = Math.max(0, parseInt(row.updatedAt, 10) || 0);
+    if (updatedAt && (Date.now() - updatedAt) > PM_CALL_LOCK_TTL_MS) {
+        delete PmCallPresence[safeId];
+        return null;
+    }
+    const state = normalizePmCallState(row.state);
+    if (!state) {
+        delete PmCallPresence[safeId];
+        return null;
+    }
+    return {
+        userId: safeId,
+        peerId: String(row.peerId || ""),
+        callId: String(row.callId || ""),
+        state: state,
+        updatedAt: updatedAt || Date.now()
+    };
+}
+
+function setPmCallPresence(socketId, peerId, callId, state) {
+    const safeId = String(socketId || "").trim();
+    const safePeerId = String(peerId || "").trim();
+    const safeCallId = String(callId || "").trim();
+    const safeState = normalizePmCallState(state);
+    if (!safeId) {
+        return null;
+    }
+    if (!safePeerId || !safeCallId || !safeState) {
+        delete PmCallPresence[safeId];
+        return null;
+    }
+    PmCallPresence[safeId] = {
+        peerId: safePeerId,
+        callId: safeCallId,
+        state: safeState,
+        updatedAt: Date.now()
+    };
+    return getPmCallPresence(safeId);
+}
+
+function clearPmCallPresence(socketId, callId) {
+    const safeId = String(socketId || "").trim();
+    const safeCallId = String(callId || "").trim();
+    if (!safeId || !PmCallPresence[safeId]) {
+        return false;
+    }
+    if (safeCallId && String(PmCallPresence[safeId].callId || "") !== safeCallId) {
+        return false;
+    }
+    delete PmCallPresence[safeId];
+    return true;
+}
+
+function isSocketBusyInPmCall(socketId, callId, peerId) {
+    const presence = getPmCallPresence(socketId);
+    if (!presence) {
+        return false;
+    }
+    const safeCallId = String(callId || "").trim();
+    const safePeerId = String(peerId || "").trim();
+    if (safeCallId && presence.callId === safeCallId) {
+        if (!safePeerId || presence.peerId === safePeerId) {
+            return false;
+        }
+    }
+    return true;
+}
+
+function releasePmCallPair(socketId, peerId, callId) {
+    clearPmCallPresence(socketId, callId);
+    clearPmCallPresence(peerId, callId);
+}
+
 function buildRoomOwnerMeta(userData) {
     if (!userData) {
         return "{}";
@@ -4116,6 +4274,9 @@ function buildUserSessionMeta(userRow) {
         cover: String(userRow.cover || ""),
         gift_ico: String(userRow.gift_ico || ""),
         msg: String(userRow.msg || ""),
+        busy: userRow.busy === true,
+        alerts: userRow.alerts === true,
+        nopmcall: userRow.nopmcall === true,
         meta_ts: metaTs,
         rep: Math.max(0, parseInt(userRow.rep, 10) || 0),
         coin: Math.max(0, parseInt(userRow.coin, 10) || 0),
@@ -4123,6 +4284,41 @@ function buildUserSessionMeta(userRow) {
         site_badge_id: String(userRow.site_badge_id || "").trim(),
         site_badge: userRow.site_badge || ""
     };
+}
+
+function isPmVoiceCallsDisabled(userRow) {
+    return !!(userRow && userRow.nopmcall === true);
+}
+
+function syncUserSessionFlag(socketId, fieldName, fieldValue) {
+    const safeId = String(socketId || "").trim();
+    if (!safeId || !fieldName) {
+        return null;
+    }
+    const normalizedValue = fieldValue === true;
+    const metaTs = Date.now();
+    if (UserInfo[safeId]) {
+        UserInfo[safeId][fieldName] = normalizedValue;
+        UserInfo[safeId].meta_ts = metaTs;
+    }
+    const onlineIndex = getOnlineIndexBySocketIdCached(safeId, true);
+    if (onlineIndex !== -1 && online[onlineIndex]) {
+        online[onlineIndex][fieldName] = normalizedValue;
+        online[onlineIndex].meta_ts = metaTs;
+    }
+    return metaTs;
+}
+
+async function getSocketOrDistributedUserSession(socketId) {
+    const safeId = String(socketId || "").trim();
+    if (!safeId) {
+        return null;
+    }
+    let targetUser = getSocketUserSnapshot(safeId);
+    if (!targetUser) {
+        targetUser = await getDistributedUserSessionMeta(safeId);
+    }
+    return targetUser || null;
 }
 
 function setSocketPresenceMeta(socket, userRow) {
@@ -10570,6 +10766,7 @@ function buildBotRuntimePayload(isbot) {
         id: isbot['id'],
         busy: false,
         alerts: false,
+        nopmcall: false,
         stat: isbot['stat'] || 0,
         ismuted: false,
         power: isbot['power'] || '',
@@ -10680,6 +10877,7 @@ function EnterBoot(data) {
             documents: data.documents,
             busy: data.busy,
             alerts: data.alerts,
+            nopmcall: data.nopmcall === true,
             ismuted: data.ismuted,
             stealth: data.stealth,
             fp: data.fp,
@@ -10722,6 +10920,7 @@ function EnterBoot(data) {
                 istolk: false,
                 roomid: data.idroom,
                 stat: data.stat,
+                nopmcall: data.nopmcall === true,
                 yp: data.youtub,
                 them:data.them,
                 cover:data.cover,
@@ -10930,7 +11129,7 @@ io.on("connection", function (socket) {
                             }, 500);
                             socket.emit("msg", { cmd: "ok", data: {} });
                             reconnectmuc();
-                            socket.emit("msg", { cmd: "sagin", data: { uid: sagin.uid, point: sagin.evaluation, rep: Math.max(0, parseInt(sagin.rep, 10) || 0), coin: Math.max(0, parseInt(sagin.coins, 10) || 0), id: socket.id, room: MyRoom(sagin.fp), msg: "ok", profile_msg: sagin.msg || "", ttoken: sagin.token, pic: sagin.pic,pich: sagin.pich,yp:sagin.youtub,them:sagin.them,cover:sagin.cover,site_badge_id: sagin.site_badge_id || "", site_badge: sagin.site_badge || "" } });
+                            socket.emit("msg", { cmd: "sagin", data: { uid: sagin.uid, point: sagin.evaluation, rep: Math.max(0, parseInt(sagin.rep, 10) || 0), coin: Math.max(0, parseInt(sagin.coins, 10) || 0), id: socket.id, room: MyRoom(sagin.fp), msg: "ok", profile_msg: sagin.msg || "", ttoken: sagin.token, pic: sagin.pic,pich: sagin.pich,yp:sagin.youtub,them:sagin.them,cover:sagin.cover,site_badge_id: sagin.site_badge_id || "", site_badge: sagin.site_badge || "", nopm: !!(UserInfo[socket.id] && UserInfo[socket.id].busy), alerts: !!(UserInfo[socket.id] && UserInfo[socket.id].alerts), nopmcall: !!(UserInfo[socket.id] && UserInfo[socket.id].nopmcall) } });
                             emitUnreadGiftNotifications(socket, sagin);
                         }, 150);
                     } else {
@@ -11448,6 +11647,16 @@ io.on("connection", function (socket) {
     };
 
     socket.on("disconnect", function (e) {
+        const pmPresence = getPmCallPresence(socket.id);
+        if (pmPresence && pmPresence.peerId) {
+            releasePmCallPair(socket.id, pmPresence.peerId, pmPresence.callId);
+            emitDirectMsg(pmPresence.peerId, "donecall", {
+                id: socket.id,
+                callId: pmPresence.callId
+            });
+        } else {
+            clearPmCallPresence(socket.id);
+        }
         clearSocketTransientState(socket.id);
         removeUserFromCarromGames(socket.id, UserInfo[socket.id] && UserInfo[socket.id].idroom ? UserInfo[socket.id].idroom : "");
         clearSocketUserSessionMeta(socket.id).catch(() => {});
@@ -11659,6 +11868,7 @@ io.on("connection", function (socket) {
                 documents: data.documents,
                 busy: data.busy,
                 alerts: data.alerts,
+                nopmcall: data.nopmcall === true,
                 ismuted: data.ismuted,
                 stealth: data.stealth,
                 fp: data.fp,
@@ -11745,6 +11955,7 @@ io.on("connection", function (socket) {
                         time: socket.request['_query']['dtoday'] ? socket.request['_query']['dtoday'] : null,
                         stat: 0,
                         s: true,
+                        nopmcall: data.nopmcall === true,
                         yp:data.yp,
                         them:data.them,
                         cover:data.cover,
@@ -11777,6 +11988,7 @@ io.on("connection", function (socket) {
                             pic: data.pic,
                             roomid: data.idroom,
                             stat: 0,
+                            nopmcall: data.nopmcall === true,
                             yp:data.yp,
                             them:data.them,
                             cover:data.cover,
@@ -11814,6 +12026,7 @@ io.on("connection", function (socket) {
                         islogin: data.islogin,
                         stat: 0,
                         offline: false,
+                        nopmcall: data.nopmcall === true,
                         yp:data.yp,
                         them:data.them,
                         cover:data.cover,
@@ -11849,6 +12062,7 @@ io.on("connection", function (socket) {
                             roomid: data.idroom,
                             stat: 0,
                             offline: false,
+                            nopmcall: data.nopmcall === true,
                             yp:data.yp,
                             them:data.them,
                             cover:data.cover,
@@ -11885,6 +12099,7 @@ io.on("connection", function (socket) {
                     time: socket.request['_query']['dtoday'] ? socket.request['_query']['dtoday'] : null,
                     stat: 0,
                     offline: false,
+                    nopmcall: data.nopmcall === true,
                     yp: data.yp || data.youtub || "",
                     them: data.them,
                     cover: data.cover,
@@ -16354,8 +16569,13 @@ io.on("connection", function (socket) {
             if (!data.data["id"]) {
                 return;
             }
-
-            emitDirectMsg(String(data.data["id"] || ""), "msg", { cmd: "donecall", data: {} });
+            const targetSocketId = String(data.data["id"] || "");
+            const callId = String(data.data["callId"] || "");
+            releasePmCallPair(socket.id, targetSocketId, callId);
+            emitDirectMsg(targetSocketId, "donecall", {
+                id: socket.id,
+                callId: callId
+            });
         } else if (data.cmd == "calldeny") {
             if (typeof data.data != "object") {
                 return;
@@ -16364,19 +16584,71 @@ io.on("connection", function (socket) {
                 return;
             }
 
-            emitDirectMsg(String(data.data["called"] || ""), "msg", { cmd: "calldeny", data: { state: 1 } });
-            emitDirectMsg(String(data.data["caller"] || ""), "msg", { cmd: "calldeny", data: { state: 2 } });
+            emitDirectMsg(String(data.data["called"] || ""), "calldeny", {
+                state: 1,
+                id: String(data.data["caller"] || ""),
+                callId: String(data.data["callId"] || "")
+            });
+            emitDirectMsg(String(data.data["caller"] || ""), "calldeny", {
+                state: 2,
+                id: String(data.data["called"] || ""),
+                callId: String(data.data["callId"] || "")
+            });
         } else if (data.cmd == "call-request") {
-            if (typeof data.data != "object") {
+            const targetSocketId = String((data.data && data.data.target) || data.target || "");
+            if (!targetSocketId) {
                 return;
             }
-            if (!data.data["target"]) {
+            const callId = String((data.data && data.data.callId) || "").trim() || ("pm-" + String(socket.id || "") + "-" + Date.now());
+            const mediaKind = normalizePmCallMediaKind((data.data && data.data.mediaKind) || data.mediaKind || "");
+            if (isSocketBusyInPmCall(socket.id)) {
+                const busyMsg = "لديك مكالمة خاصة حالياً، أعد المحاولة في وقت لاحق.";
+                socket.emit("msg", {
+                    cmd: "not",
+                    data: {
+                        topic: "",
+                        force: 1,
+                        msg: busyMsg,
+                        user: "",
+                    },
+                });
+                socket.emit("msg", {
+                    cmd: "calldeny",
+                    data: {
+                        state: 1,
+                        id: targetSocketId,
+                        callId: callId,
+                        msg: busyMsg
+                    }
+                });
                 return;
             }
-            const targetSocketId = String(data.data["target"] || "");
-            const targetUser = getSocketUserSnapshot(targetSocketId);
+            const callerStageSession = await getUserActiveStageVoiceSession(socket.id);
+            if (callerStageSession) {
+                const busyMsg = "لا يمكنك بدء مكالمة خاصة أثناء اتصالك الصوتي على الاستيج.";
+                socket.emit("msg", {
+                    cmd: "not",
+                    data: {
+                        topic: "",
+                        force: 1,
+                        msg: busyMsg,
+                        user: "",
+                    },
+                });
+                socket.emit("msg", {
+                    cmd: "calldeny",
+                    data: {
+                        state: 1,
+                        id: targetSocketId,
+                        callId: callId,
+                        msg: busyMsg
+                    }
+                });
+                return;
+            }
+            const targetUser = await getSocketOrDistributedUserSession(targetSocketId);
             if (targetUser) {
-                if (targetUser.offline == true || isSocketUserOffline(targetSocketId)) {
+                if (targetUser.offline == true) {
                     socket.emit("msg", {
                         cmd: "not",
                         data: {
@@ -16386,16 +16658,92 @@ io.on("connection", function (socket) {
                             user: "",
                         },
                     });
+                    socket.emit("msg", {
+                        cmd: "calldeny",
+                        data: {
+                            state: 1,
+                            id: targetSocketId,
+                            callId: callId
+                        }
+                    });
                     return;
-                };
+                }
+                if (isPmVoiceCallsDisabled(targetUser)) {
+                    const busyMsg = "هذا العضو غير مفعل هذه الخاصية.";
+                    socket.emit("msg", {
+                        cmd: "not",
+                        data: {
+                            topic: "",
+                            force: 1,
+                            msg: busyMsg,
+                            user: "",
+                        },
+                    });
+                    socket.emit("msg", {
+                        cmd: "calldeny",
+                        data: {
+                            state: 1,
+                            id: targetSocketId,
+                            callId: callId,
+                            msg: busyMsg
+                        }
+                    });
+                    return;
+                }
+                const targetStageSession = await getUserActiveStageVoiceSession(targetSocketId);
+                if (targetStageSession) {
+                    const busyMsg = "المستخدم متصل صوتيا على الاستيج حاليا ولا يمكن الاتصال به في الخاص.";
+                    socket.emit("msg", {
+                        cmd: "not",
+                        data: {
+                            topic: "",
+                            force: 1,
+                            msg: busyMsg,
+                            user: "",
+                        },
+                    });
+                    socket.emit("msg", {
+                        cmd: "calldeny",
+                        data: {
+                            state: 1,
+                            id: targetSocketId,
+                            callId: callId,
+                            msg: busyMsg
+                        }
+                    });
+                    return;
+                }
+                if (isSocketBusyInPmCall(targetSocketId)) {
+                    const busyMsg = "لا يمكن الاتصال بهذا العضو حالياً، أعد المحاولة في وقت لاحق.";
+                    socket.emit("msg", {
+                        cmd: "not",
+                        data: {
+                            topic: "",
+                            force: 1,
+                            msg: busyMsg,
+                            user: "",
+                        },
+                    });
+                    socket.emit("msg", {
+                        cmd: "calldeny",
+                        data: {
+                            state: 1,
+                            id: targetSocketId,
+                            callId: callId,
+                            msg: busyMsg
+                        }
+                    });
+                    return;
+                }
+                setPmCallPresence(socket.id, targetSocketId, callId, "pending");
+                setPmCallPresence(targetSocketId, socket.id, callId, "incoming");
                 // Send call request notification to target user
-                emitDirectMsg(targetSocketId, "msg", { 
-                    cmd: "call-request", 
-                    data: { 
-                        caller: socket.id, 
-                        callerName: UserInfo[socket.id].topic,
-                        uid: UserInfo[socket.id].uid
-                    } 
+                emitDirectMsg(targetSocketId, "call-request", {
+                    caller: socket.id,
+                    callerName: UserInfo[socket.id] ? UserInfo[socket.id].topic : "",
+                    uid: UserInfo[socket.id] ? UserInfo[socket.id].uid : "",
+                    callId: callId,
+                    mediaKind: mediaKind
                 });
             } else {
                 socket.emit("msg", {
@@ -16407,6 +16755,14 @@ io.on("connection", function (socket) {
                         user: "",
                     },
                 });
+                socket.emit("msg", {
+                    cmd: "calldeny",
+                    data: {
+                        state: 1,
+                        id: targetSocketId,
+                        callId: callId
+                    }
+                });
             }
         } else if (data.cmd == "call-accept") {
             if (typeof data.data != "object") {
@@ -16416,8 +16772,11 @@ io.on("connection", function (socket) {
                 return;
             }
             const callerSocketId = String(data.data["caller"] || "");
-            const callerUser = getSocketUserSnapshot(callerSocketId);
-            if (!callerUser || callerUser.offline == true || isSocketUserOffline(callerSocketId)) {
+            const callId = String(data.data["callId"] || "");
+            const mediaKind = normalizePmCallMediaKind(data.data["mediaKind"] || "");
+            const callerUser = await getSocketOrDistributedUserSession(callerSocketId);
+            if (!callerUser || callerUser.offline == true) {
+                releasePmCallPair(socket.id, callerSocketId, callId);
                 socket.emit("msg", {
                     cmd: "not",
                     data: {
@@ -16427,23 +16786,110 @@ io.on("connection", function (socket) {
                         user: "",
                     },
                 });
+                socket.emit("msg", {
+                    cmd: "donecall",
+                    data: {
+                        id: callerSocketId,
+                        callId: callId
+                    }
+                });
                 return;
             }
-            emitDirectMsg(callerSocketId, "msg", {
-                cmd: "call-accepted",
-                data: {
-                    caller: callerSocketId,
-                    called: socket.id,
-                    calledName: UserInfo[socket.id] ? UserInfo[socket.id].topic : ""
-                }
-            });
+            if (isSocketBusyInPmCall(socket.id, callId, callerSocketId)) {
+                const busyMsg = "لديك مكالمة خاصة حالياً، أعد المحاولة في وقت لاحق.";
+                releasePmCallPair(socket.id, callerSocketId, callId);
+                emitDirectMsg(callerSocketId, "calldeny", {
+                    state: 1,
+                    id: socket.id,
+                    callId: callId,
+                    msg: busyMsg
+                });
+                socket.emit("msg", {
+                    cmd: "calldeny",
+                    data: {
+                        state: 1,
+                        id: callerSocketId,
+                        callId: callId,
+                        msg: busyMsg
+                    }
+                });
+                return;
+            }
+            if (isSocketBusyInPmCall(callerSocketId, callId, socket.id)) {
+                const busyMsg = "لا يمكن إكمال المكالمة حالياً، أعد المحاولة في وقت لاحق.";
+                releasePmCallPair(socket.id, callerSocketId, callId);
+                emitDirectMsg(callerSocketId, "calldeny", {
+                    state: 1,
+                    id: socket.id,
+                    callId: callId,
+                    msg: busyMsg
+                });
+                socket.emit("msg", {
+                    cmd: "calldeny",
+                    data: {
+                        state: 1,
+                        id: callerSocketId,
+                        callId: callId,
+                        msg: busyMsg
+                    }
+                });
+                return;
+            }
+            const calleeStageSession = await getUserActiveStageVoiceSession(socket.id);
+            if (calleeStageSession) {
+                const busyMsg = "لا يمكن قبول المكالمة الخاصة أثناء اتصالك الصوتي على الاستيج.";
+                releasePmCallPair(socket.id, callerSocketId, callId);
+                emitDirectMsg(callerSocketId, "calldeny", {
+                    state: 1,
+                    id: socket.id,
+                    callId: callId,
+                    msg: busyMsg
+                });
+                socket.emit("msg", {
+                    cmd: "calldeny",
+                    data: {
+                        state: 1,
+                        id: callerSocketId,
+                        callId: callId,
+                        msg: busyMsg
+                    }
+                });
+                return;
+            }
+            const callerStageSession = await getUserActiveStageVoiceSession(callerSocketId);
+            if (callerStageSession) {
+                const busyMsg = "تعذر إكمال المكالمة لأن الطرف الآخر متصل صوتيا على الاستيج.";
+                releasePmCallPair(socket.id, callerSocketId, callId);
+                emitDirectMsg(callerSocketId, "calldeny", {
+                    state: 1,
+                    id: socket.id,
+                    callId: callId,
+                    msg: busyMsg
+                });
+                socket.emit("msg", {
+                    cmd: "calldeny",
+                    data: {
+                        state: 1,
+                        id: callerSocketId,
+                        callId: callId,
+                        msg: busyMsg
+                    }
+                });
+                return;
+            }
+            setPmCallPresence(socket.id, callerSocketId, callId, "connecting");
+            setPmCallPresence(callerSocketId, socket.id, callId, "connecting");
+            const acceptedPayload = {
+                caller: callerSocketId,
+                called: socket.id,
+                callId: callId,
+                calledName: UserInfo[socket.id] ? UserInfo[socket.id].topic : "",
+                mediaKind: mediaKind
+            };
+            emitDirectMsg(callerSocketId, "call-accepted", acceptedPayload);
             socket.emit("msg", {
                 cmd: "call-accepted",
-                data: {
-                    caller: callerSocketId,
-                    called: socket.id,
-                    calledName: UserInfo[socket.id] ? UserInfo[socket.id].topic : ""
-                }
+                data: acceptedPayload
             });
         } else if (data.cmd == "call-reject") {
             if (typeof data.data != "object") {
@@ -16453,25 +16899,61 @@ io.on("connection", function (socket) {
                 return;
             }
             const callerSocketId = String(data.data["caller"] || "");
-            const callerUser = getSocketUserSnapshot(callerSocketId);
-            if (callerUser && callerUser.offline == false && !isSocketUserOffline(callerSocketId)) {
-                emitDirectMsg(callerSocketId, "msg", {
-                    cmd: "call-rejected",
-                    data: {
-                        caller: callerSocketId,
-                        called: socket.id,
-                        calledName: UserInfo[socket.id] ? UserInfo[socket.id].topic : ""
-                    }
-                });
+            const callId = String(data.data["callId"] || "");
+            const callerUser = await getSocketOrDistributedUserSession(callerSocketId);
+            releasePmCallPair(socket.id, callerSocketId, callId);
+            const rejectedPayload = {
+                caller: callerSocketId,
+                called: socket.id,
+                callId: callId,
+                calledName: UserInfo[socket.id] ? UserInfo[socket.id].topic : ""
+            };
+            if (callerUser && callerUser.offline == false) {
+                emitDirectMsg(callerSocketId, "call-rejected", rejectedPayload);
             }
             socket.emit("msg", {
                 cmd: "call-rejected",
-                data: {
-                    caller: callerSocketId,
-                    called: socket.id,
-                    calledName: UserInfo[socket.id] ? UserInfo[socket.id].topic : ""
-                }
+                data: rejectedPayload
             });
+        } else if (data.cmd == "pm-call-signal") {
+            if (typeof data.data != "object") {
+                return;
+            }
+            const targetSocketId = String(data.data["target"] || "").trim();
+            const callId = String(data.data["callId"] || "").trim();
+            const signalType = String(data.data["signalType"] || "").trim().toLowerCase();
+            if (!targetSocketId || !callId || ["offer", "answer", "ice"].indexOf(signalType) === -1) {
+                return;
+            }
+            const targetUser = await getSocketOrDistributedUserSession(targetSocketId);
+            if (!targetUser || targetUser.offline == true) {
+                releasePmCallPair(socket.id, targetSocketId, callId);
+                socket.emit("msg", {
+                    cmd: "donecall",
+                    data: {
+                        id: targetSocketId,
+                        callId: callId
+                    }
+                });
+                return;
+            }
+            const signalPayload = {
+                from: socket.id,
+                callId: callId,
+                signalType: signalType
+            };
+            if (signalType === "ice") {
+                if (!data.data["candidate"]) {
+                    return;
+                }
+                signalPayload.candidate = data.data["candidate"];
+            } else {
+                if (!data.data["sdp"]) {
+                    return;
+                }
+                signalPayload.sdp = data.data["sdp"];
+            }
+            emitDirectMsg(targetSocketId, "pm-call-signal", signalPayload);
         } else if (data.cmd == "calling") {
             if (typeof data.data != "object") {
                 return;
@@ -16513,7 +16995,7 @@ io.on("connection", function (socket) {
                 return;
             }
 
-            emitDirectMsg(calledSocketId, "msg", { cmd: "calling", data: { uid: calledUser.uid, caller: data.data["caller"], called: data.data["called"], roomid: data.data["roomid"] } });
+            emitDirectMsg(calledSocketId, "calling", { uid: calledUser.uid, caller: data.data["caller"], called: data.data["called"], roomid: data.data["roomid"] });
         } else if (data.cmd == "busy") {
             if (typeof data.data != "object") {
                 return;
@@ -16528,13 +17010,27 @@ io.on("connection", function (socket) {
                     ChangeSatets(2);
                     setTimeout(function () {
                         if (UserInfo[socket.id]) {
-                            UserInfo[socket.id].busy = true;
+                            syncUserSessionFlag(socket.id, "busy", true);
+                            setSocketUserSessionMeta(socket, UserInfo[socket.id]).catch(() => {});
                         };
                     }, 1000);
                 } else {
-                    UserInfo[socket.id].busy = false;
+                    syncUserSessionFlag(socket.id, "busy", false);
                     ChangeSatets(0);
+                    setSocketUserSessionMeta(socket, UserInfo[socket.id]).catch(() => {});
                 }
+            }
+        } else if (data.cmd == "pm-call-toggle") {
+            if (typeof data.data != "object") {
+                return;
+            }
+            if (data.data["disabled"] == false || data.data["disabled"] == true) {
+            } else {
+                return;
+            }
+            if (UserInfo[socket.id]) {
+                syncUserSessionFlag(socket.id, "nopmcall", data.data["disabled"] == true);
+                setSocketUserSessionMeta(socket, UserInfo[socket.id]).catch(() => {});
             }
         } else if (data.cmd == "alerts") {
             if (typeof data.data != "object") {
@@ -16547,10 +17043,11 @@ io.on("connection", function (socket) {
             if (UserInfo[socket.id]) {
 
                 if (data.data["alerts"] == true) {
-                    UserInfo[socket.id].alerts = true;
+                    syncUserSessionFlag(socket.id, "alerts", true);
                 } else {
-                    UserInfo[socket.id].alerts = false;
+                    syncUserSessionFlag(socket.id, "alerts", false);
                 }
+                setSocketUserSessionMeta(socket, UserInfo[socket.id]).catch(() => {});
             }
         } else if (data.cmd == "rleave") {
             
@@ -18241,7 +18738,7 @@ io.on("connection", function (socket) {
                                                 return;				
                                             };*/
                                         };
-                                        socket.emit("msg", { cmd: "sagin", data: { uid: sagin.uid, point: sagin.evaluation, rep: Math.max(0, parseInt(sagin.rep, 10) || 0), coin: Math.max(0, parseInt(sagin.coins, 10) || 0), id: socket.id, room: MyRoom(myserails), msg: "ok", profile_msg: sagin.msg || "", ttoken: sagin.token, pic: sagin.pic,pich: sagin.pich,yp:sagin.youtub,them:sagin.them,cover:sagin.cover,site_badge_id: sagin.site_badge_id || "", site_badge: sagin.site_badge || ""} });
+                                        socket.emit("msg", { cmd: "sagin", data: { uid: sagin.uid, point: sagin.evaluation, rep: Math.max(0, parseInt(sagin.rep, 10) || 0), coin: Math.max(0, parseInt(sagin.coins, 10) || 0), id: socket.id, room: MyRoom(myserails), msg: "ok", profile_msg: sagin.msg || "", ttoken: sagin.token, pic: sagin.pic,pich: sagin.pich,yp:sagin.youtub,them:sagin.them,cover:sagin.cover,site_badge_id: sagin.site_badge_id || "", site_badge: sagin.site_badge || "", nopm: !!sagin.busy, alerts: !!sagin.alerts, nopmcall: !!sagin.nopmcall} });
                                         emitUnreadGiftNotifications(socket, sagin);
                                         save_names({ iduser: sagin.idreg, fp: myserails, ip: MyIp(), topic: sagin.topic, username: sagin.username });
                                         EnterUserGust({
@@ -18267,8 +18764,9 @@ io.on("connection", function (socket) {
                                             uid: sagin.uid,
                                             token: sagin.token,
                                             id: sagin.id,
-                                            busy: false,
-                                            alerts: false,
+                                            busy: !!sagin.busy,
+                                            alerts: !!sagin.alerts,
+                                            nopmcall: !!sagin.nopmcall,
                                             ismuted: sagin.muted,
                                             power: sagin.power,
                                             documents: sagin.documents,
@@ -18664,6 +19162,7 @@ io.on("connection", function (socket) {
                                     id: socket.id,
                                     busy: false,
                                     alerts: false,
+                                    nopmcall: false,
                                     ismuted: isMuted(myserails),
                                     power: "",
                                     documents: 0,

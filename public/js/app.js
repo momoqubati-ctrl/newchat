@@ -10,6 +10,7 @@
     myid = null,
     myroom = null,
     nopm = false,
+    nopmcall = false,
     updateTypingT = true,
     isreplydone = null,
     nonot = false,
@@ -80,6 +81,39 @@ function appTrace() {
         }
     } catch (e) {}
 }
+
+function setSettingsToggleState(target, enabled) {
+    var toggle = target && target.jquery ? target : $(target);
+    if (!toggle || !toggle.length) {
+        return;
+    }
+    var icon = toggle.find("span.fa").first();
+    if (!icon.length) {
+        return;
+    }
+    icon.toggleClass("fa-check", !!enabled);
+}
+
+function syncPrivatePreferenceToggles() {
+    setSettingsToggleState("#settingsDisablePrivateMessages", nopm);
+    setSettingsToggleState("#settingsDisablePrivateVoiceCalls", nopmcall);
+}
+
+function togglePrivateMessagesDisabled(target) {
+    nopm = !nopm;
+    setSettingsToggleState(target, nopm);
+    send("busy", { busy: nopm });
+}
+
+function togglePrivateVoiceCallsDisabled(target) {
+    nopmcall = !nopmcall;
+    setSettingsToggleState(target, nopmcall);
+    send("pm-call-toggle", { disabled: nopmcall });
+}
+
+window.syncPrivatePreferenceToggles = syncPrivatePreferenceToggles;
+window.togglePrivateMessagesDisabled = togglePrivateMessagesDisabled;
+window.togglePrivateVoiceCallsDisabled = togglePrivateVoiceCallsDisabled;
 function presenceConsoleTrace(label, payload) {
     try {
         if (!(window.localStorage && window.localStorage.getItem("presence_trace") === "1")) {
@@ -6946,7 +6980,7 @@ function ensureAppPmUiLoaded() {
                 return;
             }
             var script = document.createElement("script");
-            script.src = "/js/app-pm-ui.js?z1";
+            script.src = buildVersionedBundleSrc("/js/app-pm-ui.js", "20260322-pm-video-call-layout-2");
             script.async = true;
             script.defer = true;
             script.setAttribute("data-app-pm-ui", "1");
@@ -7069,7 +7103,7 @@ function ensureAppMessageEventsLoaded() {
                 return;
             }
             var script = document.createElement("script");
-            script.src = "/js/app-message-events.js?v=20260320-presence-fix-2";
+            script.src = buildVersionedBundleSrc("/js/app-message-events.js", "20260322-pm-video-call-layout-2");
             script.async = true;
             script.defer = true;
             script.setAttribute("data-app-message-events", "1");
