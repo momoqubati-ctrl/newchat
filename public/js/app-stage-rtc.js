@@ -132,6 +132,7 @@ function getMyStageSlotSafe() {
     return "";
 }
 var stagePresenceUiRefreshTimer = 0;
+var currentStageSpeakingUserId = "";
 function getStageSpeakerIdsMap() {
     var map = {};
     if (!ia || typeof ia !== "object") {
@@ -182,6 +183,36 @@ function updateStageListenersCount() {
     }
     root.find("[data-stage-listeners]").text(getStageListenersCount());
 }
+function isStageUserActive(userId) {
+    var safeUserId = String(userId || "");
+    if (!safeUserId || !ia || typeof ia !== "object") {
+        return false;
+    }
+    var isActive = false;
+    $.each(ia, function (slotKey, slotState) {
+        if (slotState && slotState.ev && String(slotState.id || "") === safeUserId) {
+            isActive = true;
+            return false;
+        }
+    });
+    return isActive;
+}
+function syncSelfStageMuteMenuState() {
+    if (!myid) {
+        return;
+    }
+    var prod = $("#prod" + myid);
+    if (!prod.length) {
+        return;
+    }
+    var soundsBtn = prod.find("#showpf > .sounds");
+    if (!soundsBtn.length) {
+        return;
+    }
+    var isMuted = !!(micMutedUsers && micMutedUsers[String(myid)]);
+    soundsBtn.attr("data-mic-on", isMuted ? "0" : "1");
+    soundsBtn.text(isMuted ? "Unmute" : "Mute");
+}
 function decorateStageSlotPlaceholder(slotNode, slotKey) {
     if (!slotNode || !slotNode.length) {
         return;
@@ -217,6 +248,13 @@ function refreshStagePresenceUi() {
     ensureMicBarInitialized();
     applyMicAvailabilityUI();
     if (!ia || typeof ia !== "object") {
+        setSpeakingGlow("");
+        syncSelfStageMuteMenuState();
+        try {
+            if (typeof window.__appStageRefreshLocalMuteControls === "function") {
+                window.__appStageRefreshLocalMuteControls();
+            }
+        } catch (localMuteRefreshErr) {}
         updateStageListenersCount();
         return;
     }
@@ -227,6 +265,20 @@ function refreshStagePresenceUi() {
             renderMicSlotUi(slotKey, slotState.id);
         }
     }
+    $.each(micMutedUsers || {}, function (uid, muted) {
+        applyStageMuteVisualState(uid, !!muted);
+    });
+    if (currentStageSpeakingUserId && (!isStageUserActive(currentStageSpeakingUserId) || (micMutedUsers && micMutedUsers[String(currentStageSpeakingUserId)]))) {
+        setSpeakingGlow("");
+    } else if (currentStageSpeakingUserId) {
+        setSpeakingGlow(currentStageSpeakingUserId);
+    }
+    syncSelfStageMuteMenuState();
+    try {
+        if (typeof window.__appStageRefreshLocalMuteControls === "function") {
+            window.__appStageRefreshLocalMuteControls();
+        }
+    } catch (localMuteRefreshErr2) {}
     updateStageListenersCount();
 }
 function scheduleStagePresenceUiRefresh() {
@@ -556,6 +608,11 @@ function renderMicSlotUi(slotKey, userId) {
     });
     slotNode.find(".evant").show();
     applyStageMuteVisualState(userInfo.id, !!(micMutedUsers && micMutedUsers[String(userInfo.id)]));
+    if (String(currentStageSpeakingUserId || "") === String(userInfo.id) && !(micMutedUsers && micMutedUsers[String(userInfo.id)])) {
+        slotNode.addClass("speaking-gold");
+    } else {
+        slotNode.removeClass("speaking-gold");
+    }
     updateStageListenersCount();
     var pendingStream = consumePendingStageRemoteStream(userInfo.id, slotKey);
     if (pendingStream) {
@@ -580,6 +637,9 @@ function applyStageMuteVisualState(userId, isMuted) {
     } else {
         prod.removeClass("muted-red");
         prod.find(".ismute").hide();
+        if (String(currentStageSpeakingUserId || "") === safeUserId) {
+            prod.addClass("speaking-gold");
+        }
     }
 }
 function setStageLocalAudioEnabled(enabled) {
@@ -1029,15 +1089,21 @@ function fq(e, t, o, userId, slotId) {
 var ib = null;
 
 function clearSpeakingGlow() {
+    currentStageSpeakingUserId = "";
     getMicBarRoot().find(".prod").removeClass("speaking-gold");
 }
 
 function setSpeakingGlow(userId) {
-    clearSpeakingGlow();
-    if (!userId) {
+    var safeUserId = String(userId || "");
+    currentStageSpeakingUserId = safeUserId;
+    getMicBarRoot().find(".prod").removeClass("speaking-gold");
+    if (!safeUserId) {
         return;
     }
-    $("#prod" + userId).addClass("speaking-gold");
+    if (micMutedUsers && micMutedUsers[safeUserId]) {
+        return;
+    }
+    $("#prod" + safeUserId).addClass("speaking-gold");
 }
 function fx(e) {
     switch (e.cmd) {
@@ -1073,29 +1139,44 @@ function fx(e) {
                 for (var t, n = 0; n < users.length; n++)(t = users[n]), t.id !== myid && t.roomid === myroom && fn(t.id, ib);
                
             }
+            scheduleStagePresenceUiRefresh();
             break;
         case "err":
             fs(e.msg);
             break;
         case "speaking":
             setSpeakingGlow(e.user || "");
+            scheduleStagePresenceUiRefresh();
             break;
         case "send":
             fo(e.msgString);
             break;
         case "mic-state":
             applyStageMuteVisualState(e.user || "", !!e.muted);
+            scheduleStagePresenceUiRefresh();
             break;
         case "rleave":
            
             ft(e.user);
-            if (e.user) { delete micMutedUsers[e.user]; setSpeakingGlow(""); }
+            if (e.user) {
+                delete micMutedUsers[e.user];
+                if (String(currentStageSpeakingUserId || "") === String(e.user || "")) {
+                    setSpeakingGlow("");
+                }
+            }
+            scheduleStagePresenceUiRefresh();
             break;
             case "rleaves":
              
            
                 ft(e.user);
-            if (e.user) { delete micMutedUsers[e.user]; setSpeakingGlow(""); }
+            if (e.user) {
+                delete micMutedUsers[e.user];
+                if (String(currentStageSpeakingUserId || "") === String(e.user || "")) {
+                    setSpeakingGlow("");
+                }
+            }
+                scheduleStagePresenceUiRefresh();
                 break;
         case "rjoin":
             if (shouldUseLegacyStageRtcSafe() && e.user && e.user !== myid && ie) {
@@ -1104,6 +1185,7 @@ function fx(e) {
                     fn(e.user, mySlot);
                 }
             }
+            scheduleStagePresenceUiRefresh();
             break;
         case "all":
             if (flagsound == 0 && !shouldUseLegacyStageRtcSafe())
@@ -1151,6 +1233,7 @@ function fx(e) {
             $.each(micMutedUsers || {}, function (uid, muted) {
                 applyStageMuteVisualState(uid, !!muted);
             });
+            scheduleStagePresenceUiRefresh();
     }
 }
 function fo(t) {
@@ -1183,6 +1266,7 @@ function fo(t) {
             $.each(ic.peeres[o.it], function (e, t) {
                 fj(t.socketId, t.it);
             });
+            scheduleStagePresenceUiRefresh();
     }
 }
 var ic = {

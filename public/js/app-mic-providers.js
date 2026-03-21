@@ -1644,7 +1644,7 @@ function __setLiveKitTrackEnabled(track, enabled) {
     if (__oldFxLocalMute) {
         fx = function (e) {
             var r = __oldFxLocalMute(e);
-            if (e && (e.cmd === "all" || e.cmd === "new" || e.cmd === "rleave" || e.cmd === "rleaves")) {
+            if (e && (e.cmd === "all" || e.cmd === "new" || e.cmd === "rleave" || e.cmd === "rleaves" || e.cmd === "rjoin" || e.cmd === "mic-state")) {
                 __rebindStageMuteHandlers();
                 __applyAllLocalMutes();
             }
@@ -1720,6 +1720,11 @@ function __setLiveKitTrackEnabled(track, enabled) {
             return r;
         };
     }
+
+    window.__appStageRefreshLocalMuteControls = function () {
+        __rebindStageMuteHandlers();
+        __applyAllLocalMutes();
+    };
 
     setInterval(function () {
         __rebindStageMuteHandlers();
