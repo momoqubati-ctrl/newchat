@@ -3104,6 +3104,7 @@ function cleanupCurrentRoomAudioState() {
     cleanupManagedRoomAudioState();
     inmic = false;
 }
+var __lastStageRoomContext = null;
 function disconnectCurrentRoomAudioSync() {
     __roomAudioOpSeq++;
     __roomAudioEnsurePromise = null;
@@ -3848,7 +3849,22 @@ function applyGiftIconToTopicWrap(wrapEl, userObj) {
 }
 function roomChanged(isme) {
     refreshInRoomMarkers();
-    var r = getroom(normalizeRoomId(myroom));
+    var currentRoomId = normalizeRoomId(myroom);
+    var r = getroom(currentRoomId);
+    if (__lastStageRoomContext !== currentRoomId) {
+        try {
+            if (typeof disconnectCurrentRoomAudioSync === "function") {
+                disconnectCurrentRoomAudioSync();
+            }
+        } catch (stageDisconnectErr) {}
+        try {
+            if (typeof window.__appStagePrepareRoomSwitch === "function") {
+                window.__appStagePrepareRoomSwitch(currentRoomId, !!roomSupportsStageMics(r));
+            }
+        } catch (stagePrepareErr) {}
+        lastRoomMicStateRequestAt = 0;
+        __lastStageRoomContext = currentRoomId;
+    }
     $(".bord").removeClass("bord");
     if (r != null) {
         $(".ninr,.rout").show();
