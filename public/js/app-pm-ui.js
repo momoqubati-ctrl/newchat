@@ -79,7 +79,6 @@ function openw(id, open) {
         $(dod).find(".call").click(function () {
             call(id);
         });
-        $(dod).find(".call").remove();
         $(dod).find(".tbox").addClass("tbox" + id).keyup(function (e) {
             if (e.keyCode == 13) {
                 e.preventDefault();
@@ -133,6 +132,23 @@ function openw(id, open) {
         }
     }
     msgs();
+}
+function call(id) {
+    if (!socket || !socket.connected) {
+        alert("غير متصل بالسيرفر");
+        return;
+    }
+    var u = getuser(id);
+    if (!u) {
+        alert("المستخدم غير موجود");
+        return;
+    }
+    // Send call request
+    socket.emit("msg", {
+        cmd: "call-request",
+        target: id
+    });
+    alert("تم إرسال طلب مكالمة إلى " + u.topic);
 }
 window.__appRealOnVoiceNote = onvnot;
 window.__appRealOpenWindow = openw;

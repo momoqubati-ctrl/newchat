@@ -16366,6 +16366,112 @@ io.on("connection", function (socket) {
 
             emitDirectMsg(String(data.data["called"] || ""), "msg", { cmd: "calldeny", data: { state: 1 } });
             emitDirectMsg(String(data.data["caller"] || ""), "msg", { cmd: "calldeny", data: { state: 2 } });
+        } else if (data.cmd == "call-request") {
+            if (typeof data.data != "object") {
+                return;
+            }
+            if (!data.data["target"]) {
+                return;
+            }
+            const targetSocketId = String(data.data["target"] || "");
+            const targetUser = getSocketUserSnapshot(targetSocketId);
+            if (targetUser) {
+                if (targetUser.offline == true || isSocketUserOffline(targetSocketId)) {
+                    socket.emit("msg", {
+                        cmd: "not",
+                        data: {
+                            topic: "",
+                            force: 1,
+                            msg: "المستخدم غير متصل بالانترنت في الوقت الحالي",
+                            user: "",
+                        },
+                    });
+                    return;
+                };
+                // Send call request notification to target user
+                emitDirectMsg(targetSocketId, "msg", { 
+                    cmd: "call-request", 
+                    data: { 
+                        caller: socket.id, 
+                        callerName: UserInfo[socket.id].topic,
+                        uid: UserInfo[socket.id].uid
+                    } 
+                });
+            } else {
+                socket.emit("msg", {
+                    cmd: "not",
+                    data: {
+                        topic: "",
+                        force: 1,
+                        msg: "المستخدم غير موجود",
+                        user: "",
+                    },
+                });
+            }
+        } else if (data.cmd == "call-accept") {
+            if (typeof data.data != "object") {
+                return;
+            }
+            if (!data.data["caller"] || !data.data["called"]) {
+                return;
+            }
+            const callerSocketId = String(data.data["caller"] || "");
+            const callerUser = getSocketUserSnapshot(callerSocketId);
+            if (!callerUser || callerUser.offline == true || isSocketUserOffline(callerSocketId)) {
+                socket.emit("msg", {
+                    cmd: "not",
+                    data: {
+                        topic: "",
+                        force: 1,
+                        msg: "المستخدم غير متصل بالانترنت في الوقت الحالي",
+                        user: "",
+                    },
+                });
+                return;
+            }
+            emitDirectMsg(callerSocketId, "msg", {
+                cmd: "call-accepted",
+                data: {
+                    caller: callerSocketId,
+                    called: socket.id,
+                    calledName: UserInfo[socket.id] ? UserInfo[socket.id].topic : ""
+                }
+            });
+            socket.emit("msg", {
+                cmd: "call-accepted",
+                data: {
+                    caller: callerSocketId,
+                    called: socket.id,
+                    calledName: UserInfo[socket.id] ? UserInfo[socket.id].topic : ""
+                }
+            });
+        } else if (data.cmd == "call-reject") {
+            if (typeof data.data != "object") {
+                return;
+            }
+            if (!data.data["caller"] || !data.data["called"]) {
+                return;
+            }
+            const callerSocketId = String(data.data["caller"] || "");
+            const callerUser = getSocketUserSnapshot(callerSocketId);
+            if (callerUser && callerUser.offline == false && !isSocketUserOffline(callerSocketId)) {
+                emitDirectMsg(callerSocketId, "msg", {
+                    cmd: "call-rejected",
+                    data: {
+                        caller: callerSocketId,
+                        called: socket.id,
+                        calledName: UserInfo[socket.id] ? UserInfo[socket.id].topic : ""
+                    }
+                });
+            }
+            socket.emit("msg", {
+                cmd: "call-rejected",
+                data: {
+                    caller: callerSocketId,
+                    called: socket.id,
+                    calledName: UserInfo[socket.id] ? UserInfo[socket.id].topic : ""
+                }
+            });
         } else if (data.cmd == "calling") {
             if (typeof data.data != "object") {
                 return;

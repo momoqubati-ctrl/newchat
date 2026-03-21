@@ -600,6 +600,45 @@ function ondata(cmd, data) {
                     });
                 };
                 break;
+            case "call-request":
+                if (!myid || !data || !data.caller) {
+                    break;
+                }
+                var incomingCallerId = data.caller;
+                var incomingCallerName = data.callerName || "Unknown";
+                if (window.confirm("مكالمة واردة من " + incomingCallerName + "\n\nاضغط موافق للقبول أو إلغاء للرفض")) {
+                    send("msg", {
+                        cmd: "call-accept",
+                        data: {
+                            caller: incomingCallerId,
+                            called: myid
+                        }
+                    });
+                } else {
+                    send("msg", {
+                        cmd: "call-reject",
+                        data: {
+                            caller: incomingCallerId,
+                            called: myid
+                        }
+                    });
+                }
+                break;
+            case "call-accepted":
+                if (!myid || !data) {
+                    break;
+                }
+                var acceptedByName = data.calledName || "المستخدم";
+                alert("تم قبول المكالمة من " + acceptedByName + "\nيمكنك الآن بدء الاتصال الصوتي.");
+                // TODO: بدء جلسة RTC / مكالمة صوتية هنا
+                break;
+            case "call-rejected":
+                if (!myid || !data) {
+                    break;
+                }
+                var rejectedByName = data.calledName || "المستخدم";
+                alert("تم رفض المكالمة بواسطة " + rejectedByName + ".");
+                break;
             case "ppmsg":
                 if (myid) {
                     if (power.publicmsg == 0) {
