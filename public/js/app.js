@@ -2942,13 +2942,28 @@ function requestCurrentRoomMicState(force) {
         socket.emit("broadcasting", { cmd: "all" });
     } catch (e) {}
 }
+function hideRoomMicBarImmediate() {
+    var root = getMicBarRoot();
+    if (root && root.length) {
+        root.hide();
+        root.html("").css("padding", "0px");
+    }
+    $("#room").removeClass("xqv-mh-1");
+    try {
+        $("#d2").css("padding-top", "0px");
+    } catch (e) {}
+}
 function ensureRoomMicBarBootstrapped() {
     var room = getroom(normalizeRoomId(myroom));
     if (!roomSupportsStageMics(room)) {
         return;
     }
     var root = getMicBarRoot();
-    if (!root.length || root.find(".prod").length) {
+    if (!root.length) {
+        return;
+    }
+    root.show();
+    if (root.find(".prod").length) {
         return;
     }
     try {
@@ -3009,8 +3024,7 @@ function updateRoomHeader() {
         } else {
             $("#room").addClass("xqv-md-1");
             micToggle.hide();
-            $("#room").removeClass("xqv-mh-1");
-            getMicBarRoot().html("").css("padding", "0px");
+            hideRoomMicBarImmediate();
         }
     }
 }
@@ -3238,6 +3252,7 @@ function disconnectCurrentRoomAudio() {
         });
 }
 function leaveCurrentRoomWithAudioCleanup() {
+    hideRoomMicBarImmediate();
     disconnectCurrentRoomAudio().finally(function () {
         send("rleave", {});
     });
@@ -3968,6 +3983,7 @@ function roomChanged(isme) {
         }
     } else {
         $(".roomtgl").hide();
+        hideRoomMicBarImmediate();
         if (isme) {
             $("[data-target='#room']").hide();
         }
