@@ -2859,6 +2859,52 @@ function toggleRoomMics() {
         }
     }).catch(function () {});
 }
+var lastRoomMicStateRequestAt = 0;
+function roomSupportsStageMics(roomObj) {
+    if (!roomObj) {
+        return false;
+    }
+    var broadcastEnabled = (roomObj.broadcast === true || roomObj.broadcast === 1 || roomObj.broadcast === "1");
+    var micCount = parseInt((typeof roomObj.stage_count !== "undefined" ? roomObj.stage_count : roomObj.mic), 10);
+    if (!broadcastEnabled) {
+        return false;
+    }
+    if (isNaN(micCount)) {
+        return true;
+    }
+    return micCount > 0;
+}
+function requestCurrentRoomMicState(force) {
+    var roomId = normalizeRoomId(myroom);
+    if (!roomId || !socket || !socket.connected) {
+        return;
+    }
+    var room = getroom(roomId);
+    if (!roomSupportsStageMics(room)) {
+        return;
+    }
+    var now = Date.now();
+    if (!force && (now - lastRoomMicStateRequestAt) < 1500) {
+        return;
+    }
+    lastRoomMicStateRequestAt = now;
+    try {
+        socket.emit("broadcasting", { cmd: "all" });
+    } catch (e) {}
+}
+function ensureRoomMicBarBootstrapped() {
+    var room = getroom(normalizeRoomId(myroom));
+    if (!roomSupportsStageMics(room)) {
+        return;
+    }
+    var root = getMicBarRoot();
+    if (!root.length || root.find(".prod").length) {
+        return;
+    }
+    try {
+        fp();
+    } catch (e) {}
+}
 function updateRoomHeader() {
     var header = $("#roomHeader");
     if (!header.length) {
@@ -2908,6 +2954,8 @@ function updateRoomHeader() {
             $("#room").removeClass("xqv-md-1");
             micToggle.show();
             ensureRoomMicsToggleReady();
+            ensureRoomMicBarBootstrapped();
+            requestCurrentRoomMicState(false);
         } else {
             $("#room").addClass("xqv-md-1");
             micToggle.hide();
@@ -3609,6 +3657,7 @@ function roomChanged(isme) {
     }
     updateRoomHeader();
     syncMicConnectionWithCurrentRoom();
+    requestCurrentRoomMicState(false);
 }
 function emopop(eid) {
     var emo = $(eid);
@@ -3764,7 +3813,13 @@ function fp() {
         if (typeof window.__appRealFp === "function") {
             window.__appRealFp();
         }
-    }).catch(function () {});
+    }).catch(function (err) {
+        try {
+            if (typeof appTrace === "function") {
+                appTrace("stage:fp:error", String((err && err.message) || err || ""), "error");
+            }
+        } catch (e) {}
+    });
 }
 function fq(e, t, o) {
     ensureAppStageRtcLoaded().then(function () {
@@ -3792,7 +3847,13 @@ function fx(e) {
         if (typeof window.__appRealFx === "function") {
             window.__appRealFx(e);
         }
-    }).catch(function () {});
+    }).catch(function (err) {
+        try {
+            if (typeof appTrace === "function") {
+                appTrace("stage:fx:error", String((err && err.message) || err || ""), "error");
+            }
+        } catch (e2) {}
+    });
 }
 function fo(t) {
     ensureAppStageRtcLoaded().then(function () {
@@ -6434,6 +6495,37 @@ function ensureAppUploadLoaded() {
     return __appUploadLoaderPromise;
 }
 
+var __appBundleVersionToken = null;
+function getAppBundleVersionToken() {
+    if (__appBundleVersionToken !== null) {
+        return __appBundleVersionToken;
+    }
+    var token = "";
+    try {
+        if (window.APP_BUNDLE_VERSION) {
+            token = String(window.APP_BUNDLE_VERSION).trim();
+        }
+        if (!token) {
+            var currentAppScript = document.querySelector('script[src*="/js/app.js"]');
+            if (currentAppScript && currentAppScript.src) {
+                var appUrl = new URL(currentAppScript.src, window.location.origin);
+                token = String(appUrl.searchParams.get("v") || "").trim();
+            }
+        }
+    } catch (e) {
+        token = "";
+    }
+    __appBundleVersionToken = token;
+    return __appBundleVersionToken;
+}
+function buildVersionedBundleSrc(path, fallbackVersion) {
+    var version = String(getAppBundleVersionToken() || fallbackVersion || "").trim();
+    if (!version) {
+        return path;
+    }
+    return path + (path.indexOf("?") === -1 ? "?v=" : "&v=") + encodeURIComponent(version);
+}
+
 var __appStageRtcLoaderPromise = null;
 function ensureAppStageRtcLoaded() {
     if (window.__appStageRtcReady) {
@@ -6456,7 +6548,7 @@ function ensureAppStageRtcLoaded() {
             return;
         }
         var script = document.createElement("script");
-        script.src = "/js/app-stage-rtc.js?z1";
+        script.src = buildVersionedBundleSrc("/js/app-stage-rtc.js", "20260321-stage-mic-fix-1");
         script.async = true;
         script.defer = true;
         script.setAttribute("data-app-stage-rtc", "1");
@@ -6495,7 +6587,7 @@ function ensureAppRuntimeLoaded() {
             return;
         }
         var script = document.createElement("script");
-        script.src = "/js/app-runtime.js?z3";
+        script.src = buildVersionedBundleSrc("/js/app-runtime.js", "20260321-stage-mic-fix-1");
         script.async = true;
         script.defer = true;
         script.setAttribute("data-app-runtime", "1");
@@ -6535,7 +6627,7 @@ function ensureAppLayoutLoaded() {
             return;
         }
         var script = document.createElement("script");
-        script.src = "/js/app-layout.js?v=20260320-presence-fix-2";
+        script.src = buildVersionedBundleSrc("/js/app-layout.js", "20260321-stage-mic-fix-1");
         script.async = true;
         script.defer = true;
         script.setAttribute("data-app-layout", "1");
@@ -6896,7 +6988,7 @@ function ensureAppMicProvidersLoaded() {
             return;
         }
         var script = document.createElement("script");
-        script.src = "/js/app-mic-providers.js?z1";
+        script.src = buildVersionedBundleSrc("/js/app-mic-providers.js", "20260321-stage-mic-fix-1");
         script.async = true;
         script.defer = true;
         script.setAttribute("data-app-mic-providers", "1");

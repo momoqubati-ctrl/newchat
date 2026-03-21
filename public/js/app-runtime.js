@@ -509,6 +509,13 @@ function newsock() {
         } else {
             flushOutboundMsgQueue("preauth");
         }
+        setTimeout(function () {
+            try {
+                if (typeof requestCurrentRoomMicState === "function") {
+                    requestCurrentRoomMicState(true);
+                }
+            } catch (e) {}
+        }, 350);
         if (getUrlParameter("enter") != null && cpend == false) {
             $("#u1").val(hash([new Date().getTime()], 256) + "_ط²ط§ط¦ط±");
             sagin(1);
