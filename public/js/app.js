@@ -3877,17 +3877,23 @@ function roomChanged(isme) {
     refreshInRoomMarkers();
     var currentRoomId = normalizeRoomId(myroom);
     var r = getroom(currentRoomId);
+    var stageAlreadyPreparedForRoom = false;
+    try {
+        stageAlreadyPreparedForRoom = !!(currentRoomId && typeof window.__appStageGetRoomContext === "function" && String(window.__appStageGetRoomContext() || "") === String(currentRoomId || ""));
+    } catch (stageRoomCtxErr) {}
     if (__lastStageRoomContext !== currentRoomId) {
-        try {
-            if (typeof disconnectCurrentRoomAudioSync === "function") {
-                disconnectCurrentRoomAudioSync();
-            }
-        } catch (stageDisconnectErr) {}
-        try {
-            if (typeof window.__appStagePrepareRoomSwitch === "function") {
-                window.__appStagePrepareRoomSwitch(currentRoomId, !!roomSupportsStageMics(r));
-            }
-        } catch (stagePrepareErr) {}
+        if (!stageAlreadyPreparedForRoom) {
+            try {
+                if (typeof disconnectCurrentRoomAudioSync === "function") {
+                    disconnectCurrentRoomAudioSync();
+                }
+            } catch (stageDisconnectErr) {}
+            try {
+                if (typeof window.__appStagePrepareRoomSwitch === "function") {
+                    window.__appStagePrepareRoomSwitch(currentRoomId, !!roomSupportsStageMics(r));
+                }
+            } catch (stagePrepareErr) {}
+        }
         lastRoomMicStateRequestAt = 0;
         __lastStageRoomContext = currentRoomId;
     }

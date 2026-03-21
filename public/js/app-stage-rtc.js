@@ -132,9 +132,35 @@ var stagePresenceUiRefreshTimer = 0;
 var currentStageSpeakingUserId = "";
 var stageRoomTransitionPending = false;
 var stageRoomTransitionTarget = "";
+var stageActiveRoomContext = "";
 var lastStageLocalAudioEnabled = null;
 var lastStageLocalMutedState = null;
+var lastStageListenerBootstrapAt = 0;
+var lastStageListenersCountValue = null;
 window.__stageMicStateSyncSuppressed = 0;
+function stageTrace(label, payload) {
+    try {
+        if (window.STAGE_TRACE === false) {
+            return;
+        }
+        console.log("[STAGE_TRACE]", label, payload || {});
+    } catch (e) {}
+}
+function getEffectiveStageRoomId(preferredRoomId) {
+    var preferred = String(preferredRoomId || "");
+    if (preferred) {
+        return preferred;
+    }
+    var transitionRoomId = String(stageRoomTransitionTarget || "");
+    if (transitionRoomId) {
+        return transitionRoomId;
+    }
+    var activeStageRoomId = String(stageActiveRoomContext || "");
+    if (activeStageRoomId) {
+        return activeStageRoomId;
+    }
+    return String(myroom || "");
+}
 function createEmptyStageSlotsState() {
     return {
         "1": { id: "", ev: false },
@@ -157,7 +183,7 @@ function getStageSpeakerIdsMap() {
     return map;
 }
 function getStageListenersCount() {
-    var roomId = String(myroom || "");
+    var roomId = getEffectiveStageRoomId();
     if (!roomId || !users || typeof users.length !== "number") {
         return 0;
     }
@@ -238,7 +264,17 @@ function updateStageListenersCount() {
     if (!root.length) {
         return;
     }
-    root.find("[data-stage-listeners]").text(getStageListenersCount());
+    var count = getStageListenersCount();
+    root.find("[data-stage-listeners]").text(count);
+    if (lastStageListenersCountValue !== count) {
+        lastStageListenersCountValue = count;
+        stageTrace("listeners:update", {
+            roomid: getEffectiveStageRoomId(),
+            myroom: String(myroom || ""),
+            count: count,
+            transitionPending: !!stageRoomTransitionPending
+        });
+    }
 }
 function isStageUserInRoom(userId, roomId) {
     var safeUserId = String(userId || "");
@@ -266,10 +302,10 @@ function isStageUserInRoom(userId, roomId) {
     return roomId && String(roomId) === expectedRoomId;
 }
 function isStageUserInCurrentRoom(userId) {
-    return isStageUserInRoom(userId, myroom || "");
+    return isStageUserInRoom(userId, getEffectiveStageRoomId());
 }
 function isStageEventForCurrentRoom(evt, fallbackUserId) {
-    var currentRoomId = String(myroom || "");
+    var currentRoomId = getEffectiveStageRoomId();
     if (!currentRoomId) {
         return false;
     }
@@ -352,6 +388,7 @@ function resetStageRoomSnapshotUi() {
     currentStageSpeakingUserId = "";
     lastStageLocalAudioEnabled = null;
     lastStageLocalMutedState = null;
+    lastStageListenersCountValue = null;
     ib = null;
     inmic = false;
     istalkromm = false;
@@ -376,7 +413,46 @@ function prepareStageRoomSwitch(nextRoomId, hasStageRoom) {
     stageRoomTransitionTarget = String(nextRoomId || "");
     stageRoomTransitionPending = !!hasStageRoom;
     resetStageRoomSnapshotUi();
+    stageActiveRoomContext = String(nextRoomId || "");
+    stageTrace("roomSwitch:prepare", {
+        targetRoomId: stageRoomTransitionTarget,
+        hasStageRoom: !!hasStageRoom,
+        myroom: String(myroom || "")
+    });
 }
+function requestStageListenerBootstrap(reason, options) {
+    options = options || {};
+    var roomId = getEffectiveStageRoomId(options.roomid);
+    if (!roomId || !socket || !socket.connected || !shouldUseLegacyStageRtcSafe()) {
+        return false;
+    }
+    if (isSelfOnStageNow()) {
+        return false;
+    }
+    var now = Date.now();
+    if (!options.force && (now - lastStageListenerBootstrapAt) < 1200) {
+        return false;
+    }
+    lastStageListenerBootstrapAt = now;
+    stageTrace("listener:bootstrap:emit", {
+        roomid: roomId,
+        myroom: String(myroom || ""),
+        reason: String(reason || "")
+    });
+    try {
+        socket.emit("broadcasting", {
+            cmd: "listener-ready",
+            roomid: roomId,
+            reason: String(reason || "")
+        });
+        return true;
+    } catch (e) {
+        return false;
+    }
+}
+window.__appStageGetRoomContext = function () {
+    return getEffectiveStageRoomId();
+};
 function isStageUserActive(userId) {
     var safeUserId = String(userId || "");
     if (!safeUserId || !ia || typeof ia !== "object") {
@@ -1316,11 +1392,25 @@ function setSpeakingGlow(userId) {
 }
 function fx(e) {
     if (stageRoomTransitionPending && !isStageTransitionSafeEvent(e)) {
+        stageTrace("event:blocked-during-transition", {
+            cmd: e && e.cmd,
+            roomid: e && e.roomid ? String(e.roomid) : "",
+            myroom: String(myroom || ""),
+            transitionTarget: String(stageRoomTransitionTarget || "")
+        });
         return;
     }
     switch (e.cmd) {
         case "new":
             if (e.user) {
+                if (e.roomid && !isStageEventForCurrentRoom(e, e.user)) {
+                    stageTrace("event:new:ignored-room", {
+                        user: String(e.user || ""),
+                        roomid: String(e.roomid || ""),
+                        stageRoom: getEffectiveStageRoomId()
+                    });
+                    break;
+                }
                 if (!isStageUserInCurrentRoom(e.user)) {
                     scheduleStagePresenceUiRefresh();
                     break;
@@ -1363,6 +1453,14 @@ function fx(e) {
             fs(e.msg);
             break;
         case "speaking":
+            if (e.roomid && !isStageEventForCurrentRoom(e, e.user)) {
+                stageTrace("event:speaking:ignored-room", {
+                    user: String(e.user || ""),
+                    roomid: String(e.roomid || ""),
+                    stageRoom: getEffectiveStageRoomId()
+                });
+                break;
+            }
             if (e.user && !isStageUserInCurrentRoom(e.user)) {
                 setSpeakingGlow("");
                 scheduleStagePresenceUiRefresh();
@@ -1375,6 +1473,14 @@ function fx(e) {
             fo(e.msgString);
             break;
         case "mic-state":
+            if (e.roomid && !isStageEventForCurrentRoom(e, e.user)) {
+                stageTrace("event:mic-state:ignored-room", {
+                    user: String(e.user || ""),
+                    roomid: String(e.roomid || ""),
+                    stageRoom: getEffectiveStageRoomId()
+                });
+                break;
+            }
             applyStageMuteVisualState(e.user || "", !!e.muted);
             if (String(e.user || "") === String(myid || "")) {
                 rememberStageLocalMutedState(!!e.muted);
@@ -1382,6 +1488,14 @@ function fx(e) {
             scheduleStagePresenceUiRefresh();
             break;
         case "rleave":
+            if (e.roomid && !isStageEventForCurrentRoom(e, e.user)) {
+                stageTrace("event:rleave:ignored-room", {
+                    user: String(e.user || ""),
+                    roomid: String(e.roomid || ""),
+                    stageRoom: getEffectiveStageRoomId()
+                });
+                break;
+            }
            
             ft(e.user);
             if (e.user) {
@@ -1393,6 +1507,14 @@ function fx(e) {
             scheduleStagePresenceUiRefresh();
             break;
             case "rleaves":
+                if (e.roomid && !isStageEventForCurrentRoom(e, e.user)) {
+                    stageTrace("event:rleaves:ignored-room", {
+                        user: String(e.user || ""),
+                        roomid: String(e.roomid || ""),
+                        stageRoom: getEffectiveStageRoomId()
+                    });
+                    break;
+                }
              
            
                 ft(e.user);
@@ -1405,11 +1527,31 @@ function fx(e) {
                 scheduleStagePresenceUiRefresh();
                 break;
         case "rjoin":
+            stageTrace("event:rjoin", {
+                user: String(e.user || ""),
+                roomid: String(e.roomid || ""),
+                myroom: String(myroom || ""),
+                stageRoom: getEffectiveStageRoomId(),
+                selfOnStage: isSelfOnStageNow(),
+                localStreamReady: !!ie
+            });
             if (shouldUseLegacyStageRtcSafe() && e.user && e.user !== myid && ie && isStageEventForCurrentRoom(e, e.user)) {
                 var mySlot = getMyStageSlotSafe();
                 if (mySlot) {
+                    stageTrace("event:rjoin:offer-to-listener", {
+                        target: String(e.user || ""),
+                        slot: String(mySlot || ""),
+                        roomid: String(e.roomid || getEffectiveStageRoomId())
+                    });
                     fn(e.user, mySlot);
                 }
+            }
+            if (shouldUseLegacyStageRtcSafe() && e.user && e.user === myid && isStageEventForCurrentRoom(e, e.user)) {
+                setTimeout(function () {
+                    requestStageListenerBootstrap("self-rjoin", {
+                        roomid: String(e.roomid || "")
+                    });
+                }, 80);
             }
             scheduleStagePresenceUiRefresh();
             break;
@@ -1421,12 +1563,25 @@ function fx(e) {
                 flagsound=1;
             }
             ensureMicBarInitialized();
+            var expectedStageRoomId = getEffectiveStageRoomId();
+            var allRoomId = getEffectiveStageRoomId(e.roomid);
+            if (e.roomid && expectedStageRoomId && String(e.roomid || "") !== String(expectedStageRoomId || "")) {
+                stageTrace("event:all:ignored-room", {
+                    roomid: String(e.roomid || ""),
+                    expectedRoomId: String(expectedStageRoomId || ""),
+                    myroom: String(myroom || "")
+                });
+                break;
+            }
+            if (allRoomId) {
+                stageActiveRoomContext = allRoomId;
+            }
             var incomingSlots = e.data || {};
             var sanitizedSlots = createEmptyStageSlotsState();
             for (var safeIndex = 1; safeIndex <= 5; safeIndex++) {
                 var incomingKey = String(safeIndex);
                 var incomingState = incomingSlots[incomingKey] && typeof incomingSlots[incomingKey] === "object" ? incomingSlots[incomingKey] : null;
-                if (incomingState && incomingState.ev && incomingState.id && isStageUserInCurrentRoom(incomingState.id)) {
+                if (incomingState && incomingState.ev && incomingState.id && isStageUserInRoom(incomingState.id, allRoomId)) {
                     sanitizedSlots[incomingKey] = {
                         id: String(incomingState.id || ""),
                         ev: true
@@ -1473,8 +1628,22 @@ function fx(e) {
             $.each(micMutedUsers || {}, function (uid, muted) {
                 applyStageMuteVisualState(uid, !!muted);
             });
-            stageRoomTransitionPending = false;
-            stageRoomTransitionTarget = "";
+            stageTrace("event:all", {
+                roomid: allRoomId,
+                myroom: String(myroom || ""),
+                transitionTarget: String(stageRoomTransitionTarget || ""),
+                listenerCount: getStageListenersCount(),
+                slots: sanitizedSlots
+            });
+            stageRoomTransitionPending = !!(allRoomId && String(myroom || "") !== String(allRoomId || ""));
+            stageRoomTransitionTarget = stageRoomTransitionPending ? String(allRoomId || "") : "";
+            if (shouldUseLegacyStageRtcSafe() && allRoomId && !isSelfOnStageNow()) {
+                setTimeout(function () {
+                    requestStageListenerBootstrap("all", {
+                        roomid: allRoomId
+                    });
+                }, 60);
+            }
             scheduleStagePresenceUiRefresh();
     }
 }
@@ -1485,10 +1654,33 @@ function fo(t) {
     var transitionRoomId = String(stageRoomTransitionPending ? (stageRoomTransitionTarget || "") : "");
     var effectiveRoomId = signalRoomId || transitionRoomId || activeRoomId;
     if (signalRoomId && activeRoomId && signalRoomId !== activeRoomId && signalRoomId !== transitionRoomId) {
+        stageTrace("signal:drop:room-mismatch", {
+            type: String(o.type || ""),
+            from: String(o.user || ""),
+            signalRoomId: signalRoomId,
+            activeRoomId: activeRoomId,
+            transitionRoomId: transitionRoomId
+        });
         return;
     }
     if ((o.type === "video-offer" || o.type === "video-answer" || o.type === "new-ice-candidate") && o.user && !isStageUserInRoom(o.user, effectiveRoomId)) {
+        stageTrace("signal:drop:user-not-in-room", {
+            type: String(o.type || ""),
+            from: String(o.user || ""),
+            effectiveRoomId: effectiveRoomId,
+            myroom: activeRoomId
+        });
         return;
+    }
+    if (o.type !== "new-ice-candidate") {
+        stageTrace("signal:accept", {
+            type: String(o.type || ""),
+            from: String(o.user || ""),
+            slot: String(o.it || ""),
+            signalRoomId: signalRoomId,
+            effectiveRoomId: effectiveRoomId,
+            myroom: activeRoomId
+        });
     }
     switch (o.type) {
         case "video-offer":
@@ -1676,6 +1868,11 @@ async function fe(e) {
             type: "video-offer",
             sdp: t.localDescription
         });
+        stageTrace("offer:sent", {
+            target: String(t.socketId || ""),
+            slot: String(t.it || ""),
+            roomid: getEffectiveStageRoomId()
+        });
     } catch (e) {
         fl(e);
     }
@@ -1687,9 +1884,19 @@ function ff(t) {
     }
     var slotNode = getStageRemoteAudioTarget(target.socketId, target.it);
     if (!slotNode.length) {
+        stageTrace("track:queued", {
+            from: String(target.socketId || ""),
+            slot: String(target.it || ""),
+            roomid: getEffectiveStageRoomId()
+        });
         rememberPendingStageRemoteStream(target.socketId, target.it, t.streams[0]);
         return;
     }
+    stageTrace("track:attached", {
+        from: String(target.socketId || ""),
+        slot: String(target.it || ""),
+        roomid: getEffectiveStageRoomId()
+    });
     fq(slotNode, !1, t.streams[0], target.socketId, target.it);
 }
 function fm(e) {
@@ -1737,10 +1944,21 @@ function hangUpCall(e) {
 async function fn(e, t) {
     if (e === myid) return void fs("لايمكنك طلب الاتصال مع نفسك");
     if (!ie || typeof ie.getTracks !== "function") {
+        stageTrace("offer:skip:no-local-stream", {
+            target: String(e || ""),
+            slot: String(t || ""),
+            roomid: getEffectiveStageRoomId()
+        });
         return;
     }
     var o = ic.get(e, t);
     o || (o = await fr(e, t));
+    stageTrace("offer:start", {
+        target: String(e || ""),
+        slot: String(t || ""),
+        trackCount: (ie.getTracks() || []).length,
+        roomid: getEffectiveStageRoomId()
+    });
     try {
         ie.getTracks().forEach(function (track) {
             if (!track || track.readyState === "ended") {
@@ -1792,11 +2010,21 @@ async function fg(e) {
         var t = ic.get(e.user, e.it);
         t || (t = await fr(e.user, e.it));
         var o = new RTCSessionDescription(e.sdp);
+        stageTrace("offer:received", {
+            from: String(e.user || ""),
+            slot: String(e.it || ""),
+            roomid: String(e.roomid || getEffectiveStageRoomId())
+        });
         await t.setRemoteDescription(o), await t.setLocalDescription(await t.createAnswer()), fm({
             it: e.it,
             target: e.user,
             type: "video-answer",
             sdp: t.localDescription
+        });
+        stageTrace("answer:sent", {
+            target: String(e.user || ""),
+            slot: String(e.it || ""),
+            roomid: String(e.roomid || getEffectiveStageRoomId())
         });
     } catch (e) {
         fl(e);

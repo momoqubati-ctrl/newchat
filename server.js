@@ -2747,7 +2747,7 @@ async function emitRoomMicStateToSocket(targetSocket, roomId) {
         return;
     }
     const state = await syncRoomMicState(roomId);
-    targetSocket.emit("broadcasting", Object.assign({ cmd: "all" }, state));
+    targetSocket.emit("broadcasting", Object.assign({ cmd: "all", roomid: roomId }, state));
 }
 
 async function emitRoomMicStateToRoom(roomId) {
@@ -2755,7 +2755,25 @@ async function emitRoomMicStateToRoom(roomId) {
         return;
     }
     const state = await syncRoomMicState(roomId);
-    io.to(roomId).emit("broadcasting", Object.assign({ cmd: "all" }, state));
+    io.to(roomId).emit("broadcasting", Object.assign({ cmd: "all", roomid: roomId }, state));
+}
+function queueStageListenerBootstrap(socket, roomId, delayMs) {
+    if (!socket || !roomId) {
+        return;
+    }
+    const waitMs = Math.max(0, parseInt(delayMs, 10) || 0);
+    setTimeout(async () => {
+        try {
+            if (!socket.id || !UserInfo[socket.id]) {
+                return;
+            }
+            if (String(UserInfo[socket.id].idroom || "") !== String(roomId || "")) {
+                return;
+            }
+            io.to(roomId).emit("broadcasting", { cmd: "rjoin", user: socket.id, roomid: roomId, rebroadcast: true });
+            await emitRoomMicStateToSocket(socket, roomId);
+        } catch (error) {}
+    }, waitMs);
 }
 
 async function clearUserMicSlots(roomId, userId) {
@@ -7868,7 +7886,7 @@ async function UserDisconnect(data) {
             if (isrooma != -1) {
                 if (roomslists[isrooma].broadcast) {
                     if (await clearUserMicSlots(userData.idroom, data.id)) {
-                        io.to(userData.idroom).emit("broadcasting", { cmd: "rleave", user: data.id });
+                        io.to(userData.idroom).emit("broadcasting", { cmd: "rleave", user: data.id, roomid: userData.idroom });
                         await emitRoomMicStateToRoom(userData.idroom);
                     }
                 };
@@ -11964,6 +11982,7 @@ io.on("connection", function (socket) {
                             if (roomslists[index].broadcast) {
                                 io.to(data.idroom).emit("broadcasting", { cmd: "rjoin", user: socket.id, roomid: data.idroom });
                                 emitRoomMicStateToSocket(socket, data.idroom);
+                                queueStageListenerBootstrap(socket, data.idroom, 250);
                             }
                         }
                     }
@@ -12009,10 +12028,31 @@ io.on("connection", function (socket) {
 
         if (data.cmd == "leave") {
             if (await clearUserMicSlots(roomId, socket.id)) {
-                io.to(roomId).emit("broadcasting", { cmd: "rleave", user: socket.id });
+                io.to(roomId).emit("broadcasting", { cmd: "rleave", user: socket.id, roomid: roomId });
                 io.to(roomId).emit("broadcasting", { cmd: "rjoin", user: socket.id, roomid: roomId });
                 await emitRoomMicStateToRoom(roomId);
             }
+            return;
+        }
+
+        if (data.cmd == "listener-ready") {
+            const requestedRoomId = String(data.roomid || roomId || "");
+            if (!requestedRoomId || requestedRoomId !== String(roomId || "")) {
+                return;
+            }
+            let selfOnStage = false;
+            for (let i = 1; i <= MIC_SLOT_COUNT; i += 1) {
+                const slot = roomPeers[String(i)];
+                if (slot && slot.ev && slot.id == socket.id) {
+                    selfOnStage = true;
+                    break;
+                }
+            }
+            if (selfOnStage) {
+                return;
+            }
+            io.to(roomId).emit("broadcasting", { cmd: "rjoin", user: socket.id, roomid: roomId, rebroadcast: true });
+            await emitRoomMicStateToSocket(socket, roomId);
             return;
         }
 
@@ -12035,7 +12075,7 @@ io.on("connection", function (socket) {
                     }
                 }
             }
-            io.to(roomId).emit("broadcasting", { cmd: "speaking", user: speakerId });
+            io.to(roomId).emit("broadcasting", { cmd: "speaking", user: speakerId, roomid: roomId });
             return;
         }
 
@@ -12066,7 +12106,7 @@ io.on("connection", function (socket) {
             }
             PeerRoomMuted[roomId][targetUser] = isMutedState;
             await persistRoomMicState(roomId);
-            io.to(roomId).emit("broadcasting", { cmd: "mic-state", user: targetUser, muted: isMutedState });
+            io.to(roomId).emit("broadcasting", { cmd: "mic-state", user: targetUser, muted: isMutedState, roomid: roomId });
             await emitRoomMicStateToRoom(roomId);
             return;
         }
@@ -12090,7 +12130,7 @@ io.on("connection", function (socket) {
                 if (PeerRoomMuted[roomId] && PeerRoomMuted[roomId][removedUser] !== undefined) {
                     delete PeerRoomMuted[roomId][removedUser];
                 }
-                io.to(roomId).emit("broadcasting", { cmd: "rleave", user: removedUser });
+                io.to(roomId).emit("broadcasting", { cmd: "rleave", user: removedUser, roomid: roomId });
                 io.to(roomId).emit("broadcasting", { cmd: "rjoin", user: removedUser, roomid: roomId });
             }
             await persistRoomMicState(roomId);
@@ -12206,7 +12246,7 @@ io.on("connection", function (socket) {
                 PeerRoomMuted[roomId][socket.id] = false;
             }
             await persistRoomMicState(roomId);
-            io.to(roomId).emit("broadcasting", { cmd: "new", it: slotId, user: socket.id });
+            io.to(roomId).emit("broadcasting", { cmd: "new", it: slotId, user: socket.id, roomid: roomId });
             await emitRoomMicStateToRoom(roomId);
             return;
         }
@@ -14649,7 +14689,7 @@ io.on("connection", function (socket) {
                                 if (roomslists[isrooma].broadcast) {
                                     const oldRoomId = UserInfo[socket.id].idroom;
                                     if (await clearUserMicSlots(oldRoomId, socket.id)) {
-                                        io.to(oldRoomId).emit("broadcasting", { cmd: "rleave", user: socket.id });
+                                        io.to(oldRoomId).emit("broadcasting", { cmd: "rleave", user: socket.id, roomid: oldRoomId });
                                         await emitRoomMicStateToRoom(oldRoomId);
                                     }
                                 };
@@ -14742,8 +14782,9 @@ io.on("connection", function (socket) {
                                 if (roomslists[isroom].broadcast) {
                                     io.to(data.data["id"]).emit("broadcasting", { cmd: "rjoin", user: socket.id, roomid: data.data["id"] });
                                     emitRoomMicStateToSocket(socket, data.data["id"]);
+                                    queueStageListenerBootstrap(socket, data.data["id"], 250);
                                 }
-                                io.to(data.data["mr"]).emit("broadcasting", { cmd: "rleaves", user: socket.id });
+                                io.to(data.data["mr"]).emit("broadcasting", { cmd: "rleaves", user: socket.id, roomid: data.data["mr"] });
                                 emitRoomWelcomeBot(roomslists[isroom]);
                                 // },1500);
                             }
@@ -15847,7 +15888,7 @@ io.on("connection", function (socket) {
                                     });
 
                                     removedUsers.forEach((removedUser) => {
-                                        io.to(data.data["id"]).emit("broadcasting", { cmd: "rleave", user: removedUser });
+                                        io.to(data.data["id"]).emit("broadcasting", { cmd: "rleave", user: removedUser, roomid: data.data["id"] });
                                     });
                                     if (isro.broadcast) {
                                         await emitRoomMicStateToRoom(data.data["id"]);
@@ -16437,7 +16478,7 @@ io.on("connection", function (socket) {
                     if (isrooma != -1) {
                         if (roomslists[isrooma].broadcast) {
                             if (await clearUserMicSlots(UserInfo[socket.id].idroom, socket.id)) {
-                                io.to(UserInfo[socket.id].idroom).emit("broadcasting", { cmd: "rleave", user: socket.id });
+                                io.to(UserInfo[socket.id].idroom).emit("broadcasting", { cmd: "rleave", user: socket.id, roomid: UserInfo[socket.id].idroom });
                                 await emitRoomMicStateToRoom(UserInfo[socket.id].idroom);
                             }
                         }
@@ -16488,7 +16529,7 @@ io.on("connection", function (socket) {
                             if (isrooma != -1) {
                                 if (roomslists[isrooma].broadcast) {
                                     if (await clearUserMicSlots(UserInfo[socket.id].idroom, socket.id)) {
-                                        io.to(UserInfo[socket.id].idroom).emit("broadcasting", { cmd: "rleave", user: socket.id });
+                                        io.to(UserInfo[socket.id].idroom).emit("broadcasting", { cmd: "rleave", user: socket.id, roomid: UserInfo[socket.id].idroom });
                                         await emitRoomMicStateToRoom(UserInfo[socket.id].idroom);
                                     }
                                 }
