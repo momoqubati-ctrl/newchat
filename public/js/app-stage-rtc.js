@@ -728,9 +728,13 @@ function resumeStageSpeechAudioContextSoon() {
         document.removeEventListener("pointerdown", unlock, true);
         document.removeEventListener("click", unlock, true);
     };
-    document.addEventListener("touchstart", unlock, true);
-    document.addEventListener("pointerdown", unlock, true);
-    document.addEventListener("click", unlock, true);
+    try {
+        ctx.resume();
+    } catch (e) {
+        document.addEventListener("touchstart", unlock, true);
+        document.addEventListener("pointerdown", unlock, true);
+        document.addEventListener("click", unlock, true);
+    }
 }
 function startStageSpeechMonitor(audioEl, stream, targetNode, userId, slotId) {
     if (!audioEl || !stream || !targetNode || !targetNode.length) {
@@ -750,6 +754,7 @@ function startStageSpeechMonitor(audioEl, stream, targetNode, userId, slotId) {
         analyser.fftSize = 512;
         analyser.smoothingTimeConstant = 0.45;
         source.connect(analyser);
+        source.connect(ctx.destination);
     } catch (err) {
         try {
             if (source && typeof source.disconnect === "function") {
@@ -1323,7 +1328,7 @@ function fq(e, t, o, userId, slotId) {
     n.muted = t;
     n.autoplay = true;
     n.preload = "auto";
-    n.volume = 1;
+    n.volume = 0;
     n.playsInline = true;
     n.setAttribute("playsinline", "playsinline");
     n.setAttribute("webkit-playsinline", "webkit-playsinline");
@@ -1434,6 +1439,7 @@ function fq(e, t, o, userId, slotId) {
         retryPlay("canplaythrough");
     });
     $(n).appendTo(targetNode);
+    targetNode.addClass("is_speaking");
     startStageSpeechMonitor(n, o, targetNode, safeUserId, safeSlotId);
     try {
         resumeStageSpeechAudioContextSoon();
