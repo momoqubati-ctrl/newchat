@@ -11,6 +11,7 @@
     myroom = null,
     nopm = false,
     nopmcall = false,
+    nopmvideocall = false,
     updateTypingT = true,
     isreplydone = null,
     nonot = false,
@@ -97,6 +98,7 @@ function setSettingsToggleState(target, enabled) {
 function syncPrivatePreferenceToggles() {
     setSettingsToggleState("#settingsDisablePrivateMessages", nopm);
     setSettingsToggleState("#settingsDisablePrivateVoiceCalls", nopmcall);
+    setSettingsToggleState("#settingsDisablePrivateVideoCalls", nopmvideocall);
 }
 
 function togglePrivateMessagesDisabled(target) {
@@ -111,9 +113,16 @@ function togglePrivateVoiceCallsDisabled(target) {
     send("pm-call-toggle", { disabled: nopmcall });
 }
 
+function togglePrivateVideoCallsDisabled(target) {
+    nopmvideocall = !nopmvideocall;
+    setSettingsToggleState(target, nopmvideocall);
+    send("pm-video-call-toggle", { disabled: nopmvideocall });
+}
+
 window.syncPrivatePreferenceToggles = syncPrivatePreferenceToggles;
 window.togglePrivateMessagesDisabled = togglePrivateMessagesDisabled;
 window.togglePrivateVoiceCallsDisabled = togglePrivateVoiceCallsDisabled;
+window.togglePrivateVideoCallsDisabled = togglePrivateVideoCallsDisabled;
 function presenceConsoleTrace(label, payload) {
     try {
         if (!(window.localStorage && window.localStorage.getItem("presence_trace") === "1")) {

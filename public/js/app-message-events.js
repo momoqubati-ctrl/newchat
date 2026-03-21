@@ -308,6 +308,7 @@ function ondata(cmd, data) {
                         myroom = normalizeRoomId(data.room);
                         nopm = !!data.nopm;
                         nopmcall = !!data.nopmcall;
+                        nopmvideocall = !!data.nopmvideocall;
                         nonot = !!data.alerts;
                         if (typeof syncPrivatePreferenceToggles === "function") {
                             syncPrivatePreferenceToggles();

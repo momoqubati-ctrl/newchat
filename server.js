@@ -4277,6 +4277,7 @@ function buildUserSessionMeta(userRow) {
         busy: userRow.busy === true,
         alerts: userRow.alerts === true,
         nopmcall: userRow.nopmcall === true,
+        nopmvideocall: userRow.nopmvideocall === true,
         meta_ts: metaTs,
         rep: Math.max(0, parseInt(userRow.rep, 10) || 0),
         coin: Math.max(0, parseInt(userRow.coin, 10) || 0),
@@ -4288,6 +4289,10 @@ function buildUserSessionMeta(userRow) {
 
 function isPmVoiceCallsDisabled(userRow) {
     return !!(userRow && userRow.nopmcall === true);
+}
+
+function isPmVideoCallsDisabled(userRow) {
+    return !!(userRow && userRow.nopmvideocall === true);
 }
 
 function syncUserSessionFlag(socketId, fieldName, fieldValue) {
@@ -10767,6 +10772,7 @@ function buildBotRuntimePayload(isbot) {
         busy: false,
         alerts: false,
         nopmcall: false,
+        nopmvideocall: false,
         stat: isbot['stat'] || 0,
         ismuted: false,
         power: isbot['power'] || '',
@@ -10878,6 +10884,7 @@ function EnterBoot(data) {
             busy: data.busy,
             alerts: data.alerts,
             nopmcall: data.nopmcall === true,
+            nopmvideocall: data.nopmvideocall === true,
             ismuted: data.ismuted,
             stealth: data.stealth,
             fp: data.fp,
@@ -10921,6 +10928,7 @@ function EnterBoot(data) {
                 roomid: data.idroom,
                 stat: data.stat,
                 nopmcall: data.nopmcall === true,
+                nopmvideocall: data.nopmvideocall === true,
                 yp: data.youtub,
                 them:data.them,
                 cover:data.cover,
@@ -11129,7 +11137,7 @@ io.on("connection", function (socket) {
                             }, 500);
                             socket.emit("msg", { cmd: "ok", data: {} });
                             reconnectmuc();
-                            socket.emit("msg", { cmd: "sagin", data: { uid: sagin.uid, point: sagin.evaluation, rep: Math.max(0, parseInt(sagin.rep, 10) || 0), coin: Math.max(0, parseInt(sagin.coins, 10) || 0), id: socket.id, room: MyRoom(sagin.fp), msg: "ok", profile_msg: sagin.msg || "", ttoken: sagin.token, pic: sagin.pic,pich: sagin.pich,yp:sagin.youtub,them:sagin.them,cover:sagin.cover,site_badge_id: sagin.site_badge_id || "", site_badge: sagin.site_badge || "", nopm: !!(UserInfo[socket.id] && UserInfo[socket.id].busy), alerts: !!(UserInfo[socket.id] && UserInfo[socket.id].alerts), nopmcall: !!(UserInfo[socket.id] && UserInfo[socket.id].nopmcall) } });
+                            socket.emit("msg", { cmd: "sagin", data: { uid: sagin.uid, point: sagin.evaluation, rep: Math.max(0, parseInt(sagin.rep, 10) || 0), coin: Math.max(0, parseInt(sagin.coins, 10) || 0), id: socket.id, room: MyRoom(sagin.fp), msg: "ok", profile_msg: sagin.msg || "", ttoken: sagin.token, pic: sagin.pic,pich: sagin.pich,yp:sagin.youtub,them:sagin.them,cover:sagin.cover,site_badge_id: sagin.site_badge_id || "", site_badge: sagin.site_badge || "", nopm: !!(UserInfo[socket.id] && UserInfo[socket.id].busy), alerts: !!(UserInfo[socket.id] && UserInfo[socket.id].alerts), nopmcall: !!(UserInfo[socket.id] && UserInfo[socket.id].nopmcall), nopmvideocall: !!(UserInfo[socket.id] && UserInfo[socket.id].nopmvideocall) } });
                             emitUnreadGiftNotifications(socket, sagin);
                         }, 150);
                     } else {
@@ -11869,6 +11877,7 @@ io.on("connection", function (socket) {
                 busy: data.busy,
                 alerts: data.alerts,
                 nopmcall: data.nopmcall === true,
+                nopmvideocall: data.nopmvideocall === true,
                 ismuted: data.ismuted,
                 stealth: data.stealth,
                 fp: data.fp,
@@ -11956,6 +11965,7 @@ io.on("connection", function (socket) {
                         stat: 0,
                         s: true,
                         nopmcall: data.nopmcall === true,
+                        nopmvideocall: data.nopmvideocall === true,
                         yp:data.yp,
                         them:data.them,
                         cover:data.cover,
@@ -11989,6 +11999,7 @@ io.on("connection", function (socket) {
                             roomid: data.idroom,
                             stat: 0,
                             nopmcall: data.nopmcall === true,
+                            nopmvideocall: data.nopmvideocall === true,
                             yp:data.yp,
                             them:data.them,
                             cover:data.cover,
@@ -12027,6 +12038,7 @@ io.on("connection", function (socket) {
                         stat: 0,
                         offline: false,
                         nopmcall: data.nopmcall === true,
+                        nopmvideocall: data.nopmvideocall === true,
                         yp:data.yp,
                         them:data.them,
                         cover:data.cover,
@@ -12063,6 +12075,7 @@ io.on("connection", function (socket) {
                             stat: 0,
                             offline: false,
                             nopmcall: data.nopmcall === true,
+                            nopmvideocall: data.nopmvideocall === true,
                             yp:data.yp,
                             them:data.them,
                             cover:data.cover,
@@ -12100,6 +12113,7 @@ io.on("connection", function (socket) {
                     stat: 0,
                     offline: false,
                     nopmcall: data.nopmcall === true,
+                    nopmvideocall: data.nopmvideocall === true,
                     yp: data.yp || data.youtub || "",
                     them: data.them,
                     cover: data.cover,
@@ -16680,7 +16694,7 @@ io.on("connection", function (socket) {
                     });
                     return;
                 }
-                if (isPmVoiceCallsDisabled(targetUser)) {
+                if (mediaKind === "video" ? isPmVideoCallsDisabled(targetUser) : isPmVoiceCallsDisabled(targetUser)) {
                     const busyMsg = "هذا العضو غير مفعل هذه الخاصية.";
                     socket.emit("msg", {
                         cmd: "not",
@@ -17042,6 +17056,18 @@ io.on("connection", function (socket) {
             }
             if (UserInfo[socket.id]) {
                 syncUserSessionFlag(socket.id, "nopmcall", data.data["disabled"] == true);
+                setSocketUserSessionMeta(socket, UserInfo[socket.id]).catch(() => {});
+            }
+        } else if (data.cmd == "pm-video-call-toggle") {
+            if (typeof data.data != "object") {
+                return;
+            }
+            if (data.data["disabled"] == false || data.data["disabled"] == true) {
+            } else {
+                return;
+            }
+            if (UserInfo[socket.id]) {
+                syncUserSessionFlag(socket.id, "nopmvideocall", data.data["disabled"] == true);
                 setSocketUserSessionMeta(socket, UserInfo[socket.id]).catch(() => {});
             }
         } else if (data.cmd == "alerts") {
@@ -18750,7 +18776,7 @@ io.on("connection", function (socket) {
                                                 return;				
                                             };*/
                                         };
-                                        socket.emit("msg", { cmd: "sagin", data: { uid: sagin.uid, point: sagin.evaluation, rep: Math.max(0, parseInt(sagin.rep, 10) || 0), coin: Math.max(0, parseInt(sagin.coins, 10) || 0), id: socket.id, room: MyRoom(myserails), msg: "ok", profile_msg: sagin.msg || "", ttoken: sagin.token, pic: sagin.pic,pich: sagin.pich,yp:sagin.youtub,them:sagin.them,cover:sagin.cover,site_badge_id: sagin.site_badge_id || "", site_badge: sagin.site_badge || "", nopm: !!sagin.busy, alerts: !!sagin.alerts, nopmcall: !!sagin.nopmcall} });
+                                        socket.emit("msg", { cmd: "sagin", data: { uid: sagin.uid, point: sagin.evaluation, rep: Math.max(0, parseInt(sagin.rep, 10) || 0), coin: Math.max(0, parseInt(sagin.coins, 10) || 0), id: socket.id, room: MyRoom(myserails), msg: "ok", profile_msg: sagin.msg || "", ttoken: sagin.token, pic: sagin.pic,pich: sagin.pich,yp:sagin.youtub,them:sagin.them,cover:sagin.cover,site_badge_id: sagin.site_badge_id || "", site_badge: sagin.site_badge || "", nopm: !!sagin.busy, alerts: !!sagin.alerts, nopmcall: !!sagin.nopmcall, nopmvideocall: !!sagin.nopmvideocall} });
                                         emitUnreadGiftNotifications(socket, sagin);
                                         save_names({ iduser: sagin.idreg, fp: myserails, ip: MyIp(), topic: sagin.topic, username: sagin.username });
                                         EnterUserGust({
@@ -18779,6 +18805,7 @@ io.on("connection", function (socket) {
                                             busy: !!sagin.busy,
                                             alerts: !!sagin.alerts,
                                             nopmcall: !!sagin.nopmcall,
+                                            nopmvideocall: !!sagin.nopmvideocall,
                                             ismuted: sagin.muted,
                                             power: sagin.power,
                                             documents: sagin.documents,
@@ -19175,6 +19202,7 @@ io.on("connection", function (socket) {
                                     busy: false,
                                     alerts: false,
                                     nopmcall: false,
+                                    nopmvideocall: false,
                                     ismuted: isMuted(myserails),
                                     power: "",
                                     documents: 0,
