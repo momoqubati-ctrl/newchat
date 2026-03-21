@@ -12210,8 +12210,8 @@ io.on("connection", function (socket) {
                             });
                             if (roomslists[index].broadcast) {
                                 io.to(data.idroom).emit("broadcasting", { cmd: "rjoin", user: socket.id, roomid: data.idroom });
-                                emitRoomMicStateToSocket(socket, data.idroom);
-                                queueStageListenerBootstrap(socket, data.idroom, 250);
+                                await emitRoomMicStateToSocket(socket, data.idroom);
+                                queueStageListenerBootstrap(socket, data.idroom, 100);
                             }
                         }
                     }
@@ -15010,8 +15010,8 @@ io.on("connection", function (socket) {
                                 queueRoomCountsBroadcast();
                                 if (roomslists[isroom].broadcast) {
                                     io.to(data.data["id"]).emit("broadcasting", { cmd: "rjoin", user: socket.id, roomid: data.data["id"] });
-                                    emitRoomMicStateToSocket(socket, data.data["id"]);
-                                    queueStageListenerBootstrap(socket, data.data["id"], 250);
+                                    await emitRoomMicStateToSocket(socket, data.data["id"]);
+                                    queueStageListenerBootstrap(socket, data.data["id"], 100);
                                 }
                                 io.to(data.data["mr"]).emit("broadcasting", { cmd: "rleaves", user: socket.id, roomid: data.data["mr"] });
                                 emitRoomWelcomeBot(roomslists[isroom]);

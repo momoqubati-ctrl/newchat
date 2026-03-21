@@ -136,7 +136,9 @@ var stageActiveRoomContext = "";
 var lastStageLocalAudioEnabled = null;
 var lastStageLocalMutedState = null;
 var lastStageListenerBootstrapAt = 0;
+var lastStageListenerBootstrapRoomId = "";
 var lastStageListenersCountValue = null;
+var STAGE_LISTENER_BOOTSTRAP_THROTTLE_MS = 300;
 window.__stageMicStateSyncSuppressed = 0;
 function stageTrace(label, payload) {
     try {
@@ -322,6 +324,14 @@ function isStageTransitionSafeEvent(evt) {
     if (!evt || !evt.cmd) {
         return false;
     }
+    var targetRoomId = String(stageRoomTransitionTarget || myroom || "");
+    var eventRoomId = "";
+    try {
+        eventRoomId = String(evt && evt.roomid || "");
+    } catch (e) {}
+    if (eventRoomId && targetRoomId && eventRoomId === targetRoomId) {
+        return true;
+    }
     if (evt.cmd === "all") {
         return true;
     }
@@ -331,7 +341,6 @@ function isStageTransitionSafeEvent(evt) {
     try {
         var payload = JSON.parse(evt.msgString);
         var payloadRoomId = String(payload && payload.roomid || "");
-        var targetRoomId = String(stageRoomTransitionTarget || myroom || "");
         if (!payloadRoomId || !targetRoomId) {
             return false;
         }
@@ -412,6 +421,8 @@ function resetStageRoomSnapshotUi() {
 function prepareStageRoomSwitch(nextRoomId, hasStageRoom) {
     stageRoomTransitionTarget = String(nextRoomId || "");
     stageRoomTransitionPending = !!hasStageRoom;
+    lastStageListenerBootstrapAt = 0;
+    lastStageListenerBootstrapRoomId = "";
     resetStageRoomSnapshotUi();
     stageActiveRoomContext = String(nextRoomId || "");
     stageTrace("roomSwitch:prepare", {
@@ -430,10 +441,15 @@ function requestStageListenerBootstrap(reason, options) {
         return false;
     }
     var now = Date.now();
-    if (!options.force && (now - lastStageListenerBootstrapAt) < 1200) {
-        return false;
+    var safeRoomId = String(roomId || "");
+    if (!options.force) {
+        var sameBootstrapRoom = !!(lastStageListenerBootstrapRoomId && lastStageListenerBootstrapRoomId === safeRoomId);
+        if (sameBootstrapRoom && (now - lastStageListenerBootstrapAt) < STAGE_LISTENER_BOOTSTRAP_THROTTLE_MS) {
+            return false;
+        }
     }
     lastStageListenerBootstrapAt = now;
+    lastStageListenerBootstrapRoomId = safeRoomId;
     stageTrace("listener:bootstrap:emit", {
         roomid: roomId,
         myroom: String(myroom || ""),
@@ -1527,7 +1543,7 @@ function fx(e) {
                     });
                     break;
                 }
-                if (!isStageUserInCurrentRoom(e.user)) {
+                if (!e.roomid && !isStageUserInCurrentRoom(e.user)) {
                     scheduleStagePresenceUiRefresh();
                     break;
                 }
@@ -1577,7 +1593,7 @@ function fx(e) {
                 });
                 break;
             }
-            if (e.user && !isStageUserInCurrentRoom(e.user)) {
+            if (!e.roomid && e.user && !isStageUserInCurrentRoom(e.user)) {
                 setSpeakingGlow("");
                 scheduleStagePresenceUiRefresh();
                 break;
@@ -1697,7 +1713,7 @@ function fx(e) {
             for (var safeIndex = 1; safeIndex <= 5; safeIndex++) {
                 var incomingKey = String(safeIndex);
                 var incomingState = incomingSlots[incomingKey] && typeof incomingSlots[incomingKey] === "object" ? incomingSlots[incomingKey] : null;
-                if (incomingState && incomingState.ev && incomingState.id && isStageUserInRoom(incomingState.id, allRoomId)) {
+                if (incomingState && incomingState.ev && incomingState.id) {
                     sanitizedSlots[incomingKey] = {
                         id: String(incomingState.id || ""),
                         ev: true
@@ -1779,7 +1795,8 @@ function fo(t) {
         });
         return;
     }
-    if ((o.type === "video-offer" || o.type === "video-answer" || o.type === "new-ice-candidate") && o.user && !isStageUserInRoom(o.user, effectiveRoomId)) {
+    var signalHasAuthoritativeRoomContext = !!(signalRoomId && effectiveRoomId && signalRoomId === effectiveRoomId);
+    if ((o.type === "video-offer" || o.type === "video-answer" || o.type === "new-ice-candidate") && o.user && !signalHasAuthoritativeRoomContext && !isStageUserInRoom(o.user, effectiveRoomId)) {
         stageTrace("signal:drop:user-not-in-room", {
             type: String(o.type || ""),
             from: String(o.user || ""),

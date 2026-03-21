@@ -2903,6 +2903,8 @@ function toggleRoomMics() {
     }).catch(function () {});
 }
 var lastRoomMicStateRequestAt = 0;
+var lastRoomMicStateRequestRoomId = "";
+var ROOM_MIC_STATE_REQUEST_THROTTLE_MS = 300;
 function roomSupportsStageMics(roomObj) {
     if (!roomObj) {
         return false;
@@ -2927,10 +2929,15 @@ function requestCurrentRoomMicState(force) {
         return;
     }
     var now = Date.now();
-    if (!force && (now - lastRoomMicStateRequestAt) < 1500) {
-        return;
+    var safeRoomId = String(roomId || "");
+    if (!force) {
+        var sameRoomAsLastRequest = !!(lastRoomMicStateRequestRoomId && lastRoomMicStateRequestRoomId === safeRoomId);
+        if (sameRoomAsLastRequest && (now - lastRoomMicStateRequestAt) < ROOM_MIC_STATE_REQUEST_THROTTLE_MS) {
+            return;
+        }
     }
     lastRoomMicStateRequestAt = now;
+    lastRoomMicStateRequestRoomId = safeRoomId;
     try {
         socket.emit("broadcasting", { cmd: "all" });
     } catch (e) {}
@@ -3938,6 +3945,7 @@ function roomChanged(isme) {
             } catch (stagePrepareErr) {}
         }
         lastRoomMicStateRequestAt = 0;
+        lastRoomMicStateRequestRoomId = "";
         __lastStageRoomContext = currentRoomId;
     }
     $(".bord").removeClass("bord");
