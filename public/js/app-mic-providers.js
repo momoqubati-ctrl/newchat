@@ -1476,6 +1476,31 @@ function __setLiveKitTrackEnabled(track, enabled) {
             return "_global";
         }
     }
+    function __refreshLocalMuteButtonLabels() {
+        getMicBarRoot().find(".prod[id^='prod']").each(function () {
+            var prod = $(this);
+            var pid = String((prod.attr("id") || "").replace("prod", ""));
+            if (!pid || String(pid) === String(myid || "")) {
+                return;
+            }
+            var soundsBtn = prod.find("#showpf > .sounds");
+            if (!soundsBtn.length) {
+                return;
+            }
+            var muted = __isMutedForMe(pid);
+            soundsBtn.attr("data-local-mute", muted ? "1" : "0");
+            soundsBtn.text(muted ? "Unmute for me" : "Mute for me");
+        });
+    }
+    function __rebindStageMuteHandlers() {
+        var root = getMicBarRoot();
+        if (!root || !root.length) {
+            return;
+        }
+        root.find(".evant").off("click").on("click", fmutes);
+        root.find(".evant i").off("click").on("click", fmute);
+        __refreshLocalMuteButtonLabels();
+    }
 
     if (!window.__listenerMuteByRoom) {
         window.__listenerMuteByRoom = {};
@@ -1573,6 +1598,7 @@ function __setLiveKitTrackEnabled(track, enabled) {
     function __applyAllLocalMutes() {
         var st = __ensureRoomState();
         __setAllMuteIcon(!!st.allMuted);
+        __refreshLocalMuteButtonLabels();
 
         getMicBarRoot().find(".prod[id^='prod']").each(function () {
             var pid = (($(this).attr("id") || "").replace("prod", ""));
@@ -1612,6 +1638,7 @@ function __setLiveKitTrackEnabled(track, enabled) {
         fx = function (e) {
             var r = __oldFxLocalMute(e);
             if (e && (e.cmd === "all" || e.cmd === "new" || e.cmd === "rleave" || e.cmd === "rleaves")) {
+                __rebindStageMuteHandlers();
                 __applyAllLocalMutes();
             }
             if (e && (e.cmd === "rleave" || e.cmd === "rleaves") && e.user) {
@@ -1619,6 +1646,15 @@ function __setLiveKitTrackEnabled(track, enabled) {
                 delete st.users[String(e.user)];
                 __applyAllLocalMutes();
             }
+            return r;
+        };
+    }
+    var __oldFpLocalMute = (typeof fp === "function") ? fp : null;
+    if (__oldFpLocalMute) {
+        fp = function () {
+            var r = __oldFpLocalMute.apply(this, arguments);
+            __rebindStageMuteHandlers();
+            __applyAllLocalMutes();
             return r;
         };
     }
@@ -1679,6 +1715,7 @@ function __setLiveKitTrackEnabled(track, enabled) {
     }
 
     setInterval(function () {
+        __rebindStageMuteHandlers();
         __applyAllLocalMutes();
     }, 2000);
 })();

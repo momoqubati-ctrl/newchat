@@ -892,12 +892,17 @@ function fj(t, o) {
         s = $("#prod" + t + " audio");
          
     if (n) {
-        var peerSlotState = ensureStageSlotState(o);
-         
-        if ((peerSlotState.id === t && ((peerSlotState.id = ""), (peerSlotState.ev = !1)), (n.ontrack = null), (n.onnicecandidate = null), (n.oniceconnectionstatechange = null), (n.onsignalingstatechange = null), (n.onicegatheringstatechange = null), (n.onnotificationneeded = null), n.getTransceivers().forEach((e) => e.stop()), s.length && s.parent().attr("data") === o)) {
-            s.paused = !0;
+        if (((n.ontrack = null), (n.onicecandidate = null), (n.oniceconnectionstatechange = null), (n.onsignalingstatechange = null), (n.onicegatheringstatechange = null), (n.onnegotiationneeded = null), typeof n.getTransceivers === "function" && n.getTransceivers().forEach((e) => e.stop()), s.length && s.parent().attr("data") === o)) {
+            s.each(function () {
+                try {
+                    this.pause();
+                } catch (pauseErr) {}
+                try {
+                    this.remove();
+                } catch (removeErr) {}
+            });
             var d = $("#prod" + t);
-            d.children().show(), d.removeClass("is_speaking"), d.find(".ismute").hide(), d.find(".evant").hide(), d.find("audio").remove(), d.css("background-image", ""), d.attr("id", "");
+            d.removeClass("is_speaking");
         }
         n.close(), ic.delete(t, o);
     }
