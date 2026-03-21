@@ -843,6 +843,105 @@
                 </div>
             </div>
             <div class="qzbcx xqv-micbar" data-micbar="live"></div>
+            <style>
+                .xqv-micbar .prod {
+                    position: relative;
+                    overflow: visible;
+                    border-radius: 12px;
+                    transition: transform .18s ease, box-shadow .18s ease, filter .18s ease, border-color .18s ease;
+                    isolation: isolate;
+                }
+
+                .xqv-micbar .prod::before,
+                .xqv-micbar .prod::after {
+                    content: "";
+                    position: absolute;
+                    inset: -6px;
+                    border-radius: 16px;
+                    pointer-events: none;
+                    opacity: 0;
+                    transform: scale(.92);
+                    transition: opacity .18s ease, transform .18s ease;
+                }
+
+                .xqv-micbar .prod.is_speaking {
+                    box-shadow: none !important;
+                    animation: none !important;
+                }
+
+                .xqv-micbar .prod.speaking-gold,
+                .xqv-micbar .prod.stage-speaking-live {
+                    z-index: 2;
+                    transform: translateY(-1px);
+                    box-shadow:
+                        0 0 0 2px rgba(255, 215, 120, .95),
+                        0 0 16px rgba(255, 196, 72, .55),
+                        0 0 30px rgba(255, 166, 0, .28);
+                    filter: saturate(1.08);
+                }
+
+                .xqv-micbar .prod.speaking-gold::before,
+                .xqv-micbar .prod.stage-speaking-live::before {
+                    opacity: 1;
+                    transform: scale(1);
+                    border: 2px solid rgba(255, 214, 102, .72);
+                    box-shadow: 0 0 18px rgba(255, 202, 79, .35);
+                    animation: xqvSpeakerWaveOuter 1.4s ease-out infinite;
+                }
+
+                .xqv-micbar .prod.speaking-gold::after,
+                .xqv-micbar .prod.stage-speaking-live::after {
+                    opacity: 1;
+                    transform: scale(1);
+                    border: 1px solid rgba(255, 241, 184, .9);
+                    box-shadow: 0 0 10px rgba(255, 226, 140, .35);
+                    animation: xqvSpeakerWaveInner 1.4s ease-out infinite .28s;
+                }
+
+                .xqv-micbar .prod.speaking-gold .fa-microphone,
+                .xqv-micbar .prod.speaking-gold .number,
+                .xqv-micbar .prod.speaking-gold #name,
+                .xqv-micbar .prod.stage-speaking-live .fa-microphone,
+                .xqv-micbar .prod.stage-speaking-live .number,
+                .xqv-micbar .prod.stage-speaking-live #name {
+                    color: #fff5cf !important;
+                    text-shadow: 0 0 8px rgba(255, 214, 91, .85), 0 0 16px rgba(255, 180, 0, .35) !important;
+                }
+
+                @keyframes xqvSpeakerWaveOuter {
+                    0% {
+                        opacity: .9;
+                        transform: scale(.96);
+                    }
+
+                    65% {
+                        opacity: .28;
+                        transform: scale(1.16);
+                    }
+
+                    100% {
+                        opacity: 0;
+                        transform: scale(1.24);
+                    }
+                }
+
+                @keyframes xqvSpeakerWaveInner {
+                    0% {
+                        opacity: .82;
+                        transform: scale(.98);
+                    }
+
+                    65% {
+                        opacity: .22;
+                        transform: scale(1.1);
+                    }
+
+                    100% {
+                        opacity: 0;
+                        transform: scale(1.16);
+                    }
+                }
+            </style>
             <div id="d2" onclick="$('.dpnl').hide();" class="d2 light filh break"></div>
             <div class="isreply" class="fl hid" style="background: aliceblue;"></div>
             <div onclick="$('.dpnl').hide();" class="tablebox footer fl light"

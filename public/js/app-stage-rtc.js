@@ -6,7 +6,7 @@ function ft(e) {
     }
 
     var n = $("#prod" + leavingUserId);
-    n.children().show(), n.find(".ismute").hide(), n.removeClass("is_speaking"), n.find(".evant").hide(), n.find("audio").remove(), n.css("background-image", ""), n.attr("id", "");
+    n.children().show(), n.find(".ismute").hide(), n.removeClass("is_speaking stage-speaking-live"), n.find(".evant").hide(), n.find("audio").remove(), n.css("background-image", ""), n.attr("id", "");
 
     try {
         $.each(ic && ic.peeres ? ic.peeres : {}, function (slotKey, peers) {
@@ -187,6 +187,9 @@ function ensureMicBarInitialized() {
 }
 var pendingStageRemoteStreamsByUser = {};
 var pendingStageRemoteStreamsBySlot = {};
+var stageRemoteSpeechMonitors = {};
+var stageRemoteSpeechMonitorSeq = 0;
+var stageRemoteSpeechAudioContext = null;
 function rememberPendingStageRemoteStream(userId, slotId, stream) {
     var safeUserId = String(userId || "");
     var safeSlotId = String(slotId || "");
@@ -236,6 +239,137 @@ function getStageRemoteAudioTarget(userId, slotId) {
     }
     return slotNode;
 }
+function getStageSpeechMonitorKey(userId, slotId) {
+    var safeUserId = String(userId || "");
+    var safeSlotId = String(slotId || "");
+    return safeUserId ? ("user:" + safeUserId) : ("slot:" + safeSlotId);
+}
+function stopStageSpeechMonitor(userId, slotId) {
+    var monitorKey = getStageSpeechMonitorKey(userId, slotId);
+    var monitor = stageRemoteSpeechMonitors[monitorKey];
+    if (!monitor) {
+        return;
+    }
+    delete stageRemoteSpeechMonitors[monitorKey];
+    try {
+        if (monitor.rafId) {
+            cancelAnimationFrame(monitor.rafId);
+        }
+    } catch (e) {}
+    try {
+        if (monitor.source && typeof monitor.source.disconnect === "function") {
+            monitor.source.disconnect();
+        }
+    } catch (e2) {}
+    try {
+        if (monitor.analyser && typeof monitor.analyser.disconnect === "function") {
+            monitor.analyser.disconnect();
+        }
+    } catch (e3) {}
+    try {
+        if (monitor.targetNode && monitor.targetNode.removeClass) {
+            monitor.targetNode.removeClass("stage-speaking-live");
+        }
+    } catch (e4) {}
+}
+function ensureStageSpeechAudioContext() {
+    if (stageRemoteSpeechAudioContext) {
+        return stageRemoteSpeechAudioContext;
+    }
+    var AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) {
+        return null;
+    }
+    try {
+        stageRemoteSpeechAudioContext = new AudioCtx();
+    } catch (e) {
+        stageRemoteSpeechAudioContext = null;
+    }
+    return stageRemoteSpeechAudioContext;
+}
+function resumeStageSpeechAudioContextSoon() {
+    var ctx = ensureStageSpeechAudioContext();
+    if (!ctx || ctx.state !== "suspended") {
+        return;
+    }
+    var unlock = function () {
+        try {
+            ctx.resume();
+        } catch (e) {}
+        document.removeEventListener("touchstart", unlock, true);
+        document.removeEventListener("pointerdown", unlock, true);
+        document.removeEventListener("click", unlock, true);
+    };
+    document.addEventListener("touchstart", unlock, true);
+    document.addEventListener("pointerdown", unlock, true);
+    document.addEventListener("click", unlock, true);
+}
+function startStageSpeechMonitor(audioEl, stream, targetNode, userId, slotId) {
+    if (!audioEl || !stream || !targetNode || !targetNode.length) {
+        return;
+    }
+    var ctx = ensureStageSpeechAudioContext();
+    if (!ctx || typeof ctx.createMediaStreamSource !== "function" || typeof ctx.createAnalyser !== "function") {
+        return;
+    }
+    resumeStageSpeechAudioContextSoon();
+    stopStageSpeechMonitor(userId, slotId);
+    var source = null;
+    var analyser = null;
+    try {
+        source = ctx.createMediaStreamSource(stream);
+        analyser = ctx.createAnalyser();
+        analyser.fftSize = 512;
+        analyser.smoothingTimeConstant = 0.45;
+        source.connect(analyser);
+    } catch (err) {
+        try {
+            if (source && typeof source.disconnect === "function") {
+                source.disconnect();
+            }
+        } catch (cleanupErr) {}
+        return;
+    }
+    var monitorKey = getStageSpeechMonitorKey(userId, slotId);
+    var monitorToken = "m" + (++stageRemoteSpeechMonitorSeq);
+    var dataArray = new Uint8Array(analyser.frequencyBinCount);
+    var holdUntil = 0;
+    var tick = function () {
+        var activeMonitor = stageRemoteSpeechMonitors[monitorKey];
+        if (!activeMonitor || activeMonitor.token !== monitorToken) {
+            return;
+        }
+        var energy = 0;
+        try {
+            analyser.getByteFrequencyData(dataArray);
+            for (var i = 0; i < dataArray.length; i++) {
+                energy += dataArray[i];
+            }
+        } catch (readErr) {
+            targetNode.removeClass("stage-speaking-live");
+            return;
+        }
+        var avg = dataArray.length ? (energy / dataArray.length) : 0;
+        var now = Date.now();
+        if (avg > 18) {
+            holdUntil = now + 240;
+        }
+        if (holdUntil > now) {
+            targetNode.addClass("stage-speaking-live");
+        } else {
+            targetNode.removeClass("stage-speaking-live");
+        }
+        activeMonitor.rafId = requestAnimationFrame(tick);
+    };
+    stageRemoteSpeechMonitors[monitorKey] = {
+        token: monitorToken,
+        source: source,
+        analyser: analyser,
+        targetNode: targetNode,
+        rafId: 0
+    };
+    tick();
+}
 function resetMicSlotUi(slotKey) {
     var root = ensureMicBarInitialized();
     var slotNode = root.find(".prod[data='" + String(slotKey || "") + "']");
@@ -243,9 +377,10 @@ function resetMicSlotUi(slotKey) {
         return;
     }
     clearPendingStageRemoteStream("", slotKey);
+    stopStageSpeechMonitor("", slotKey);
     slotNode.children().show();
     slotNode.find(".ismute").hide();
-    slotNode.removeClass("is_speaking speaking-gold muted-red listener-muted-local");
+    slotNode.removeClass("is_speaking speaking-gold stage-speaking-live muted-red listener-muted-local");
     slotNode.find(".evant").hide();
     slotNode.find("audio").remove();
     slotNode.css("background-image", "");
@@ -670,8 +805,10 @@ function fq(e, t, o, userId, slotId) {
     var safeUserId = String(userId || "");
     var safeSlotId = String(slotId || "");
     if (safeUserId) {
+        stopStageSpeechMonitor(safeUserId, safeSlotId);
         targetNode.find("audio[data-stage-user='" + safeUserId + "']").remove();
     } else {
+        stopStageSpeechMonitor("", safeSlotId);
         targetNode.find("audio[data-stage-audio='1']").remove();
     }
     var n = document.createElement("audio");
@@ -721,6 +858,7 @@ function fq(e, t, o, userId, slotId) {
         retryPlay();
     });
     $(n).appendTo(targetNode);
+    startStageSpeechMonitor(n, o, targetNode, safeUserId, safeSlotId);
     retryPlay();
     document.addEventListener("touchstart", unlockOnce, true);
     document.addEventListener("pointerdown", unlockOnce, true);
@@ -865,7 +1003,8 @@ function fo(t) {
             if (myid === o.target) {
                 var hangupSlotState = ensureStageSlotState(o.it);
                 hangupSlotState.id === myid && ((hangupSlotState.id = ""), (hangupSlotState.ev = !1)), (istalkromm = false);
-                n.children().show(), n.find(".ismute").hide(), n.removeClass("is_speaking"), n.find(".evant").hide(), n.find("audio").remove(), n.css("background-image", ""), n.attr("id", "");
+                stopStageSpeechMonitor(o.target, o.it);
+                n.children().show(), n.find(".ismute").hide(), n.removeClass("is_speaking stage-speaking-live"), n.find(".evant").hide(), n.find("audio").remove(), n.css("background-image", ""), n.attr("id", "");
             
                 if (myid === o.target)
                 setStageLocalAudioEnabled(false);
@@ -1061,6 +1200,7 @@ function fj(t, o) {
         delete iceDisconnectTimers[timerKey];
     }
     clearPendingStageRemoteStream(t, o);
+    stopStageSpeechMonitor(t, o);
          
     if (n) {
         if (((n.ontrack = null), (n.onicecandidate = null), (n.oniceconnectionstatechange = null), (n.onsignalingstatechange = null), (n.onicegatheringstatechange = null), (n.onnegotiationneeded = null), typeof n.getTransceivers === "function" && n.getTransceivers().forEach((e) => e.stop()), s.length && s.parent().attr("data") === o)) {
@@ -1073,7 +1213,7 @@ function fj(t, o) {
                 } catch (removeErr) {}
             });
             var d = $("#prod" + t);
-            d.removeClass("is_speaking");
+            d.removeClass("is_speaking stage-speaking-live");
         }
         n.close(), ic.delete(t, o);
     }
