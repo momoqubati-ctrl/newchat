@@ -799,15 +799,25 @@ async function fr(e, t) {
     return (o.socketId = e), (o.it = t), (o.onicecandidate = fa), (o.oniceconnectionstatechange = fb), (o.onicegatheringstatechange = fc), (o.onsignalingstatechange = fd), (o.onnegotiationneeded = fe), (o.ontrack = ff), ic.set(e, o), o;
 }
 function fa(e) {
-    e.candidate && fm({
+    var target = e && e.currentTarget ? e.currentTarget : null;
+    if (!target || !target.it || !target.socketId || !e.candidate) {
+        return;
+    }
+    fm({
         type: "new-ice-candidate",
-        it: e.currentTarget.it,
-        target: e.currentTarget.socketId,
+        it: target.it,
+        target: target.socketId,
         candidate: e.candidate
     });
 }
 function fb(e) {
-    var t = ic.get(e.currentTarget.socketId, e.currentTarget.it);
+    var target = e && e.currentTarget ? e.currentTarget : null;
+    var socketId = target && target.socketId ? target.socketId : "";
+    var slotId = target && target.it ? target.it : "";
+    if (!socketId || !slotId) {
+        return;
+    }
+    var t = ic.get(socketId, slotId);
     if (!t) {
         return;
     }
@@ -824,17 +834,17 @@ function fb(e) {
             if (typeof t.restartIce === "function") {
                 t.restartIce();
             } else {
-                fj(e.currentTarget.socketId, t.it);
+                fj(socketId, t.it);
             }
             break;
         case "closed":
-            fj(e.currentTarget.socketId, t.it);
+            fj(socketId, t.it);
             break;
         case "disconnected":
             // Weak mobile networks can flap into disconnected briefly.
             // Give ICE a chance to recover before force-closing.
             iceDisconnectTimers[timerKey] = setTimeout(function () {
-                var p = ic.get(e.currentTarget.socketId, e.currentTarget.it);
+                var p = ic.get(socketId, slotId);
                 if (!p) {
                     return;
                 }
@@ -843,9 +853,9 @@ function fb(e) {
                         p.restartIce();
                     }
                     setTimeout(function () {
-                        var p2 = ic.get(e.currentTarget.socketId, e.currentTarget.it);
+                        var p2 = ic.get(socketId, slotId);
                         if (p2 && p2.iceConnectionState === "disconnected") {
-                            fj(e.currentTarget.socketId, p2.it);
+                            fj(socketId, p2.it);
                         }
                     }, 4000);
                 }
@@ -853,18 +863,36 @@ function fb(e) {
     }
 }
 function fc(e) {
-    ic.get(e.currentTarget.socketId, e.currentTarget.it);
+    var target = e && e.currentTarget ? e.currentTarget : null;
+    if (!target || !target.socketId || !target.it) {
+        return;
+    }
+    ic.get(target.socketId, target.it);
 }
 function fd(e) {
-    var t = ic.get(e.currentTarget.socketId, e.currentTarget.it);
+    var target = e && e.currentTarget ? e.currentTarget : null;
+    if (!target || !target.socketId || !target.it) {
+        return;
+    }
+    var t = ic.get(target.socketId, target.it);
+    if (!t) {
+        return;
+    }
     switch (t.signalingState) {
         case "closed":
-            fj(e.currentTarget.socketId, t.it);
+            fj(target.socketId, t.it);
     }
 }
 async function fe(e) {
     try {
-        var t = ic.get(e.currentTarget.socketId, e.currentTarget.it);
+        var target = e && e.currentTarget ? e.currentTarget : null;
+        if (!target || !target.socketId || !target.it) {
+            return;
+        }
+        var t = ic.get(target.socketId, target.it);
+        if (!t) {
+            return;
+        }
         const o = await t.createOffer();
         if ("stable" != t.signalingState) return;
         await t.setLocalDescription(o), fm({
@@ -878,7 +906,11 @@ async function fe(e) {
     }
 }
 function ff(t) {
-    fq($("#prod" + t.currentTarget.socketId), !1, t.streams[0]);
+    var target = t && t.currentTarget ? t.currentTarget : null;
+    if (!target || !target.socketId || !t.streams || !t.streams[0]) {
+        return;
+    }
+    fq($("#prod" + target.socketId), !1, t.streams[0]);
 }
 function fm(e) {
     var t = JSON.stringify(e);
@@ -890,6 +922,11 @@ function fm(e) {
 function fj(t, o) {
     var n = ic.get(t, o),
         s = $("#prod" + t + " audio");
+    var timerKey = String(o || "") + ":" + String(t || "");
+    if (iceDisconnectTimers[timerKey]) {
+        clearTimeout(iceDisconnectTimers[timerKey]);
+        delete iceDisconnectTimers[timerKey];
+    }
          
     if (n) {
         if (((n.ontrack = null), (n.onicecandidate = null), (n.oniceconnectionstatechange = null), (n.onsignalingstatechange = null), (n.onicegatheringstatechange = null), (n.onnegotiationneeded = null), typeof n.getTransceivers === "function" && n.getTransceivers().forEach((e) => e.stop()), s.length && s.parent().attr("data") === o)) {
