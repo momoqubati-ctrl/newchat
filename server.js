@@ -15365,12 +15365,14 @@ io.on("connection", function (socket) {
             if (!data.data["id"] || !data.data["voice"]) {
                 return;
             }
-            if (UserInfo[data.data["id"]] && UserInfo[socket.id]) {
+            const targetSocketId = String(data.data["id"] || "").trim();
+            const targetUser = await getSocketOrDistributedUserSession(targetSocketId);
+            if (targetUser && UserInfo[socket.id]) {
                 if (NoTikrar() == false) {
                     return;
                 }
 
-                if (UserInfo[data.data["id"]].offline == true) {
+                if (targetUser.offline === true) {
                     socket.emit("msg", {
                         cmd: "not",
                         data: {
@@ -15386,8 +15388,18 @@ io.on("connection", function (socket) {
                 let fileName = stringGen(20) + ".wav";
                 setTimeout(function () {
                     fs.writeFileSync("uploads/recorder/" + fileName, data.data["voice"], "utf8");
-                    socket.emit("msg", { cmd: "pmf", data: { file: "/recorder/" + fileName, id: data.data["id"] } });
+                    socket.emit("msg", { cmd: "pmf", data: { file: "/recorder/" + fileName, id: targetSocketId } });
                 }, 500);
+            } else if (UserInfo[socket.id]) {
+                socket.emit("msg", {
+                    cmd: "not",
+                    data: {
+                        topic: "",
+                        force: 1,
+                        msg: "المستخدم غير متصل بالانترنت في الوقت الحالي",
+                        user: "",
+                    },
+                });
             }
         } else if (data.cmd == "pm") {
             if (typeof data.data != "object") {
@@ -15429,8 +15441,8 @@ io.on("connection", function (socket) {
 
             if (UserInfo[socket.id]) {
                 const targetSocketId = String(data.data["id"] || "").trim();
-                const targetUser = getSocketUserSnapshot(targetSocketId);
-                if (!targetUser || isSocketUserOffline(targetSocketId)) {
+                const targetUser = await getSocketOrDistributedUserSession(targetSocketId);
+                if (!targetUser || targetUser.offline === true) {
                     socket.emit("msg", {
                         cmd: "not",
                         data: {
@@ -15490,7 +15502,7 @@ io.on("connection", function (socket) {
                 if (UserInfo[socket.id].rep >= SiteSetting["pmlikes"]) {
                     FilterChat(data.data.msg, buildFilterActorMeta(UserInfo[socket.id], {
                         source: "الخاص",
-                        target: UserInfo[data.data.id] ? UserInfo[data.data.id].topic : ""
+                        target: targetUser && targetUser.topic ? targetUser.topic : ""
                     }));
                     if (data.data.msg || data.data.link) {
                         const pmMsgLimit = getWallLikeNumber("lengthMsgPm", 250);
