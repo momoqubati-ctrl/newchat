@@ -384,7 +384,38 @@ function resetMicSlotUi(slotKey) {
     slotNode.find(".evant").hide();
     slotNode.find("audio").remove();
     slotNode.css("background-image", "");
+    slotNode.removeData("stage-last-pic");
+    slotNode.removeData("stage-last-topic");
     slotNode.attr("id", "");
+}
+function getStageUserInfo(userId) {
+    var safeUserId = String(userId || "");
+    var resolved = null;
+    try {
+        resolved = getuser(safeUserId);
+    } catch (e) {}
+    if ((!resolved || !resolved.id) && typeof users !== "undefined" && users && typeof users.length === "number") {
+        for (var i = 0; i < users.length; i++) {
+            var row = users[i];
+            if (row && String(row.id || "") === safeUserId) {
+                resolved = row;
+                break;
+            }
+        }
+    }
+    if ((!resolved || !resolved.id) && safeUserId && safeUserId === String(myid || "")) {
+        try {
+            resolved = getuser(myid) || resolved;
+        } catch (e2) {}
+    }
+    if (resolved && typeof resolved === "object") {
+        return resolved;
+    }
+    return {
+        id: safeUserId,
+        topic: safeUserId,
+        pic: "pic.png"
+    };
 }
 function renderMicSlotUi(slotKey, userId) {
     var root = ensureMicBarInitialized();
@@ -392,17 +423,22 @@ function renderMicSlotUi(slotKey, userId) {
     if (!slotNode.length) {
         return;
     }
-    var userInfo = getuser(userId) || {
-        id: userId,
-        topic: String(userId || ""),
-        pic: "pic.png"
-    };
+    var userInfo = getStageUserInfo(userId);
+    var resolvedTopic = String(userInfo.topic || userInfo.username || slotNode.data("stage-last-topic") || userInfo.id || "");
+    var resolvedPic = String(userInfo.pic || slotNode.data("stage-last-pic") || "pic.png");
+    slotNode.data("stage-last-topic", resolvedTopic);
+    slotNode.data("stage-last-pic", resolvedPic);
     slotNode.attr("id", "prod" + userInfo.id);
     slotNode.find("#showpf > .sounds").attr("id", userInfo.id);
     slotNode.find("#showpf > .profiles").attr("id", userInfo.id);
     slotNode.children().hide();
-    slotNode.find("#name").text(String(userInfo.topic || userInfo.id || "").slice(0, 8));
-    slotNode.css("background-image", "url(" + removegifpic(userInfo.pic || "pic.png") + ")");
+    slotNode.find("#name").text(resolvedTopic.slice(0, 8));
+    slotNode.css({
+        "background-image": "url(" + removegifpic(resolvedPic) + ")",
+        "background-size": "cover",
+        "background-position": "center center",
+        "background-repeat": "no-repeat"
+    });
     slotNode.find(".evant").show();
     var pendingStream = consumePendingStageRemoteStream(userInfo.id, slotKey);
     if (pendingStream) {

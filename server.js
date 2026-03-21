@@ -2802,13 +2802,11 @@ async function cleanupStaleRoomMicSlots(roomId) {
         if (sessionCache.has(safeSocketId)) {
             return sessionCache.get(safeSocketId);
         }
-        let sessionMeta = UserInfo[safeSocketId] || null;
-        if (!sessionMeta) {
-            try {
-                sessionMeta = await getDistributedUserSessionMeta(safeSocketId);
-            } catch (err) {
-                sessionMeta = null;
-            }
+        let sessionMeta = null;
+        try {
+            sessionMeta = await getActiveSocketUserSessionMeta(safeSocketId);
+        } catch (err) {
+            sessionMeta = null;
         }
         sessionCache.set(safeSocketId, sessionMeta || null);
         return sessionMeta || null;
@@ -4139,24 +4137,34 @@ async function clearSocketUserSessionMeta(socketId) {
     await sharedStateDel("user_session", safeId);
 }
 
+async function getActiveSocketUserSessionMeta(socketId) {
+    const safeId = String(socketId || "").trim();
+    if (!safeId) {
+        return null;
+    }
+    if (UserInfo[safeId] && UserInfo[safeId].offline !== true) {
+        return buildUserSessionMeta(UserInfo[safeId]);
+    }
+    try {
+        const sockets = await fetchClusterSocketsById(safeId);
+        for (let i = 0; i < sockets.length; i += 1) {
+            const sock = sockets[i];
+            if (sock && String(sock.id || "") === safeId && sock.data && sock.data.userSessionMeta) {
+                return Object.assign({}, sock.data.userSessionMeta);
+            }
+        }
+    } catch (error) {}
+    return null;
+}
+
 async function getDistributedUserSessionMeta(socketId) {
     const safeId = String(socketId || "").trim();
     if (!safeId) {
         return null;
     }
-    if (UserInfo[safeId]) {
-        return buildUserSessionMeta(UserInfo[safeId]);
-    }
-    if (SOCKET_REDIS_ENABLED && io && typeof io.fetchSockets === "function") {
-        try {
-            const sockets = await io.fetchSockets();
-            for (let i = 0; i < sockets.length; i += 1) {
-                const sock = sockets[i];
-                if (sock && String(sock.id || "") === safeId && sock.data && sock.data.userSessionMeta) {
-                    return Object.assign({}, sock.data.userSessionMeta);
-                }
-            }
-        } catch (error) {}
+    const liveMeta = await getActiveSocketUserSessionMeta(safeId);
+    if (liveMeta) {
+        return liveMeta;
     }
     return sharedStateGet("user_session", safeId);
 }

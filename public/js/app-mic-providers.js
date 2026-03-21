@@ -315,7 +315,6 @@ function shouldEnableStageMicAfterJoin() {
 
 function playTrack(evt) {
     sessid = evt.participant.session_id;
-    evt.participant.user_name = "mohammed";
     // sanity check to make sure this is an audio track
     if (!(evt.track && evt.track.kind === "audio")) {
         console.error("!!! playTrack called without an audio track !!!", evt);
