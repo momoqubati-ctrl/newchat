@@ -2765,6 +2765,76 @@ async function emitRoomMicStateToRoom(roomId) {
     const state = await syncRoomMicState(roomId);
     io.to(roomId).emit("broadcasting", Object.assign({ cmd: "all", roomid: roomId }, state));
 }
+async function buildRoomListenerCount(roomId) {
+    const safeRoomId = String(roomId || "").trim();
+    if (!safeRoomId) {
+        return 0;
+    }
+    const room = getRoomById(safeRoomId);
+    if (!room || !room.broadcast) {
+        return 0;
+    }
+    await syncRoomMicState(safeRoomId);
+    const roomPeers = ensureRoomMicState(safeRoomId) || createPeerSlots();
+    const speakerIds = new Set();
+    for (let i = 1; i <= MIC_SLOT_COUNT; i += 1) {
+        const slot = roomPeers[String(i)];
+        if (slot && slot.ev && slot.id) {
+            speakerIds.add(String(slot.id));
+        }
+    }
+    const rows = await getPresenceRowsSnapshot();
+    const seenIds = new Set();
+    let count = 0;
+    for (let i = 0; i < rows.length; i += 1) {
+        const row = rows[i];
+        if (!row || !row.id || row.s != null) {
+            continue;
+        }
+        const rowId = String(row.id || "").trim();
+        if (!rowId || seenIds.has(rowId)) {
+            continue;
+        }
+        seenIds.add(rowId);
+        const rowRoomId = row.roomid == null ? "" : String(row.roomid || "").trim();
+        if (rowRoomId !== safeRoomId) {
+            continue;
+        }
+        const rowStat = parseInt(row.stat, 10) || 0;
+        if (row.offline === true || rowStat === 3) {
+            continue;
+        }
+        if (speakerIds.has(rowId)) {
+            continue;
+        }
+        count += 1;
+    }
+    return count;
+}
+async function emitRoomListenerCountToSocket(targetSocket, roomId) {
+    const safeRoomId = String(roomId || "").trim();
+    const room = getRoomById(safeRoomId);
+    if (!targetSocket || !safeRoomId || !room || !room.broadcast) {
+        return;
+    }
+    targetSocket.emit("broadcasting", {
+        cmd: "listeners-count",
+        roomid: safeRoomId,
+        count: await buildRoomListenerCount(safeRoomId)
+    });
+}
+async function emitRoomListenerCountToRoom(roomId) {
+    const safeRoomId = String(roomId || "").trim();
+    const room = getRoomById(safeRoomId);
+    if (!safeRoomId || !room || !room.broadcast) {
+        return;
+    }
+    io.to(safeRoomId).emit("broadcasting", {
+        cmd: "listeners-count",
+        roomid: safeRoomId,
+        count: await buildRoomListenerCount(safeRoomId)
+    });
+}
 function queueStageListenerBootstrap(socket, roomId, delayMs) {
     if (!socket || !roomId) {
         return;
@@ -8055,6 +8125,7 @@ async function UserDisconnect(data) {
         };
         var userData = UserInfo[data.id];
         if (typeof userData !== "undefined") {
+            const previousRoomId = String(userData.idroom || "");
             tracePresence("UserDisconnect:start", userData, { state: data.state, socketId: data.id });
             if (userData.username.toLowerCase().trim() != AccountUserName.toLowerCase().trim()) {
                 if (VerStealthPanel(userData.rank) && userData.stealth) {
@@ -8098,6 +8169,7 @@ async function UserDisconnect(data) {
     
             emitUserRoomUpdate(data.id, null);
             queueRoomCountsBroadcast();
+            await emitRoomListenerCountToRoom(previousRoomId);
     
             const indexue = UserEntre.findIndex((x) => x == data.id);
             if (indexue != -1) {
@@ -12218,6 +12290,7 @@ io.on("connection", function (socket) {
                 }
                 emitUserRoomUpdate(socket.id, data.idroom);
                 queueRoomCountsBroadcast();
+                await emitRoomListenerCountToRoom(data.idroom);
 
                 socket.emit("msg", {
                     cmd: "microp",
@@ -12251,7 +12324,8 @@ io.on("connection", function (socket) {
         const roomLockedSlots = PeerRoomLocks[roomId];
 
         if (data.cmd == "all") {
-            emitRoomMicStateToSocket(socket, roomId);
+            await emitRoomMicStateToSocket(socket, roomId);
+            await emitRoomListenerCountToSocket(socket, roomId);
             return;
         }
 
@@ -12260,6 +12334,7 @@ io.on("connection", function (socket) {
                 io.to(roomId).emit("broadcasting", { cmd: "rleave", user: socket.id, roomid: roomId });
                 io.to(roomId).emit("broadcasting", { cmd: "rjoin", user: socket.id, roomid: roomId });
                 await emitRoomMicStateToRoom(roomId);
+                await emitRoomListenerCountToRoom(roomId);
             }
             return;
         }
@@ -12282,6 +12357,7 @@ io.on("connection", function (socket) {
             }
             io.to(roomId).emit("broadcasting", { cmd: "rjoin", user: socket.id, roomid: roomId, rebroadcast: true });
             await emitRoomMicStateToSocket(socket, roomId);
+            await emitRoomListenerCountToSocket(socket, roomId);
             return;
         }
 
@@ -12364,6 +12440,7 @@ io.on("connection", function (socket) {
             }
             await persistRoomMicState(roomId);
             await emitRoomMicStateToRoom(roomId);
+            await emitRoomListenerCountToRoom(roomId);
             return;
         }
 
@@ -12477,6 +12554,7 @@ io.on("connection", function (socket) {
             await persistRoomMicState(roomId);
             io.to(roomId).emit("broadcasting", { cmd: "new", it: slotId, user: socket.id, roomid: roomId });
             await emitRoomMicStateToRoom(roomId);
+            await emitRoomListenerCountToRoom(roomId);
             return;
         }
 
@@ -12603,6 +12681,7 @@ io.on("connection", function (socket) {
                 });
                 io.to(roomId).emit("broadcasting", { cmd: "rjoin", user: targetId, roomid: roomId });
                 await emitRoomMicStateToRoom(roomId);
+                await emitRoomListenerCountToRoom(roomId);
             } else if (myfr["type"] == "video-answer") {
                 if (isCrossRoomSignal) {
                     return;
@@ -15013,6 +15092,8 @@ io.on("connection", function (socket) {
                                     await emitRoomMicStateToSocket(socket, data.data["id"]);
                                     queueStageListenerBootstrap(socket, data.data["id"], 100);
                                 }
+                                await emitRoomListenerCountToRoom(data.data["id"]);
+                                await emitRoomListenerCountToRoom(oldRoomIdForCarrom);
                                 io.to(data.data["mr"]).emit("broadcasting", { cmd: "rleaves", user: socket.id, roomid: data.data["mr"] });
                                 emitRoomWelcomeBot(roomslists[isroom]);
                                 // },1500);
@@ -17090,6 +17171,7 @@ io.on("connection", function (socket) {
         } else if (data.cmd == "rleave") {
             
             if (UserInfo[socket.id]) {
+                const previousRoomId = String(UserInfo[socket.id].idroom || "");
                 if (UserInfo[socket.id].username != AccountUserName.toLowerCase().trim()) {
                     if (VerStealthPanel(UserInfo[socket.id].rank) && UserInfo[socket.id].stealth) {
                     } else {
@@ -17140,11 +17222,13 @@ io.on("connection", function (socket) {
                 // setTimeout(function(){
                 emitUserRoomUpdate(socket.id, null);
                 queueRoomCountsBroadcast();
+                await emitRoomListenerCountToRoom(previousRoomId);
                 // },1000);
             }
         } else if (data.cmd == "logout") {
             if (UserInfo[socket.id]) {
                 UserInfo[socket.id].logout = true;
+                const previousRoomId = String(UserInfo[socket.id].idroom || "");
                 if (UserInfo[socket.id] && UserInfo[socket.id].username != AccountUserName.toLowerCase().trim()) {
                     if (VerStealthPanel(UserInfo[socket.id].rank) && UserInfo[socket.id].stealth) {
                     } else {
@@ -17187,6 +17271,7 @@ io.on("connection", function (socket) {
                             setSocketUserSessionMeta(socket, UserInfo[socket.id]).catch(() => {});
                             emitUserRoomUpdate(socket.id, null);
                             queueRoomCountsBroadcast();
+                            await emitRoomListenerCountToRoom(previousRoomId);
                         }
                     }
                 }

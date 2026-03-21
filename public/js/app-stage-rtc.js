@@ -138,6 +138,7 @@ var lastStageLocalMutedState = null;
 var lastStageListenerBootstrapAt = 0;
 var lastStageListenerBootstrapRoomId = "";
 var lastStageListenersCountValue = null;
+var stageAuthoritativeListenersCountByRoom = {};
 var STAGE_LISTENER_BOOTSTRAP_THROTTLE_MS = 300;
 window.__stageMicStateSyncSuppressed = 0;
 function stageTrace(label, payload) {
@@ -184,8 +185,32 @@ function getStageSpeakerIdsMap() {
     });
     return map;
 }
+function normalizeStageListenerCountValue(value) {
+    var count = parseInt(value, 10);
+    if (!isFinite(count)) {
+        return null;
+    }
+    return Math.max(0, count);
+}
+function setAuthoritativeStageListenersCount(roomId, count, options) {
+    options = options || {};
+    var safeRoomId = String(roomId || "");
+    var normalizedCount = normalizeStageListenerCountValue(count);
+    if (!safeRoomId || normalizedCount === null) {
+        return false;
+    }
+    stageAuthoritativeListenersCountByRoom[safeRoomId] = normalizedCount;
+    if (options.refreshUi !== false) {
+        updateStageListenersCount();
+    }
+    return true;
+}
 function getStageListenersCount() {
     var roomId = getEffectiveStageRoomId();
+    var authoritativeCount = normalizeStageListenerCountValue(stageAuthoritativeListenersCountByRoom[roomId]);
+    if (authoritativeCount !== null) {
+        return authoritativeCount;
+    }
     if (!roomId || !users || typeof users.length !== "number") {
         return 0;
     }
@@ -420,6 +445,9 @@ function resetStageRoomSnapshotUi() {
 }
 function prepareStageRoomSwitch(nextRoomId, hasStageRoom) {
     stageRoomTransitionTarget = String(nextRoomId || "");
+    if (stageRoomTransitionTarget && Object.prototype.hasOwnProperty.call(stageAuthoritativeListenersCountByRoom, stageRoomTransitionTarget)) {
+        delete stageAuthoritativeListenersCountByRoom[stageRoomTransitionTarget];
+    }
     stageRoomTransitionPending = !!hasStageRoom;
     lastStageListenerBootstrapAt = 0;
     lastStageListenerBootstrapRoomId = "";
@@ -1687,6 +1715,19 @@ function fx(e) {
             }
             scheduleStagePresenceUiRefresh();
             break;
+        case "listeners-count":
+            if (e.roomid && !isStageEventForCurrentRoom(e, e.user)) {
+                stageTrace("event:listeners-count:ignored-room", {
+                    roomid: String(e.roomid || ""),
+                    stageRoom: getEffectiveStageRoomId(),
+                    myroom: String(myroom || "")
+                });
+                break;
+            }
+            setAuthoritativeStageListenersCount(String(e.roomid || getEffectiveStageRoomId() || ""), e.count, {
+                refreshUi: true
+            });
+            break;
         case "all":
             if (flagsound == 0 && !shouldUseLegacyStageRtcSafe())
             {
@@ -1708,6 +1749,9 @@ function fx(e) {
             if (allRoomId) {
                 stageActiveRoomContext = allRoomId;
             }
+            setAuthoritativeStageListenersCount(String(allRoomId || getEffectiveStageRoomId() || ""), e.listenerCount, {
+                refreshUi: false
+            });
             var incomingSlots = e.data || {};
             var sanitizedSlots = createEmptyStageSlotsState();
             for (var safeIndex = 1; safeIndex <= 5; safeIndex++) {
