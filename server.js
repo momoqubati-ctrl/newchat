@@ -2671,8 +2671,8 @@ function ensureRoomMicState(roomId) {
     return PeerRoom[roomId];
 }
 
-function buildRoomMicState(roomId) {
-    cleanupStaleRoomMicSlots(roomId);
+async function buildRoomMicState(roomId) {
+    await cleanupStaleRoomMicSlots(roomId);
     const data = ensureRoomMicState(roomId) || createPeerSlots();
     const roomMicLimit = getRoomMicLimit(roomId);
     const lockedSlots = normalizeLockedSlots(PeerRoomLocks[roomId]);
@@ -2693,8 +2693,8 @@ function buildRoomMicState(roomId) {
     };
 }
 
-function serializeRoomMicState(roomId) {
-    const state = buildRoomMicState(roomId);
+async function serializeRoomMicState(roomId) {
+    const state = await buildRoomMicState(roomId);
     return {
         data: JSON.parse(JSON.stringify(state.data || createPeerSlots())),
         micCount: parseInt(state.micCount, 10) || 0,
@@ -2730,7 +2730,7 @@ async function syncRoomMicState(roomId) {
     if (shared) {
         hydrateRoomMicState(roomId, shared);
     } else if (SharedStateRedisClient) {
-        await sharedStateSet("mic", roomId, serializeRoomMicState(roomId));
+        await sharedStateSet("mic", roomId, await serializeRoomMicState(roomId));
     }
     return buildRoomMicState(roomId);
 }
@@ -2739,7 +2739,7 @@ async function persistRoomMicState(roomId) {
     if (!roomId || !SharedStateRedisClient) {
         return false;
     }
-    return sharedStateSet("mic", roomId, serializeRoomMicState(roomId));
+    return sharedStateSet("mic", roomId, await serializeRoomMicState(roomId));
 }
 
 async function emitRoomMicStateToSocket(targetSocket, roomId) {
@@ -2784,7 +2784,7 @@ function clearUserMicSlots(roomId, userId) {
     return changed;
 }
 
-function cleanupStaleRoomMicSlots(roomId) {
+async function cleanupStaleRoomMicSlots(roomId) {
     if (!roomId) {
         return false;
     }
@@ -2792,6 +2792,27 @@ function cleanupStaleRoomMicSlots(roomId) {
     if (!roomPeers) {
         return false;
     }
+    const roomIdSafe = String(roomId || "");
+    const sessionCache = new Map();
+    const resolveUserSession = async (socketId) => {
+        const safeSocketId = String(socketId || "").trim();
+        if (!safeSocketId) {
+            return null;
+        }
+        if (sessionCache.has(safeSocketId)) {
+            return sessionCache.get(safeSocketId);
+        }
+        let sessionMeta = UserInfo[safeSocketId] || null;
+        if (!sessionMeta) {
+            try {
+                sessionMeta = await getDistributedUserSessionMeta(safeSocketId);
+            } catch (err) {
+                sessionMeta = null;
+            }
+        }
+        sessionCache.set(safeSocketId, sessionMeta || null);
+        return sessionMeta || null;
+    };
     let changed = false;
     for (let i = 1; i <= MIC_SLOT_COUNT; i++) {
         const key = String(i);
@@ -2800,8 +2821,10 @@ function cleanupStaleRoomMicSlots(roomId) {
             continue;
         }
         const staleUserId = String(slot.id);
-        const slotUser = UserInfo[staleUserId];
-        const isStale = !slotUser || slotUser.idroom != roomId;
+        const slotUser = await resolveUserSession(staleUserId);
+        const slotUserRoomId = slotUser && slotUser.roomid != null ? String(slotUser.roomid) : "";
+        const slotUserOffline = !!(slotUser && (slotUser.offline === true || (parseInt(slotUser.stat, 10) || 0) === 3));
+        const isStale = !slotUser || slotUserOffline || slotUserRoomId !== roomIdSafe;
         if (isStale) {
             slot.id = "";
             slot.ev = false;
@@ -2812,13 +2835,17 @@ function cleanupStaleRoomMicSlots(roomId) {
         }
     }
     if (PeerRoomMuted[roomId] && typeof PeerRoomMuted[roomId] === "object") {
-        Object.keys(PeerRoomMuted[roomId]).forEach((mutedUserId) => {
-            const mutedUser = UserInfo[String(mutedUserId)];
-            if (!mutedUser || mutedUser.idroom != roomId) {
+        const mutedUserIds = Object.keys(PeerRoomMuted[roomId]);
+        for (let mui = 0; mui < mutedUserIds.length; mui += 1) {
+            const mutedUserId = mutedUserIds[mui];
+            const mutedUser = await resolveUserSession(mutedUserId);
+            const mutedUserRoomId = mutedUser && mutedUser.roomid != null ? String(mutedUser.roomid) : "";
+            const mutedUserOffline = !!(mutedUser && (mutedUser.offline === true || (parseInt(mutedUser.stat, 10) || 0) === 3));
+            if (!mutedUser || mutedUserOffline || mutedUserRoomId !== roomIdSafe) {
                 delete PeerRoomMuted[roomId][mutedUserId];
                 changed = true;
             }
-        });
+        }
     }
     if (changed) {
         persistRoomMicState(roomId).catch(() => {});
@@ -12021,7 +12048,7 @@ io.on("connection", function (socket) {
         }
 
         if (data.cmd == "new") {
-            const cleanedStaleSlots = cleanupStaleRoomMicSlots(roomId);
+            const cleanedStaleSlots = await cleanupStaleRoomMicSlots(roomId);
             if (cleanedStaleSlots) {
                 await syncRoomMicState(roomId);
             }
