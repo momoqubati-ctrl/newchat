@@ -66,6 +66,48 @@ function canManageStageMicSlots() {
         return false;
     }
 }
+function shouldUseLegacyStageRtcSafe() {
+    try {
+        if (typeof shouldUseLegacyStageRtc === "function") {
+            return !!shouldUseLegacyStageRtc();
+        }
+    } catch (e) {}
+    var provider = "LIVEKIT";
+    try {
+        if (typeof getConfiguredMicProviderName === "function") {
+            provider = getConfiguredMicProviderName();
+        } else if (typeof window.MIC_PROVIDER === "string" && window.MIC_PROVIDER.trim()) {
+            provider = String(window.MIC_PROVIDER).trim().toUpperCase();
+        }
+    } catch (e2) {}
+    if (provider === "JITSI") {
+        return true;
+    }
+    if (provider === "LIVEKIT") {
+        return !(typeof livekitLocalTrack !== "undefined" && livekitLocalTrack);
+    }
+    return true;
+}
+function ensureStageSlotState(slotId) {
+    var slotKey = String(slotId || "");
+    if (!slotKey) {
+        return { id: "", ev: false };
+    }
+    if (!ia || typeof ia !== "object") {
+        ia = {};
+    }
+    if (!ia[slotKey] || typeof ia[slotKey] !== "object") {
+        ia[slotKey] = { id: "", ev: false };
+    } else {
+        if (typeof ia[slotKey].id === "undefined") {
+            ia[slotKey].id = "";
+        }
+        if (typeof ia[slotKey].ev === "undefined") {
+            ia[slotKey].ev = false;
+        }
+    }
+    return ia[slotKey];
+}
 
 function applyMicAvailabilityUI() {
     getMicBarRoot().find(".prod").each(function () {
@@ -268,7 +310,7 @@ async function ensureManagedStageAudioReady() {
             return false;
         }
     }
-    return !shouldUseLegacyStageRtc();
+    return !shouldUseLegacyStageRtcSafe();
 }
 function fmute(e) {
     e.preventDefault(), e.stopPropagation();
@@ -473,18 +515,15 @@ function fx(e) {
     switch (e.cmd) {
         case "new":
             if (e.user) {
-            
-                if(ia[e.it].ev === false){
-                 
-                   
-                }
-                (ia[e.it].ev = !0), (ia[e.it].id = e.user);
+                var newSlotState = ensureStageSlotState(e.it);
+                newSlotState.ev = !0;
+                newSlotState.id = e.user;
                 var t = getuser(e.user),
                     o = getMicBarRoot().find(".prod[data='" + e.it + "']");
                 if (e.user === myid) {
                     var isMutedByStateNew = !!(micMutedUsers && micMutedUsers[String(myid)]);
                     setStageLocalAudioEnabled(!isMutedByStateNew);
-                    if (shouldUseLegacyStageRtc()) {
+                    if (shouldUseLegacyStageRtcSafe()) {
                         ib = e.it;
                         for (var uix = 0; uix < users.length; uix++) {
                             var uu = users[uix];
@@ -528,7 +567,7 @@ function fx(e) {
             if (e.user) { delete micMutedUsers[e.user]; setSpeakingGlow(""); }
                 break;
         case "rjoin":
-            if (shouldUseLegacyStageRtc() && e.user && e.user !== myid && ie) {
+            if (shouldUseLegacyStageRtcSafe() && e.user && e.user !== myid && ie) {
                 var mySlot = getMyStageSlot();
                 if (mySlot) {
                     fn(e.user, mySlot);
@@ -536,7 +575,7 @@ function fx(e) {
             }
             break;
         case "all":
-            if (flagsound == 0 && !shouldUseLegacyStageRtc())
+            if (flagsound == 0 && !shouldUseLegacyStageRtcSafe())
             {
                 main(myroom || null);
                 joinRoom();
@@ -596,7 +635,8 @@ function fo(t) {
 
             var n = $("#prod" + o.target);
             if (myid === o.target) {
-                ia[o.it].id === myid && ((ia[o.it].id = ""), (ia[o.it].ev = !1)), (istalkromm = false);
+                var hangupSlotState = ensureStageSlotState(o.it);
+                hangupSlotState.id === myid && ((hangupSlotState.id = ""), (hangupSlotState.ev = !1)), (istalkromm = false);
                 n.children().show(), n.find(".ismute").hide(), n.removeClass("is_speaking"), n.find(".evant").hide(), n.find("audio").remove(), n.css("background-image", ""), n.attr("id", "");
             
                 if (myid === o.target)
@@ -750,10 +790,11 @@ function fm(e) {
 function fj(t, o) {
     var n = ic.get(t, o),
         s = $("#prod" + t + " audio");
-        
+         
     if (n) {
-        
-        if ((ia[o].id === t && ((ia[o].id = ""), (ia[o].ev = !1)), (n.ontrack = null), (n.onnicecandidate = null), (n.oniceconnectionstatechange = null), (n.onsignalingstatechange = null), (n.onicegatheringstatechange = null), (n.onnotificationneeded = null), n.getTransceivers().forEach((e) => e.stop()), s.length && s.parent().attr("data") === o)) {
+        var peerSlotState = ensureStageSlotState(o);
+         
+        if ((peerSlotState.id === t && ((peerSlotState.id = ""), (peerSlotState.ev = !1)), (n.ontrack = null), (n.onnicecandidate = null), (n.oniceconnectionstatechange = null), (n.onsignalingstatechange = null), (n.onicegatheringstatechange = null), (n.onnotificationneeded = null), n.getTransceivers().forEach((e) => e.stop()), s.length && s.parent().attr("data") === o)) {
             s.paused = !0;
             var d = $("#prod" + t);
             d.children().show(), d.removeClass("is_speaking"), d.find(".ismute").hide(), d.find(".evant").hide(), d.find("audio").remove(), d.css("background-image", ""), d.attr("id", "");
