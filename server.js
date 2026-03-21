@@ -12178,7 +12178,7 @@ io.on("connection", function (socket) {
                     });
                 }
             });
-            setTimeout(function () {
+            setTimeout(async function () {
                 socket.join(data.idroom);
                 IsWelcome();
                 const initialRoomIndex = roomslists.findIndex((x) => x.id == data.idroom);
