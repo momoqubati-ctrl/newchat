@@ -96,6 +96,47 @@ function applyMicAvailabilityUI() {
         }
     });
 }
+function ensureMicBarInitialized() {
+    var root = getMicBarRoot();
+    if (!root.length || !root.children().length) {
+        fp();
+        root = getMicBarRoot();
+    }
+    return root;
+}
+function resetMicSlotUi(slotKey) {
+    var root = ensureMicBarInitialized();
+    var slotNode = root.find(".prod[data='" + String(slotKey || "") + "']");
+    if (!slotNode.length) {
+        return;
+    }
+    slotNode.children().show();
+    slotNode.find(".ismute").hide();
+    slotNode.removeClass("is_speaking speaking-gold muted-red listener-muted-local");
+    slotNode.find(".evant").hide();
+    slotNode.find("audio").remove();
+    slotNode.css("background-image", "");
+    slotNode.attr("id", "");
+}
+function renderMicSlotUi(slotKey, userId) {
+    var root = ensureMicBarInitialized();
+    var slotNode = root.find(".prod[data='" + String(slotKey || "") + "']");
+    if (!slotNode.length) {
+        return;
+    }
+    var userInfo = getuser(userId) || {
+        id: userId,
+        topic: String(userId || ""),
+        pic: "pic.png"
+    };
+    slotNode.attr("id", "prod" + userInfo.id);
+    slotNode.find("#showpf > .sounds").attr("id", userInfo.id);
+    slotNode.find("#showpf > .profiles").attr("id", userInfo.id);
+    slotNode.children().hide();
+    slotNode.find("#name").text(String(userInfo.topic || userInfo.id || "").slice(0, 8));
+    slotNode.css("background-image", "url(" + removegifpic(userInfo.pic || "pic.png") + ")");
+    slotNode.find(".evant").show();
+}
 function setStageLocalAudioEnabled(enabled) {
     var desired = !!enabled;
     var applied = false;
@@ -196,7 +237,7 @@ async function ensureManagedStageAudioReady() {
     } else if (typeof window.MIC_PROVIDER === "string" && window.MIC_PROVIDER.trim()) {
         provider = String(window.MIC_PROVIDER).trim().toUpperCase();
     }
-    if (provider !== "LIVEKIT" && provider !== "JITSI") {
+    if (provider !== "LIVEKIT") {
         return false;
     }
     if (typeof main === "function") {
@@ -434,7 +475,7 @@ function fx(e) {
                         window.__voiceTrace("stage:autoAudioState", { slot: e.it, user: e.user, enabled: !isMutedByStateNew });
                     }
                 }
-                o.attr("id", "prod" + t.id), o.find("#showpf > .sounds").attr("id", t.id), o.find("#showpf > .profiles").attr("id", t.id), o.children().hide(), o.find("#name").text(t.topic.slice(0, 8)), o.css("background-image", "url(" + removegifpic(t.pic) + ")"), o.find(".evant").show();
+                renderMicSlotUi(e.it, e.user);
                 
             } else {
 
@@ -472,15 +513,14 @@ function fx(e) {
             }
             break;
         case "all":
-            if(   flagsound==0)
+            if (flagsound == 0 && !shouldUseLegacyStageRtc())
             {
                 main(myroom || null);
                 joinRoom();
                 flagsound=1;
             }
-            // console.log("brodcast");
-            // console.log(e.data);
-            getMicBarRoot().html(""), fp(), (ia = e.data || {});
+            ensureMicBarInitialized();
+            ia = e.data || {};
             roomMicCount = parseInt(e.micCount, 10) || 5;
             if (roomMicCount < 1) roomMicCount = 1;
             if (roomMicCount > 5) roomMicCount = 5;
@@ -498,24 +538,22 @@ function fx(e) {
                 }
             }
             applyMicAvailabilityUI();
-            e.data && $.each(e.data, function (o, e) {
-                if (e.ev) {
-                //   console.log(e.ev);
-                    var t = getuser(e.id),
-                        n = getMicBarRoot().find(".prod[data='" + o + "']");
-                    if (e.id === myid) {
+            for (var slotIndex = 1; slotIndex <= 5; slotIndex++) {
+                var slotKey = String(slotIndex);
+                var slotState = e.data && e.data[slotKey] ? e.data[slotKey] : null;
+                if (slotState && slotState.ev && slotState.id) {
+                    if (slotState.id === myid) {
                         var isMutedByState = !!(micMutedUsers && micMutedUsers[String(myid)]);
                         setStageLocalAudioEnabled(!isMutedByState);
                         if (window.__voiceTrace) {
-                            window.__voiceTrace("stage:autoAudioStateFromAll", { slot: o, user: e.id, enabled: !isMutedByState });
+                            window.__voiceTrace("stage:autoAudioStateFromAll", { slot: slotKey, user: slotState.id, enabled: !isMutedByState });
                         }
                     }
-                    n.attr("id", "prod" + t.id), n.find("#showpf > .sounds").attr("id", t.id), n.find("#showpf > .profiles").attr("id", t.id), n.children().hide(), n.find("#name").text(t.topic.slice(0, 8)), n.css("background-image", "url(" + removegifpic(t.pic) + ")"), n.find(".evant").show();
-            
-                }else{
-                    // console.log(e.ev);
+                    renderMicSlotUi(slotKey, slotState.id);
+                } else {
+                    resetMicSlotUi(slotKey);
                 }
-            });
+            }
     }
 }
 function fo(t) {
