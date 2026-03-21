@@ -14732,20 +14732,18 @@ io.on("connection", function (socket) {
                                     setSocketPresenceMeta(socket, online[picdiax]);
                                     // broadcastUserUpdateAllMembers(online[picdiax]);
                                 }
-                                setSocketUserSessionMeta(socket, UserInfo[socket.id]).catch(() => {});
+                                try {
+                                    await setSocketUserSessionMeta(socket, UserInfo[socket.id]);
+                                } catch (metaErr) {}
 
-                                
-                                // setTimeout(function(){
+                                socket.join(data.data["id"]);
                                 emitUserRoomUpdate(socket.id, data.data["id"]);
                                 queueRoomCountsBroadcast();
                                 if (roomslists[isroom].broadcast) {
-                                        io.to(data.data["id"]).emit("broadcasting", { cmd: "rjoin", user: socket.id, roomid: data.data["id"] });
+                                    io.to(data.data["id"]).emit("broadcasting", { cmd: "rjoin", user: socket.id, roomid: data.data["id"] });
                                     emitRoomMicStateToSocket(socket, data.data["id"]);
-                                   
-                                    
                                 }
                                 io.to(data.data["mr"]).emit("broadcasting", { cmd: "rleaves", user: socket.id });
-                                socket.join(data.data["id"]);
                                 emitRoomWelcomeBot(roomslists[isroom]);
                                 // },1500);
                             }
