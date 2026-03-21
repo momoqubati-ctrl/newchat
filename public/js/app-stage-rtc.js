@@ -114,6 +114,23 @@ function ensureStageSlotState(slotId) {
     }
     return ia[slotKey];
 }
+function getMyStageSlotSafe() {
+    try {
+        if (typeof getMyStageSlot === "function") {
+            return String(getMyStageSlot() || "");
+        }
+    } catch (e) {}
+    if (!ia || typeof ia !== "object" || !myid) {
+        return "";
+    }
+    for (var i = 1; i <= 5; i++) {
+        var key = String(i);
+        if (ia[key] && ia[key].ev && ia[key].id === myid) {
+            return key;
+        }
+    }
+    return "";
+}
 
 function applyMicAvailabilityUI() {
     getMicBarRoot().find(".prod").each(function () {
@@ -779,7 +796,7 @@ function fx(e) {
                 break;
         case "rjoin":
             if (shouldUseLegacyStageRtcSafe() && e.user && e.user !== myid && ie) {
-                var mySlot = getMyStageSlot();
+                var mySlot = getMyStageSlotSafe();
                 if (mySlot) {
                     fn(e.user, mySlot);
                 }
