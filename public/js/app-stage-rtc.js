@@ -87,7 +87,7 @@ function applyMicAvailabilityUI() {
         var number = prod.find(".number");
         if (number && number.length) {
             if (canManageStageMicSlots() && !outOfRange) {
-                number.attr("title", "Click to lock/unlock this mic");
+                number.attr("title", "انقر مرتين لقفل أو فتح هذا المايك");
                 number.css("cursor", "pointer");
             } else {
                 number.removeAttr("title");
@@ -316,7 +316,11 @@ function fp() {
             }
             t = String(t || "");
             if (!isSlotAvailableForJoin(t)) {
-                alert("ï؟½ï؟½ï؟½ ï؟½ï؟½ï؟½ï؟½ï؟½ï؟½ ï؟½ï؟½ï؟½ ï؟½ï؟½ï؟½ï؟½ ï؟½ï؟½ ï؟½ï؟½ï؟½ ï؟½ï؟½ï؟½ï؟½ï؟½ï؟½");
+                var lockedHint = roomLockedSlots[t] ? "هذا المايك مقفل حاليا" : "هذا المايك غير متاح حاليا";
+                if (roomLockedSlots[t] && canManageStageMicSlots()) {
+                    lockedHint += ". انقر مرتين على رقم المايك لفتحه.";
+                }
+                alert(lockedHint);
                 return;
             }
             return getuser(myid).rep >= istalkmicro ? void (async function () {
@@ -340,9 +344,9 @@ function fp() {
                     rollbackPendingStageJoin(t);
                     fk(err, t, myid);
                 }
-            })() : void alert("ï؟½ï؟½ï؟½ ï؟½ï؟½ï؟½ï؟½ï؟½ï؟½ï؟½ ï؟½ï؟½ï؟½ï؟½ï؟½ï؟½ï؟½ï؟½ ï؟½ï؟½ï؟½ï؟½ï؟½ï؟½" + " " + istalkmicro);
+            })() : void alert("عدد الإعجابات المطلوبة للصعود إلى المايك هو " + istalkmicro);
         });
-        e.find(".prod .number").off("click").on("click", function (ev) {
+        e.find(".prod .number").off("dblclick").on("dblclick", function (ev) {
             ev.preventDefault();
             ev.stopPropagation();
             if (!canManageStageMicSlots()) {
@@ -782,13 +786,14 @@ async function fi(e) {
 function fk(e, t, o) {
     switch (e.name) {
         case "NotFoundError":
-            fs("غير قادر على الانظام الى البث الصوتي بسبب ان هناك مشكله بالوصل الى الميكروفون الخاص بك");
+            fs("تعذر الوصول إلى الميكروفون. تأكد من توصيل الميكروفون بشكل صحيح ثم أعد المحاولة.");
             break;
         case "SecurityError":
         case "PermissionDeniedError":
+            fs("تم رفض صلاحية الميكروفون. اسمح للمتصفح باستخدام الميكروفون ثم حاول مرة أخرى.");
             break;
         default:
-            fs("خطأ في الى الميكروفون");
+            fs("حدث خطأ أثناء تهيئة الميكروفون. أغلق القفل عن المايك إن كان مقفلا ثم أعد المحاولة.");
     }
     fj(o, t);
 }
