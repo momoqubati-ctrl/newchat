@@ -483,6 +483,10 @@ function fp() {
     }
 }
 function fq(e, t, o) {
+    if (t) {
+        // Never loop local microphone audio back to the same speaker.
+        return;
+    }
     var n = document.createElement("audio");
     (n.srcObject = o), (n.muted = t), (n.autoplay = !0), (n.onpause = function () {
        // e.removeClass("is_speaking");
