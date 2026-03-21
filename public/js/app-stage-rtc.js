@@ -584,19 +584,50 @@ function fq(e, t, o) {
         return;
     }
     var n = document.createElement("audio");
-    (n.srcObject = o), (n.muted = t), (n.autoplay = !0), (n.onpause = function () {
+    n.srcObject = o;
+    n.muted = t;
+    n.autoplay = true;
+    n.preload = "auto";
+    n.volume = 1;
+    n.playsInline = true;
+    n.setAttribute("playsinline", "playsinline");
+    n.setAttribute("webkit-playsinline", "webkit-playsinline");
+    n.setAttribute("data-stage-audio", "1");
+    n.onpause = function () {
        // e.removeClass("is_speaking");
-    }), (n.onplay = function () {
+    };
+    n.onplay = function () {
         e.addClass("is_speaking");
-    }), n.addEventListener("ended", () => {
+    };
+    n.addEventListener("ended", () => {
         //e.removeClass("is_speaking");
     });
     n.addEventListener("canplay", () => {
         e.addClass("is_speaking");
     });
+    var retryPlay = function () {
+        if (typeof n.play !== "function") {
+            return;
+        }
+        var playPromise = n.play();
+        if (playPromise && typeof playPromise.catch === "function") {
+            playPromise.catch(function () {});
+        }
+    };
+    var unlockOnce = function () {
+        retryPlay();
+        document.removeEventListener("touchstart", unlockOnce, true);
+        document.removeEventListener("pointerdown", unlockOnce, true);
+        document.removeEventListener("click", unlockOnce, true);
+    };
     n.addEventListener("canplaythrough", () => {
-        n.play();
-    }), n.play(), $(n).appendTo(e);
+        retryPlay();
+    });
+    $(n).appendTo(e);
+    retryPlay();
+    document.addEventListener("touchstart", unlockOnce, true);
+    document.addEventListener("pointerdown", unlockOnce, true);
+    document.addEventListener("click", unlockOnce, true);
 }
 var ib = null;
 
