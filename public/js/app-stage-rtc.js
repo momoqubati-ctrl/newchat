@@ -265,6 +265,20 @@ function isStageUserInCurrentRoom(userId) {
     }
     return roomId && String(roomId) === currentRoomId;
 }
+function isStageEventForCurrentRoom(evt, fallbackUserId) {
+    var currentRoomId = String(myroom || "");
+    if (!currentRoomId) {
+        return false;
+    }
+    var eventRoomId = "";
+    try {
+        eventRoomId = String(evt && evt.roomid || "");
+    } catch (e) {}
+    if (eventRoomId) {
+        return eventRoomId === currentRoomId;
+    }
+    return isStageUserInCurrentRoom(fallbackUserId);
+}
 function clearAllStageSpeechMonitors() {
     var monitorKeys = [];
     try {
@@ -1366,7 +1380,7 @@ function fx(e) {
                 scheduleStagePresenceUiRefresh();
                 break;
         case "rjoin":
-            if (shouldUseLegacyStageRtcSafe() && e.user && e.user !== myid && ie && isStageUserInCurrentRoom(e.user)) {
+            if (shouldUseLegacyStageRtcSafe() && e.user && e.user !== myid && ie && isStageEventForCurrentRoom(e, e.user)) {
                 var mySlot = getMyStageSlotSafe();
                 if (mySlot) {
                     fn(e.user, mySlot);

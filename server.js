@@ -11442,7 +11442,7 @@ io.on("connection", function (socket) {
                 const isrooma = roomslists.findIndex((x) => x.id == UserInfo[socket.id].idroom);
                 if (isrooma != -1) {
                     if (roomslists[isrooma].broadcast) {
-                        io.to(UserInfo[socket.id].idroom).emit("broadcasting", { cmd: "rjoin", user: socket.id });
+                        io.to(UserInfo[socket.id].idroom).emit("broadcasting", { cmd: "rjoin", user: socket.id, roomid: UserInfo[socket.id].idroom });
                         emitRoomMicStateToSocket(socket, UserInfo[socket.id].idroom);
                     };
                 };
@@ -11962,7 +11962,7 @@ io.on("connection", function (socket) {
                                 },
                             });
                             if (roomslists[index].broadcast) {
-                                io.to(data.idroom).emit("broadcasting", { cmd: "rjoin", user: socket.id });
+                                io.to(data.idroom).emit("broadcasting", { cmd: "rjoin", user: socket.id, roomid: data.idroom });
                                 emitRoomMicStateToSocket(socket, data.idroom);
                             }
                         }
@@ -12010,7 +12010,7 @@ io.on("connection", function (socket) {
         if (data.cmd == "leave") {
             if (await clearUserMicSlots(roomId, socket.id)) {
                 io.to(roomId).emit("broadcasting", { cmd: "rleave", user: socket.id });
-                io.to(roomId).emit("broadcasting", { cmd: "rjoin", user: socket.id });
+                io.to(roomId).emit("broadcasting", { cmd: "rjoin", user: socket.id, roomid: roomId });
                 await emitRoomMicStateToRoom(roomId);
             }
             return;
@@ -12091,7 +12091,7 @@ io.on("connection", function (socket) {
                     delete PeerRoomMuted[roomId][removedUser];
                 }
                 io.to(roomId).emit("broadcasting", { cmd: "rleave", user: removedUser });
-                io.to(roomId).emit("broadcasting", { cmd: "rjoin", user: removedUser });
+                io.to(roomId).emit("broadcasting", { cmd: "rjoin", user: removedUser, roomid: roomId });
             }
             await persistRoomMicState(roomId);
             await emitRoomMicStateToRoom(roomId);
@@ -12332,7 +12332,7 @@ io.on("connection", function (socket) {
                     cmd: "send",
                     msgString: JSON.stringify(Object.assign({}, myfr, { roomid: signalRoomId }))
                 });
-                io.to(roomId).emit("broadcasting", { cmd: "rjoin", user: targetId });
+                io.to(roomId).emit("broadcasting", { cmd: "rjoin", user: targetId, roomid: roomId });
                 await emitRoomMicStateToRoom(roomId);
             } else if (myfr["type"] == "video-answer") {
                 if (isCrossRoomSignal) {
@@ -14739,7 +14739,7 @@ io.on("connection", function (socket) {
                                 emitUserRoomUpdate(socket.id, data.data["id"]);
                                 queueRoomCountsBroadcast();
                                 if (roomslists[isroom].broadcast) {
-                                    io.to(data.data["id"]).emit("broadcasting", { cmd: "rjoin", user: socket.id });
+                                        io.to(data.data["id"]).emit("broadcasting", { cmd: "rjoin", user: socket.id, roomid: data.data["id"] });
                                     emitRoomMicStateToSocket(socket, data.data["id"]);
                                    
                                     
@@ -15852,7 +15852,6 @@ io.on("connection", function (socket) {
                                         io.to(data.data["id"]).emit("broadcasting", { cmd: "rleave", user: removedUser });
                                     });
                                     if (isro.broadcast) {
-                                        io.to(data.data["id"]).emit("broadcasting", { cmd: "rjoin", user: data.data["id"] });
                                         await emitRoomMicStateToRoom(data.data["id"]);
                                     } else {
 
