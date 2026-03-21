@@ -5,9 +5,6 @@ function ft(e) {
         return;
     }
 
-    var n = $("#prod" + leavingUserId);
-    n.children().show(), n.find(".ismute").hide(), n.removeClass("is_speaking stage-speaking-live"), n.find(".evant").hide(), n.find("audio").remove(), n.css("background-image", ""), n.attr("id", "");
-
     try {
         $.each(ic && ic.peeres ? ic.peeres : {}, function (slotKey, peers) {
             var peerObj = peers && peers[leavingUserId];
@@ -21,8 +18,11 @@ function ft(e) {
         if (state && state.id === leavingUserId) {
             ia[slot].id = "";
             ia[slot].ev = !1;
+            resetMicSlotUi(slot);
         }
     });
+
+    updateStageListenersCount();
 
     if (myid === leavingUserId) {
         disconnectStageRtcSession({ reason: "self-stage-leave" });
@@ -131,6 +131,113 @@ function getMyStageSlotSafe() {
     }
     return "";
 }
+var stagePresenceUiRefreshTimer = 0;
+function getStageSpeakerIdsMap() {
+    var map = {};
+    if (!ia || typeof ia !== "object") {
+        return map;
+    }
+    $.each(ia, function (slotKey, slotState) {
+        if (slotState && slotState.ev && slotState.id) {
+            map[String(slotState.id)] = true;
+        }
+    });
+    return map;
+}
+function getStageListenersCount() {
+    var roomId = String(myroom || "");
+    if (!roomId || !users || typeof users.length !== "number") {
+        return 0;
+    }
+    var speakerIds = getStageSpeakerIdsMap();
+    var count = 0;
+    for (var i = 0; i < users.length; i++) {
+        var row = users[i];
+        if (!row || !row.id || row.s != null) {
+            continue;
+        }
+        var rowRoomId = "";
+        try {
+            rowRoomId = String(typeof normalizeRoomId === "function" ? normalizeRoomId(row.roomid) : (row.roomid || ""));
+        } catch (e) {
+            rowRoomId = String(row.roomid || "");
+        }
+        if (rowRoomId !== roomId) {
+            continue;
+        }
+        if (row.offline === true || (parseInt(row.stat, 10) || 0) === 3) {
+            continue;
+        }
+        if (speakerIds[String(row.id)]) {
+            continue;
+        }
+        count += 1;
+    }
+    return count;
+}
+function updateStageListenersCount() {
+    var root = getMicBarRoot();
+    if (!root.length) {
+        return;
+    }
+    root.find("[data-stage-listeners]").text(getStageListenersCount());
+}
+function decorateStageSlotPlaceholder(slotNode, slotKey) {
+    if (!slotNode || !slotNode.length) {
+        return;
+    }
+    var safeSlotKey = String(slotKey || "");
+    var slotNum = parseInt(safeSlotKey, 10);
+    var outOfRange = !slotNum || slotNum > roomMicCount;
+    if (outOfRange) {
+        slotNode.hide();
+        return;
+    }
+    slotNode.show();
+    var locked = !!roomLockedSlots[safeSlotKey];
+    slotNode.attr("data-slot-state", locked ? "locked" : "empty");
+    slotNode.removeClass("slot-occupied slot-empty slot-locked is_speaking speaking-gold stage-speaking-live muted-red listener-muted-local");
+    slotNode.addClass(locked ? "slot-locked" : "slot-empty");
+    slotNode.find(".xqv-slot-icon").removeClass("fa-lock fa-microphone").addClass(locked ? "fa-lock" : "fa-microphone");
+    slotNode.find("#name").text(locked ? "مغلق" : "فارغ");
+    slotNode.find(".xqv-slot-state").text(locked ? "المايك مقفل" : "متاح للصعود");
+    slotNode.find(".number").text(safeSlotKey);
+    slotNode.find(".ismute").hide();
+    slotNode.find(".evant").hide();
+    slotNode.find("#showpf").hide();
+    slotNode.find("audio").remove();
+    slotNode.css({
+        "background-image": "none",
+        "background-size": "",
+        "background-position": "",
+        "background-repeat": ""
+    });
+}
+function refreshStagePresenceUi() {
+    ensureMicBarInitialized();
+    applyMicAvailabilityUI();
+    if (!ia || typeof ia !== "object") {
+        updateStageListenersCount();
+        return;
+    }
+    for (var slotIndex = 1; slotIndex <= 5; slotIndex++) {
+        var slotKey = String(slotIndex);
+        var slotState = ia[slotKey];
+        if (slotState && slotState.ev && slotState.id) {
+            renderMicSlotUi(slotKey, slotState.id);
+        }
+    }
+    updateStageListenersCount();
+}
+function scheduleStagePresenceUiRefresh() {
+    if (stagePresenceUiRefreshTimer) {
+        clearTimeout(stagePresenceUiRefreshTimer);
+    }
+    stagePresenceUiRefreshTimer = setTimeout(function () {
+        stagePresenceUiRefreshTimer = 0;
+        refreshStagePresenceUi();
+    }, 40);
+}
 
 function applyMicAvailabilityUI() {
     getMicBarRoot().find(".prod").each(function () {
@@ -138,16 +245,18 @@ function applyMicAvailabilityUI() {
         var slot = String(prod.attr("data") || "");
         var slotNum = parseInt(slot, 10);
         var outOfRange = !slotNum || slotNum > roomMicCount;
-        var unavailable = outOfRange || !!roomLockedSlots[slot];
+        var slotState = ia && ia[slot] ? ia[slot] : null;
+        var occupied = !!(slotState && slotState.ev && slotState.id);
         prod.toggle(!outOfRange);
-        prod.toggleClass("slot-locked", unavailable);
-        var icon = prod.find(".fa-microphone, .fa-lock").first();
-        if (icon && icon.length) {
-            if (unavailable) {
-                icon.removeClass("fa-microphone").addClass("fa-lock");
-            } else {
-                icon.removeClass("fa-lock").addClass("fa-microphone");
-            }
+        if (!occupied) {
+            decorateStageSlotPlaceholder(prod, slot);
+        } else {
+            prod.show();
+            prod.attr("data-slot-state", "occupied");
+            prod.removeClass("slot-empty slot-locked").addClass("slot-occupied");
+            prod.find(".number").text(slot);
+            prod.find(".xqv-slot-state").text("على المايك");
+            prod.find(".xqv-slot-icon").removeClass("fa-lock").addClass("fa-microphone");
         }
         var number = prod.find(".number");
         if (number && number.length) {
@@ -160,6 +269,7 @@ function applyMicAvailabilityUI() {
             }
         }
     });
+    updateStageListenersCount();
 }
 function getStageMicTemplateHtml() {
     var templateHtml = "";
@@ -378,15 +488,11 @@ function resetMicSlotUi(slotKey) {
     }
     clearPendingStageRemoteStream("", slotKey);
     stopStageSpeechMonitor("", slotKey);
-    slotNode.children().show();
-    slotNode.find(".ismute").hide();
-    slotNode.removeClass("is_speaking speaking-gold stage-speaking-live muted-red listener-muted-local");
-    slotNode.find(".evant").hide();
-    slotNode.find("audio").remove();
-    slotNode.css("background-image", "");
     slotNode.removeData("stage-last-pic");
     slotNode.removeData("stage-last-topic");
     slotNode.attr("id", "");
+    decorateStageSlotPlaceholder(slotNode, slotKey);
+    updateStageListenersCount();
 }
 function getStageUserInfo(userId) {
     var safeUserId = String(userId || "");
@@ -428,11 +534,15 @@ function renderMicSlotUi(slotKey, userId) {
     var resolvedPic = String(userInfo.pic || slotNode.data("stage-last-pic") || "pic.png");
     slotNode.data("stage-last-topic", resolvedTopic);
     slotNode.data("stage-last-pic", resolvedPic);
+    slotNode.attr("data-slot-state", "occupied");
+    slotNode.removeClass("slot-empty slot-locked").addClass("slot-occupied");
     slotNode.attr("id", "prod" + userInfo.id);
     slotNode.find("#showpf > .sounds").attr("id", userInfo.id);
     slotNode.find("#showpf > .profiles").attr("id", userInfo.id);
-    slotNode.children().hide();
-    slotNode.find("#name").text(resolvedTopic.slice(0, 8));
+    slotNode.find(".xqv-slot-icon").removeClass("fa-lock").addClass("fa-microphone");
+    slotNode.find(".number").text(String(slotKey || ""));
+    slotNode.find("#name").text(resolvedTopic.slice(0, 12));
+    slotNode.find(".xqv-slot-state").text(userInfo.id === myid ? "أنت على المايك" : "على المايك");
     slotNode.css({
         "background-image": "url(" + removegifpic(resolvedPic) + ")",
         "background-size": "cover",
@@ -440,6 +550,7 @@ function renderMicSlotUi(slotKey, userId) {
         "background-repeat": "no-repeat"
     });
     slotNode.find(".evant").show();
+    updateStageListenersCount();
     var pendingStream = consumePendingStageRemoteStream(userInfo.id, slotKey);
     if (pendingStream) {
         fq(slotNode, false, pendingStream, userInfo.id, slotKey);
@@ -824,6 +935,7 @@ function fp() {
         getMicBarRoot().empty().append(e);
         getMicBarRoot().css("padding", "3px");
         applyMicAvailabilityUI();
+        updateStageListenersCount();
     } else {
         alert("الرجاء المحاولة في وقت لاحق");
     }
@@ -1018,6 +1130,7 @@ function fx(e) {
                     resetMicSlotUi(slotKey);
                 }
             }
+            updateStageListenersCount();
     }
 }
 function fo(t) {
@@ -1040,7 +1153,7 @@ function fo(t) {
                 var hangupSlotState = ensureStageSlotState(o.it);
                 hangupSlotState.id === myid && ((hangupSlotState.id = ""), (hangupSlotState.ev = !1)), (istalkromm = false);
                 stopStageSpeechMonitor(o.target, o.it);
-                n.children().show(), n.find(".ismute").hide(), n.removeClass("is_speaking stage-speaking-live"), n.find(".evant").hide(), n.find("audio").remove(), n.css("background-image", ""), n.attr("id", "");
+                resetMicSlotUi(o.it);
             
                 if (myid === o.target)
                 setStageLocalAudioEnabled(false);
@@ -1381,6 +1494,7 @@ window.__appRealFp = fp;
 window.__appRealFq = fq;
 window.__appRealClearSpeakingGlow = clearSpeakingGlow;
 window.__appRealSetSpeakingGlow = setSpeakingGlow;
+window.__appRealRefreshStageAudience = scheduleStagePresenceUiRefresh;
 window.__appRealFx = fx;
 window.__appRealFo = fo;
 window.__appRealGetStageAudioConstraints = getStageAudioConstraints;

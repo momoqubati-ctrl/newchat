@@ -844,23 +844,144 @@
             </div>
             <div class="qzbcx xqv-micbar" data-micbar="live"></div>
             <style>
-                .xqv-micbar .prod {
-                    position: relative;
+                #room > .qzbcx,
+                #room > .xqv-micbar,
+                #room > [data-micbar="live"] {
+                    height: 148px !important;
+                    min-height: 148px !important;
+                    padding: 14px 10px 8px !important;
+                    display: flex !important;
+                    align-items: flex-start !important;
+                    justify-content: center !important;
+                    overflow: visible !important;
+                }
+
+                #room > .qzbcx > .xqv-stage-shell,
+                #room > .xqv-micbar > .xqv-stage-shell,
+                #room > [data-micbar="live"] > .xqv-stage-shell {
+                    width: min(100%, 760px) !important;
+                    max-width: 760px !important;
+                    display: flex !important;
+                    align-items: flex-end !important;
+                    justify-content: center !important;
+                    gap: 14px !important;
+                    position: relative !important;
+                }
+
+                .xqv-stage-track {
+                    flex: 1 1 auto;
+                    min-height: 104px;
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    gap: 14px;
+                    padding: 14px 18px;
+                    border-radius: 28px;
+                    border: 1px solid rgba(255, 255, 255, .18);
+                    background:
+                        radial-gradient(circle at 12% 26%, rgba(84, 184, 255, .28), transparent 24%),
+                        radial-gradient(circle at 32% 72%, rgba(120, 236, 255, .18), transparent 20%),
+                        radial-gradient(circle at 72% 30%, rgba(214, 118, 255, .26), transparent 24%),
+                        linear-gradient(135deg, #173b84 0%, #233a86 34%, #572a92 72%, #79256d 100%);
+                    box-shadow:
+                        inset 0 1px 0 rgba(255, 255, 255, .14),
+                        0 16px 28px rgba(6, 13, 35, .28);
                     overflow: visible;
-                    border-radius: 12px;
-                    transition: transform .18s ease, box-shadow .18s ease, filter .18s ease, border-color .18s ease;
-                    isolation: isolate;
+                    position: relative;
+                }
+
+                .xqv-stage-summary {
+                    min-width: 72px;
+                    display: flex;
+                    flex-direction: column;
+                    align-items: center;
+                    justify-content: flex-end;
+                    gap: 12px;
+                    color: #dde2f8;
+                    padding-bottom: 10px;
+                }
+
+                .xqv-stage-listeners {
+                    display: flex;
+                    flex-direction: column;
+                    align-items: center;
+                    justify-content: center;
+                    gap: 2px;
+                    color: #d9def7;
+                    text-shadow: none !important;
+                }
+
+                .xqv-stage-listeners .fa-eye {
+                    font-size: 18px !important;
+                    color: #eef2ff !important;
+                }
+
+                .xqv-stage-listeners strong {
+                    font-size: 24px !important;
+                    line-height: 1 !important;
+                    color: #ffffff !important;
+                }
+
+                .xqv-stage-listeners small {
+                    font-size: 11px !important;
+                    color: rgba(240, 242, 255, .8) !important;
+                }
+
+                .xqv-stage-master-toggle {
+                    width: 58px !important;
+                    height: 58px !important;
+                    min-width: 58px !important;
+                    min-height: 58px !important;
+                    display: inline-flex !important;
+                    align-items: center !important;
+                    justify-content: center !important;
+                    border-radius: 18px !important;
+                    border: 1px solid rgba(255, 255, 255, .15) !important;
+                    background: linear-gradient(180deg, rgba(11, 27, 64, .96), rgba(7, 17, 45, .96)) !important;
+                    box-shadow: 0 12px 22px rgba(6, 10, 30, .28) !important;
+                }
+
+                .xqv-stage-master-toggle > .fa {
+                    color: #f6fbff !important;
+                    font-size: 26px !important;
+                    text-align: center !important;
+                }
+
+                .xqv-stage-track > .prod {
+                    float: none !important;
+                    position: relative !important;
+                    top: auto !important;
+                    right: auto !important;
+                    left: auto !important;
+                    width: 78px !important;
+                    min-width: 78px !important;
+                    height: 92px !important;
+                    min-height: 92px !important;
+                    margin: 0 !important;
+                    padding: 9px 6px 12px !important;
+                    border-radius: 26px !important;
+                    border: 2px solid rgba(255, 255, 255, .34) !important;
+                    background-color: rgba(8, 15, 42, .34) !important;
                     background-size: cover !important;
                     background-position: center center !important;
                     background-repeat: no-repeat !important;
+                    color: #ffffff !important;
+                    display: inline-flex !important;
+                    flex-direction: column !important;
+                    align-items: center !important;
+                    justify-content: center !important;
+                    gap: 3px !important;
+                    overflow: visible !important;
+                    isolation: isolate;
+                    transition: transform .18s ease, box-shadow .18s ease, filter .18s ease, border-color .18s ease;
                 }
 
-                .xqv-micbar .prod::before,
-                .xqv-micbar .prod::after {
+                .xqv-stage-track > .prod::before,
+                .xqv-stage-track > .prod::after {
                     content: "";
                     position: absolute;
                     inset: -6px;
-                    border-radius: 16px;
+                    border-radius: 30px;
                     pointer-events: none;
                     opacity: 0;
                     transform: scale(.92);
@@ -868,51 +989,157 @@
                     z-index: 0;
                 }
 
-                .xqv-micbar .prod>.fa-microphone,
-                .xqv-micbar .prod>hr,
-                .xqv-micbar .prod>.number,
-                .xqv-micbar .prod>.ismute,
-                .xqv-micbar .prod>.evant {
+                .xqv-stage-track > .prod > .ismute,
+                .xqv-stage-track > .prod > .evant,
+                .xqv-stage-track > .prod > .xqv-slot-number,
+                .xqv-stage-track > .prod > .xqv-slot-icon,
+                .xqv-stage-track > .prod > #name,
+                .xqv-stage-track > .prod > .xqv-slot-state {
                     position: relative;
                     z-index: 2;
                 }
 
-                .xqv-micbar .prod>.evant {
-                    position: absolute;
-                    inset: 0;
-                    display: block;
-                    width: 100%;
-                    height: 100% !important;
+                .xqv-stage-track > .prod > hr {
+                    display: none !important;
+                }
+
+                .xqv-stage-track > .prod > .xqv-slot-number {
+                    position: absolute !important;
+                    top: -8px !important;
+                    right: -7px !important;
+                    width: 24px !important;
+                    height: 24px !important;
+                    display: inline-flex !important;
+                    align-items: center !important;
+                    justify-content: center !important;
+                    border-radius: 999px !important;
+                    background: rgba(7, 16, 40, .92) !important;
+                    border: 1px solid rgba(255, 255, 255, .22) !important;
+                    box-shadow: 0 6px 16px rgba(4, 10, 28, .24) !important;
+                }
+
+                .xqv-stage-track > .prod > .xqv-slot-number .number,
+                .xqv-stage-track > .prod > .number {
+                    display: inline-flex !important;
+                    align-items: center !important;
+                    justify-content: center !important;
+                    color: #ffffff !important;
+                    font-size: 11px !important;
+                    line-height: 1 !important;
+                }
+
+                .xqv-stage-track > .prod > .xqv-slot-icon {
+                    font-size: 24px !important;
+                    color: #f5f7ff !important;
+                    text-align: center !important;
+                    margin-top: 2px !important;
+                    transition: opacity .16s ease, transform .16s ease;
+                }
+
+                .xqv-stage-track > .prod > #name {
+                    display: inline-block !important;
+                    max-width: 100% !important;
+                    padding: 2px 8px !important;
+                    border-radius: 999px !important;
+                    background: rgba(5, 10, 28, .58) !important;
+                    color: #fff !important;
+                    font-size: 12px !important;
+                    line-height: 1.35 !important;
+                    text-align: center !important;
+                    white-space: nowrap !important;
+                    overflow: hidden !important;
+                    text-overflow: ellipsis !important;
+                }
+
+                .xqv-stage-track > .prod > .xqv-slot-state {
+                    display: inline-block !important;
+                    max-width: 100% !important;
+                    color: rgba(245, 248, 255, .76) !important;
+                    font-size: 10px !important;
+                    line-height: 1.2 !important;
+                    text-align: center !important;
+                    white-space: nowrap !important;
+                    overflow: hidden !important;
+                    text-overflow: ellipsis !important;
+                }
+
+                .xqv-stage-track > .prod > .evant {
+                    position: absolute !important;
+                    inset: 0 !important;
+                    display: none;
                     cursor: pointer;
                 }
 
-                .xqv-micbar .prod>.evant>#name {
-                    pointer-events: none;
+                .xqv-stage-track > .prod #showpf {
+                    z-index: 10060 !important;
+                    top: calc(100% + 6px) !important;
+                    left: 50% !important;
+                    right: auto !important;
+                    margin-top: 0 !important;
+                    margin-left: 0 !important;
+                    transform: translateX(-50%) !important;
                 }
 
-                .xqv-micbar .prod #showpf,
-                .xqv-micbar .prod #showpf * {
+                .xqv-stage-track > .prod #showpf,
+                .xqv-stage-track > .prod #showpf * {
                     pointer-events: auto;
                 }
 
-                .xqv-micbar .prod.is_speaking {
+                .xqv-stage-track > .prod.slot-empty {
+                    background-image: none !important;
+                    background-color: rgba(255, 255, 255, .09) !important;
+                }
+
+                .xqv-stage-track > .prod.slot-empty > #name,
+                .xqv-stage-track > .prod.slot-empty > .xqv-slot-state {
+                    color: #f6fbff !important;
+                }
+
+                .xqv-stage-track > .prod.slot-locked {
+                    background-image: none !important;
+                    background-color: rgba(21, 18, 39, .86) !important;
+                    border-color: rgba(255, 207, 118, .58) !important;
+                }
+
+                .xqv-stage-track > .prod.slot-locked > .xqv-slot-icon {
+                    color: #ffd88d !important;
+                }
+
+                .xqv-stage-track > .prod.slot-occupied {
+                    border-color: rgba(255, 255, 255, .92) !important;
+                    box-shadow:
+                        inset 0 -36px 34px rgba(7, 11, 29, .86),
+                        0 12px 24px rgba(9, 14, 38, .22);
+                }
+
+                .xqv-stage-track > .prod.slot-occupied > .xqv-slot-icon {
+                    opacity: 0;
+                    transform: scale(.62);
+                }
+
+                .xqv-stage-track > .prod.slot-occupied > #name {
+                    background: rgba(4, 9, 26, .78) !important;
+                }
+
+                .xqv-stage-track > .prod.is_speaking {
                     box-shadow: none !important;
                     animation: none !important;
                 }
 
-                .xqv-micbar .prod.speaking-gold,
-                .xqv-micbar .prod.stage-speaking-live {
-                    z-index: 2;
-                    transform: translateY(-1px);
+                .xqv-stage-track > .prod.speaking-gold,
+                .xqv-stage-track > .prod.stage-speaking-live {
+                    z-index: 3;
+                    transform: translateY(-2px);
                     box-shadow:
                         0 0 0 2px rgba(255, 215, 120, .95),
-                        0 0 16px rgba(255, 196, 72, .55),
-                        0 0 30px rgba(255, 166, 0, .28);
+                        0 0 18px rgba(255, 196, 72, .55),
+                        0 0 34px rgba(255, 166, 0, .28),
+                        inset 0 -36px 34px rgba(7, 11, 29, .86);
                     filter: saturate(1.08);
                 }
 
-                .xqv-micbar .prod.speaking-gold::before,
-                .xqv-micbar .prod.stage-speaking-live::before {
+                .xqv-stage-track > .prod.speaking-gold::before,
+                .xqv-stage-track > .prod.stage-speaking-live::before {
                     opacity: 1;
                     transform: scale(1);
                     border: 2px solid rgba(255, 214, 102, .72);
@@ -920,8 +1147,8 @@
                     animation: xqvSpeakerWaveOuter 1.4s ease-out infinite;
                 }
 
-                .xqv-micbar .prod.speaking-gold::after,
-                .xqv-micbar .prod.stage-speaking-live::after {
+                .xqv-stage-track > .prod.speaking-gold::after,
+                .xqv-stage-track > .prod.stage-speaking-live::after {
                     opacity: 1;
                     transform: scale(1);
                     border: 1px solid rgba(255, 241, 184, .9);
@@ -929,14 +1156,48 @@
                     animation: xqvSpeakerWaveInner 1.4s ease-out infinite .28s;
                 }
 
-                .xqv-micbar .prod.speaking-gold .fa-microphone,
-                .xqv-micbar .prod.speaking-gold .number,
-                .xqv-micbar .prod.speaking-gold #name,
-                .xqv-micbar .prod.stage-speaking-live .fa-microphone,
-                .xqv-micbar .prod.stage-speaking-live .number,
-                .xqv-micbar .prod.stage-speaking-live #name {
+                .xqv-stage-track > .prod.speaking-gold > #name,
+                .xqv-stage-track > .prod.stage-speaking-live > #name,
+                .xqv-stage-track > .prod.speaking-gold > .xqv-slot-state,
+                .xqv-stage-track > .prod.stage-speaking-live > .xqv-slot-state {
                     color: #fff5cf !important;
                     text-shadow: 0 0 8px rgba(255, 214, 91, .85), 0 0 16px rgba(255, 180, 0, .35) !important;
+                }
+
+                @media (max-width: 720px) {
+                    #room > .qzbcx,
+                    #room > .xqv-micbar,
+                    #room > [data-micbar="live"] {
+                        height: 164px !important;
+                        min-height: 164px !important;
+                    }
+
+                    #room > .qzbcx > .xqv-stage-shell,
+                    #room > .xqv-micbar > .xqv-stage-shell,
+                    #room > [data-micbar="live"] > .xqv-stage-shell {
+                        gap: 10px !important;
+                    }
+
+                    .xqv-stage-track {
+                        gap: 8px;
+                        padding: 12px 10px;
+                    }
+
+                    .xqv-stage-track > .prod {
+                        width: 64px !important;
+                        min-width: 64px !important;
+                        height: 84px !important;
+                        min-height: 84px !important;
+                        padding: 8px 4px 10px !important;
+                    }
+
+                    .xqv-stage-track > .prod > #name {
+                        font-size: 11px !important;
+                    }
+
+                    .xqv-stage-summary {
+                        min-width: 58px;
+                    }
                 }
 
                 @keyframes xqvSpeakerWaveOuter {
@@ -2564,14 +2825,15 @@ data-toggle="tab" data-target="#topWall3" class="border btn fl" aria-expanded="t
         </div>
     </x>
     <x id="qzbcx" data-mic-template="main" style="display: none;">
-        <div style="position: absolute; top: 0;">
-            <span id="maice" class="fitimg prod before" data="1">
+        <div class="xqv-stage-shell">
+            <div class="xqv-stage-track">
+            <span id="maice" class="fitimg prod before slot-empty" data="1" data-slot-state="empty">
                 <div class="ismute"></div>
-                <div class="evant" style="display: none; height: 45px;">
-                    <!-- <i class="fa fa-volume-up" aria-hidden="true"></i> -->
-                    <!-- <hr style="margin: 0;border-top-color: #d9534f;"> -->
-                    <span id="name"
-                        style="position: relative; color: #fff; top: 45px; display: block; font-size: 12px !important; background: #000;"></span>
+                <span class="xqv-slot-number"><span class="number">1</span></span>
+                <span class="fa fa-microphone xqv-slot-icon"></span>
+                <span id="name" class="xqv-slot-name">فارغ</span>
+                <span class="xqv-slot-state">متاح للصعود</span>
+                <div class="evant" style="display: none;">
                     <div id="showpf"
                         style="position: absolute; display: none; background: gray; margin-top: 45px; z-index: 1; padding: 5px; margin-left: -23px; border-radius: 10px;">
                         <i class="stopmic btn btn-danger"
@@ -2581,17 +2843,15 @@ data-toggle="tab" data-target="#topWall3" class="border btn fl" aria-expanded="t
                             البروفايل</i>
                     </div>
                 </div>
-                <span class="fa fa-microphone"></span>
                 <hr />
-                <span class="number">1</span>
             </span>
-            <span id="maice" class="fitimg prod before" data="2">
+            <span id="maice" class="fitimg prod before slot-empty" data="2" data-slot-state="empty">
                 <div class="ismute"></div>
-                <div class="evant" style="display: none; height: 45px;">
-                    <!-- <i class="fa fa-volume-up" aria-hidden="true"></i> -->
-                    <!-- <hr style="margin: 0;border-top-color: #d9534f;"> -->
-                    <span id="name"
-                        style="position: relative; color: #fff; top: 45px; display: block; font-size: 12px !important; background: #000;"></span>
+                <span class="xqv-slot-number"><span class="number">2</span></span>
+                <span class="fa fa-microphone xqv-slot-icon"></span>
+                <span id="name" class="xqv-slot-name">فارغ</span>
+                <span class="xqv-slot-state">متاح للصعود</span>
+                <div class="evant" style="display: none;">
                     <div id="showpf"
                         style="position: absolute; display: none; background: gray; margin-top: 45px; z-index: 1; padding: 5px; margin-left: -23px; border-radius: 10px;">
                         <i class="stopmic btn btn-danger"
@@ -2601,17 +2861,15 @@ data-toggle="tab" data-target="#topWall3" class="border btn fl" aria-expanded="t
                             البروفايل</i>
                     </div>
                 </div>
-                <span class="fa fa-microphone"></span>
                 <hr />
-                <span class="number">2</span>
             </span>
-            <span id="maice" class="fitimg prod before" data="3">
+            <span id="maice" class="fitimg prod before slot-empty" data="3" data-slot-state="empty">
                 <div class="ismute"></div>
-                <div class="evant" style="display: none; height: 45px;">
-                    <!-- <i class="fa fa-volume-up" aria-hidden="true"></i> -->
-                    <!-- <hr style="margin: 0;border-top-color: #d9534f;"> -->
-                    <span id="name"
-                        style="position: relative; color: #fff; display: block; top: 45px; font-size: 12px !important; background: #000;"></span>
+                <span class="xqv-slot-number"><span class="number">3</span></span>
+                <span class="fa fa-microphone xqv-slot-icon"></span>
+                <span id="name" class="xqv-slot-name">فارغ</span>
+                <span class="xqv-slot-state">متاح للصعود</span>
+                <div class="evant" style="display: none;">
                     <div id="showpf"
                         style="position: absolute; display: none; background: gray; margin-top: 45px; z-index: 1; padding: 5px; margin-left: -23px; border-radius: 10px;">
                         <i class="stopmic btn btn-danger"
@@ -2621,17 +2879,15 @@ data-toggle="tab" data-target="#topWall3" class="border btn fl" aria-expanded="t
                             البروفايل</i>
                     </div>
                 </div>
-                <span class="fa fa-microphone"></span>
                 <hr />
-                <span class="number">3</span>
             </span>
-            <span id="maice" class="fitimg prod before" data="4">
+            <span id="maice" class="fitimg prod before slot-empty" data="4" data-slot-state="empty">
                 <div class="ismute"></div>
-                <div class="evant" style="display: none; height: 45px;">
-                    <!-- <i class="fa fa-volume-up" aria-hidden="true"></i> -->
-                    <!-- <hr style="margin: 0;border-top-color: #d9534f;"> -->
-                    <span id="name"
-                        style="position: relative; color: #fff; top: 45px; display: block; font-size: 12px !important; background: #000;"></span>
+                <span class="xqv-slot-number"><span class="number">4</span></span>
+                <span class="fa fa-microphone xqv-slot-icon"></span>
+                <span id="name" class="xqv-slot-name">فارغ</span>
+                <span class="xqv-slot-state">متاح للصعود</span>
+                <div class="evant" style="display: none;">
                     <div id="showpf"
                         style="position: absolute; display: none; background: gray; margin-top: 45px; z-index: 1; padding: 5px; margin-left: -23px; border-radius: 10px;">
                         <i class="stopmic btn btn-danger"
@@ -2641,17 +2897,15 @@ data-toggle="tab" data-target="#topWall3" class="border btn fl" aria-expanded="t
                             البروفايل</i>
                     </div>
                 </div>
-                <span class="fa fa-microphone"></span>
                 <hr />
-                <span class="number">4</span>
             </span>
-            <span id="maice" class="fitimg prod before" data="5">
+            <span id="maice" class="fitimg prod before slot-empty" data="5" data-slot-state="empty">
                 <div class="ismute"></div>
-                <div class="evant" style="display: none; height: 45px;">
-                    <!-- <i class="fa fa-volume-up" aria-hidden="true"></i> -->
-                    <!-- <hr style="margin: 0;border-top-color: #d9534f;"> -->
-                    <span id="name"
-                        style="position: relative; color: #fff; top: 45px; display: block; font-size: 12px !important; background: #000;"></span>
+                <span class="xqv-slot-number"><span class="number">5</span></span>
+                <span class="fa fa-microphone xqv-slot-icon"></span>
+                <span id="name" class="xqv-slot-name">فارغ</span>
+                <span class="xqv-slot-state">متاح للصعود</span>
+                <div class="evant" style="display: none;">
                     <div id="showpf"
                         style="position: absolute; display: none; background: gray; margin-top: 45px; z-index: 1; padding: 5px; margin-left: -23px; border-radius: 10px;">
                         <i class="stopmic btn btn-danger"
@@ -2661,15 +2915,20 @@ data-toggle="tab" data-target="#topWall3" class="border btn fl" aria-expanded="t
                             البروفايل</i>
                     </div>
                 </div>
-                <span class="fa fa-microphone"></span>
                 <hr />
-                <span class="number">5</span>
             </span>
-
-            <span class="fitimg prods" onclick="mutedall()" style="position: absolute; right: 5px; border-radius: 50%;">
+            </div>
+            <div class="xqv-stage-summary">
+            <span class="fitimg prods xqv-stage-master-toggle" onclick="mutedall()" title="كتم أو تشغيل جميع الأصوات من جهتك">
                 <div class="ismute"></div>
                 <span class="fa fa-volume-up"></span>
             </span>
+            <div class="xqv-stage-listeners">
+                <span class="fa fa-eye"></span>
+                <strong data-stage-listeners>0</strong>
+                <small>مستمع</small>
+            </div>
+            </div>
         </div>
     </x>
     <audio style="display: none;" id="audio" src="private-bip.mp3" type="audio/mpeg"></audio>

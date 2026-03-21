@@ -912,6 +912,9 @@ function ondata(cmd, data) {
                             updateRoomHeader();
                         }
                         schedulePresencePanelsRefresh(true);
+                        if (typeof window.__appRealRefreshStageAudience === "function") {
+                            window.__appRealRefreshStageAudience();
+                        }
                     }
                     renderUlistBatch(0);
                 };
@@ -938,6 +941,9 @@ function ondata(cmd, data) {
                     syncRoomCountLocal(removedRoomId);
                     updateRoomHeader();
                     schedulePresencePanelsRefresh(true);
+                    if (typeof window.__appRealRefreshStageAudience === "function") {
+                        window.__appRealRefreshStageAudience();
+                    }
                 }
                 break;
             case "u+":
@@ -962,6 +968,9 @@ function ondata(cmd, data) {
                     syncRoomCountLocal(data.roomid);
                     updateRoomHeader();
                     schedulePresencePanelsRefresh(true);
+                    if (typeof window.__appRealRefreshStageAudience === "function") {
+                        window.__appRealRefreshStageAudience();
+                    }
                 }
                 break;
             case "ur":
@@ -1116,6 +1125,9 @@ function ondata(cmd, data) {
             case "presence_sync":
                 if (myid && data && typeof data === "object") {
                     applyPresenceSync(data);
+                    if (typeof window.__appRealRefreshStageAudience === "function") {
+                        window.__appRealRefreshStageAudience();
+                    }
                 }
                 break;
             case "u^":
@@ -1143,6 +1155,9 @@ function ondata(cmd, data) {
                     }
                     var ou = getuser(data.id);
                     updateu(data.id, ou);
+                    if (typeof window.__appRealRefreshStageAudience === "function") {
+                        window.__appRealRefreshStageAudience();
+                    }
                     if (ou.topic != data.topic || ou.power != data.power || ou.roomid != data.roomid) {
                         needUpdate = true;
                     }
