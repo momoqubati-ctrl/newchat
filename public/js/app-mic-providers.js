@@ -7,6 +7,32 @@ var __jitsiConferenceJoined = false;
 var __jitsiLastParticipantCount = 0;
 var __jitsiPendingLocalAudioEnabled = false;
 
+function waitForManagedStageAudioReady(provider, timeoutMs) {
+    var providerName = String(provider || "").toUpperCase();
+    var maxWait = Math.max(500, parseInt(timeoutMs, 10) || 5000);
+    return new Promise(function (resolve) {
+        var startedAt = Date.now();
+        (function poll() {
+            if (providerName === "JITSI") {
+                if (__jitsiConferenceJoined) {
+                    resolve(true);
+                    return;
+                }
+            } else if (providerName === "LIVEKIT") {
+                if (typeof livekitLocalTrack !== "undefined" && livekitLocalTrack) {
+                    resolve(true);
+                    return;
+                }
+            }
+            if (Date.now() - startedAt >= maxWait) {
+                resolve(false);
+                return;
+            }
+            setTimeout(poll, 150);
+        })();
+    });
+}
+
 function normalizeMicProviderName(value) {
     var raw = String(value || "").trim().toUpperCase();
     return raw === "JITSI" ? "JITSI" : "LIVEKIT";
@@ -133,7 +159,7 @@ async function main(xxx) {
     try {
         var iframe = typeof jitsiApi.getIFrame === "function" ? jitsiApi.getIFrame() : null;
         if (iframe) {
-            iframe.setAttribute("allow", "microphone; camera; autoplay; display-capture; clipboard-write; fullscreen; speaker-selection");
+            iframe.setAttribute("allow", "microphone; camera; autoplay; display-capture; clipboard-write; fullscreen");
         }
     } catch (iframeErr) {
         console.error("Jitsi iframe permission setup failed:", iframeErr);

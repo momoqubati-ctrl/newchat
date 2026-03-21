@@ -1308,7 +1308,7 @@ function shouldUseLegacyStageRtc() {
         provider = String(window.MIC_PROVIDER).trim().toUpperCase();
     }
     if (provider === "JITSI") {
-        return !(typeof jitsiApi !== "undefined" && jitsiApi);
+        return !(typeof __jitsiConferenceJoined !== "undefined" && __jitsiConferenceJoined);
     }
     if (provider === "LIVEKIT") {
         return !(typeof livekitLocalTrack !== "undefined" && livekitLocalTrack);

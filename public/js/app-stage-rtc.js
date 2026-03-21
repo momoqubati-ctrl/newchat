@@ -205,6 +205,12 @@ async function ensureManagedStageAudioReady() {
     if (typeof joinRoom === "function") {
         await joinRoom();
     }
+    if (typeof waitForManagedStageAudioReady === "function") {
+        var ready = await waitForManagedStageAudioReady(provider, 5000);
+        if (!ready) {
+            return false;
+        }
+    }
     return !shouldUseLegacyStageRtc();
 }
 function fmute(e) {
