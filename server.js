@@ -4310,6 +4310,7 @@ function buildPresenceMetaFromUserRow(userRow) {
     if (!userRow || !userRow.id) {
         return null;
     }
+    const metaTs = Math.max(0, parseInt(userRow.meta_ts, 10) || 0) || Date.now();
     return {
         bg: userRow.bg,
         co: userRow.co,
@@ -4324,6 +4325,8 @@ function buildPresenceMetaFromUserRow(userRow) {
         mcol: userRow.mcol,
         msg: userRow.msg,
         istolk: userRow.istolk,
+        username: String(userRow.username || ""),
+        rank: String(userRow.rank || userRow.power || ""),
         power: userRow.power,
         rep: userRow.rep,
         coin: Math.max(0, parseInt(userRow.coin, 10) || 0),
@@ -4341,7 +4344,12 @@ function buildPresenceMetaFromUserRow(userRow) {
         site_badge: userRow.site_badge || "",
         pich: userRow.pich,
         topic: userRow.topic,
-        ucol: userRow.ucol
+        ucol: userRow.ucol,
+        busy: userRow.busy === true,
+        alerts: userRow.alerts === true,
+        nopmcall: userRow.nopmcall === true,
+        nopmvideocall: userRow.nopmvideocall === true,
+        meta_ts: metaTs
     };
 }
 
@@ -4754,44 +4762,114 @@ function comparePresencePriorityServer(a, b) {
     return score(a) - score(b);
 }
 
+function hasFastPresenceSessionMeta(rawRow) {
+    if (!rawRow || !rawRow.id) {
+        return false;
+    }
+    return rawRow.meta_ts != null &&
+        rawRow.username !== undefined &&
+        rawRow.rank !== undefined &&
+        rawRow.busy !== undefined &&
+        rawRow.alerts !== undefined &&
+        rawRow.nopmcall !== undefined &&
+        rawRow.nopmvideocall !== undefined;
+}
+
+function mergeResolvedPresenceRow(rawRow, sessionMeta) {
+    const mergedSessionMeta = sessionMeta || null;
+    if (!rawRow || !rawRow.id) {
+        return null;
+    }
+    return Object.assign({}, rawRow, mergedSessionMeta || {}, {
+        id: String(rawRow.id || ""),
+        uid: String((mergedSessionMeta && mergedSessionMeta.uid) || rawRow.uid || ""),
+        lid: String((mergedSessionMeta && mergedSessionMeta.lid) || rawRow.lid || ""),
+        idreg: String((mergedSessionMeta && mergedSessionMeta.idreg) || rawRow.idreg || ""),
+        topic: String((mergedSessionMeta && mergedSessionMeta.topic) || rawRow.topic || ""),
+        username: String((mergedSessionMeta && mergedSessionMeta.username) || rawRow.username || ""),
+        pic: String((mergedSessionMeta && mergedSessionMeta.pic) || rawRow.pic || "pic.png"),
+        pich: String((mergedSessionMeta && mergedSessionMeta.pich) || rawRow.pich || ""),
+        rank: String(
+            (mergedSessionMeta && (mergedSessionMeta.rank || mergedSessionMeta.power)) ||
+            rawRow.rank ||
+            rawRow.power ||
+            ""
+        ),
+        power: String(
+            (mergedSessionMeta && (mergedSessionMeta.power || mergedSessionMeta.rank)) ||
+            rawRow.power ||
+            rawRow.rank ||
+            ""
+        ),
+        roomid: mergedSessionMeta && mergedSessionMeta.roomid != null
+            ? mergedSessionMeta.roomid
+            : (rawRow.roomid == null || rawRow.roomid === "" ? null : String(rawRow.roomid)),
+        islogin: String((mergedSessionMeta && mergedSessionMeta.islogin) || rawRow.islogin || ""),
+        bg: String((mergedSessionMeta && mergedSessionMeta.bg) || rawRow.bg || ""),
+        ucol: String((mergedSessionMeta && mergedSessionMeta.ucol) || rawRow.ucol || ""),
+        mcol: String((mergedSessionMeta && mergedSessionMeta.mcol) || rawRow.mcol || ""),
+        stat: mergedSessionMeta && mergedSessionMeta.stat != null
+            ? (parseInt(mergedSessionMeta.stat, 10) || 0)
+            : (parseInt(rawRow.stat, 10) || 0),
+        offline: (mergedSessionMeta && mergedSessionMeta.offline === true) || rawRow.offline === true,
+        yp: String((mergedSessionMeta && mergedSessionMeta.yp) || rawRow.yp || ""),
+        ico: String((mergedSessionMeta && mergedSessionMeta.ico) || rawRow.ico || ""),
+        them: String((mergedSessionMeta && mergedSessionMeta.them) || rawRow.them || ""),
+        cover: String((mergedSessionMeta && mergedSessionMeta.cover) || rawRow.cover || ""),
+        gift_ico: String((mergedSessionMeta && mergedSessionMeta.gift_ico) || rawRow.gift_ico || ""),
+        msg: String((mergedSessionMeta && mergedSessionMeta.msg) || rawRow.msg || ""),
+        busy: mergedSessionMeta ? mergedSessionMeta.busy === true : rawRow.busy === true,
+        alerts: mergedSessionMeta ? mergedSessionMeta.alerts === true : rawRow.alerts === true,
+        nopmcall: mergedSessionMeta ? mergedSessionMeta.nopmcall === true : rawRow.nopmcall === true,
+        nopmvideocall: mergedSessionMeta ? mergedSessionMeta.nopmvideocall === true : rawRow.nopmvideocall === true,
+        rep: mergedSessionMeta && mergedSessionMeta.rep != null
+            ? Math.max(0, parseInt(mergedSessionMeta.rep, 10) || 0)
+            : Math.max(0, parseInt(rawRow.rep, 10) || 0),
+        coin: mergedSessionMeta && mergedSessionMeta.coin != null
+            ? Math.max(0, parseInt(mergedSessionMeta.coin, 10) || 0)
+            : Math.max(0, parseInt(rawRow.coin, 10) || 0),
+        evaluation: mergedSessionMeta && mergedSessionMeta.evaluation != null
+            ? Math.max(0, parseInt(mergedSessionMeta.evaluation, 10) || 0)
+            : Math.max(0, parseInt(rawRow.evaluation, 10) || 0),
+        site_badge_id: String(
+            (mergedSessionMeta && mergedSessionMeta.site_badge_id) ||
+            rawRow.site_badge_id ||
+            ""
+        ).trim(),
+        site_badge: (mergedSessionMeta && mergedSessionMeta.site_badge) || rawRow.site_badge || "",
+        meta_ts: Math.max(
+            0,
+            parseInt((mergedSessionMeta && mergedSessionMeta.meta_ts) || rawRow.meta_ts, 10) || 0
+        )
+    });
+}
+
 async function buildResolvedPresenceRows() {
     const rows = await getPresenceRowsSnapshot();
-    const mergedRows = await Promise.all(rows.map(async function (rawRow) {
+    const mergedRows = new Array(rows.length);
+    const deferredIndexes = [];
+    for (let rowIndex = 0; rowIndex < rows.length; rowIndex += 1) {
+        const rawRow = rows[rowIndex];
         if (!rawRow || !rawRow.id) {
-            return null;
+            mergedRows[rowIndex] = null;
+            continue;
         }
-        const sessionMeta = await getUserSessionMetaForSnapshot(rawRow.id);
-        if (!sessionMeta) {
-            return rawRow;
+        if (hasFastPresenceSessionMeta(rawRow)) {
+            mergedRows[rowIndex] = mergeResolvedPresenceRow(rawRow, rawRow);
+            continue;
         }
-        return Object.assign({}, rawRow, sessionMeta, {
-            uid: sessionMeta.uid || rawRow.uid || "",
-            idreg: sessionMeta.idreg || rawRow.idreg,
-            topic: sessionMeta.topic || rawRow.topic,
-            pic: sessionMeta.pic || rawRow.pic,
-            pich: sessionMeta.pich || rawRow.pich,
-            islogin: sessionMeta.islogin || rawRow.islogin,
-            roomid: sessionMeta.roomid == null ? rawRow.roomid : sessionMeta.roomid,
-            power: sessionMeta.power || sessionMeta.rank || rawRow.power,
-            rep: sessionMeta.rep,
-            coin: sessionMeta.coin,
-            evaluation: sessionMeta.evaluation,
-            ico: sessionMeta.ico,
-            them: sessionMeta.them,
-            cover: sessionMeta.cover,
-            gift_ico: sessionMeta.gift_ico,
-            msg: sessionMeta.msg,
-            bg: sessionMeta.bg || rawRow.bg,
-            ucol: sessionMeta.ucol || rawRow.ucol,
-            mcol: sessionMeta.mcol || rawRow.mcol,
-            stat: sessionMeta.stat == null ? rawRow.stat : sessionMeta.stat,
-            offline: sessionMeta.offline === true || rawRow.offline === true,
-            yp: sessionMeta.yp || rawRow.yp,
-            site_badge_id: sessionMeta.site_badge_id || rawRow.site_badge_id || "",
-            site_badge: sessionMeta.site_badge || rawRow.site_badge || "",
-            meta_ts: sessionMeta.meta_ts || rawRow.meta_ts || 0
-        });
-    }));
+        deferredIndexes.push(rowIndex);
+    }
+    if (deferredIndexes.length) {
+        const deferredRows = await Promise.all(deferredIndexes.map(async function (rowIndex) {
+            const rawRow = rows[rowIndex];
+            const sessionMeta = await getUserSessionMetaForSnapshot(rawRow.id);
+            return mergeResolvedPresenceRow(rawRow, sessionMeta);
+        }));
+        for (let deferredIndex = 0; deferredIndex < deferredIndexes.length; deferredIndex += 1) {
+            mergedRows[deferredIndexes[deferredIndex]] = deferredRows[deferredIndex];
+        }
+    }
     const preferredByIdentity = new Map();
     for (let i = 0; i < mergedRows.length; i += 1) {
         const merged = mergedRows[i];
