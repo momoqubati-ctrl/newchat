@@ -307,9 +307,7 @@ function Tsend() {
     };
     if (shouldUseOptimisticRoomEcho(myroom)) {
         renderPendingRoomLocalEcho(m, traceMeta);
-        (window.requestAnimationFrame || function (cb) { return setTimeout(cb, 16); })(function () {
-            send("msg", outgoingPayload);
-        });
+        send("msg", outgoingPayload);
     } else {
         send("msg", outgoingPayload);
     }
