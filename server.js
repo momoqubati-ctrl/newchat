@@ -4934,25 +4934,29 @@ if (SOCKET_DIAG_ENABLED) {
     }
 }
 
+function resolveUploadedFileExtension(file) {
+    var extension = MIME_TYPES[file.mimetype];
+    if (!extension && file && typeof file.originalname === "string") {
+        var originalExt = path.extname(file.originalname || "").replace(".", "").toLowerCase();
+        if (originalExt) {
+            extension = originalExt;
+        }
+    }
+    if (!extension) {
+        extension = "jpg";
+    }
+    if (String(extension).includes("png")) {
+        extension = "jpg";
+    }
+    return extension;
+}
+
 const storage = multer.diskStorage({
     destination: (req, file, callback) => {
         callback(null, "uploads" + islink);
     },
     filename: (req, file, callback) => {
-        var extension = MIME_TYPES[file.mimetype];
-        if (!extension && file && typeof file.originalname === "string") {
-            var originalExt = path.extname(file.originalname || "").replace(".", "").toLowerCase();
-            if (originalExt) {
-                extension = originalExt;
-            }
-        }
-        if (!extension) {
-            extension = "jpg";
-        }
-        if (String(extension).includes("png")) {
-            extension = "jpg";
-        }
-        callback(null, Date.now() + "." + extension);
+        callback(null, Date.now() + "." + resolveUploadedFileExtension(file));
     },
 });
 
@@ -4985,6 +4989,20 @@ function replaceEktisar(data) {
 var upload = multer({
     storage: storage,
     limits: { fileSize: maxSize },
+}).single("photo");
+
+const TOPUP_RECEIPTS_DIR = path.join("uploads", "topup_receipts");
+const topupReceiptStorage = multer.diskStorage({
+    destination: (req, file, callback) => {
+        callback(null, TOPUP_RECEIPTS_DIR);
+    },
+    filename: (req, file, callback) => {
+        callback(null, "topup-" + Date.now() + "-" + crypto.randomBytes(4).toString("hex") + "." + resolveUploadedFileExtension(file));
+    }
+});
+const topupReceiptUpload = multer({
+    storage: topupReceiptStorage,
+    limits: { fileSize: maxSize }
 }).single("photo");
 
 function getname(data) {
@@ -5984,6 +6002,23 @@ function normalizeTopupOrderStatus(input) {
     return "pending";
 }
 
+function normalizeTopupReceiptPath(input) {
+    const value = String(input || "").trim();
+    const match = value.match(/^\/topup_receipts\/([A-Za-z0-9._-]+)$/);
+    if (!match || !match[1]) {
+        return "";
+    }
+    return "/topup_receipts/" + match[1];
+}
+
+function buildTopupReceiptAbsolutePath(receiptPath) {
+    const normalized = normalizeTopupReceiptPath(receiptPath);
+    if (!normalized) {
+        return "";
+    }
+    return path.join(TOPUP_RECEIPTS_DIR, path.basename(normalized));
+}
+
 function normalizeCoinPackageRow(row) {
     if (!row) {
         return null;
@@ -6032,6 +6067,8 @@ function normalizeTopupOrderRow(row) {
         payment_method_name: String(row.payment_method_name || ""),
         payment_method_account_name: String(row.payment_method_account_name || ""),
         payment_method_identifier: String(row.payment_method_identifier || ""),
+        receipt_path: normalizeTopupReceiptPath(row.receipt_path),
+        receipt_uploaded_at: parseInt(row.receipt_uploaded_at, 10) || 0,
         payment_reference: String(row.payment_reference || ""),
         payment_note: String(row.payment_note || ""),
         status: normalizeTopupOrderStatus(row.status),
@@ -6608,6 +6645,7 @@ function createTopupOrderAtomic(userRow, payload, sourceIp) {
     const packageId = parseInt(payload && payload.package_id, 10) || 0;
     const agentId = parseInt(payload && payload.agent_id, 10) || 0;
     const paymentMethodId = parseInt(payload && payload.payment_method_id, 10) || 0;
+    const receiptPath = normalizeTopupReceiptPath(payload && payload.receipt_path);
     const paymentReference = normalizeAgentText(payload && payload.payment_reference, 255);
     const paymentNote = normalizeAgentText(payload && payload.payment_note, 500);
     if (!userRow || !userRow.uid || !userRow.idreg) {
@@ -6628,6 +6666,16 @@ function createTopupOrderAtomic(userRow, payload, sourceIp) {
     if (paymentMethodId < 1) {
         const err = new Error("TOPUP_PAYMENT_METHOD_REQUIRED");
         err.code = "TOPUP_PAYMENT_METHOD_REQUIRED";
+        return Promise.reject(err);
+    }
+    if (!receiptPath) {
+        const err = new Error("TOPUP_RECEIPT_REQUIRED");
+        err.code = "TOPUP_RECEIPT_REQUIRED";
+        return Promise.reject(err);
+    }
+    if (!fs.existsSync(buildTopupReceiptAbsolutePath(receiptPath))) {
+        const err = new Error("TOPUP_RECEIPT_INVALID");
+        err.code = "TOPUP_RECEIPT_INVALID";
         return Promise.reject(err);
     }
     return db.transaction(async (tx) => {
@@ -6699,6 +6747,8 @@ function createTopupOrderAtomic(userRow, payload, sourceIp) {
             payment_method_name: normalizedPaymentMethod ? String(normalizedPaymentMethod.method_name || "") : "",
             payment_method_account_name: normalizedPaymentMethod ? String(normalizedPaymentMethod.account_name || "") : "",
             payment_method_identifier: normalizedPaymentMethod ? String(normalizedPaymentMethod.account_identifier || "") : "",
+            receipt_path: receiptPath,
+            receipt_uploaded_at: now,
             payment_reference: paymentReference,
             payment_note: paymentNote,
             status: "pending",
@@ -6713,6 +6763,9 @@ function createTopupOrderAtomic(userRow, payload, sourceIp) {
         }
         if (paymentReference) {
             eventNoteParts.push("المرجع: " + paymentReference);
+        }
+        if (receiptPath) {
+            eventNoteParts.push("سند مرفق");
         }
         if (paymentNote) {
             eventNoteParts.push(paymentNote);
@@ -7471,6 +7524,10 @@ if (!fs.existsSync("uploads/picroom")) {
 
 if (!fs.existsSync("uploads/sendfile")) {
     fs.mkdirSync("uploads/sendfile");
+}
+
+if (!fs.existsSync("uploads/topup_receipts")) {
+    fs.mkdirSync("uploads/topup_receipts");
 }
 
 if (!fs.existsSync("uploads/sico")) {
@@ -9034,6 +9091,62 @@ app.get(SECRET_COINS_API_PATH, function (req, res) {
     }
 });
 
+app.post("/wallet/topup-upload", function (req, res) {
+    try {
+        const tokenValue = String(req.query.token || "").trim();
+        if (!tokenValue) {
+            res.json({ err: true, msg: "غير مصرح" });
+            return;
+        }
+        UsersRepo.getByToken(tokenValue).then((userRow) => {
+            if (!userRow || !userRow.uid) {
+                res.json({ err: true, msg: "يجب تسجيل الدخول أولاً" });
+                return;
+            }
+            topupReceiptUpload(req, res, function (err) {
+                if (err) {
+                    console.log(err);
+                    res.json({ err: true, msg: "تعذر رفع سند الدفع" });
+                    return;
+                }
+                if (!req || !req.file || !req.file.filename) {
+                    res.json({ err: true, msg: "لم يتم اختيار ملف صالح" });
+                    return;
+                }
+                const mimeType = String(req.file.mimetype || "").toLowerCase();
+                const fileName = String(req.file.filename || "");
+                const allowedExt = /\.(jpg|jpeg|gif|png|bmp|webp|tiff)$/i;
+                const filePath = path.join(TOPUP_RECEIPTS_DIR, fileName);
+                if ((mimeType && mimeType.indexOf("image/") !== 0) || !allowedExt.test(fileName)) {
+                    try {
+                        if (fs.existsSync(filePath)) {
+                            fs.unlinkSync(filePath);
+                        }
+                    } catch (cleanupErr) {
+                        console.log(cleanupErr);
+                    }
+                    res.json({ err: true, msg: "يجب رفع صورة سند بصيغة مدعومة" });
+                    return;
+                }
+                res.json({
+                    err: false,
+                    msg: "تم رفع سند الدفع",
+                    data: {
+                        receipt_path: "/topup_receipts/" + fileName,
+                        receipt_uploaded_at: Date.now()
+                    }
+                });
+            });
+        }).catch((error) => {
+            console.log(error);
+            res.json({ err: true, msg: "تعذر التحقق من الجلسة" });
+        });
+    } catch (error) {
+        console.log(error);
+        res.status(500).json({ err: true, msg: "Server Error" });
+    }
+});
+
 app.get("/wallet/topup.nd", function (req, res) {
     try {
         const cmd = String(req.query.cmd || "").trim().toLowerCase();
@@ -9102,6 +9215,10 @@ app.get("/wallet/topup.nd", function (req, res) {
                     res.json({ err: true, msg: "الرجاء اختيار وسيلة الدفع" });
                     return;
                 }
+                if (err && err.code === "TOPUP_RECEIPT_REQUIRED") {
+                    res.json({ err: true, msg: "الرجاء رفع سند الدفع" });
+                    return;
+                }
                 if (err && err.code === "TOPUP_PACKAGE_NOT_FOUND") {
                     res.json({ err: true, msg: "الباقة غير موجودة" });
                     return;
@@ -9120,6 +9237,10 @@ app.get("/wallet/topup.nd", function (req, res) {
                 }
                 if (err && err.code === "TOPUP_PAYMENT_METHOD_NOT_FOUND") {
                     res.json({ err: true, msg: "وسيلة الدفع المختارة غير متاحة لهذا الوكيل" });
+                    return;
+                }
+                if (err && err.code === "TOPUP_RECEIPT_INVALID") {
+                    res.json({ err: true, msg: "سند الدفع المرفوع غير صالح" });
                     return;
                 }
                 if (err && err.code === "AGENT_NOT_FOUND") {

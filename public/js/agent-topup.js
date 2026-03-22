@@ -83,6 +83,14 @@
         return parts.join(" | ");
     }
 
+    function buildReceiptUrl(receiptPath) {
+        var value = $.trim(String(receiptPath || ""));
+        if (!value) {
+            return "";
+        }
+        return encodeURI(value);
+    }
+
     function getStatusLabel(status) {
         switch (String(status || "").toLowerCase()) {
             case "approved": return "تم الاعتماد";
@@ -354,6 +362,10 @@
             if (order.payment_method_name || order.payment_method_account_name || order.payment_method_identifier) {
                 item.append('<div class="agent-item-meta" style="color:#14517d;">وسيلة الدفع: ' + escapeHtml(buildMethodDisplay(order.payment_method_name, order.payment_method_account_name, order.payment_method_identifier) || "-") + "</div>");
             }
+            if (order.receipt_path) {
+                item.append('<div class="agent-item-meta"><a href="' + buildReceiptUrl(order.receipt_path) + '" target="_blank" rel="noopener">عرض سند الدفع</a></div>');
+                item.append('<div class="agent-item-meta"><a href="' + buildReceiptUrl(order.receipt_path) + '" target="_blank" rel="noopener"><img src="' + buildReceiptUrl(order.receipt_path) + '" alt="سند الدفع" style="max-width:100%;max-height:160px;border-radius:12px;border:1px solid #d8eaf6;"></a></div>');
+            }
             if (order.payment_note) {
                 item.append('<div class="agent-item-meta">' + escapeHtml(order.payment_note) + "</div>");
             }
@@ -383,6 +395,10 @@
             item.append('<div class="agent-item-meta">' + formatDateTime(order.requested_at) + (order.processed_at ? (" | المعالجة: " + formatDateTime(order.processed_at)) : "") + "</div>");
             if (order.payment_method_name || order.payment_method_account_name || order.payment_method_identifier) {
                 item.append('<div class="agent-item-meta" style="color:#14517d;">وسيلة الدفع: ' + escapeHtml(buildMethodDisplay(order.payment_method_name, order.payment_method_account_name, order.payment_method_identifier) || "-") + "</div>");
+            }
+            if (order.receipt_path) {
+                item.append('<div class="agent-item-meta"><a href="' + buildReceiptUrl(order.receipt_path) + '" target="_blank" rel="noopener">عرض سند الدفع</a></div>');
+                item.append('<div class="agent-item-meta"><a href="' + buildReceiptUrl(order.receipt_path) + '" target="_blank" rel="noopener"><img src="' + buildReceiptUrl(order.receipt_path) + '" alt="سند الدفع" style="max-width:100%;max-height:140px;border-radius:12px;border:1px solid #d8eaf6;"></a></div>');
             }
             if (order.reject_reason) {
                 item.append('<div class="agent-item-meta" style="color:#b91c1c;">سبب الرفض: ' + escapeHtml(order.reject_reason) + "</div>");

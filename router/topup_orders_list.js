@@ -49,6 +49,8 @@ class TopupOrdersRepo {
       payment_method_name VARCHAR(255) DEFAULT '',
       payment_method_account_name VARCHAR(255) DEFAULT '',
       payment_method_identifier VARCHAR(255) DEFAULT '',
+      receipt_path VARCHAR(255) DEFAULT '',
+      receipt_uploaded_at BIGINT DEFAULT 0,
       payment_reference VARCHAR(255) DEFAULT '',
       payment_note TEXT,
       status VARCHAR(32) DEFAULT 'pending',
@@ -69,13 +71,17 @@ class TopupOrdersRepo {
                 this.ensureColumnExists("payment_method_id", "BIGINT DEFAULT 0"),
                 this.ensureColumnExists("payment_method_name", "VARCHAR(255) DEFAULT ''"),
                 this.ensureColumnExists("payment_method_account_name", "VARCHAR(255) DEFAULT ''"),
-                this.ensureColumnExists("payment_method_identifier", "VARCHAR(255) DEFAULT ''")
+                this.ensureColumnExists("payment_method_identifier", "VARCHAR(255) DEFAULT ''"),
+                this.ensureColumnExists("receipt_path", "VARCHAR(255) DEFAULT ''"),
+                this.ensureColumnExists("receipt_uploaded_at", "BIGINT DEFAULT 0")
             ]).then(() => {
                 return Promise.all([
                     this.dao.run("UPDATE topup_orders SET payment_method_id = 0 WHERE payment_method_id IS NULL"),
                     this.dao.run("UPDATE topup_orders SET payment_method_name = '' WHERE payment_method_name IS NULL"),
                     this.dao.run("UPDATE topup_orders SET payment_method_account_name = '' WHERE payment_method_account_name IS NULL"),
-                    this.dao.run("UPDATE topup_orders SET payment_method_identifier = '' WHERE payment_method_identifier IS NULL")
+                    this.dao.run("UPDATE topup_orders SET payment_method_identifier = '' WHERE payment_method_identifier IS NULL"),
+                    this.dao.run("UPDATE topup_orders SET receipt_path = '' WHERE receipt_path IS NULL"),
+                    this.dao.run("UPDATE topup_orders SET receipt_uploaded_at = 0 WHERE receipt_uploaded_at IS NULL")
                 ]);
             });
         }).catch((err) => {
@@ -91,8 +97,8 @@ class TopupOrdersRepo {
         }
         const db = executor || this.dao;
         return db.run(
-            `INSERT INTO topup_orders (order_no,user_uid,user_idreg,user_topic,user_username,agent_id,agent_code,agent_name,agent_phone,agent_country_code,agent_city,package_id,package_title,package_coins,package_price_local,currency,package_country_code,package_city,payment_method_id,payment_method_name,payment_method_account_name,payment_method_identifier,payment_reference,payment_note,status,processed_by,processed_note,reject_reason,requested_at,processed_at,source_ip)
-             VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+            `INSERT INTO topup_orders (order_no,user_uid,user_idreg,user_topic,user_username,agent_id,agent_code,agent_name,agent_phone,agent_country_code,agent_city,package_id,package_title,package_coins,package_price_local,currency,package_country_code,package_city,payment_method_id,payment_method_name,payment_method_account_name,payment_method_identifier,receipt_path,receipt_uploaded_at,payment_reference,payment_note,status,processed_by,processed_note,reject_reason,requested_at,processed_at,source_ip)
+             VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
             [
                 data.order_no || "",
                 data.user_uid || "",
@@ -116,6 +122,8 @@ class TopupOrdersRepo {
                 data.payment_method_name || "",
                 data.payment_method_account_name || "",
                 data.payment_method_identifier || "",
+                data.receipt_path || "",
+                parseInt(data.receipt_uploaded_at, 10) || 0,
                 data.payment_reference || "",
                 data.payment_note || "",
                 data.status || "pending",

@@ -213,6 +213,14 @@ function buildTopupMethodDisplay(methodName, accountName, identifier) {
     return parts.join(" | ");
 }
 
+function buildTopupReceiptUrl(receiptPath) {
+    var value = $.trim(String(receiptPath || ""));
+    if (!value) {
+        return "";
+    }
+    return encodeURI(value);
+}
+
 function openCoinTopupModal() {
     if (!token) {
         alert("يجب تسجيل الدخول أولاً");
@@ -285,7 +293,42 @@ function renderCoinTopupPackages() {
         var methodMeta = $('<div style="font-size:12px;color:#14517d;background:#f4fbff;border:1px solid #d8eaf6;border-radius:10px;padding:8px;margin-top:6px;line-height:1.8;"></div>');
         var refInput = $('<input class="form-control" type="text" maxlength="120" placeholder="مرجع التحويل بعد الدفع" style="margin-top:8px;">');
         var noteInput = $('<input class="form-control" type="text" maxlength="180" placeholder="ملاحظة إضافية" style="margin-top:8px;">');
+        var fileInput = $('<input type="file" accept="image/*" style="display:none;">');
+        var receiptMeta = $('<div style="font-size:12px;color:#5f738e;background:#f8fafc;border:1px dashed #cbd5e1;border-radius:10px;padding:8px;margin-top:8px;line-height:1.8;">أرفق صورة سند الدفع قبل إرسال الطلب.</div>');
+        var receiptPreviewWrap = $('<div style="display:none;margin-top:8px;text-align:center;"></div>');
+        var receiptPreviewLink = $('<a target="_blank" rel="noopener"></a>');
+        var receiptPreviewImg = $('<img alt="سند الدفع" style="max-width:100%;max-height:160px;border-radius:12px;border:1px solid #d8eaf6;box-shadow:0 8px 20px rgba(15,79,123,0.08);">');
+        var receiptActions = $('<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;"></div>');
+        var receiptUploadBtn = $('<button class="btn btn-info fa fa-upload" type="button" style="margin-top:8px;">رفع سند الدفع</button>');
+        var receiptClearBtn = $('<button class="btn btn-default fa fa-times" type="button" style="margin-top:8px;display:none;">إزالة السند</button>');
         var button = $('<button class="btn btn-success fa fa-send" type="button" style="margin-top:8px;width:100%;">إرسال الطلب</button>');
+        var receiptState = {
+            path: "",
+            uploadedAt: 0,
+            uploading: false
+        };
+        receiptPreviewLink.append(receiptPreviewImg);
+        receiptPreviewWrap.append(receiptPreviewLink);
+        var updateReceiptUI = function () {
+            if (receiptState.path) {
+                var receiptUrl = buildTopupReceiptUrl(receiptState.path);
+                receiptMeta.css({ color: "#14517d", borderStyle: "solid", background: "#f4fbff" }).text("تم إرفاق سند الدفع. يمكنك تغييره أو إزالة السند قبل إرسال الطلب.");
+                receiptPreviewLink.attr("href", receiptUrl);
+                receiptPreviewImg.attr("src", receiptUrl);
+                receiptPreviewWrap.show();
+                receiptClearBtn.show();
+                receiptUploadBtn.text("تغيير السند");
+            } else {
+                receiptMeta.css({ color: "#5f738e", borderStyle: "dashed", background: "#f8fafc" }).text(receiptState.uploading ? "جاري رفع سند الدفع..." : "أرفق صورة سند الدفع قبل إرسال الطلب.");
+                receiptPreviewLink.removeAttr("href");
+                receiptPreviewImg.removeAttr("src");
+                receiptPreviewWrap.hide();
+                receiptClearBtn.hide();
+                receiptUploadBtn.text("رفع سند الدفع");
+            }
+            receiptUploadBtn.prop("disabled", !!receiptState.uploading);
+            button.prop("disabled", !!receiptState.uploading);
+        };
         var getSelectedAgent = function () {
             var selectedId = String(select.val() || "");
             var found = null;
@@ -367,11 +410,74 @@ function renderCoinTopupPackages() {
         };
         select.on("change", renderAgentMeta);
         methodSelect.on("change", renderAgentMeta);
+        receiptUploadBtn.on("click", function () {
+            if (receiptState.uploading) {
+                return;
+            }
+            fileInput.val("");
+            fileInput.trigger("click");
+        });
+        receiptClearBtn.on("click", function () {
+            receiptState.path = "";
+            receiptState.uploadedAt = 0;
+            receiptState.uploading = false;
+            updateReceiptUI();
+        });
+        fileInput.on("change", function () {
+            var file = this.files && this.files[0];
+            var formData;
+            if (!file) {
+                return;
+            }
+            receiptState.uploading = true;
+            updateReceiptUI();
+            receiptMeta.text("جاري رفع سند الدفع: " + (file.name || ""));
+            formData = new FormData();
+            formData.append("photo", file);
+            $.ajax({
+                url: "/wallet/topup-upload?token=" + encodeURIComponent(token),
+                type: "POST",
+                data: formData,
+                cache: false,
+                processData: false,
+                contentType: false,
+                xhr: function () {
+                    var xhr = new window.XMLHttpRequest();
+                    xhr.upload.addEventListener("progress", function (evt) {
+                        if (evt.lengthComputable) {
+                            var percentComplete = Math.round((evt.loaded / evt.total) * 100);
+                            receiptMeta.text("جاري رفع سند الدفع... " + percentComplete + "%");
+                        }
+                    }, false);
+                    return xhr;
+                }
+            }).done(function (d) {
+                var jq = normalizeTopupAjaxResponse(d);
+                receiptState.uploading = false;
+                if (jq.err || !(jq.data && jq.data.receipt_path)) {
+                    receiptState.path = "";
+                    receiptState.uploadedAt = 0;
+                    updateReceiptUI();
+                    alert(jq.msg || "تعذر رفع سند الدفع");
+                    return;
+                }
+                receiptState.path = jq.data.receipt_path || "";
+                receiptState.uploadedAt = jq.data.receipt_uploaded_at || 0;
+                updateReceiptUI();
+            }).fail(function () {
+                receiptState.uploading = false;
+                receiptState.path = "";
+                receiptState.uploadedAt = 0;
+                updateReceiptUI();
+                alert("تعذر رفع سند الدفع");
+            });
+        });
         button.on("click", function () {
             var payload = {
                 package_id: pkg.id,
                 agent_id: select.val() || "",
                 payment_method_id: methodSelect.val() || "",
+                receipt_path: receiptState.path || "",
                 payment_reference: refInput.val() || "",
                 payment_note: noteInput.val() || ""
             };
@@ -381,6 +487,14 @@ function renderCoinTopupPackages() {
             }
             if (!payload.payment_method_id) {
                 alert("الرجاء اختيار وسيلة الدفع");
+                return;
+            }
+            if (receiptState.uploading) {
+                alert("انتظر حتى يكتمل رفع سند الدفع");
+                return;
+            }
+            if (!payload.receipt_path) {
+                alert("الرجاء رفع سند الدفع");
                 return;
             }
             $.get("/wallet/topup.nd?cmd=create&token=" + encodeURIComponent(token) + "&data=" + encodeURIComponent(JSON.stringify(payload)), function (d) {
@@ -393,7 +507,10 @@ function renderCoinTopupPackages() {
                 noteInput.val("");
                 select.val("");
                 methodSelect.val("");
+                receiptState.path = "";
+                receiptState.uploadedAt = 0;
                 renderAgentMeta();
+                updateReceiptUI();
                 alert((jq.msg || "تم إنشاء الطلب") + ((jq.data && jq.data.agent_name) ? (" | الوكيل: " + jq.data.agent_name + (jq.data.agent_phone ? (" - " + jq.data.agent_phone) : "")) : ""));
                 loadCoinTopupDashboard();
             }).fail(function () {
@@ -404,10 +521,16 @@ function renderCoinTopupPackages() {
         card.append(agentMeta);
         card.append(methodSelect);
         card.append(methodMeta);
+        card.append(fileInput);
+        receiptActions.append(receiptUploadBtn).append(receiptClearBtn);
+        card.append(receiptActions);
+        card.append(receiptMeta);
+        card.append(receiptPreviewWrap);
         card.append(refInput);
         card.append(noteInput);
         card.append(button);
         renderAgentMeta();
+        updateReceiptUI();
         list.append(card);
     });
 }
@@ -427,6 +550,10 @@ function renderCoinTopupOrders() {
         item.append('<div style="font-size:12px;color:#5f738e;margin-top:4px;">' + escapeHtml(order.order_no || "-") + ' | ' + escapeHtml(formatCoinTopupDateTime(order.requested_at)) + '</div>');
         if (order.payment_method_name || order.payment_method_account_name || order.payment_method_identifier) {
             item.append('<div style="font-size:12px;color:#14517d;margin-top:4px;">وسيلة الدفع: ' + escapeHtml(buildTopupMethodDisplay(order.payment_method_name, order.payment_method_account_name, order.payment_method_identifier) || "-") + '</div>');
+        }
+        if (order.receipt_path) {
+            item.append('<div style="font-size:12px;color:#14517d;margin-top:4px;"><a href="' + buildTopupReceiptUrl(order.receipt_path) + '" target="_blank" rel="noopener">عرض سند الدفع</a></div>');
+            item.append('<div style="margin-top:6px;"><a href="' + buildTopupReceiptUrl(order.receipt_path) + '" target="_blank" rel="noopener"><img src="' + buildTopupReceiptUrl(order.receipt_path) + '" alt="سند الدفع" style="max-width:100%;max-height:140px;border-radius:10px;border:1px solid #d8eaf6;"></a></div>');
         }
         if (order.payment_reference || order.payment_note) {
             item.append('<div style="font-size:12px;color:#5f738e;margin-top:4px;">' + escapeHtml((order.payment_reference || "") + (order.payment_note ? (" | " + order.payment_note) : "")) + '</div>');
