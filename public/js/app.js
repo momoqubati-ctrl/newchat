@@ -7569,7 +7569,7 @@ function ensureAppLayoutLoaded() {
             return;
         }
         var script = document.createElement("script");
-        script.src = buildVersionedBundleSrc("/js/app-layout.js", "20260322-chat-perf-5");
+        script.src = buildVersionedBundleSrc("/js/app-layout.js", "20260322-chat-perf-6");
         script.async = true;
         script.defer = true;
         script.setAttribute("data-app-layout", "1");
