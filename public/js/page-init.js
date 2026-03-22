@@ -16,78 +16,34 @@
         window.load();
     }
 
-    function requestDeferredFixSize() {
-        if (typeof window.fixSize !== "function") {
-            return;
-        }
-        clearTimeout(window.__pageInitFixSizeTimer);
-        window.__pageInitFixSizeTimer = setTimeout(function () {
-            var run = function () {
-                window.fixSize();
-            };
-            if (window.requestAnimationFrame) {
-                window.requestAnimationFrame(run);
-            } else {
-                run();
-            }
-        }, 80);
-    }
-
-    function normalizeMobileViewportPosition() {
-        if (!window.__pageInitMobileQuery) {
-            window.__pageInitMobileQuery = window.matchMedia("(max-width: 980px)");
-        }
-        if (!window.__pageInitMobileQuery.matches) {
-            return;
-        }
-        try {
-            window.scrollTo(0, 0);
-        } catch (e) {}
-        try {
-            document.documentElement.scrollTop = 0;
-            document.body.scrollTop = 0;
-        } catch (e) {}
-    }
-
     function setKeyboardState() {
         if (!window.__pageInitMobileQuery) {
             window.__pageInitMobileQuery = window.matchMedia("(max-width: 980px)");
         }
         var mobileQuery = window.__pageInitMobileQuery;
         var keyboardThreshold = 140;
-        var previousKeyboardOpen = window.__pageInitKeyboardOpen === true;
-        var previousViewportHeight = window.__pageInitLastViewportHeight || 0;
 
         if (!mobileQuery.matches) {
             document.body.classList.remove("keyboard-open");
             window.__pageInitBaselineHeight = 0;
-            window.__pageInitKeyboardOpen = false;
-            window.__pageInitLastViewportHeight = 0;
-            if (previousKeyboardOpen || previousViewportHeight) {
-                requestDeferredFixSize();
+            if (typeof window.fixSize === "function") {
+                setTimeout(function () { window.fixSize(1); }, 0);
             }
             return;
         }
 
         var vv = window.visualViewport;
         var currentHeight = vv ? vv.height : window.innerHeight;
-        var roundedHeight = Math.round(currentHeight);
 
         if (!window.__pageInitBaselineHeight || currentHeight > window.__pageInitBaselineHeight) {
             window.__pageInitBaselineHeight = currentHeight;
         }
 
         var isKeyboardOpen = (window.__pageInitBaselineHeight - currentHeight) > keyboardThreshold;
-        window.__pageInitKeyboardOpen = isKeyboardOpen;
-        window.__pageInitLastViewportHeight = roundedHeight;
-        if (previousKeyboardOpen === isKeyboardOpen && previousViewportHeight && Math.abs(previousViewportHeight - roundedHeight) < 12) {
-            return;
-        }
         document.body.classList.toggle("keyboard-open", isKeyboardOpen);
-        if (isKeyboardOpen) {
-            normalizeMobileViewportPosition();
+        if (typeof window.fixSize === "function") {
+            setTimeout(function () { window.fixSize(1); }, 0);
         }
-        requestDeferredFixSize();
     }
 
     function initHuebeeInputs() {
@@ -194,29 +150,12 @@
     window.addEventListener("resize", setKeyboardState, { passive: true });
     if (window.visualViewport) {
         window.visualViewport.addEventListener("resize", setKeyboardState, { passive: true });
-        window.visualViewport.addEventListener("scroll", setKeyboardState, { passive: true });
     }
-    document.addEventListener("focusin", function (event) {
-        var target = event && event.target;
-        var isTextEntry = target && /^(TEXTAREA|INPUT)$/i.test(target.tagName || "");
-        setTimeout(function () {
-            if (isTextEntry) {
-                normalizeMobileViewportPosition();
-            }
-            setKeyboardState();
-        }, 50);
-        if (isTextEntry) {
-            setTimeout(normalizeMobileViewportPosition, 180);
-            setTimeout(requestDeferredFixSize, 220);
-            setTimeout(function () {
-                normalizeMobileViewportPosition();
-                requestDeferredFixSize();
-            }, 380);
-        }
+    document.addEventListener("focusin", function () {
+        setTimeout(setKeyboardState, 50);
     });
     document.addEventListener("focusout", function () {
         setTimeout(setKeyboardState, 150);
-        setTimeout(normalizeMobileViewportPosition, 180);
     });
     window.addEventListener("orientationchange", function () {
         window.__pageInitBaselineHeight = 0;

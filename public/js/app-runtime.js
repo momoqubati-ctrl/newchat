@@ -198,7 +198,6 @@ function flushPresencePanelsNow(force) {
 }
 var presenceRafId = 0;
 var presenceForcePending = false;
-var layoutRefreshTimer = 0;
 function schedulePresencePanelsRefresh(force) {
     if (force) {
         presenceForcePending = true;
@@ -213,13 +212,6 @@ function schedulePresencePanelsRefresh(force) {
         presenceForcePending = false;
         flushPresencePanelsNow(forceNow);
     });
-}
-function scheduleWindowLayoutRefresh(immediate) {
-    clearTimeout(layoutRefreshTimer);
-    layoutRefreshTimer = setTimeout(function () {
-        layoutRefreshTimer = 0;
-        fixSize();
-    }, immediate ? 0 : 80);
 }
 function deviceget() {
     var clientb = new ClientJS();
@@ -337,11 +329,9 @@ function load() {
     if (getv("r") == "") {
         setv("r", getUrlParameter("r") || "*");
     }
-    $(window).off("resize.appLayout pushclose.appLayout pushopen.appLayout").on("resize.appLayout pushclose.appLayout pushopen.appLayout", function () {
-        scheduleWindowLayoutRefresh(false);
-    });
+    $(window).off("resize.appLayout pushclose.appLayout pushopen.appLayout").on("resize.appLayout pushclose.appLayout pushopen.appLayout", fixSize);
     $('*[data-toggle="tab"]').on("shown.bs.tab", function (e) {
-        scheduleWindowLayoutRefresh(true);
+        fixSize();
         var target = ($(e.target).attr("data-target") || $(e.target).attr("href") || "").trim();
         if (target == "#users") {
             needUpdate = true;
