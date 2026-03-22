@@ -280,9 +280,9 @@ function noteRoomMessageAck(data) {
         };
     }
     window.__roomMsgLatencyStats.count += 1;
-    window.__roomMsgLatencyStats.totalMs += total;
-    if (total > window.__roomMsgLatencyStats.maxMs) {
-        window.__roomMsgLatencyStats.maxMs = total;
+    window.__roomMsgLatencyStats.totalMs += result.totalMs;
+    if (result.totalMs > window.__roomMsgLatencyStats.maxMs) {
+        window.__roomMsgLatencyStats.maxMs = result.totalMs;
     }
     logRoomMessageLatency(result);
     return {
