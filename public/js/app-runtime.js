@@ -82,10 +82,15 @@ function requestPresenceResync(force) {
         socket.emit("sync_presence", 1);
     } catch (e) {}
 }
-function forceGlobalPresenceRefresh() {
+function forceGlobalPresenceRefresh(force) {
     if (!myid || !socket || !socket.connected) {
         return;
     }
+    var now = Date.now();
+    if (!force && (now - lastPresenceFullResyncPullAt) < 10000) {
+        return;
+    }
+    lastPresenceFullResyncPullAt = now;
     try {
         socket.emit("sync_presence_all", 1);
     } catch (e) {}

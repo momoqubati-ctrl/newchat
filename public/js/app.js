@@ -6,6 +6,7 @@
     lastPresenceSyncTs = 0,
     lastPresenceSyncVer = 0,
     lastPresenceResyncPullAt = 0,
+    lastPresenceFullResyncPullAt = 0,
    sd,
     myid = null,
     myroom = null,
@@ -805,10 +806,10 @@ function requestPresenceResync(force) {
         }
     }).catch(function () {});
 }
-function forceGlobalPresenceRefresh() {
+function forceGlobalPresenceRefresh(force) {
     ensureAppRuntimeLoaded().then(function () {
         if (typeof window.__appRuntimeForceGlobalPresenceRefresh === "function") {
-            window.__appRuntimeForceGlobalPresenceRefresh();
+            window.__appRuntimeForceGlobalPresenceRefresh(force);
         }
     }).catch(function () {});
 }
@@ -4417,6 +4418,38 @@ function applyPresenceSync(payload) {
     });
 
     var syncUsers = payload.users || {};
+    var shouldRequestAuthoritativeRecovery = false;
+    $.each(syncUsers, function (uid) {
+        if (!uid) {
+            return;
+        }
+        if (!ucach[String(uid)]) {
+            shouldRequestAuthoritativeRecovery = true;
+            return false;
+        }
+    });
+    if (!shouldRequestAuthoritativeRecovery) {
+        $.each(users || [], function (i, u) {
+            if (!u || !u.id || u.s != null) {
+                return;
+            }
+            var uid = String(u.id);
+            if (!Object.prototype.hasOwnProperty.call(syncUsers, uid)) {
+                shouldRequestAuthoritativeRecovery = true;
+                return false;
+            }
+        });
+    }
+    if (shouldRequestAuthoritativeRecovery) {
+        presenceConsoleTrace("presence_sync:recovery-needed", {
+            ver: syncVer,
+            ts: syncTs,
+            myid: myid || null,
+            myroom: myroom || null
+        });
+        forceGlobalPresenceRefresh();
+        return;
+    }
     var changed = false;
     var affectsMyRoom = false;
     var currentMyRoom = normalizeRoomId(myroom);

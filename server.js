@@ -4559,6 +4559,22 @@ async function emitAuthoritativePresenceToSocket(socket) {
     });
 }
 
+async function emitPresenceDeltaToSocket(socket) {
+    if (!socket || !socket.connected) {
+        return;
+    }
+    const bundle = await buildPresenceBroadcastBundle();
+    socket.emit("msg", { cmd: "rooms_counts", data: bundle.roomCountsSnapshot });
+    socket.emit("msg", {
+        cmd: "presence_sync",
+        data: {
+            ver: PresenceSyncVersion,
+            ts: bundle.generatedAt,
+            users: bundle.presenceSyncSnapshot
+        }
+    });
+}
+
 function scheduleAuthoritativePresenceBootstrap(socket) {
     if (!socket) {
         return;
@@ -5557,8 +5573,6 @@ setInterval(async function () {
         if (!isPrimaryPm2Instance()) {
             return;
         }
-        const bundle = await buildPresenceBroadcastBundle();
-        io.emit("msg", { cmd: "ulist", data: bundle.onlineSnapshot });
         ListIPAll = [];
     } catch (error) {
         console.log(error);
@@ -13918,7 +13932,7 @@ io.on("connection", function (socket) {
             if (!socket || !socket.connected) {
                 return;
             }
-            await emitAuthoritativePresenceToSocket(socket);
+            await emitPresenceDeltaToSocket(socket);
         });
     } catch (error) {
        console.log(error) ;
@@ -13929,17 +13943,7 @@ io.on("connection", function (socket) {
             if (!socket || !socket.connected) {
                 return;
             }
-            const bundle = await buildPresenceBroadcastBundle();
-            io.emit("msg", { cmd: "ulist", data: bundle.onlineSnapshot });
-            io.emit("msg", { cmd: "rooms_counts", data: bundle.roomCountsSnapshot });
-            io.emit("msg", {
-                cmd: "presence_sync",
-                data: {
-                    ver: PresenceSyncVersion,
-                    ts: bundle.generatedAt,
-                    users: bundle.presenceSyncSnapshot
-                }
-            });
+            await emitAuthoritativePresenceToSocket(socket);
         });
     } catch (error) {
        console.log(error) ;
