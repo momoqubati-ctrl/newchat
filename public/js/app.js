@@ -7733,7 +7733,7 @@ function ensureAppMessageEventsLoaded() {
                 return;
             }
             var script = document.createElement("script");
-            script.src = buildVersionedBundleSrc("/js/app-message-events.js", "20260322-pm-video-call-layout-2");
+            script.src = buildVersionedBundleSrc("/js/app-message-events.js", "20260322-room-echo-swap-1");
             script.async = true;
             script.defer = true;
             script.setAttribute("data-app-message-events", "1");
@@ -7852,7 +7852,7 @@ function ensureAppSendRoomLoaded() {
             return;
         }
         var script = document.createElement("script");
-        script.src = "/js/app-send-room.js?z5-room-send-smooth";
+        script.src = "/js/app-send-room.js?z6-room-echo-swap";
         script.async = true;
         script.defer = true;
         script.setAttribute("data-app-send-room", "1");

@@ -64,7 +64,7 @@ function scheduleRoomMessageSend(callback) {
         window.requestAnimationFrame(callback);
         return;
     }
-    setTimeout(callback, 16);
+    setTimeout(callback, 20);
 }
 
 function buildRoomLatencyBreakdown(sentAt, data) {
@@ -151,6 +151,10 @@ function removePendingRoomLocalEcho(cid) {
         $(".room-local-pending[data-cid='" + cid + "']").remove();
     }
     delete pendingRoomLocalEchoes[cid];
+}
+function hasRenderedPendingRoomLocalEcho(cid) {
+    var pending = pendingRoomLocalEchoes[cid];
+    return !!(pending && pending.el && pending.el.length);
 }
 function markPendingRoomLocalEchoFailed(cid) {
     var pending = pendingRoomLocalEchoes[cid];
@@ -328,6 +332,7 @@ function Tsend() {
 }
 
 window.removePendingRoomLocalEcho = removePendingRoomLocalEcho;
+window.hasRenderedPendingRoomLocalEcho = hasRenderedPendingRoomLocalEcho;
 window.__noteRoomMessageAckDeferredLoader = noteRoomMessageAck;
 window.__TsendDeferredLoader = Tsend;
 window.__appSendRoomReady = true;

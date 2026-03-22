@@ -965,14 +965,22 @@ function ondata(cmd, data) {
                 if (myid) {
                     var roomMsgRenderStartedAt = Date.now();
                     var u = getuser(data.uid || "");
+                    var pendingRoomEchoRemovalCid = "";
                     if (u != null && ismuted(u)) {
                         return;
                     }
                     var roomAck = noteRoomMessageAck(data);
                     if (roomAck && typeof removePendingRoomLocalEcho === "function") {
-                        removePendingRoomLocalEcho(roomAck.cid);
+                        if (typeof hasRenderedPendingRoomLocalEcho === "function" && hasRenderedPendingRoomLocalEcho(roomAck.cid)) {
+                            pendingRoomEchoRemovalCid = roomAck.cid;
+                        } else {
+                            removePendingRoomLocalEcho(roomAck.cid);
+                        }
                     }
                     queueMessageRender("#d2", data, function () {
+                        if (pendingRoomEchoRemovalCid && typeof removePendingRoomLocalEcho === "function") {
+                            removePendingRoomLocalEcho(pendingRoomEchoRemovalCid);
+                        }
                         if (window.__roomMsgLatencyDebugEnabled) {
                             var renderCost = Date.now() - roomMsgRenderStartedAt;
                             if (renderCost > 40) {
