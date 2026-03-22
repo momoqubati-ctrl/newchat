@@ -972,13 +972,14 @@ function ondata(cmd, data) {
                     if (roomAck && typeof removePendingRoomLocalEcho === "function") {
                         removePendingRoomLocalEcho(roomAck.cid);
                     }
-                    AddMsg("#d2", data);
-                    if (window.__roomMsgLatencyDebugEnabled) {
-                        var renderCost = Date.now() - roomMsgRenderStartedAt;
-                        if (renderCost > 40) {
-                            window.__lastRoomMsgRenderCost = renderCost;
+                    queueMessageRender("#d2", data, function () {
+                        if (window.__roomMsgLatencyDebugEnabled) {
+                            var renderCost = Date.now() - roomMsgRenderStartedAt;
+                            if (renderCost > 40) {
+                                window.__lastRoomMsgRenderCost = renderCost;
+                            }
                         }
-                    }
+                    });
                     break;
                 }
             case "likemsg":
