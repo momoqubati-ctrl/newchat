@@ -52,6 +52,12 @@ const GetStorieView=require("./router/storie_view");
 const GetTop10wall= require("./router/top10wall");
 const CoinLedgerRepoClass = require("./router/coin_ledger_list");
 const GiftNotificationsRepoClass = require("./router/gift_notifications_list");
+const SiteMasterWalletRepoClass = require("./router/site_master_wallet_list");
+const SiteMasterWalletLedgerRepoClass = require("./router/site_master_wallet_ledger_list");
+const AgentsRepoClass = require("./router/agents_list");
+const AgentWalletsRepoClass = require("./router/agent_wallets_list");
+const AgentWalletLedgerRepoClass = require("./router/agent_wallet_ledger_list");
+const OwnerAgentTransfersRepoClass = require("./router/owner_agent_transfers_list");
 const db = new AppDataBase();
 const DbIndexEnsurer = new EnsureIndexes(db);
 const BotsRepo = new GetBots(db);
@@ -79,6 +85,12 @@ const GetStorieViewRepo = new GetStorieView(db);
 const Top10wallRepo = new GetTop10wall(db);
 const CoinLedgerRepo = new CoinLedgerRepoClass(db);
 const GiftNotificationsRepo = new GiftNotificationsRepoClass(db);
+const SiteMasterWalletRepo = new SiteMasterWalletRepoClass(db);
+const SiteMasterWalletLedgerRepo = new SiteMasterWalletLedgerRepoClass(db);
+const AgentsRepo = new AgentsRepoClass(db);
+const AgentWalletsRepo = new AgentWalletsRepoClass(db);
+const AgentWalletLedgerRepo = new AgentWalletLedgerRepoClass(db);
+const OwnerAgentTransfersRepo = new OwnerAgentTransfersRepoClass(db);
 
 const myDate = new Date();
 const PORT = process.env.PORT || Config.Port;
@@ -101,6 +113,7 @@ const PRESENCE_TRACE_ENABLED = /^(1|true|yes)$/i.test(String(process.env.PRESENC
 const PRESENCE_TRACE_MATCH = String(process.env.PRESENCE_TRACE_MATCH || "").trim().toLowerCase();
 const SECRET_COINS_SESSION_TTL_MS = 10 * 60 * 1000;
 const SecretCoinsSessions = new Map();
+const SITE_MASTER_WALLET_SITE_ID = 1;
 const GIFT_RATE_LIMIT_WINDOW_MS = 15 * 1000;
 const GIFT_RATE_LIMIT_MAX = 6;
 const GIFT_IDEMPOTENCY_TTL_MS = 60 * 1000;
@@ -5030,6 +5043,12 @@ GetStorieViewRepo.createTable();
 Top10wallRepo.createTable();
 CoinLedgerRepo.createTable();
 GiftNotificationsRepo.createTable();
+SiteMasterWalletRepo.createTable();
+SiteMasterWalletLedgerRepo.createTable();
+AgentsRepo.createTable();
+AgentWalletsRepo.createTable();
+AgentWalletLedgerRepo.createTable();
+OwnerAgentTransfersRepo.createTable();
 
 var databaseIndexesEnsured = false;
 function ensureDatabaseIndexesSoon() {
@@ -5728,6 +5747,408 @@ function applyCoinsToOnlineUser(targetUser, nextCoins) {
 
 function makeCoinTxId(prefix) {
     return String(prefix || "tx") + "_" + Date.now() + "_" + crypto.randomBytes(6).toString("hex");
+}
+
+function normalizeAgentStatus(input) {
+    const value = String(input || "").trim().toLowerCase();
+    if (value === "suspended" || value === "archived") {
+        return value;
+    }
+    return "active";
+}
+
+function normalizeAgentCommissionType(input) {
+    const value = String(input || "").trim().toLowerCase();
+    if (value === "fixed" || value === "percent") {
+        return value;
+    }
+    return "spread";
+}
+
+function normalizeCurrencyCode(input) {
+    return String(input || "").trim().toUpperCase().slice(0, 16);
+}
+
+function normalizeCountryCode(input) {
+    return String(input || "").trim().toUpperCase().slice(0, 16);
+}
+
+function normalizeAgentText(input, maxLen) {
+    return String(input || "").trim().slice(0, Math.max(1, parseInt(maxLen, 10) || 255));
+}
+
+function parsePositiveCoinAmount(input) {
+    return Math.max(0, parseInt(input, 10) || 0);
+}
+
+function buildAgentCode() {
+    return "AG" + crypto.randomBytes(5).toString("hex").toUpperCase();
+}
+
+function buildWalletActorLabel(actor) {
+    if (!actor) {
+        return "";
+    }
+    const idreg = actor.idreg ? ("#" + String(actor.idreg).replace(/^#/, "")) : "";
+    const username = String(actor.username || actor.topic || "").trim();
+    return (idreg + (username ? (" " + username) : "")).trim();
+}
+
+function normalizeAgentDashboardRow(row) {
+    if (!row) {
+        return null;
+    }
+    return {
+        id: parseInt(row.id, 10) || 0,
+        code: String(row.code || ""),
+        name: String(row.name || ""),
+        country_code: String(row.country_code || ""),
+        city: String(row.city || ""),
+        phone: String(row.phone || ""),
+        username: String(row.username || ""),
+        status: normalizeAgentStatus(row.status),
+        commission_type: normalizeAgentCommissionType(row.commission_type),
+        commission_value: Number(row.commission_value || 0),
+        can_receive_orders: !!row.can_receive_orders,
+        notes: String(row.notes || ""),
+        wallet_balance_coins: Math.max(0, parseInt(row.wallet_balance_coins, 10) || 0),
+        wallet_reserved_coins: Math.max(0, parseInt(row.wallet_reserved_coins, 10) || 0),
+        wallet_status: normalizeAgentStatus(row.wallet_status || row.status),
+        created_at: parseInt(row.created_at, 10) || 0,
+        updated_at: parseInt(row.updated_at, 10) || 0
+    };
+}
+
+function ensureSiteMasterWalletReady() {
+    return SiteMasterWalletRepo.ensureDefaultRow(SITE_MASTER_WALLET_SITE_ID);
+}
+
+function getAgentWalletDashboardSnapshot() {
+    return ensureSiteMasterWalletReady().then(() => {
+        return Promise.all([
+            SiteMasterWalletRepo.getBySiteId(SITE_MASTER_WALLET_SITE_ID),
+            AgentsRepo.getAllWithWallets(),
+            SiteMasterWalletLedgerRepo.getRecentBySiteId(SITE_MASTER_WALLET_SITE_ID, 12),
+            OwnerAgentTransfersRepo.getRecent(12)
+        ]);
+    }).then((results) => {
+        return {
+            masterWallet: results[0] || {
+                site_id: SITE_MASTER_WALLET_SITE_ID,
+                balance_coins: 0,
+                reserved_coins: 0,
+                status: "active"
+            },
+            agents: (Array.isArray(results[1]) ? results[1] : []).map(normalizeAgentDashboardRow).filter(Boolean),
+            masterLedger: Array.isArray(results[2]) ? results[2] : [],
+            recentTransfers: Array.isArray(results[3]) ? results[3] : []
+        };
+    });
+}
+
+function createAgentWithWalletAtomic(actor, payload) {
+    const name = normalizeAgentText(payload && payload.name, 255);
+    const username = normalizeAgentText(payload && payload.username, 64).toLowerCase();
+    const passwordRaw = String(payload && payload.password ? payload.password : "");
+    const countryCode = normalizeCountryCode(payload && payload.country_code);
+    const city = normalizeAgentText(payload && payload.city, 255);
+    const phone = normalizeAgentText(payload && payload.phone, 64);
+    const notes = normalizeAgentText(payload && payload.notes, 500);
+    const status = normalizeAgentStatus(payload && payload.status);
+    const commissionType = normalizeAgentCommissionType(payload && payload.commission_type);
+    const commissionValue = Math.max(0, Number(payload && payload.commission_value != null ? payload.commission_value : 0) || 0);
+    if (!name) {
+        const err = new Error("AGENT_NAME_REQUIRED");
+        err.code = "AGENT_NAME_REQUIRED";
+        return Promise.reject(err);
+    }
+    if (!username || !/^[a-z0-9_.-]{3,64}$/i.test(username)) {
+        const err = new Error("AGENT_USERNAME_INVALID");
+        err.code = "AGENT_USERNAME_INVALID";
+        return Promise.reject(err);
+    }
+    if (!passwordRaw || passwordRaw.length < 4) {
+        const err = new Error("AGENT_PASSWORD_INVALID");
+        err.code = "AGENT_PASSWORD_INVALID";
+        return Promise.reject(err);
+    }
+    const now = Date.now();
+    const passwordHashValue = passwordHash.generate(passwordRaw);
+    return db.transaction(async (tx) => {
+        const existingByUser = await tx.get("SELECT id FROM agents WHERE username = ? FOR UPDATE", [username]);
+        if (existingByUser && existingByUser.id) {
+            const duplicateErr = new Error("AGENT_USERNAME_EXISTS");
+            duplicateErr.code = "AGENT_USERNAME_EXISTS";
+            throw duplicateErr;
+        }
+        let code = "";
+        let codeExists = true;
+        let attempts = 0;
+        while (codeExists && attempts < 5) {
+            code = buildAgentCode();
+            const existingByCode = await tx.get("SELECT id FROM agents WHERE code = ? FOR UPDATE", [code]);
+            codeExists = !!(existingByCode && existingByCode.id);
+            attempts += 1;
+        }
+        if (codeExists) {
+            const codeErr = new Error("AGENT_CODE_GENERATION_FAILED");
+            codeErr.code = "AGENT_CODE_GENERATION_FAILED";
+            throw codeErr;
+        }
+        const created = await AgentsRepo.create({
+            code: code,
+            name: name,
+            country_code: countryCode,
+            city: city,
+            phone: phone,
+            username: username,
+            password_hash: passwordHashValue,
+            status: status,
+            commission_type: commissionType,
+            commission_value: commissionValue,
+            can_receive_orders: status === "active",
+            notes: notes,
+            created_at: now,
+            updated_at: now
+        }, tx);
+        if (!created || !created.id) {
+            throw new Error("AGENT_CREATE_FAILED");
+        }
+        await AgentWalletsRepo.create({
+            agent_id: created.id,
+            balance_coins: 0,
+            reserved_coins: 0,
+            status: status,
+            created_at: now,
+            updated_at: now
+        }, tx);
+        const row = await tx.get(
+            `SELECT a.*, COALESCE(w.balance_coins, 0) AS wallet_balance_coins, COALESCE(w.reserved_coins, 0) AS wallet_reserved_coins, COALESCE(w.status, a.status) AS wallet_status
+             FROM agents a
+             LEFT JOIN agent_wallets w ON w.agent_id = a.id
+             WHERE a.id = ?`,
+            [created.id]
+        );
+        return normalizeAgentDashboardRow(row);
+    });
+}
+
+function adjustSiteMasterWalletAtomic(actor, amountRaw, directionRaw, noteRaw) {
+    const amount = parsePositiveCoinAmount(amountRaw);
+    const direction = String(directionRaw || "").trim().toLowerCase() === "subtract" ? "subtract" : "add";
+    const note = normalizeAgentText(noteRaw, 500);
+    if (amount < 1) {
+        const err = new Error("MASTER_AMOUNT_REQUIRED");
+        err.code = "MASTER_AMOUNT_REQUIRED";
+        return Promise.reject(err);
+    }
+    const delta = direction === "subtract" ? -amount : amount;
+    const eventType = direction === "subtract" ? "manual_adjustment_subtract" : "manual_adjustment_add";
+    const txid = makeCoinTxId("master");
+    return ensureSiteMasterWalletReady().then(() => {
+        return db.transaction(async (tx) => {
+            const masterRow = await tx.get("SELECT * FROM site_master_wallet WHERE site_id = ? FOR UPDATE", [SITE_MASTER_WALLET_SITE_ID]);
+            if (!masterRow) {
+                throw new Error("MASTER_WALLET_NOT_FOUND");
+            }
+            const beforeBalance = Math.max(0, parseInt(masterRow.balance_coins, 10) || 0);
+            const afterBalance = beforeBalance + delta;
+            if (afterBalance < 0) {
+                const err = new Error("MASTER_WALLET_INSUFFICIENT");
+                err.code = "MASTER_WALLET_INSUFFICIENT";
+                throw err;
+            }
+            const now = Date.now();
+            await tx.run(
+                "UPDATE site_master_wallet SET balance_coins = ?, updated_at = ? WHERE site_id = ?",
+                [afterBalance, now, SITE_MASTER_WALLET_SITE_ID]
+            );
+            await SiteMasterWalletLedgerRepo.create({
+                txid: txid,
+                site_id: SITE_MASTER_WALLET_SITE_ID,
+                event_type: eventType,
+                amount: delta,
+                before_balance: beforeBalance,
+                after_balance: afterBalance,
+                actor_type: "owner",
+                actor_id: buildWalletActorLabel(actor),
+                counterparty_type: "system",
+                counterparty_id: "",
+                note: note,
+                reference_table: "site_master_wallet",
+                reference_id: parseInt(masterRow.id, 10) || 0,
+                created_at: now
+            }, tx);
+            return {
+                txid: txid,
+                beforeBalance: beforeBalance,
+                afterBalance: afterBalance
+            };
+        });
+    });
+}
+
+function updateAgentStatusAtomic(actor, agentIdRaw, nextStatusRaw) {
+    const agentId = parseInt(agentIdRaw, 10) || 0;
+    const nextStatus = normalizeAgentStatus(nextStatusRaw);
+    if (agentId < 1) {
+        const err = new Error("AGENT_ID_INVALID");
+        err.code = "AGENT_ID_INVALID";
+        return Promise.reject(err);
+    }
+    return db.transaction(async (tx) => {
+        const agentRow = await tx.get("SELECT * FROM agents WHERE id = ? FOR UPDATE", [agentId]);
+        if (!agentRow) {
+            const err = new Error("AGENT_NOT_FOUND");
+            err.code = "AGENT_NOT_FOUND";
+            throw err;
+        }
+        await AgentsRepo.updateStatus({
+            id: agentId,
+            status: nextStatus,
+            can_receive_orders: nextStatus === "active",
+            updated_at: Date.now()
+        }, tx);
+        const walletRow = await tx.get("SELECT id FROM agent_wallets WHERE agent_id = ? FOR UPDATE", [agentId]);
+        if (walletRow && walletRow.id) {
+            await tx.run("UPDATE agent_wallets SET status = ?, updated_at = ? WHERE agent_id = ?", [nextStatus, Date.now(), agentId]);
+        } else {
+            await AgentWalletsRepo.create({
+                agent_id: agentId,
+                balance_coins: 0,
+                reserved_coins: 0,
+                status: nextStatus,
+                created_at: Date.now(),
+                updated_at: Date.now()
+            }, tx);
+        }
+        const row = await tx.get(
+            `SELECT a.*, COALESCE(w.balance_coins, 0) AS wallet_balance_coins, COALESCE(w.reserved_coins, 0) AS wallet_reserved_coins, COALESCE(w.status, a.status) AS wallet_status
+             FROM agents a
+             LEFT JOIN agent_wallets w ON w.agent_id = a.id
+             WHERE a.id = ?`,
+            [agentId]
+        );
+        return normalizeAgentDashboardRow(row);
+    });
+}
+
+function transferSiteMasterWalletToAgentAtomic(actor, payload) {
+    const agentId = parseInt(payload && payload.agent_id, 10) || 0;
+    const coinsAmount = parsePositiveCoinAmount(payload && payload.coins_amount);
+    const note = normalizeAgentText(payload && payload.note, 500);
+    const settlementAmountLocal = Math.max(0, Number(payload && payload.settlement_amount_local != null ? payload.settlement_amount_local : 0) || 0);
+    const currency = normalizeCurrencyCode(payload && payload.currency);
+    if (agentId < 1) {
+        const err = new Error("AGENT_ID_INVALID");
+        err.code = "AGENT_ID_INVALID";
+        return Promise.reject(err);
+    }
+    if (coinsAmount < 1) {
+        const err = new Error("TRANSFER_AMOUNT_REQUIRED");
+        err.code = "TRANSFER_AMOUNT_REQUIRED";
+        return Promise.reject(err);
+    }
+    const txid = makeCoinTxId("agent_transfer");
+    return ensureSiteMasterWalletReady().then(() => {
+        return db.transaction(async (tx) => {
+            const masterRow = await tx.get("SELECT * FROM site_master_wallet WHERE site_id = ? FOR UPDATE", [SITE_MASTER_WALLET_SITE_ID]);
+            if (!masterRow) {
+                throw new Error("MASTER_WALLET_NOT_FOUND");
+            }
+            const agentRow = await tx.get("SELECT * FROM agents WHERE id = ? FOR UPDATE", [agentId]);
+            if (!agentRow) {
+                const err = new Error("AGENT_NOT_FOUND");
+                err.code = "AGENT_NOT_FOUND";
+                throw err;
+            }
+            let agentWalletRow = await tx.get("SELECT * FROM agent_wallets WHERE agent_id = ? FOR UPDATE", [agentId]);
+            const now = Date.now();
+            if (!agentWalletRow) {
+                await AgentWalletsRepo.create({
+                    agent_id: agentId,
+                    balance_coins: 0,
+                    reserved_coins: 0,
+                    status: normalizeAgentStatus(agentRow.status),
+                    created_at: now,
+                    updated_at: now
+                }, tx);
+                agentWalletRow = await tx.get("SELECT * FROM agent_wallets WHERE agent_id = ? FOR UPDATE", [agentId]);
+            }
+            const masterBefore = Math.max(0, parseInt(masterRow.balance_coins, 10) || 0);
+            if (masterBefore < coinsAmount) {
+                const err = new Error("MASTER_WALLET_INSUFFICIENT");
+                err.code = "MASTER_WALLET_INSUFFICIENT";
+                throw err;
+            }
+            const agentBefore = Math.max(0, parseInt(agentWalletRow.balance_coins, 10) || 0);
+            const masterAfter = masterBefore - coinsAmount;
+            const agentAfter = agentBefore + coinsAmount;
+            await tx.run(
+                "UPDATE site_master_wallet SET balance_coins = ?, updated_at = ? WHERE site_id = ?",
+                [masterAfter, now, SITE_MASTER_WALLET_SITE_ID]
+            );
+            await tx.run(
+                "UPDATE agent_wallets SET balance_coins = ?, updated_at = ? WHERE agent_id = ?",
+                [agentAfter, now, agentId]
+            );
+            const transferInsert = await OwnerAgentTransfersRepo.create({
+                txid: txid,
+                agent_id: agentId,
+                coins_amount: coinsAmount,
+                settlement_amount_local: settlementAmountLocal,
+                currency: currency,
+                status: "approved",
+                note: note,
+                created_by: buildWalletActorLabel(actor),
+                approved_by: buildWalletActorLabel(actor),
+                created_at: now,
+                approved_at: now
+            }, tx);
+            const transferId = transferInsert && transferInsert.id ? transferInsert.id : 0;
+            await SiteMasterWalletLedgerRepo.create({
+                txid: txid,
+                site_id: SITE_MASTER_WALLET_SITE_ID,
+                event_type: "transfer_to_agent",
+                amount: -coinsAmount,
+                before_balance: masterBefore,
+                after_balance: masterAfter,
+                actor_type: "owner",
+                actor_id: buildWalletActorLabel(actor),
+                counterparty_type: "agent",
+                counterparty_id: String(agentId),
+                note: note,
+                reference_table: "owner_agent_transfers",
+                reference_id: transferId,
+                created_at: now
+            }, tx);
+            await AgentWalletLedgerRepo.create({
+                txid: txid,
+                agent_id: agentId,
+                event_type: "owner_transfer_in",
+                amount: coinsAmount,
+                before_balance: agentBefore,
+                after_balance: agentAfter,
+                actor_type: "owner",
+                actor_id: buildWalletActorLabel(actor),
+                counterparty_type: "master_wallet",
+                counterparty_id: String(SITE_MASTER_WALLET_SITE_ID),
+                note: note,
+                reference_table: "owner_agent_transfers",
+                reference_id: transferId,
+                created_at: now
+            }, tx);
+            return {
+                txid: txid,
+                transferId: transferId,
+                masterBefore: masterBefore,
+                masterAfter: masterAfter,
+                agentBefore: agentBefore,
+                agentAfter: agentAfter,
+                agentName: String(agentRow.name || "")
+            };
+        });
+    });
 }
 
 function emitUnreadGiftNotifications(socket, userRecord) {
@@ -8361,7 +8782,158 @@ app.get("/cp/cp.nd", function (req, res) {
         UsersRepo.getByToken(req.query["token"]).then(function (data) {
             if (data && VerAdminPanel(data.power)) {
                 const MyCpA = ShowPowers.findIndex((x) => x.name == data.power);
-                if (req.query.cmd == "addico") {
+                if (req.query.cmd == "agent_wallet_dashboard") {
+                    if (MyCpA != -1 && !ShowPowers[MyCpA].owner) {
+                        res.end(JSON.stringify({ err: true, msg: "لا تملك صلاحية" }));
+                        return;
+                    }
+                    getAgentWalletDashboardSnapshot().then((snapshot) => {
+                        res.end(JSON.stringify({ err: false, data: snapshot }));
+                    }).catch((err) => {
+                        console.log(err);
+                        res.end(JSON.stringify({ err: true, msg: "تعذر تحميل بيانات الشحن" }));
+                    });
+                } else if (req.query.cmd == "master_wallet_adjust") {
+                    if (MyCpA != -1 && !ShowPowers[MyCpA].owner) {
+                        res.end(JSON.stringify({ err: true, msg: "لا تملك صلاحية" }));
+                        return;
+                    }
+                    adjustSiteMasterWalletAtomic(data, req.query.amount, req.query.direction, req.query.note).then((result) => {
+                        savestate({
+                            state: req.query.direction === "subtract" ? "خصم من الرصيد الرئيسي" : "إضافة إلى الرصيد الرئيسي",
+                            topic: data.topic,
+                            topic1: String(req.query.amount || 0) + " coin",
+                            room: "",
+                            ip: data.ip,
+                            time: Date.now()
+                        });
+                        res.end(JSON.stringify({
+                            err: false,
+                            msg: req.query.direction === "subtract" ? "تم خصم الرصيد بنجاح" : "تمت إضافة الرصيد بنجاح",
+                            data: result
+                        }));
+                    }).catch((err) => {
+                        console.log(err);
+                        if (err && err.code === "MASTER_WALLET_INSUFFICIENT") {
+                            res.end(JSON.stringify({ err: true, msg: "رصيد المحفظة الرئيسية غير كاف" }));
+                            return;
+                        }
+                        if (err && err.code === "MASTER_AMOUNT_REQUIRED") {
+                            res.end(JSON.stringify({ err: true, msg: "كمية الرصيد غير صالحة" }));
+                            return;
+                        }
+                        res.end(JSON.stringify({ err: true, msg: "تعذر تعديل الرصيد الرئيسي" }));
+                    });
+                } else if (req.query.cmd == "agent_wallet_create") {
+                    if (MyCpA != -1 && !ShowPowers[MyCpA].owner) {
+                        res.end(JSON.stringify({ err: true, msg: "لا تملك صلاحية" }));
+                        return;
+                    }
+                    let payload = null;
+                    try {
+                        payload = JSON.parse(req.query.data || "{}");
+                    } catch (e) {
+                        payload = null;
+                    }
+                    if (!payload || typeof payload !== "object") {
+                        res.end(JSON.stringify({ err: true, msg: "بيانات الوكيل غير صالحة" }));
+                        return;
+                    }
+                    createAgentWithWalletAtomic(data, payload).then((agentRow) => {
+                        savestate({
+                            state: "إضافة وكيل شحن",
+                            topic: data.topic,
+                            topic1: String(agentRow && agentRow.name ? agentRow.name : ""),
+                            room: "",
+                            ip: data.ip,
+                            time: Date.now()
+                        });
+                        res.end(JSON.stringify({ err: false, msg: "تم إنشاء الوكيل بنجاح", data: agentRow }));
+                    }).catch((err) => {
+                        console.log(err);
+                        if (err && err.code === "AGENT_NAME_REQUIRED") {
+                            res.end(JSON.stringify({ err: true, msg: "اسم الوكيل مطلوب" }));
+                            return;
+                        }
+                        if (err && err.code === "AGENT_USERNAME_INVALID") {
+                            res.end(JSON.stringify({ err: true, msg: "اسم مستخدم الوكيل غير صالح" }));
+                            return;
+                        }
+                        if (err && err.code === "AGENT_PASSWORD_INVALID") {
+                            res.end(JSON.stringify({ err: true, msg: "كلمة مرور الوكيل يجب أن تكون 4 أحرف على الأقل" }));
+                            return;
+                        }
+                        if (err && err.code === "AGENT_USERNAME_EXISTS") {
+                            res.end(JSON.stringify({ err: true, msg: "اسم مستخدم الوكيل مستخدم بالفعل" }));
+                            return;
+                        }
+                        res.end(JSON.stringify({ err: true, msg: "تعذر إنشاء الوكيل" }));
+                    });
+                } else if (req.query.cmd == "agent_wallet_toggle") {
+                    if (MyCpA != -1 && !ShowPowers[MyCpA].owner) {
+                        res.end(JSON.stringify({ err: true, msg: "لا تملك صلاحية" }));
+                        return;
+                    }
+                    updateAgentStatusAtomic(data, req.query.id, req.query.status).then((agentRow) => {
+                        savestate({
+                            state: "تغيير حالة وكيل شحن",
+                            topic: data.topic,
+                            topic1: String(agentRow && agentRow.name ? agentRow.name : ""),
+                            room: "",
+                            ip: data.ip,
+                            time: Date.now()
+                        });
+                        res.end(JSON.stringify({ err: false, msg: "تم تحديث حالة الوكيل", data: agentRow }));
+                    }).catch((err) => {
+                        console.log(err);
+                        if (err && err.code === "AGENT_NOT_FOUND") {
+                            res.end(JSON.stringify({ err: true, msg: "الوكيل غير موجود" }));
+                            return;
+                        }
+                        res.end(JSON.stringify({ err: true, msg: "تعذر تحديث حالة الوكيل" }));
+                    });
+                } else if (req.query.cmd == "owner_agent_transfer") {
+                    if (MyCpA != -1 && !ShowPowers[MyCpA].owner) {
+                        res.end(JSON.stringify({ err: true, msg: "لا تملك صلاحية" }));
+                        return;
+                    }
+                    let payload = null;
+                    try {
+                        payload = JSON.parse(req.query.data || "{}");
+                    } catch (e) {
+                        payload = null;
+                    }
+                    if (!payload || typeof payload !== "object") {
+                        res.end(JSON.stringify({ err: true, msg: "بيانات التحويل غير صالحة" }));
+                        return;
+                    }
+                    transferSiteMasterWalletToAgentAtomic(data, payload).then((result) => {
+                        savestate({
+                            state: "تحويل رصيد إلى وكيل",
+                            topic: data.topic,
+                            topic1: String(result.agentName || "") + " / " + String(payload.coins_amount || 0) + " coin",
+                            room: "",
+                            ip: data.ip,
+                            time: Date.now()
+                        });
+                        res.end(JSON.stringify({ err: false, msg: "تم تحويل الرصيد إلى الوكيل", data: result }));
+                    }).catch((err) => {
+                        console.log(err);
+                        if (err && err.code === "MASTER_WALLET_INSUFFICIENT") {
+                            res.end(JSON.stringify({ err: true, msg: "رصيد المحفظة الرئيسية غير كاف" }));
+                            return;
+                        }
+                        if (err && err.code === "AGENT_NOT_FOUND") {
+                            res.end(JSON.stringify({ err: true, msg: "الوكيل غير موجود" }));
+                            return;
+                        }
+                        if (err && err.code === "TRANSFER_AMOUNT_REQUIRED") {
+                            res.end(JSON.stringify({ err: true, msg: "كمية التحويل غير صالحة" }));
+                            return;
+                        }
+                        res.end(JSON.stringify({ err: true, msg: "تعذر تحويل الرصيد إلى الوكيل" }));
+                    });
+                } else if (req.query.cmd == "addico") {
                     if (MyCpA != -1) {
                         if (!ShowPowers[MyCpA].owner) {
                             res.end(JSON.stringify({ err: true, msg: "لا تملك صلاحية" }));

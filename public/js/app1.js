@@ -3345,6 +3345,253 @@ $('#sett_head').val(data1.setthead);
 				}, 'gifts_git');
 			}
 
+			var agentWalletDashboardCache = {
+				agents: [],
+				masterWallet: null,
+				masterLedger: [],
+				recentTransfers: []
+			};
+			function formatAdminCoins(value) {
+				var num = Math.max(0, parseInt(value, 10) || 0);
+				try {
+					return num.toLocaleString('en-US');
+				} catch (e) {
+					return String(num);
+				}
+			}
+			function formatAdminDateTime(value) {
+				var ts = parseInt(value, 10) || 0;
+				if (!ts) return '-';
+				try {
+					if (typeof moment === 'function') {
+						return moment(ts).format('YYYY-MM-DD HH:mm');
+					}
+				} catch (e) {}
+				try {
+					return new Date(ts).toLocaleString();
+				} catch (e2) {
+					return '-';
+				}
+			}
+			function agentWalletTab() {
+				loadAgentWalletDashboard();
+			}
+			function loadAgentWalletDashboard() {
+				$.get('cp.nd?cmd=agent_wallet_dashboard&token=' + token + '&rnd=' + Date.now(), function (d) {
+					var jq = JSON.parse(d || '{}');
+					if (isCpAccessDeniedPayload(jq)) {
+						showCpAccessDenied('#agentwallets');
+						return;
+					}
+					if (jq.err) {
+						alert(jq.msg || 'تعذر تحميل بيانات شحن الوكلاء');
+						return;
+					}
+					agentWalletDashboardCache.masterWallet = jq.data && jq.data.masterWallet ? jq.data.masterWallet : null;
+					agentWalletDashboardCache.agents = $.isArray(jq.data && jq.data.agents) ? jq.data.agents : [];
+					agentWalletDashboardCache.masterLedger = $.isArray(jq.data && jq.data.masterLedger) ? jq.data.masterLedger : [];
+					agentWalletDashboardCache.recentTransfers = $.isArray(jq.data && jq.data.recentTransfers) ? jq.data.recentTransfers : [];
+					renderAgentWalletDashboard();
+				}).fail(function () {
+					showCpAccessDenied('#agentwallets');
+				});
+			}
+			function renderAgentWalletDashboard() {
+				var masterWallet = agentWalletDashboardCache.masterWallet || {};
+				$('#masterWalletBalance').text(formatAdminCoins(masterWallet.balance_coins) + ' coin');
+				$('#masterWalletStatus').text(masterWallet.status || 'active');
+				renderAgentWalletAgents();
+				renderMasterWalletLedger();
+				renderAgentWalletTransfers();
+				renderAgentWalletAgentsSelect();
+			}
+			function renderAgentWalletAgentsSelect() {
+				var select = $('#agentTransferAgentId');
+				select.empty();
+				if (!agentWalletDashboardCache.agents.length) {
+					select.append('<option value="">لا يوجد وكلاء</option>');
+					return;
+				}
+				select.append('<option value="">اختر الوكيل</option>');
+				$.each(agentWalletDashboardCache.agents, function (_, agent) {
+					select.append('<option value="' + agent.id + '">' + (agent.name || ('وكيل #' + agent.id)) + ' - ' + formatAdminCoins(agent.wallet_balance_coins) + ' coin</option>');
+				});
+			}
+			function renderAgentWalletAgents() {
+				var list = $('#agentWalletAgentsList');
+				list.empty();
+				if (!agentWalletDashboardCache.agents.length) {
+					list.append("<div class='label label-default'>لا يوجد وكلاء بعد</div>");
+					return;
+				}
+				$.each(agentWalletDashboardCache.agents, function (_, agent) {
+					var nextStatus = agent.status === 'active' ? 'suspended' : 'active';
+					var toggleLabel = agent.status === 'active' ? 'إيقاف' : 'تفعيل';
+					var row = $('<div class="border" style="padding:12px;border-radius:18px;background:#fff;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;"></div>');
+					var meta = $('<div style="min-width:260px;"></div>');
+					meta.append('<div style="font-weight:800;color:#163252;">' + (agent.name || '-') + ' <span class="label label-info" style="margin-right:6px;">' + (agent.code || '-') + '</span></div>');
+					meta.append('<div style="color:#5f738e;font-size:12px;margin-top:6px;">' + (agent.username || '-') + ' | ' + (agent.country_code || '-') + ' | ' + (agent.city || '-') + '</div>');
+					meta.append('<div style="color:#5f738e;font-size:12px;margin-top:4px;">الرصيد: ' + formatAdminCoins(agent.wallet_balance_coins) + ' coin | الحالة: ' + (agent.status || '-') + '</div>');
+					row.append(meta);
+					var actions = $('<div style="display:flex;gap:8px;flex-wrap:wrap;"></div>');
+					actions.append('<button class="btn ' + (agent.status === 'active' ? 'btn-warning' : 'btn-success') + '" type="button">' + toggleLabel + '</button>');
+					actions.find('button').click(function () {
+						toggleAgentWalletStatus(agent.id, nextStatus);
+					});
+					row.append(actions);
+					list.append(row);
+				});
+			}
+			function renderMasterWalletLedger() {
+				var list = $('#masterWalletLedgerList');
+				list.empty();
+				if (!agentWalletDashboardCache.masterLedger.length) {
+					list.append("<div class='label label-default'>لا توجد حركات بعد</div>");
+					return;
+				}
+				$.each(agentWalletDashboardCache.masterLedger, function (_, row) {
+					var amount = parseInt(row.amount, 10) || 0;
+					var sign = amount >= 0 ? '+' : '';
+					var color = amount >= 0 ? '#15803d' : '#b91c1c';
+					var item = $('<div class="border" style="padding:10px;border-radius:16px;background:#fff;"></div>');
+					item.append('<div style="font-weight:700;color:#163252;">' + (row.event_type || '-') + ' <span style="color:' + color + ';margin-right:8px;">' + sign + formatAdminCoins(amount) + '</span></div>');
+					item.append('<div style="font-size:12px;color:#5f738e;margin-top:4px;">قبل: ' + formatAdminCoins(row.before_balance) + ' | بعد: ' + formatAdminCoins(row.after_balance) + '</div>');
+					item.append('<div style="font-size:12px;color:#5f738e;margin-top:4px;">' + formatAdminDateTime(row.created_at) + (row.note ? (' | ' + row.note) : '') + '</div>');
+					list.append(item);
+				});
+			}
+			function renderAgentWalletTransfers() {
+				var list = $('#agentWalletTransfersList');
+				list.empty();
+				if (!agentWalletDashboardCache.recentTransfers.length) {
+					list.append("<div class='label label-default'>لا توجد تحويلات بعد</div>");
+					return;
+				}
+				$.each(agentWalletDashboardCache.recentTransfers, function (_, row) {
+					var item = $('<div class="border" style="padding:10px;border-radius:16px;background:#fff;"></div>');
+					item.append('<div style="font-weight:700;color:#163252;">' + (row.agent_name || ('وكيل #' + row.agent_id)) + ' <span class="label label-success" style="margin-right:8px;">' + formatAdminCoins(row.coins_amount) + ' coin</span></div>');
+					item.append('<div style="font-size:12px;color:#5f738e;margin-top:4px;">' + formatAdminDateTime(row.created_at) + (row.currency ? (' | ' + row.currency) : '') + (row.settlement_amount_local ? (' | ' + row.settlement_amount_local) : '') + '</div>');
+					if (row.note) {
+						item.append('<div style="font-size:12px;color:#5f738e;margin-top:4px;">' + row.note + '</div>');
+					}
+					list.append(item);
+				});
+			}
+			function adjustMasterWallet() {
+				var amount = parseInt($('#masterWalletAmount').val(), 10) || 0;
+				var direction = $('#masterWalletDirection').val() || 'add';
+				var note = $('#masterWalletNote').val() || '';
+				if (amount < 1) {
+					alert('الرجاء إدخال كمية صحيحة');
+					return;
+				}
+				$.get('cp.nd?cmd=master_wallet_adjust&token=' + token + '&amount=' + amount + '&direction=' + encodeURIComponent(direction) + '&note=' + encodeURIComponent(note), function (d) {
+					var jq = JSON.parse(d || '{}');
+					if (isCpAccessDeniedPayload(jq)) {
+						showCpAccessDenied('#agentwallets');
+						return;
+					}
+					if (jq.err) {
+						alert(jq.msg || 'تعذر تعديل الرصيد الرئيسي');
+						return;
+					}
+					$('#masterWalletAmount').val('');
+					$('#masterWalletNote').val('');
+					alert(jq.msg || 'تم الحفظ');
+					loadAgentWalletDashboard();
+				}).fail(function () {
+					alert('تعذر الاتصال بالسيرفر');
+				});
+			}
+			function createAgentWallet() {
+				var payload = {
+					name: $('#agentCreateName').val() || '',
+					username: $('#agentCreateUsername').val() || '',
+					password: $('#agentCreatePassword').val() || '',
+					country_code: $('#agentCreateCountry').val() || '',
+					city: $('#agentCreateCity').val() || '',
+					phone: $('#agentCreatePhone').val() || '',
+					commission_type: $('#agentCreateCommissionType').val() || 'spread',
+					commission_value: $('#agentCreateCommissionValue').val() || 0,
+					notes: $('#agentCreateNotes').val() || ''
+				};
+				if (!payload.name.trim() || !payload.username.trim() || !payload.password.trim()) {
+					alert('الرجاء تعبئة اسم الوكيل واسم المستخدم وكلمة المرور');
+					return;
+				}
+				$.get('cp.nd?cmd=agent_wallet_create&token=' + token + '&data=' + encodeURIComponent(JSON.stringify(payload)), function (d) {
+					var jq = JSON.parse(d || '{}');
+					if (isCpAccessDeniedPayload(jq)) {
+						showCpAccessDenied('#agentwallets');
+						return;
+					}
+					if (jq.err) {
+						alert(jq.msg || 'تعذر إنشاء الوكيل');
+						return;
+					}
+					$('#agentCreateName,#agentCreateUsername,#agentCreatePassword,#agentCreateCountry,#agentCreateCity,#agentCreatePhone,#agentCreateNotes').val('');
+					$('#agentCreateCommissionValue').val('0');
+					$('#agentCreateCommissionType').val('spread');
+					alert(jq.msg || 'تم إنشاء الوكيل');
+					loadAgentWalletDashboard();
+				}).fail(function () {
+					alert('تعذر الاتصال بالسيرفر');
+				});
+			}
+			function transferToAgentWallet() {
+				var agentId = $('#agentTransferAgentId').val() || '';
+				var payload = {
+					agent_id: agentId,
+					coins_amount: $('#agentTransferAmount').val() || 0,
+					currency: $('#agentTransferCurrency').val() || '',
+					settlement_amount_local: $('#agentTransferSettlement').val() || 0,
+					note: $('#agentTransferNote').val() || ''
+				};
+				if (!agentId) {
+					alert('الرجاء اختيار الوكيل');
+					return;
+				}
+				if ((parseInt(payload.coins_amount, 10) || 0) < 1) {
+					alert('الرجاء إدخال كمية صحيحة');
+					return;
+				}
+				$.get('cp.nd?cmd=owner_agent_transfer&token=' + token + '&data=' + encodeURIComponent(JSON.stringify(payload)), function (d) {
+					var jq = JSON.parse(d || '{}');
+					if (isCpAccessDeniedPayload(jq)) {
+						showCpAccessDenied('#agentwallets');
+						return;
+					}
+					if (jq.err) {
+						alert(jq.msg || 'تعذر تحويل الرصيد');
+						return;
+					}
+					$('#agentTransferAmount').val('');
+					$('#agentTransferCurrency').val('');
+					$('#agentTransferSettlement').val('0');
+					$('#agentTransferNote').val('');
+					alert(jq.msg || 'تم تحويل الرصيد');
+					loadAgentWalletDashboard();
+				}).fail(function () {
+					alert('تعذر الاتصال بالسيرفر');
+				});
+			}
+			function toggleAgentWalletStatus(agentId, nextStatus) {
+				$.get('cp.nd?cmd=agent_wallet_toggle&token=' + token + '&id=' + encodeURIComponent(agentId) + '&status=' + encodeURIComponent(nextStatus), function (d) {
+					var jq = JSON.parse(d || '{}');
+					if (isCpAccessDeniedPayload(jq)) {
+						showCpAccessDenied('#agentwallets');
+						return;
+					}
+					if (jq.err) {
+						alert(jq.msg || 'تعذر تحديث حالة الوكيل');
+						return;
+					}
+					loadAgentWalletDashboard();
+				}).fail(function () {
+					alert('تعذر الاتصال بالسيرفر');
+				});
+			}
+
 		function sendfile3(e){
 			if (hostingControlPending[e]) {
 				return;

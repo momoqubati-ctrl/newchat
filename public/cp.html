@@ -20,7 +20,7 @@
       <link rel="stylesheet" href="/css/font-awesome.min.css">
       <script src="/js/bootstrap.min.js" item="" str=""></script>
       <script src="/js/client.min.js"></script>
-      <script src="/js/app1.js?v=20260320-message-theme-1"></script>
+      <script src="/js/app1.js?v=20260322-agent-wallets-1"></script>
       <script type="text/javascript" src="/jscolor/jscolor.js"></script>
       <link rel="stylesheet" href="/css/admin.css">
       <script>
@@ -2104,6 +2104,7 @@
 			
 			<li><a data-toggle="tab" onclick="msgs();" href="#msgs">الرسائل</a></li>
 			<li><a data-toggle="tab" onclick="giftGitTab();" href="#giftsgit">هدايا git</a></li>
+			<li><a data-toggle="tab" onclick="agentWalletTab();" href="#agentwallets">شحن الوكلاء</a></li>
 			
 			<li id='siteweb' style="display:none"><a data-toggle="tab" onclick="sett(1);" href="#sett">إداره الموقع</a></li>
 			
@@ -2633,6 +2634,137 @@
 				<label style="margin-left:5px;" class="label label-primary">coin</label>
 				<span class="btn btn-primary minix fa fa-plus border" onclick="addGiftGitUpload(this);"></span>
 				<div id="giftGitList" class="break" style="width:100%;margin-top:10px;"></div>
+			</div>
+		</div>
+		<div id="agentwallets" class="tab-pane fade">
+			<div class="cp-msg-composer">
+				<div class="cp-msg-head">
+					<div class="cp-msg-title">إدارة شحن الوكلاء</div>
+					<div class="cp-msg-sub">الرصيد الرئيسي لصاحب الشات، إنشاء وكلاء جدد، وتحويل الرصيد إليهم مع سجل حديث لكل الحركات.</div>
+				</div>
+				<div class="cp-msg-grid">
+					<div class="cp-msg-field">
+						<label class="label label-primary">الرصيد الرئيسي</label>
+						<div id="masterWalletBalance" class="form-control" style="height:auto;min-height:44px;background:#f7fbff;">0 coin</div>
+					</div>
+					<div class="cp-msg-field">
+						<label class="label label-primary">حالة المحفظة الرئيسية</label>
+						<div id="masterWalletStatus" class="form-control" style="height:auto;min-height:44px;background:#f7fbff;">-</div>
+					</div>
+					<div class="cp-msg-field">
+						<label class="label label-primary">إضافة أو خصم من الرصيد الرئيسي</label>
+						<div style="display:flex;gap:8px;flex-wrap:wrap;">
+							<select id="masterWalletDirection" class="form-control" style="width:160px;">
+								<option value="add">إضافة</option>
+								<option value="subtract">خصم</option>
+							</select>
+							<input id="masterWalletAmount" class="form-control" type="number" min="1" placeholder="الكمية">
+							<input id="masterWalletNote" class="form-control" type="text" maxlength="200" placeholder="ملاحظة اختيارية">
+							<button class="btn btn-success fa fa-check" type="button" onclick="adjustMasterWallet();">تنفيذ</button>
+						</div>
+					</div>
+				</div>
+			</div>
+			<div class="cp-msg-composer">
+				<div class="cp-msg-head">
+					<div class="cp-msg-title">إضافة وكيل</div>
+					<div class="cp-msg-sub">لكل وكيل رصيد مستقل خاص به، ويباع منه للمستخدم النهائي بعد تغذيته من الرصيد الرئيسي.</div>
+				</div>
+				<div class="cp-msg-grid">
+					<div class="cp-msg-field">
+						<label class="label label-primary">اسم الوكيل</label>
+						<input id="agentCreateName" class="form-control" placeholder="اسم الوكيل">
+					</div>
+					<div class="cp-msg-field">
+						<label class="label label-primary">اسم المستخدم</label>
+						<input id="agentCreateUsername" class="form-control" placeholder="username">
+					</div>
+					<div class="cp-msg-field">
+						<label class="label label-primary">كلمة المرور</label>
+						<input id="agentCreatePassword" class="form-control" type="text" placeholder="كلمة المرور">
+					</div>
+					<div class="cp-msg-field">
+						<label class="label label-primary">الدولة</label>
+						<input id="agentCreateCountry" class="form-control" placeholder="مثال: YE">
+					</div>
+					<div class="cp-msg-field">
+						<label class="label label-primary">المدينة</label>
+						<input id="agentCreateCity" class="form-control" placeholder="المدينة">
+					</div>
+					<div class="cp-msg-field">
+						<label class="label label-primary">الهاتف</label>
+						<input id="agentCreatePhone" class="form-control" placeholder="الهاتف">
+					</div>
+					<div class="cp-msg-field">
+						<label class="label label-primary">نوع العمولة</label>
+						<select id="agentCreateCommissionType" class="form-control">
+							<option value="spread">فرق سعر</option>
+							<option value="percent">نسبة</option>
+							<option value="fixed">ثابت</option>
+						</select>
+					</div>
+					<div class="cp-msg-field">
+						<label class="label label-primary">قيمة العمولة</label>
+						<input id="agentCreateCommissionValue" class="form-control" type="number" min="0" step="0.01" value="0">
+					</div>
+					<div class="cp-msg-field">
+						<label class="label label-primary">ملاحظات</label>
+						<input id="agentCreateNotes" class="form-control" maxlength="200" placeholder="ملاحظات اختيارية">
+					</div>
+					<div class="cp-msg-actions">
+						<button class="btn btn-primary fa fa-user-plus" type="button" onclick="createAgentWallet();">إضافة وكيل</button>
+					</div>
+				</div>
+			</div>
+			<div class="cp-msg-composer">
+				<div class="cp-msg-head">
+					<div class="cp-msg-title">تحويل رصيد إلى وكيل</div>
+					<div class="cp-msg-sub">ينقص من الرصيد الرئيسي ويضاف إلى رصيد الوكيل في عملية محاسبية واحدة.</div>
+				</div>
+				<div class="cp-msg-grid">
+					<div class="cp-msg-field">
+						<label class="label label-primary">الوكيل</label>
+						<select id="agentTransferAgentId" class="form-control"></select>
+					</div>
+					<div class="cp-msg-field">
+						<label class="label label-primary">الكمية</label>
+						<input id="agentTransferAmount" class="form-control" type="number" min="1" placeholder="عدد coin">
+					</div>
+					<div class="cp-msg-field">
+						<label class="label label-primary">العملة المحلية</label>
+						<input id="agentTransferCurrency" class="form-control" placeholder="USD / YER / SAR">
+					</div>
+					<div class="cp-msg-field">
+						<label class="label label-primary">قيمة التسوية</label>
+						<input id="agentTransferSettlement" class="form-control" type="number" min="0" step="0.01" value="0">
+					</div>
+					<div class="cp-msg-field">
+						<label class="label label-primary">ملاحظة</label>
+						<input id="agentTransferNote" class="form-control" maxlength="200" placeholder="ملاحظة اختيارية">
+					</div>
+					<div class="cp-msg-actions">
+						<button class="btn btn-success fa fa-exchange" type="button" onclick="transferToAgentWallet();">تحويل الرصيد</button>
+					</div>
+				</div>
+			</div>
+			<div class="cp-msg-composer">
+				<div class="cp-msg-head">
+					<div class="cp-msg-title">الوكلاء</div>
+					<div class="cp-msg-sub">حالة كل وكيل ورصيده الحالي مع إمكانية الإيقاف والتفعيل.</div>
+				</div>
+				<div id="agentWalletAgentsList" style="display:flex;flex-direction:column;gap:10px;"></div>
+			</div>
+			<div class="cp-msg-composer">
+				<div class="cp-msg-head">
+					<div class="cp-msg-title">أحدث حركات الرصيد الرئيسي</div>
+				</div>
+				<div id="masterWalletLedgerList" style="display:flex;flex-direction:column;gap:8px;"></div>
+			</div>
+			<div class="cp-msg-composer">
+				<div class="cp-msg-head">
+					<div class="cp-msg-title">أحدث تحويلات الوكلاء</div>
+				</div>
+				<div id="agentWalletTransfersList" style="display:flex;flex-direction:column;gap:8px;"></div>
 			</div>
 		</div>
 		<div style="" id="hostin" class="tab-pane fade">
