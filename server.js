@@ -4636,17 +4636,29 @@ async function buildRoomCountsSnapshot() {
 }
 
 async function flushPendingRoomCounts() {
+    const activeTimer = PendingRoomCountsTimer;
+    PendingRoomCountsTimer = null;
+    if (activeTimer) {
+        clearTimeout(activeTimer);
+    }
     try {
         io.emit("msg", { cmd: "rooms_counts", data: await buildRoomCountsSnapshot() });
     } catch (error) {
         console.log(error);
-    } finally {
-        PendingRoomCountsTimer = null;
     }
 }
 
 function queueRoomCountsBroadcast() {
-    flushPendingRoomCounts();
+    if (PendingRoomCountsTimer) {
+        return;
+    }
+    if (ROOM_COUNTS_BATCH_MS <= 0) {
+        flushPendingRoomCounts();
+        return;
+    }
+    PendingRoomCountsTimer = setTimeout(function () {
+        flushPendingRoomCounts();
+    }, ROOM_COUNTS_BATCH_MS);
 }
 
 function buildOnlineUserSnapshot(userRow) {
@@ -4707,14 +4719,15 @@ function comparePresencePriorityServer(a, b) {
 
 async function buildResolvedPresenceRows() {
     const rows = await getPresenceRowsSnapshot();
-    const preferredByIdentity = new Map();
-    for (let i = 0; i < rows.length; i += 1) {
-        const rawRow = rows[i];
+    const mergedRows = await Promise.all(rows.map(async function (rawRow) {
         if (!rawRow || !rawRow.id) {
-            continue;
+            return null;
         }
         const sessionMeta = await getUserSessionMetaForSnapshot(rawRow.id);
-        const merged = sessionMeta ? Object.assign({}, rawRow, sessionMeta, {
+        if (!sessionMeta) {
+            return rawRow;
+        }
+        return Object.assign({}, rawRow, sessionMeta, {
             uid: sessionMeta.uid || rawRow.uid || "",
             idreg: sessionMeta.idreg || rawRow.idreg,
             topic: sessionMeta.topic || rawRow.topic,
@@ -4740,7 +4753,11 @@ async function buildResolvedPresenceRows() {
             site_badge_id: sessionMeta.site_badge_id || rawRow.site_badge_id || "",
             site_badge: sessionMeta.site_badge || rawRow.site_badge || "",
             meta_ts: sessionMeta.meta_ts || rawRow.meta_ts || 0
-        }) : rawRow;
+        });
+    }));
+    const preferredByIdentity = new Map();
+    for (let i = 0; i < mergedRows.length; i += 1) {
+        const merged = mergedRows[i];
         if (!merged || !merged.id) {
             continue;
         }
@@ -4816,6 +4833,11 @@ async function buildPresenceSyncSnapshot() {
 }
 
 async function flushPendingPresenceSync() {
+    const activeTimer = PendingPresenceSyncTimer;
+    PendingPresenceSyncTimer = null;
+    if (activeTimer) {
+        clearTimeout(activeTimer);
+    }
     try {
         io.emit("msg", {
             cmd: "presence_sync",
@@ -4827,18 +4849,25 @@ async function flushPendingPresenceSync() {
         });
     } catch (error) {
         console.log(error);
-    } finally {
-        PendingPresenceSyncTimer = null;
     }
 }
 
 function queuePresenceSyncBroadcast() {
-    flushPendingPresenceSync();
+    if (PendingPresenceSyncTimer) {
+        return;
+    }
+    if (PRESENCE_SYNC_BATCH_MS <= 0) {
+        flushPendingPresenceSync();
+        return;
+    }
+    PendingPresenceSyncTimer = setTimeout(function () {
+        flushPendingPresenceSync();
+    }, PRESENCE_SYNC_BATCH_MS);
 }
 
 function markPresenceDirty() {
     PresenceSyncVersion += 1;
-    flushPendingPresenceSync();
+    queuePresenceSyncBroadcast();
 }
 
 function emitUserRoomUpdate(userId, roomId) {

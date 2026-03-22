@@ -134,9 +134,16 @@ function refreshOpenProfileRoomInfo(changedUserId) {
     renderProfileRoomSection(profileModal, profileUserId);
 }
 function checkupdate() {
-    if (needUpdate && $("#dpnl:visible").find("#users.active,#rooms.active").length > 0) {
-        updateusers();
-        updaterooms();
+    var activePanelRoot = $("#dpnl:visible");
+    var usersPanelActive = activePanelRoot.find("#users.active").length > 0;
+    var roomsPanelActive = activePanelRoot.find("#rooms.active").length > 0;
+    if (needUpdate && (usersPanelActive || roomsPanelActive)) {
+        if (usersPanelActive) {
+            updateusers();
+        }
+        if (roomsPanelActive) {
+            updaterooms();
+        }
         updateRoomHeader();
         needUpdate = false;
         needSort = true;
@@ -152,7 +159,7 @@ function checkupdate() {
             send("ty", [tboxid, 0]);
         }
     }
-    if (needSort && $("#dpnl:visible").find("#rooms.active").length) {
+    if (needSort && roomsPanelActive) {
         needSort = false;
         $("#rooms").find(".room").sort(function (a, b) {
             var av = parseInt($(a).attr("v"));
@@ -169,20 +176,29 @@ function flushPresencePanelsNow(force) {
     if (!myid) {
         return;
     }
-    if (!force) {
-        var panelVisible = $("#dpnl:visible").find("#users.active,#rooms.active").length > 0;
-        if (!panelVisible) {
-            return;
+    var activePanelRoot = $("#dpnl:visible");
+    var usersPanelActive = activePanelRoot.find("#users.active").length > 0;
+    var roomsPanelActive = activePanelRoot.find("#rooms.active").length > 0;
+    if (!usersPanelActive && !roomsPanelActive) {
+        if (force) {
+            needUpdate = true;
+            needSort = true;
         }
+        return;
     }
-    updateusers();
-    updaterooms();
+    if (usersPanelActive) {
+        updateusers();
+    }
+    if (roomsPanelActive) {
+        updaterooms();
+    }
     updateRoomHeader();
     needUpdate = false;
     needSort = true;
 }
 var presenceRafId = 0;
 var presenceForcePending = false;
+var layoutRefreshTimer = 0;
 function schedulePresencePanelsRefresh(force) {
     if (force) {
         presenceForcePending = true;
@@ -197,6 +213,13 @@ function schedulePresencePanelsRefresh(force) {
         presenceForcePending = false;
         flushPresencePanelsNow(forceNow);
     });
+}
+function scheduleWindowLayoutRefresh(immediate) {
+    clearTimeout(layoutRefreshTimer);
+    layoutRefreshTimer = setTimeout(function () {
+        layoutRefreshTimer = 0;
+        fixSize(1);
+    }, immediate ? 0 : 80);
 }
 function deviceget() {
     var clientb = new ClientJS();
@@ -314,9 +337,11 @@ function load() {
     if (getv("r") == "") {
         setv("r", getUrlParameter("r") || "*");
     }
-    $(window).on("resize pushclose pushopen", fixSize);
+    $(window).off("resize.appLayout pushclose.appLayout pushopen.appLayout").on("resize.appLayout pushclose.appLayout pushopen.appLayout", function () {
+        scheduleWindowLayoutRefresh(false);
+    });
     $('*[data-toggle="tab"]').on("shown.bs.tab", function (e) {
-        fixSize();
+        scheduleWindowLayoutRefresh(true);
         var target = ($(e.target).attr("data-target") || $(e.target).attr("href") || "").trim();
         if (target == "#users") {
             needUpdate = true;

@@ -335,6 +335,9 @@ function ondata(cmd, data) {
                         $(".dad").css("max-width", "100%");
                         $("#Hchat,.lonline").remove();
                         $("#d2,.footer,#d0").show();
+                        try {
+                            document.dispatchEvent(new CustomEvent("app:auth-state-changed"));
+                        } catch (authStateEventError) {}
                         fixSize(1);
                         if (data.uid) {
                             $("#chngpass").css("display", "block");

@@ -4100,17 +4100,33 @@ function applyRoomOwnerBadgeBackground(nameEl, rawBg, bgType) {
         bg = "#2f4f7f";
     }
     var elStyle = nameEl[0].style;
-    elStyle.setProperty("background", bg);
-    elStyle.setProperty("background-image", bg);
+    if (elStyle.getPropertyValue("background") !== bg) {
+        elStyle.setProperty("background", bg);
+    }
+    if (elStyle.getPropertyValue("background-image") !== bg) {
+        elStyle.setProperty("background-image", bg);
+    }
     if (String(bgType || "").toLowerCase() === "animated") {
         ensureRoomBadgeAnimationKeyframes();
-        elStyle.setProperty("background-clip", "border-box");
-        elStyle.setProperty("background-size", "220% auto");
-        elStyle.setProperty("animation", "textclip 2s linear infinite");
+        if (elStyle.getPropertyValue("background-clip") !== "border-box") {
+            elStyle.setProperty("background-clip", "border-box");
+        }
+        if (elStyle.getPropertyValue("background-size") !== "220% auto") {
+            elStyle.setProperty("background-size", "220% auto");
+        }
+        if (elStyle.getPropertyValue("animation") !== "textclip 2s linear infinite") {
+            elStyle.setProperty("animation", "textclip 2s linear infinite");
+        }
     } else {
-        elStyle.removeProperty("background-clip");
-        elStyle.removeProperty("background-size");
-        elStyle.setProperty("animation", "none");
+        if (elStyle.getPropertyValue("background-clip")) {
+            elStyle.removeProperty("background-clip");
+        }
+        if (elStyle.getPropertyValue("background-size")) {
+            elStyle.removeProperty("background-size");
+        }
+        if (elStyle.getPropertyValue("animation") !== "none") {
+            elStyle.setProperty("animation", "none");
+        }
     }
 }
 function applyOwnerBadgeInline(msgEl, userObj) {
@@ -4219,9 +4235,23 @@ function applySiteBadgeToTopicWrap(wrapEl, userObj) {
     if (!wrapEl || !wrapEl.length) {
         return;
     }
+    var bottomToolsEl = wrapEl.find(".u-bottom-tools").first();
+    var badge = getSiteBadgeForUser(userObj);
+    var gi = getGiftIco(userObj);
+    var decorSignature = JSON.stringify({
+        gift: gi || "",
+        badge_name: badge ? badge.name : "",
+        badge_bg: badge ? badge.bg : "",
+        badge_icon: badge ? badge.icon : "",
+        badge_type: badge ? badge.bg_type : "",
+        bottom_tools: bottomToolsEl.length ? 1 : 0
+    });
+    if (wrapEl.attr("data-topic-decor-signature") === decorSignature) {
+        return;
+    }
+    wrapEl.attr("data-topic-decor-signature", decorSignature);
     wrapEl.find(".site-badge-inline").remove();
     applyGiftIconToTopicWrap(wrapEl, userObj);
-    var badge = getSiteBadgeForUser(userObj);
     if (!badge) {
         return;
     }
@@ -4235,7 +4265,6 @@ function applySiteBadgeToTopicWrap(wrapEl, userObj) {
     applyRoomOwnerBadgeBackground(nameEl, badge.bg, badge.bg_type);
     nameEl.text(badge.name);
     badgeEl.append(nameEl);
-    var bottomToolsEl = wrapEl.find(".u-bottom-tools").first();
     var youtubeEl = wrapEl.find(".u-yt").first();
     if (bottomToolsEl.length) {
         setImportantStyles(bottomToolsEl, {
@@ -4444,8 +4473,12 @@ function applyGiftIconToTopicWrap(wrapEl, userObj) {
     if (!wrapEl || !wrapEl.length) {
         return;
     }
-    wrapEl.find(".u-gico").remove();
     var gi = getGiftIco(userObj);
+    if (wrapEl.attr("data-gift-icon-path") === gi) {
+        return;
+    }
+    wrapEl.attr("data-gift-icon-path", gi);
+    wrapEl.find(".u-gico").remove();
     if (!gi) {
         return;
     }
@@ -4845,6 +4878,9 @@ function AddUser(id, user) {
     $("#users").append(u);
     ux[id] = $(".uid" + id);
     applyPresenceCardMeta(ux[id], user);
+    if (lastus) {
+        applyUserSearchVisibilityForUser(user);
+    }
 }
 function extractYoutubeInfo(value) {
     var raw = (value == null ? "" : String(value)).trim();
@@ -5075,10 +5111,17 @@ function setImportantStyles(target, styles) {
                 return "-" + m.toLowerCase();
             });
             if (value === null || value === undefined || value === "") {
+                if (!el.style.getPropertyValue(cssName) && !el.style.getPropertyPriority(cssName)) {
+                    return;
+                }
                 el.style.removeProperty(cssName);
                 return;
             }
-            el.style.setProperty(cssName, String(value), "important");
+            var nextValue = String(value);
+            if (el.style.getPropertyValue(cssName) === nextValue && el.style.getPropertyPriority(cssName) === "important") {
+                return;
+            }
+            el.style.setProperty(cssName, nextValue, "important");
         });
     });
 }
@@ -5538,6 +5581,9 @@ function updateu(id, uuu) {
         applySiteBadgeToTopicWrap(uh, u);
     }
     stealthit(u);
+    if (lastus) {
+        applyUserSearchVisibilityForUser(u);
+    }
     
     return;
 }
@@ -5617,26 +5663,54 @@ function updateu(id, uuu) {
 // }
 var needUpdate = false;
 var lastus = "";
-function usearch() {
-    if ($("#usearch").val() != lastus) {
-        lastus = $("#usearch").val();
-        if (lastus != "") {
-            $("#usearch").removeClass("bg");
-        } else {
-            $("#usearch").addClass("bg");
-        }
-        $("#users .uzr").css("display", "");
-        $.each($.grep(users, function (value) {
-            return value.topic.split("ظ€").join("").toLowerCase().indexOf(lastus.split("ظ€").join("").toLowerCase()) == -1 && value.idreg.indexOf(lastus) != 0 && value.idreg.indexOf(lastus) != 1;
-        }), function (i, e) {
-            ux[e.id].css("display", "none");
-        });
-    }
-    setTimeout(function () {
-        usearch();
-    }, 600);
+var userSearchTimer = 0;
+function normalizeUserSearchText(value) {
+    return String(value || "").split("ظ€").join("").toLowerCase();
 }
-usearch();
+function applyUserSearchVisibilityForUser(userObj) {
+    if (!userObj || !userObj.id || !ux[userObj.id]) {
+        return;
+    }
+    if (!lastus) {
+        ux[userObj.id].css("display", "");
+        return;
+    }
+    var normalizedQuery = normalizeUserSearchText(lastus);
+    var normalizedTopic = normalizeUserSearchText(userObj.topic || "");
+    var userIdreg = String(userObj.idreg || "");
+    var shouldHide = normalizedTopic.indexOf(normalizedQuery) === -1 && userIdreg.indexOf(lastus) != 0 && userIdreg.indexOf(lastus) != 1;
+    ux[userObj.id].css("display", shouldHide ? "none" : "");
+}
+function usearch(force) {
+    var searchInput = $("#usearch");
+    if (!searchInput.length) {
+        return;
+    }
+    var nextValue = searchInput.val();
+    if (!force && nextValue == lastus) {
+        return;
+    }
+    lastus = nextValue;
+    if (lastus != "") {
+        searchInput.removeClass("bg");
+    } else {
+        searchInput.addClass("bg");
+    }
+    $("#users .uzr").css("display", "");
+    if (!lastus) {
+        return;
+    }
+    $.each(users || [], function (i, e) {
+        applyUserSearchVisibilityForUser(e);
+    });
+}
+$(document).off("input.userSearch", "#usearch").on("input.userSearch", "#usearch", function () {
+    clearTimeout(userSearchTimer);
+    userSearchTimer = setTimeout(function () {
+        usearch(false);
+    }, 120);
+});
+usearch(true);
 function updateusers() {
     if (needUpdate == false) {
         return;

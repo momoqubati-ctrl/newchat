@@ -16,34 +16,59 @@
         window.load();
     }
 
+    function requestDeferredFixSize() {
+        if (typeof window.fixSize !== "function") {
+            return;
+        }
+        clearTimeout(window.__pageInitFixSizeTimer);
+        window.__pageInitFixSizeTimer = setTimeout(function () {
+            var run = function () {
+                window.fixSize(1);
+            };
+            if (window.requestAnimationFrame) {
+                window.requestAnimationFrame(run);
+            } else {
+                run();
+            }
+        }, 80);
+    }
+
     function setKeyboardState() {
         if (!window.__pageInitMobileQuery) {
             window.__pageInitMobileQuery = window.matchMedia("(max-width: 980px)");
         }
         var mobileQuery = window.__pageInitMobileQuery;
         var keyboardThreshold = 140;
+        var previousKeyboardOpen = window.__pageInitKeyboardOpen === true;
+        var previousViewportHeight = window.__pageInitLastViewportHeight || 0;
 
         if (!mobileQuery.matches) {
             document.body.classList.remove("keyboard-open");
             window.__pageInitBaselineHeight = 0;
-            if (typeof window.fixSize === "function") {
-                setTimeout(function () { window.fixSize(1); }, 0);
+            window.__pageInitKeyboardOpen = false;
+            window.__pageInitLastViewportHeight = 0;
+            if (previousKeyboardOpen || previousViewportHeight) {
+                requestDeferredFixSize();
             }
             return;
         }
 
         var vv = window.visualViewport;
         var currentHeight = vv ? vv.height : window.innerHeight;
+        var roundedHeight = Math.round(currentHeight);
 
         if (!window.__pageInitBaselineHeight || currentHeight > window.__pageInitBaselineHeight) {
             window.__pageInitBaselineHeight = currentHeight;
         }
 
         var isKeyboardOpen = (window.__pageInitBaselineHeight - currentHeight) > keyboardThreshold;
-        document.body.classList.toggle("keyboard-open", isKeyboardOpen);
-        if (typeof window.fixSize === "function") {
-            setTimeout(function () { window.fixSize(1); }, 0);
+        window.__pageInitKeyboardOpen = isKeyboardOpen;
+        window.__pageInitLastViewportHeight = roundedHeight;
+        if (previousKeyboardOpen === isKeyboardOpen && previousViewportHeight && Math.abs(previousViewportHeight - roundedHeight) < 12) {
+            return;
         }
+        document.body.classList.toggle("keyboard-open", isKeyboardOpen);
+        requestDeferredFixSize();
     }
 
     function initHuebeeInputs() {
@@ -172,6 +197,5 @@
         pageInitTrace("window.load", "fired");
         setTimeout(tryStartApp, 0);
     });
-
-    setInterval(syncEntrySplitState, 700);
+    document.addEventListener("app:auth-state-changed", syncEntrySplitState);
 })();
