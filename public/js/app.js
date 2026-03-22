@@ -188,12 +188,29 @@ function getCompatibleTopupAgents(packageRow) {
         if (!agent || !agent.id) {
             return false;
         }
+        if (!$.isArray(agent.payment_methods) || !agent.payment_methods.length) {
+            return false;
+        }
         var agentCountry = String(agent.country_code || "").trim().toUpperCase();
         if (!countryCode) {
             return true;
         }
         return !agentCountry || agentCountry === countryCode;
     });
+}
+
+function buildTopupMethodDisplay(methodName, accountName, identifier) {
+    var parts = [];
+    if (methodName) {
+        parts.push(String(methodName));
+    }
+    if (accountName) {
+        parts.push(String(accountName));
+    }
+    if (identifier) {
+        parts.push(String(identifier));
+    }
+    return parts.join(" | ");
 }
 
 function openCoinTopupModal() {
@@ -264,54 +281,106 @@ function renderCoinTopupPackages() {
             });
         }
         var agentMeta = $('<div style="font-size:12px;color:#5f738e;margin-top:6px;"></div>');
-        var refInput = $('<input class="form-control" type="text" maxlength="120" placeholder="مرجع التحويل أو اسم الحساب" style="margin-top:8px;">');
+        var methodSelect = $('<select class="form-control" style="margin-top:8px;"></select>');
+        var methodMeta = $('<div style="font-size:12px;color:#14517d;background:#f4fbff;border:1px solid #d8eaf6;border-radius:10px;padding:8px;margin-top:6px;line-height:1.8;"></div>');
+        var refInput = $('<input class="form-control" type="text" maxlength="120" placeholder="مرجع التحويل بعد الدفع" style="margin-top:8px;">');
         var noteInput = $('<input class="form-control" type="text" maxlength="180" placeholder="ملاحظة إضافية" style="margin-top:8px;">');
         var button = $('<button class="btn btn-success fa fa-send" type="button" style="margin-top:8px;width:100%;">إرسال الطلب</button>');
-        var renderAgentMeta = function () {
+        var getSelectedAgent = function () {
             var selectedId = String(select.val() || "");
-            var agent = null;
+            var found = null;
             $.each(compatibleAgents, function (_, row) {
                 if (String(row.id || "") === selectedId) {
-                    agent = row;
+                    found = row;
                     return false;
                 }
             });
+            return found;
+        };
+        var renderPaymentMethods = function () {
+            var agent = getSelectedAgent();
+            var methods = $.isArray(agent && agent.payment_methods) ? agent.payment_methods : [];
+            var previousValue = String(methodSelect.val() || "");
+            var matched = false;
+            methodSelect.empty();
+            if (!agent) {
+                methodSelect.append('<option value="">اختر الوكيل أولاً</option>');
+                methodSelect.prop("disabled", true);
+                return [];
+            }
+            if (!methods.length) {
+                methodSelect.append('<option value="">لا توجد وسائل دفع متاحة</option>');
+                methodSelect.prop("disabled", true);
+                return [];
+            }
+            methodSelect.append('<option value="">اختر وسيلة الدفع</option>');
+            $.each(methods, function (_, method) {
+                var label = buildTopupMethodDisplay(method.method_name, method.account_name, method.account_identifier) || ("وسيلة #" + method.id);
+                if (String(method.id || "") === previousValue) {
+                    matched = true;
+                }
+                methodSelect.append('<option value="' + method.id + '">' + escapeHtml(label) + '</option>');
+            });
+            methodSelect.prop("disabled", false);
+            if (matched) {
+                methodSelect.val(previousValue);
+            } else if (methods.length === 1) {
+                methodSelect.val(String(methods[0].id || ""));
+            } else {
+                methodSelect.val("");
+            }
+            return methods;
+        };
+        var renderAgentMeta = function () {
+            var agent = getSelectedAgent();
             if (!agent) {
                 agentMeta.text("اختر الوكيل المناسب لهذه الباقة.");
+                methodMeta.html("اختر الوكيل أولاً لعرض وسائل الدفع المتاحة.");
                 return;
             }
-            var methods = $.isArray(agent.payment_methods) ? agent.payment_methods : [];
             var lines = [];
             lines.push("الوكيل: " + (agent.name || "-") + (agent.phone ? (" | " + agent.phone) : "") + (agent.city ? (" | " + agent.city) : ""));
-            if (methods.length) {
-                $.each(methods, function (_, method) {
-                    var text = (method.method_name || "وسيلة دفع");
-                    if (method.account_name) {
-                        text += " | " + method.account_name;
-                    }
-                    if (method.account_identifier) {
-                        text += " | " + method.account_identifier;
-                    }
-                    if (method.instructions) {
-                        text += " | " + method.instructions;
-                    }
-                    lines.push(text);
-                });
-            } else {
-                lines.push("لا توجد وسائل دفع مضافة لهذا الوكيل حتى الآن.");
-            }
             agentMeta.html(escapeHtml(lines.join("\n")).replace(/\n/g, "<br>"));
+            var methods = renderPaymentMethods();
+            if (!methods.length) {
+                methodMeta.html("لا توجد وسائل دفع مفعلة لهذا الوكيل حاليًا.");
+                return;
+            }
+            var selectedMethodId = String(methodSelect.val() || "");
+            var selectedMethod = null;
+            $.each(methods, function (_, method) {
+                if (String(method.id || "") === selectedMethodId) {
+                    selectedMethod = method;
+                    return false;
+                }
+            });
+            if (!selectedMethod) {
+                methodMeta.html("اختر وسيلة الدفع لإظهار بيانات التحويل الخاصة بها.");
+                return;
+            }
+            var methodLines = [];
+            methodLines.push("وسيلة الدفع: " + (buildTopupMethodDisplay(selectedMethod.method_name, selectedMethod.account_name, selectedMethod.account_identifier) || "-"));
+            if (selectedMethod.instructions) {
+                methodLines.push(selectedMethod.instructions);
+            }
+            methodMeta.html(escapeHtml(methodLines.join("\n")).replace(/\n/g, "<br>"));
         };
         select.on("change", renderAgentMeta);
+        methodSelect.on("change", renderAgentMeta);
         button.on("click", function () {
             var payload = {
                 package_id: pkg.id,
                 agent_id: select.val() || "",
+                payment_method_id: methodSelect.val() || "",
                 payment_reference: refInput.val() || "",
                 payment_note: noteInput.val() || ""
             };
             if (!payload.agent_id) {
                 alert("الرجاء اختيار الوكيل");
+                return;
+            }
+            if (!payload.payment_method_id) {
+                alert("الرجاء اختيار وسيلة الدفع");
                 return;
             }
             $.get("/wallet/topup.nd?cmd=create&token=" + encodeURIComponent(token) + "&data=" + encodeURIComponent(JSON.stringify(payload)), function (d) {
@@ -323,6 +392,7 @@ function renderCoinTopupPackages() {
                 refInput.val("");
                 noteInput.val("");
                 select.val("");
+                methodSelect.val("");
                 renderAgentMeta();
                 alert((jq.msg || "تم إنشاء الطلب") + ((jq.data && jq.data.agent_name) ? (" | الوكيل: " + jq.data.agent_name + (jq.data.agent_phone ? (" - " + jq.data.agent_phone) : "")) : ""));
                 loadCoinTopupDashboard();
@@ -332,6 +402,8 @@ function renderCoinTopupPackages() {
         });
         card.append(select);
         card.append(agentMeta);
+        card.append(methodSelect);
+        card.append(methodMeta);
         card.append(refInput);
         card.append(noteInput);
         card.append(button);
@@ -353,6 +425,9 @@ function renderCoinTopupOrders() {
         item.append('<div style="font-size:12px;color:#5f738e;margin-top:4px;">' + formatCoinNumber(order.package_coins || 0) + ' coin' + (order.currency ? (' | ' + formatCoinTopupMoney(order.package_price_local, order.currency)) : '') + '</div>');
         item.append('<div style="font-size:12px;color:#5f738e;margin-top:4px;">' + escapeHtml(order.agent_name || "-") + (order.agent_phone ? (' | ' + escapeHtml(order.agent_phone)) : '') + '</div>');
         item.append('<div style="font-size:12px;color:#5f738e;margin-top:4px;">' + escapeHtml(order.order_no || "-") + ' | ' + escapeHtml(formatCoinTopupDateTime(order.requested_at)) + '</div>');
+        if (order.payment_method_name || order.payment_method_account_name || order.payment_method_identifier) {
+            item.append('<div style="font-size:12px;color:#14517d;margin-top:4px;">وسيلة الدفع: ' + escapeHtml(buildTopupMethodDisplay(order.payment_method_name, order.payment_method_account_name, order.payment_method_identifier) || "-") + '</div>');
+        }
         if (order.payment_reference || order.payment_note) {
             item.append('<div style="font-size:12px;color:#5f738e;margin-top:4px;">' + escapeHtml((order.payment_reference || "") + (order.payment_note ? (" | " + order.payment_note) : "")) + '</div>');
         }

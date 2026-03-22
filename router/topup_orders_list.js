@@ -1,9 +1,29 @@
 class TopupOrdersRepo {
     constructor(dao) {
         this.dao = dao;
+        this._createTablePromise = null;
+    }
+
+    ensureColumnExists(columnName, columnDefinition) {
+        const checkSql = "SELECT COUNT(*) AS c FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'topup_orders' AND COLUMN_NAME = ?";
+        return this.dao.get(checkSql, [columnName]).then((row) => {
+            const exists = row && Number(row.c) > 0;
+            if (exists) {
+                return true;
+            }
+            return this.dao.run("ALTER TABLE topup_orders ADD COLUMN " + columnName + " " + columnDefinition).catch((err) => {
+                if (err && (err.code === "ER_DUP_FIELDNAME" || Number(err.errno) === 1060)) {
+                    return true;
+                }
+                throw err;
+            });
+        });
     }
 
     createTable() {
+        if (this._createTablePromise) {
+            return this._createTablePromise;
+        }
         const sql = `
     CREATE TABLE IF NOT EXISTS topup_orders (
       id BIGINT PRIMARY KEY AUTO_INCREMENT,
@@ -25,6 +45,10 @@ class TopupOrdersRepo {
       currency VARCHAR(16) DEFAULT '',
       package_country_code VARCHAR(16) DEFAULT '',
       package_city VARCHAR(255) DEFAULT '',
+      payment_method_id BIGINT DEFAULT 0,
+      payment_method_name VARCHAR(255) DEFAULT '',
+      payment_method_account_name VARCHAR(255) DEFAULT '',
+      payment_method_identifier VARCHAR(255) DEFAULT '',
       payment_reference VARCHAR(255) DEFAULT '',
       payment_note TEXT,
       status VARCHAR(32) DEFAULT 'pending',
@@ -40,7 +64,25 @@ class TopupOrdersRepo {
       INDEX idx_topup_orders_agent_id (agent_id),
       INDEX idx_topup_orders_requested_at (requested_at)
     )`;
-        return this.dao.run(sql);
+        this._createTablePromise = this.dao.run(sql).then(() => {
+            return Promise.all([
+                this.ensureColumnExists("payment_method_id", "BIGINT DEFAULT 0"),
+                this.ensureColumnExists("payment_method_name", "VARCHAR(255) DEFAULT ''"),
+                this.ensureColumnExists("payment_method_account_name", "VARCHAR(255) DEFAULT ''"),
+                this.ensureColumnExists("payment_method_identifier", "VARCHAR(255) DEFAULT ''")
+            ]).then(() => {
+                return Promise.all([
+                    this.dao.run("UPDATE topup_orders SET payment_method_id = 0 WHERE payment_method_id IS NULL"),
+                    this.dao.run("UPDATE topup_orders SET payment_method_name = '' WHERE payment_method_name IS NULL"),
+                    this.dao.run("UPDATE topup_orders SET payment_method_account_name = '' WHERE payment_method_account_name IS NULL"),
+                    this.dao.run("UPDATE topup_orders SET payment_method_identifier = '' WHERE payment_method_identifier IS NULL")
+                ]);
+            });
+        }).catch((err) => {
+            this._createTablePromise = null;
+            throw err;
+        });
+        return this._createTablePromise;
     }
 
     create(data, executor) {
@@ -49,8 +91,8 @@ class TopupOrdersRepo {
         }
         const db = executor || this.dao;
         return db.run(
-            `INSERT INTO topup_orders (order_no,user_uid,user_idreg,user_topic,user_username,agent_id,agent_code,agent_name,agent_phone,agent_country_code,agent_city,package_id,package_title,package_coins,package_price_local,currency,package_country_code,package_city,payment_reference,payment_note,status,processed_by,processed_note,reject_reason,requested_at,processed_at,source_ip)
-             VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+            `INSERT INTO topup_orders (order_no,user_uid,user_idreg,user_topic,user_username,agent_id,agent_code,agent_name,agent_phone,agent_country_code,agent_city,package_id,package_title,package_coins,package_price_local,currency,package_country_code,package_city,payment_method_id,payment_method_name,payment_method_account_name,payment_method_identifier,payment_reference,payment_note,status,processed_by,processed_note,reject_reason,requested_at,processed_at,source_ip)
+             VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
             [
                 data.order_no || "",
                 data.user_uid || "",
@@ -70,6 +112,10 @@ class TopupOrdersRepo {
                 data.currency || "",
                 data.package_country_code || "",
                 data.package_city || "",
+                parseInt(data.payment_method_id, 10) || 0,
+                data.payment_method_name || "",
+                data.payment_method_account_name || "",
+                data.payment_method_identifier || "",
                 data.payment_reference || "",
                 data.payment_note || "",
                 data.status || "pending",

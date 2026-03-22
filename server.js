@@ -6028,6 +6028,10 @@ function normalizeTopupOrderRow(row) {
         currency: normalizeCurrencyCode(row.currency),
         package_country_code: normalizeCountryCode(row.package_country_code),
         package_city: String(row.package_city || ""),
+        payment_method_id: parseInt(row.payment_method_id, 10) || 0,
+        payment_method_name: String(row.payment_method_name || ""),
+        payment_method_account_name: String(row.payment_method_account_name || ""),
+        payment_method_identifier: String(row.payment_method_identifier || ""),
         payment_reference: String(row.payment_reference || ""),
         payment_note: String(row.payment_note || ""),
         status: normalizeTopupOrderStatus(row.status),
@@ -6096,6 +6100,8 @@ function getActiveTopupAgents() {
             return agents.map((agent) => {
                 agent.payment_methods = grouped[String(agent.id || "")] || [];
                 return agent;
+            }).filter((agent) => {
+                return Array.isArray(agent.payment_methods) && agent.payment_methods.length > 0;
             });
         });
     });
@@ -6601,6 +6607,7 @@ function updateCoinPackageStatusAtomic(actor, packageIdRaw, isActiveRaw) {
 function createTopupOrderAtomic(userRow, payload, sourceIp) {
     const packageId = parseInt(payload && payload.package_id, 10) || 0;
     const agentId = parseInt(payload && payload.agent_id, 10) || 0;
+    const paymentMethodId = parseInt(payload && payload.payment_method_id, 10) || 0;
     const paymentReference = normalizeAgentText(payload && payload.payment_reference, 255);
     const paymentNote = normalizeAgentText(payload && payload.payment_note, 500);
     if (!userRow || !userRow.uid || !userRow.idreg) {
@@ -6616,6 +6623,11 @@ function createTopupOrderAtomic(userRow, payload, sourceIp) {
     if (agentId < 1) {
         const err = new Error("TOPUP_AGENT_ID_INVALID");
         err.code = "TOPUP_AGENT_ID_INVALID";
+        return Promise.reject(err);
+    }
+    if (paymentMethodId < 1) {
+        const err = new Error("TOPUP_PAYMENT_METHOD_REQUIRED");
+        err.code = "TOPUP_PAYMENT_METHOD_REQUIRED";
         return Promise.reject(err);
     }
     return db.transaction(async (tx) => {
@@ -6655,6 +6667,13 @@ function createTopupOrderAtomic(userRow, payload, sourceIp) {
             err.code = "TOPUP_AGENT_COUNTRY_MISMATCH";
             throw err;
         }
+        const paymentMethodRow = await tx.get("SELECT * FROM agent_payment_methods WHERE id = ? FOR UPDATE", [paymentMethodId]);
+        if (!paymentMethodRow || (parseInt(paymentMethodRow.agent_id, 10) || 0) !== agentId || !paymentMethodRow.is_active) {
+            const err = new Error("TOPUP_PAYMENT_METHOD_NOT_FOUND");
+            err.code = "TOPUP_PAYMENT_METHOD_NOT_FOUND";
+            throw err;
+        }
+        const normalizedPaymentMethod = normalizeAgentPaymentMethodRow(paymentMethodRow);
         const orderNo = buildTopupOrderNo();
         const now = Date.now();
         const created = await TopupOrdersRepo.create({
@@ -6676,6 +6695,10 @@ function createTopupOrderAtomic(userRow, payload, sourceIp) {
             currency: normalizeCurrencyCode(packageRow.currency),
             package_country_code: packageCountry,
             package_city: String(packageRow.city || ""),
+            payment_method_id: paymentMethodId,
+            payment_method_name: normalizedPaymentMethod ? String(normalizedPaymentMethod.method_name || "") : "",
+            payment_method_account_name: normalizedPaymentMethod ? String(normalizedPaymentMethod.account_name || "") : "",
+            payment_method_identifier: normalizedPaymentMethod ? String(normalizedPaymentMethod.account_identifier || "") : "",
             payment_reference: paymentReference,
             payment_note: paymentNote,
             status: "pending",
@@ -6684,6 +6707,16 @@ function createTopupOrderAtomic(userRow, payload, sourceIp) {
             source_ip: String(sourceIp || "")
         }, tx);
         const orderId = created && created.id ? created.id : 0;
+        const eventNoteParts = [];
+        if (normalizedPaymentMethod && normalizedPaymentMethod.method_name) {
+            eventNoteParts.push("وسيلة الدفع: " + String(normalizedPaymentMethod.method_name || ""));
+        }
+        if (paymentReference) {
+            eventNoteParts.push("المرجع: " + paymentReference);
+        }
+        if (paymentNote) {
+            eventNoteParts.push(paymentNote);
+        }
         await TopupOrderEventsRepo.create({
             order_id: orderId,
             order_no: orderNo,
@@ -6692,7 +6725,7 @@ function createTopupOrderAtomic(userRow, payload, sourceIp) {
             new_status: "pending",
             actor_type: "user",
             actor_id: buildWalletActorLabel(userRow),
-            note: paymentNote || paymentReference || "",
+            note: eventNoteParts.join(" | "),
             created_at: now
         }, tx);
         const row = await TopupOrdersRepo.getById(orderId, tx);
@@ -9065,6 +9098,10 @@ app.get("/wallet/topup.nd", function (req, res) {
                     res.json({ err: true, msg: "الرجاء اختيار الوكيل" });
                     return;
                 }
+                if (err && err.code === "TOPUP_PAYMENT_METHOD_REQUIRED") {
+                    res.json({ err: true, msg: "الرجاء اختيار وسيلة الدفع" });
+                    return;
+                }
                 if (err && err.code === "TOPUP_PACKAGE_NOT_FOUND") {
                     res.json({ err: true, msg: "الباقة غير موجودة" });
                     return;
@@ -9079,6 +9116,10 @@ app.get("/wallet/topup.nd", function (req, res) {
                 }
                 if (err && err.code === "TOPUP_AGENT_COUNTRY_MISMATCH") {
                     res.json({ err: true, msg: "هذا الوكيل غير مخصص لهذه الباقة" });
+                    return;
+                }
+                if (err && err.code === "TOPUP_PAYMENT_METHOD_NOT_FOUND") {
+                    res.json({ err: true, msg: "وسيلة الدفع المختارة غير متاحة لهذا الوكيل" });
                     return;
                 }
                 if (err && err.code === "AGENT_NOT_FOUND") {

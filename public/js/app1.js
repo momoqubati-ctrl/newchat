@@ -3567,6 +3567,9 @@ $('#sett_head').val(data1.setthead);
 					row.append('<div style="font-size:12px;color:#5f738e;margin-top:4px;">المستخدم: ' + escapeAdminHtml(order.user_topic || order.user_username || '-') + ' | الوكيل: ' + escapeAdminHtml(order.agent_name || '-') + '</div>');
 					row.append('<div style="font-size:12px;color:#5f738e;margin-top:4px;">' + escapeAdminHtml(order.package_title || '-') + ' | ' + formatAdminCoins(order.package_coins) + ' coin' + (order.currency ? (' | ' + formatAdminMoney(order.package_price_local, order.currency)) : '') + '</div>');
 					row.append('<div style="font-size:12px;color:#5f738e;margin-top:4px;">' + formatAdminDateTime(order.requested_at) + (order.payment_reference ? (' | المرجع: ' + escapeAdminHtml(order.payment_reference)) : '') + '</div>');
+					if (order.payment_method_name || order.payment_method_account_name || order.payment_method_identifier) {
+						row.append('<div style="font-size:12px;color:#14517d;margin-top:4px;">وسيلة الدفع: ' + escapeAdminHtml([order.payment_method_name || '', order.payment_method_account_name || '', order.payment_method_identifier || ''].filter(Boolean).join(' | ')) + '</div>');
+					}
 					if (order.payment_note) {
 						row.append('<div style="font-size:12px;color:#5f738e;margin-top:4px;">' + escapeAdminHtml(order.payment_note) + '</div>');
 					}
@@ -3596,6 +3599,9 @@ $('#sett_head').val(data1.setthead);
 					row.append('<div style="font-weight:700;color:#163252;">' + escapeAdminHtml(order.order_no || ('طلب #' + order.id)) + ' <span style="color:' + getTopupOrderStatusColor(order.status) + ';margin-right:8px;">' + getTopupOrderStatusLabel(order.status) + '</span></div>');
 					row.append('<div style="font-size:12px;color:#5f738e;margin-top:4px;">' + escapeAdminHtml(order.user_topic || '-') + ' | ' + escapeAdminHtml(order.agent_name || '-') + ' | ' + escapeAdminHtml(order.package_title || '-') + '</div>');
 					row.append('<div style="font-size:12px;color:#5f738e;margin-top:4px;">' + formatAdminDateTime(order.requested_at) + (order.processed_at ? (' | المعالجة: ' + formatAdminDateTime(order.processed_at)) : '') + '</div>');
+					if (order.payment_method_name || order.payment_method_account_name || order.payment_method_identifier) {
+						row.append('<div style="font-size:12px;color:#14517d;margin-top:4px;">وسيلة الدفع: ' + escapeAdminHtml([order.payment_method_name || '', order.payment_method_account_name || '', order.payment_method_identifier || ''].filter(Boolean).join(' | ')) + '</div>');
+					}
 					if (order.reject_reason) {
 						row.append('<div style="font-size:12px;color:#b91c1c;margin-top:4px;">سبب الرفض: ' + escapeAdminHtml(order.reject_reason) + '</div>');
 					} else if (order.processed_note) {

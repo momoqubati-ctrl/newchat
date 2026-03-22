@@ -12,6 +12,15 @@
         recentOrders: [],
         recentLedger: []
     };
+    var dashboardPollTimer = null;
+    var dashboardRequestInFlight = false;
+    var dashboardReadyOnce = false;
+    var knownPendingOrderIds = [];
+    var liveAlertHideTimer = null;
+    var notificationAudioContext = null;
+    var titleFlashTimer = null;
+    var baseDocumentTitle = document.title || "لوحة الوكيل";
+    var AGENT_DASHBOARD_POLL_MS = 5000;
 
     function escapeHtml(value) {
         return $("<div>").text(value == null ? "" : String(value)).html();
@@ -60,6 +69,20 @@
         }
     }
 
+    function buildMethodDisplay(methodName, accountName, identifier) {
+        var parts = [];
+        if (methodName) {
+            parts.push(String(methodName));
+        }
+        if (accountName) {
+            parts.push(String(accountName));
+        }
+        if (identifier) {
+            parts.push(String(identifier));
+        }
+        return parts.join(" | ");
+    }
+
     function getStatusLabel(status) {
         switch (String(status || "").toLowerCase()) {
             case "approved": return "تم الاعتماد";
@@ -101,7 +124,141 @@
         $("#agentLoginMsg").text(msg || "").css("color", isError ? "#b91c1c" : "#14517d");
     }
 
+    function hideLiveAlert() {
+        if (liveAlertHideTimer) {
+            clearTimeout(liveAlertHideTimer);
+            liveAlertHideTimer = null;
+        }
+        $("#agentLiveAlert").stop(true, true).hide();
+        $("#agentLiveAlertText").text("");
+    }
+
+    function showLiveAlert(message) {
+        var text = $.trim(message || "");
+        if (!text) {
+            hideLiveAlert();
+            return;
+        }
+        if (liveAlertHideTimer) {
+            clearTimeout(liveAlertHideTimer);
+            liveAlertHideTimer = null;
+        }
+        $("#agentLiveAlertText").text(text);
+        $("#agentLiveAlert").stop(true, true).hide().fadeIn(160, function () {
+            $(this).css("display", "flex");
+        });
+        liveAlertHideTimer = setTimeout(function () {
+            $("#agentLiveAlert").fadeOut(220);
+            liveAlertHideTimer = null;
+        }, 12000);
+    }
+
+    function stopTitleFlash() {
+        if (titleFlashTimer) {
+            clearInterval(titleFlashTimer);
+            titleFlashTimer = null;
+        }
+        document.title = baseDocumentTitle;
+    }
+
+    function flashDocumentTitle(message, durationMs) {
+        var text = $.trim(message || "");
+        var ms = Math.max(4000, parseInt(durationMs, 10) || 15000);
+        var showAlt = false;
+        if (!text) {
+            stopTitleFlash();
+            return;
+        }
+        stopTitleFlash();
+        titleFlashTimer = setInterval(function () {
+            document.title = showAlt ? baseDocumentTitle : text;
+            showAlt = !showAlt;
+        }, 1000);
+        setTimeout(function () {
+            stopTitleFlash();
+        }, ms);
+    }
+
+    function prepareNotificationAudio() {
+        var AudioCtor = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtor) {
+            return;
+        }
+        if (!notificationAudioContext) {
+            try {
+                notificationAudioContext = new AudioCtor();
+            } catch (e) {
+                notificationAudioContext = null;
+            }
+        }
+        if (notificationAudioContext && notificationAudioContext.state === "suspended") {
+            notificationAudioContext.resume().catch(function () {});
+        }
+    }
+
+    function playNotificationTone() {
+        if (!notificationAudioContext) {
+            return;
+        }
+        try {
+            if (notificationAudioContext.state === "suspended") {
+                notificationAudioContext.resume().catch(function () {});
+            }
+            var now = notificationAudioContext.currentTime;
+            var oscillator = notificationAudioContext.createOscillator();
+            var gain = notificationAudioContext.createGain();
+            oscillator.type = "sine";
+            oscillator.frequency.setValueAtTime(920, now);
+            oscillator.frequency.linearRampToValueAtTime(660, now + 0.2);
+            gain.gain.setValueAtTime(0.0001, now);
+            gain.gain.exponentialRampToValueAtTime(0.08, now + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.26);
+            oscillator.connect(gain);
+            gain.connect(notificationAudioContext.destination);
+            oscillator.start(now);
+            oscillator.stop(now + 0.28);
+        } catch (e) {}
+    }
+
+    function notifyNewPendingOrders(newOrders) {
+        var count = $.isArray(newOrders) ? newOrders.length : 0;
+        var message = "";
+        if (count < 1) {
+            return;
+        }
+        message = count === 1
+            ? "وصل طلب شحن جديد بانتظار اعتمادك."
+            : ("وصل " + count + " طلبات شحن جديدة بانتظار اعتمادك.");
+        showLiveAlert(message);
+        playNotificationTone();
+        flashDocumentTitle(message, 15000);
+    }
+
+    function resetDashboardRuntime() {
+        dashboardReadyOnce = false;
+        knownPendingOrderIds = [];
+        hideLiveAlert();
+        stopTitleFlash();
+    }
+
+    function stopDashboardPolling() {
+        if (dashboardPollTimer) {
+            clearInterval(dashboardPollTimer);
+            dashboardPollTimer = null;
+        }
+    }
+
+    function startDashboardPolling() {
+        if (dashboardPollTimer || !session.sid) {
+            return;
+        }
+        dashboardPollTimer = setInterval(function () {
+            loadDashboard({ silent: true, poll: true });
+        }, AGENT_DASHBOARD_POLL_MS);
+    }
+
     function showLoginView() {
+        hideLiveAlert();
         $("#agentLoginView").show();
         $("#agentDashboardView").hide();
     }
@@ -129,6 +286,8 @@
         }
         var message = String(resp.msg || "");
         if (message.indexOf("الجلسة") !== -1 || message.indexOf("غير مفعل") !== -1) {
+            stopDashboardPolling();
+            resetDashboardRuntime();
             clearSession();
             showLoginView();
             setLoginMessage(message || "انتهت الجلسة، سجل دخول من جديد", true);
@@ -192,6 +351,9 @@
             item.append('<div class="agent-item-meta">المستخدم: ' + escapeHtml(order.user_topic || order.user_username || "-") + "</div>");
             item.append('<div class="agent-item-meta">' + escapeHtml(order.package_title || "-") + " | " + formatCoins(order.package_coins || 0) + "</div>");
             item.append('<div class="agent-item-meta">' + formatDateTime(order.requested_at) + (order.payment_reference ? (" | المرجع: " + escapeHtml(order.payment_reference)) : "") + "</div>");
+            if (order.payment_method_name || order.payment_method_account_name || order.payment_method_identifier) {
+                item.append('<div class="agent-item-meta" style="color:#14517d;">وسيلة الدفع: ' + escapeHtml(buildMethodDisplay(order.payment_method_name, order.payment_method_account_name, order.payment_method_identifier) || "-") + "</div>");
+            }
             if (order.payment_note) {
                 item.append('<div class="agent-item-meta">' + escapeHtml(order.payment_note) + "</div>");
             }
@@ -219,6 +381,9 @@
             item.append('<div class="agent-item-title">' + escapeHtml(order.order_no || ("طلب #" + order.id)) + ' <span class="agent-status-pill" style="color:' + getStatusColor(order.status) + ';">' + escapeHtml(getStatusLabel(order.status)) + "</span></div>");
             item.append('<div class="agent-item-meta">' + escapeHtml(order.user_topic || "-") + " | " + escapeHtml(order.package_title || "-") + "</div>");
             item.append('<div class="agent-item-meta">' + formatDateTime(order.requested_at) + (order.processed_at ? (" | المعالجة: " + formatDateTime(order.processed_at)) : "") + "</div>");
+            if (order.payment_method_name || order.payment_method_account_name || order.payment_method_identifier) {
+                item.append('<div class="agent-item-meta" style="color:#14517d;">وسيلة الدفع: ' + escapeHtml(buildMethodDisplay(order.payment_method_name, order.payment_method_account_name, order.payment_method_identifier) || "-") + "</div>");
+            }
             if (order.reject_reason) {
                 item.append('<div class="agent-item-meta" style="color:#b91c1c;">سبب الرفض: ' + escapeHtml(order.reject_reason) + "</div>");
             } else if (order.processed_note) {
@@ -267,28 +432,58 @@
         renderLedger();
     }
 
-    function loadDashboard() {
+    function loadDashboard(options) {
+        options = options || {};
         if (!session.sid) {
+            stopDashboardPolling();
+            resetDashboardRuntime();
             showLoginView();
             return;
         }
+        if (dashboardRequestInFlight) {
+            return;
+        }
+        dashboardRequestInFlight = true;
         apiGet("cmd=dashboard&sid=" + encodeURIComponent(session.sid), function (resp) {
+            dashboardRequestInFlight = false;
             if (handleAuthFailure(resp)) {
                 return;
             }
             if (resp.err) {
-                alert(resp.msg || "تعذر تحميل لوحة الوكيل");
+                if (!options.silent) {
+                    alert(resp.msg || "تعذر تحميل لوحة الوكيل");
+                }
                 return;
             }
             handleSessionMeta(resp);
+            var nextPendingOrders = $.isArray(resp.data && resp.data.pendingOrders) ? resp.data.pendingOrders : [];
+            var nextPendingOrderIds = $.map(nextPendingOrders, function (order) {
+                var id = parseInt(order && order.id, 10) || 0;
+                return id > 0 ? String(id) : null;
+            });
+            var newPendingOrders = [];
+            if (dashboardReadyOnce) {
+                $.each(nextPendingOrders, function (_, order) {
+                    var id = String(parseInt(order && order.id, 10) || 0);
+                    if (id && $.inArray(id, knownPendingOrderIds) === -1) {
+                        newPendingOrders.push(order);
+                    }
+                });
+            }
+            knownPendingOrderIds = nextPendingOrderIds;
+            dashboardReadyOnce = true;
             dashboardState.agent = resp.data && resp.data.agent ? resp.data.agent : null;
             dashboardState.wallet = resp.data && resp.data.wallet ? resp.data.wallet : null;
             dashboardState.paymentMethods = $.isArray(resp.data && resp.data.paymentMethods) ? resp.data.paymentMethods : [];
-            dashboardState.pendingOrders = $.isArray(resp.data && resp.data.pendingOrders) ? resp.data.pendingOrders : [];
+            dashboardState.pendingOrders = nextPendingOrders;
             dashboardState.recentOrders = $.isArray(resp.data && resp.data.recentOrders) ? resp.data.recentOrders : [];
             dashboardState.recentLedger = $.isArray(resp.data && resp.data.recentLedger) ? resp.data.recentLedger : [];
             showDashboardView();
             renderDashboard();
+            startDashboardPolling();
+            if (newPendingOrders.length) {
+                notifyNewPendingOrders(newPendingOrders);
+            }
         });
     }
 
@@ -308,19 +503,25 @@
             session.sid = String(resp.session && resp.session.sid || "");
             session.expiresAt = Number(resp.session && resp.session.expiresAt || 0);
             persistSession();
+            prepareNotificationAudio();
             $("#agentLoginPassword").val("");
             setLoginMessage("");
+            resetDashboardRuntime();
             loadDashboard();
         });
     }
 
     function logout() {
         if (!session.sid) {
+            stopDashboardPolling();
+            resetDashboardRuntime();
             clearSession();
             showLoginView();
             return;
         }
         apiGet("cmd=logout&sid=" + encodeURIComponent(session.sid), function () {
+            stopDashboardPolling();
+            resetDashboardRuntime();
             clearSession();
             showLoginView();
             setLoginMessage("تم تسجيل الخروج", false);
@@ -403,6 +604,14 @@
 
     $(function () {
         readStoredSession();
+        $(document).on("click keydown", prepareNotificationAudio);
+        if (document.addEventListener) {
+            document.addEventListener("visibilitychange", function () {
+                if (!document.hidden) {
+                    stopTitleFlash();
+                }
+            });
+        }
         $("#agentLoginBtn").on("click", login);
         $("#agentRefreshBtn").on("click", loadDashboard);
         $("#agentLogoutBtn").on("click", logout);
@@ -418,6 +627,8 @@
         if (session.sid && session.expiresAt > Date.now()) {
             loadDashboard();
         } else {
+            stopDashboardPolling();
+            resetDashboardRuntime();
             clearSession();
             showLoginView();
         }

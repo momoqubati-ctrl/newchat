@@ -136,6 +136,22 @@
         .agent-status-pill {
             font-weight: 700;
         }
+        .agent-live-alert {
+            display: none;
+            align-items: center;
+            gap: 10px;
+            background: linear-gradient(135deg, #fff9dd 0%, #fff3b3 100%);
+            color: #845300;
+            border: 1px solid #f2d36b;
+            border-radius: 16px;
+            padding: 12px 14px;
+            margin-bottom: 14px;
+            box-shadow: 0 12px 26px rgba(166, 119, 0, 0.12);
+            font-weight: 700;
+        }
+        .agent-live-alert i {
+            font-size: 18px;
+        }
         @media (max-width: 700px) {
             .agent-shell {
                 padding: 16px 10px 24px;
@@ -180,11 +196,17 @@
                 <div>
                     <div id="agentDashName" class="agent-card-title" style="margin:0;"></div>
                     <div id="agentDashMeta" class="agent-muted"></div>
+                    <div class="agent-muted" style="margin-top:6px;">يتم تحديث الطلبات تلقائيًا كل 5 ثوانٍ.</div>
                 </div>
                 <div class="agent-actions" style="margin-top:0;">
                     <button id="agentRefreshBtn" class="btn btn-info fa fa-refresh"> تحديث</button>
                     <button id="agentLogoutBtn" class="btn btn-danger fa fa-sign-out"> خروج</button>
                 </div>
+            </div>
+
+            <div id="agentLiveAlert" class="agent-live-alert">
+                <i class="fa fa-bell"></i>
+                <span id="agentLiveAlertText"></span>
             </div>
 
             <div class="agent-grid">
@@ -252,6 +274,6 @@
         </div>
     </div>
 
-    <script src="/js/agent-topup.js?v=20260322-agent-panel-1"></script>
+    <script src="/js/agent-topup.js?v=20260322-agent-alerts-1"></script>
 </body>
 </html>
