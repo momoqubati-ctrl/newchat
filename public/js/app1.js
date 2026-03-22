@@ -3414,6 +3414,12 @@ $('#sett_head').val(data1.setthead);
 				}
 				return report.approved_currency || '';
 			}
+			function resolveAdminSummaryCurrency(currency, isMixed) {
+				if (isMixed) {
+					return 'متعدد';
+				}
+				return currency || '';
+			}
 			function buildAdminOrderPriceSummary(order) {
 				var basePrice = Number(order && order.package_price_local || 0);
 				var finalPrice = Number(order && (order.customer_price_local != null ? order.customer_price_local : order.package_price_local) || 0);
@@ -3427,6 +3433,15 @@ $('#sett_head').val(data1.setthead);
 					parts.push('هامش الوكيل: ' + formatAdminMoney(profit, currency));
 				}
 				return parts.join(' | ');
+			}
+			function buildAdminTransferUnitPrice(row) {
+				var coins = Number(row && row.coins_amount || 0);
+				var total = Number(row && row.settlement_amount_local || 0);
+				var currency = row && row.currency ? row.currency : '';
+				if (!isFinite(coins) || coins <= 0 || !isFinite(total) || total <= 0) {
+					return '';
+				}
+				return formatAdminMoney(total / coins, currency);
 			}
 			function getTopupOrderStatusLabel(status) {
 				switch (String(status || '').toLowerCase()) {
@@ -3487,12 +3502,23 @@ $('#sett_head').val(data1.setthead);
 			function renderAgentWalletReportsSummary() {
 				var wrap = $('#agentWalletReportsSummary');
 				var summary = agentWalletDashboardCache.reportsSummary || {};
+				var fundingCurrency = resolveAdminSummaryCurrency(summary.funding_currency, summary.funding_currency_mixed);
+				var salesCurrency = resolveAdminSummaryCurrency(summary.sales_currency, summary.sales_currency_mixed);
 				var cards = [
 					{ label: 'الوكلاء النشطون', value: String(parseInt(summary.active_agents_total, 10) || 0) + ' / ' + String(parseInt(summary.agents_total, 10) || 0) },
 					{ label: 'الطلبات المعلقة', value: String(parseInt(summary.pending_orders_total, 10) || 0) },
 					{ label: 'مبيعات اليوم', value: formatAdminCoins(summary.approved_coins_today || 0) + ' coin' },
 					{ label: 'مبيعات الشهر', value: formatAdminCoins(summary.approved_coins_month || 0) + ' coin' },
 					{ label: 'إجمالي التمويل', value: formatAdminCoins(summary.funded_coins_total || 0) + ' coin' },
+					{ label: 'بيعك للوكلاء', value: formatAdminMoney(summary.funded_value_total_local || 0, fundingCurrency) },
+					{ label: 'تحصيل العملاء اليوم', value: formatAdminMoney(summary.customer_sales_today_local || 0, salesCurrency) },
+					{ label: 'تحصيل العملاء الشهر', value: formatAdminMoney(summary.customer_sales_month_local || 0, salesCurrency) },
+					{ label: 'هامشك اليوم', value: formatAdminMoney(summary.owner_share_today_local || 0, salesCurrency) },
+					{ label: 'هامشك هذا الشهر', value: formatAdminMoney(summary.owner_share_month_local || 0, salesCurrency) },
+					{ label: 'هامش الوكلاء هذا الشهر', value: formatAdminMoney(summary.agent_profit_month_local || 0, salesCurrency) },
+					{ label: 'أفضل وكيل لهامشك', value: (summary.best_owner_share_agent_name || '-') + ' | ' + formatAdminMoney(summary.best_owner_share_month_local || 0, salesCurrency) },
+					{ label: 'أفضل وكيل ربحًا', value: (summary.best_agent_profit_agent_name || '-') + ' | ' + formatAdminMoney(summary.best_agent_profit_month_local || 0, salesCurrency) },
+					{ label: 'متوسط سعر بيع coin', value: formatAdminMoney(summary.funded_avg_unit_price_local || 0, fundingCurrency) },
 					{ label: 'إجمالي أرصدة الوكلاء', value: formatAdminCoins(summary.wallet_balance_total || 0) + ' coin' }
 				];
 				wrap.empty();
@@ -3525,6 +3551,7 @@ $('#sett_head').val(data1.setthead);
 				$.each(agentWalletDashboardCache.agents, function (_, agent) {
 					var report = agent && agent.report ? agent.report : {};
 					var reportCurrency = buildAdminReportCurrency(report);
+					var fundingCurrency = resolveAdminSummaryCurrency(report.funding_currency, report.funding_currency_mixed);
 					var nextStatus = agent.status === 'active' ? 'suspended' : 'active';
 					var toggleLabel = agent.status === 'active' ? 'إيقاف' : 'تفعيل';
 					var row = $('<div class="border" style="padding:12px;border-radius:18px;background:#fff;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;"></div>');
@@ -3533,8 +3560,11 @@ $('#sett_head').val(data1.setthead);
 					meta.append('<div style="color:#5f738e;font-size:12px;margin-top:6px;">' + (agent.username || '-') + ' | ' + (agent.country_code || '-') + ' | ' + (agent.city || '-') + '</div>');
 					meta.append('<div style="color:#5f738e;font-size:12px;margin-top:4px;">الرصيد: ' + formatAdminCoins(agent.wallet_balance_coins) + ' coin | الحالة: ' + (agent.status || '-') + '</div>');
 					meta.append('<div style="color:#14517d;font-size:12px;margin-top:4px;">مبيعات اليوم: ' + formatAdminCoins(report.approved_coins_today || 0) + ' coin | هذا الشهر: ' + formatAdminCoins(report.approved_coins_month || 0) + ' coin</div>');
-					meta.append('<div style="color:#14517d;font-size:12px;margin-top:4px;">ربح اليوم: ' + formatAdminMoney(report.approved_profit_today_local || 0, reportCurrency) + ' | ربح الشهر: ' + formatAdminMoney(report.approved_profit_month_local || 0, reportCurrency) + '</div>');
-					meta.append('<div style="color:#5f738e;font-size:12px;margin-top:4px;">تمويل إجمالي: ' + formatAdminCoins(report.funded_coins_total || 0) + ' coin | الطلبات المعتمدة: ' + formatAdminCoins(report.approved_orders_total || 0) + ' | المعلقة: ' + formatAdminCoins(report.pending_orders_total || 0) + '</div>');
+					meta.append('<div style="color:#14517d;font-size:12px;margin-top:4px;">هامش صاحب الشات اليوم: ' + formatAdminMoney(report.owner_share_today_local || 0, reportCurrency) + ' | هذا الشهر: ' + formatAdminMoney(report.owner_share_month_local || 0, reportCurrency) + '</div>');
+					meta.append('<div style="color:#14517d;font-size:12px;margin-top:4px;">هامش الوكيل اليوم: ' + formatAdminMoney(report.approved_profit_today_local || 0, reportCurrency) + ' | هذا الشهر: ' + formatAdminMoney(report.approved_profit_month_local || 0, reportCurrency) + '</div>');
+					meta.append('<div style="color:#5f738e;font-size:12px;margin-top:4px;">بعت له: ' + formatAdminMoney(report.funded_value_total_local || 0, fundingCurrency) + ' | متوسط coin: ' + formatAdminMoney(report.funded_avg_unit_price_local || 0, fundingCurrency) + '</div>');
+					meta.append('<div style="color:#5f738e;font-size:12px;margin-top:4px;">تحصيل العملاء هذا الشهر: ' + formatAdminMoney(report.approved_sales_value_month_local || 0, reportCurrency) + ' | التمويل الإجمالي: ' + formatAdminCoins(report.funded_coins_total || 0) + ' coin</div>');
+					meta.append('<div style="color:#5f738e;font-size:12px;margin-top:4px;">الطلبات المعتمدة: ' + formatAdminCoins(report.approved_orders_total || 0) + ' | المعلقة: ' + formatAdminCoins(report.pending_orders_total || 0) + '</div>');
 					meta.append('<div style="color:#5f738e;font-size:12px;margin-top:4px;">' + escapeAdminHtml(buildAdminCommissionLabel(agent)) + '</div>');
 					row.append(meta);
 					var actions = $('<div style="display:flex;gap:8px;flex-wrap:wrap;"></div>');
@@ -3583,7 +3613,7 @@ $('#sett_head').val(data1.setthead);
 				$.each(agentWalletDashboardCache.recentTransfers, function (_, row) {
 					var item = $('<div class="border" style="padding:10px;border-radius:16px;background:#fff;"></div>');
 					item.append('<div style="font-weight:700;color:#163252;">' + (row.agent_name || ('وكيل #' + row.agent_id)) + ' <span class="label label-success" style="margin-right:8px;">' + formatAdminCoins(row.coins_amount) + ' coin</span></div>');
-					item.append('<div style="font-size:12px;color:#5f738e;margin-top:4px;">' + formatAdminDateTime(row.created_at) + (row.currency ? (' | ' + row.currency) : '') + (row.settlement_amount_local ? (' | ' + row.settlement_amount_local) : '') + '</div>');
+					item.append('<div style="font-size:12px;color:#5f738e;margin-top:4px;">' + formatAdminDateTime(row.created_at) + (row.currency ? (' | ' + row.currency) : '') + (row.settlement_amount_local ? (' | ' + formatAdminMoney(row.settlement_amount_local, row.currency || '')) : '') + (buildAdminTransferUnitPrice(row) ? (' | متوسط coin: ' + buildAdminTransferUnitPrice(row)) : '') + '</div>');
 					if (row.note) {
 						item.append('<div style="font-size:12px;color:#5f738e;margin-top:4px;">' + row.note + '</div>');
 					}

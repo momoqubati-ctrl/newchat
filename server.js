@@ -6215,23 +6215,33 @@ function buildEmptyAgentTopupReport() {
         approved_coins_total: 0,
         approved_sales_value_total_local: 0,
         approved_profit_total_local: 0,
+        owner_share_total_local: 0,
         approved_orders_today: 0,
         approved_coins_today: 0,
         approved_sales_value_today_local: 0,
         approved_profit_today_local: 0,
+        owner_share_today_local: 0,
         approved_orders_week: 0,
         approved_coins_week: 0,
         approved_sales_value_week_local: 0,
         approved_profit_week_local: 0,
+        owner_share_week_local: 0,
         approved_orders_month: 0,
         approved_coins_month: 0,
         approved_sales_value_month_local: 0,
         approved_profit_month_local: 0,
+        owner_share_month_local: 0,
         funded_coins_total: 0,
         funded_coins_today: 0,
         funded_coins_month: 0,
+        funded_value_total_local: 0,
+        funded_value_today_local: 0,
+        funded_value_month_local: 0,
+        funded_avg_unit_price_local: 0,
         approved_currency: "",
         approved_currency_mixed: false,
+        funding_currency: "",
+        funding_currency_mixed: false,
         last_approved_at: 0,
         last_funded_at: 0
     };
@@ -6275,18 +6285,22 @@ function getAgentTopupReportMap(agentIdsRaw) {
                SUM(CASE WHEN status = 'approved' THEN package_coins ELSE 0 END) AS approved_coins_total,
                SUM(CASE WHEN status = 'approved' THEN customer_price_local ELSE 0 END) AS approved_sales_value_total_local,
                SUM(CASE WHEN status = 'approved' THEN agent_profit_local ELSE 0 END) AS approved_profit_total_local,
+               SUM(CASE WHEN status = 'approved' THEN package_price_local ELSE 0 END) AS owner_share_total_local,
                SUM(CASE WHEN status = 'approved' AND processed_at >= ? THEN 1 ELSE 0 END) AS approved_orders_today,
                SUM(CASE WHEN status = 'approved' AND processed_at >= ? THEN package_coins ELSE 0 END) AS approved_coins_today,
                SUM(CASE WHEN status = 'approved' AND processed_at >= ? THEN customer_price_local ELSE 0 END) AS approved_sales_value_today_local,
                SUM(CASE WHEN status = 'approved' AND processed_at >= ? THEN agent_profit_local ELSE 0 END) AS approved_profit_today_local,
+               SUM(CASE WHEN status = 'approved' AND processed_at >= ? THEN package_price_local ELSE 0 END) AS owner_share_today_local,
                SUM(CASE WHEN status = 'approved' AND processed_at >= ? THEN 1 ELSE 0 END) AS approved_orders_week,
                SUM(CASE WHEN status = 'approved' AND processed_at >= ? THEN package_coins ELSE 0 END) AS approved_coins_week,
                SUM(CASE WHEN status = 'approved' AND processed_at >= ? THEN customer_price_local ELSE 0 END) AS approved_sales_value_week_local,
                SUM(CASE WHEN status = 'approved' AND processed_at >= ? THEN agent_profit_local ELSE 0 END) AS approved_profit_week_local,
+               SUM(CASE WHEN status = 'approved' AND processed_at >= ? THEN package_price_local ELSE 0 END) AS owner_share_week_local,
                SUM(CASE WHEN status = 'approved' AND processed_at >= ? THEN 1 ELSE 0 END) AS approved_orders_month,
                SUM(CASE WHEN status = 'approved' AND processed_at >= ? THEN package_coins ELSE 0 END) AS approved_coins_month,
                SUM(CASE WHEN status = 'approved' AND processed_at >= ? THEN customer_price_local ELSE 0 END) AS approved_sales_value_month_local,
                SUM(CASE WHEN status = 'approved' AND processed_at >= ? THEN agent_profit_local ELSE 0 END) AS approved_profit_month_local,
+               SUM(CASE WHEN status = 'approved' AND processed_at >= ? THEN package_price_local ELSE 0 END) AS owner_share_month_local,
                COUNT(DISTINCT CASE WHEN status = 'approved' AND currency <> '' THEN currency ELSE NULL END) AS approved_currency_count,
                MAX(CASE WHEN status = 'approved' THEN currency ELSE '' END) AS approved_currency,
                MAX(CASE WHEN status = 'approved' THEN processed_at ELSE 0 END) AS last_approved_at
@@ -6298,6 +6312,11 @@ function getAgentTopupReportMap(agentIdsRaw) {
                SUM(coins_amount) AS funded_coins_total,
                SUM(CASE WHEN approved_at >= ? THEN coins_amount ELSE 0 END) AS funded_coins_today,
                SUM(CASE WHEN approved_at >= ? THEN coins_amount ELSE 0 END) AS funded_coins_month,
+               SUM(settlement_amount_local) AS funded_value_total_local,
+               SUM(CASE WHEN approved_at >= ? THEN settlement_amount_local ELSE 0 END) AS funded_value_today_local,
+               SUM(CASE WHEN approved_at >= ? THEN settlement_amount_local ELSE 0 END) AS funded_value_month_local,
+               COUNT(DISTINCT CASE WHEN currency <> '' THEN currency ELSE NULL END) AS funding_currency_count,
+               MAX(currency) AS funding_currency,
                MAX(approved_at) AS last_funded_at
         FROM owner_agent_transfers
         WHERE agent_id IN (${placeholders}) AND status = 'approved'
@@ -6307,16 +6326,21 @@ function getAgentTopupReportMap(agentIdsRaw) {
         periods.dayStart,
         periods.dayStart,
         periods.dayStart,
+        periods.dayStart,
         periods.weekStart,
         periods.weekStart,
         periods.weekStart,
         periods.weekStart,
+        periods.weekStart,
+        periods.monthStart,
         periods.monthStart,
         periods.monthStart,
         periods.monthStart,
         periods.monthStart
     ].concat(agentIds);
     const transferParams = [
+        periods.dayStart,
+        periods.monthStart,
         periods.dayStart,
         periods.monthStart
     ].concat(agentIds);
@@ -6336,18 +6360,22 @@ function getAgentTopupReportMap(agentIdsRaw) {
                 approved_coins_total: Math.max(0, parseInt(row.approved_coins_total, 10) || 0),
                 approved_sales_value_total_local: roundTopupMoney(row.approved_sales_value_total_local || 0),
                 approved_profit_total_local: roundTopupMoney(row.approved_profit_total_local || 0),
+                owner_share_total_local: roundTopupMoney(row.owner_share_total_local || 0),
                 approved_orders_today: Math.max(0, parseInt(row.approved_orders_today, 10) || 0),
                 approved_coins_today: Math.max(0, parseInt(row.approved_coins_today, 10) || 0),
                 approved_sales_value_today_local: roundTopupMoney(row.approved_sales_value_today_local || 0),
                 approved_profit_today_local: roundTopupMoney(row.approved_profit_today_local || 0),
+                owner_share_today_local: roundTopupMoney(row.owner_share_today_local || 0),
                 approved_orders_week: Math.max(0, parseInt(row.approved_orders_week, 10) || 0),
                 approved_coins_week: Math.max(0, parseInt(row.approved_coins_week, 10) || 0),
                 approved_sales_value_week_local: roundTopupMoney(row.approved_sales_value_week_local || 0),
                 approved_profit_week_local: roundTopupMoney(row.approved_profit_week_local || 0),
+                owner_share_week_local: roundTopupMoney(row.owner_share_week_local || 0),
                 approved_orders_month: Math.max(0, parseInt(row.approved_orders_month, 10) || 0),
                 approved_coins_month: Math.max(0, parseInt(row.approved_coins_month, 10) || 0),
                 approved_sales_value_month_local: roundTopupMoney(row.approved_sales_value_month_local || 0),
                 approved_profit_month_local: roundTopupMoney(row.approved_profit_month_local || 0),
+                owner_share_month_local: roundTopupMoney(row.owner_share_month_local || 0),
                 approved_currency: Number(row.approved_currency_count || 0) === 1 ? normalizeCurrencyCode(row.approved_currency) : "",
                 approved_currency_mixed: Number(row.approved_currency_count || 0) > 1,
                 last_approved_at: Math.max(0, parseInt(row.last_approved_at, 10) || 0)
@@ -6356,10 +6384,18 @@ function getAgentTopupReportMap(agentIdsRaw) {
         (Array.isArray(results[1]) ? results[1] : []).forEach((row) => {
             const key = String(parseInt(row.agent_id, 10) || 0);
             const base = map[key] || buildEmptyAgentTopupReport();
+            const fundedCoinsTotal = Math.max(0, parseInt(row.funded_coins_total, 10) || 0);
+            const fundedValueTotalLocal = roundTopupMoney(row.funded_value_total_local || 0);
             map[key] = Object.assign({}, base, {
-                funded_coins_total: Math.max(0, parseInt(row.funded_coins_total, 10) || 0),
+                funded_coins_total: fundedCoinsTotal,
                 funded_coins_today: Math.max(0, parseInt(row.funded_coins_today, 10) || 0),
                 funded_coins_month: Math.max(0, parseInt(row.funded_coins_month, 10) || 0),
+                funded_value_total_local: fundedValueTotalLocal,
+                funded_value_today_local: roundTopupMoney(row.funded_value_today_local || 0),
+                funded_value_month_local: roundTopupMoney(row.funded_value_month_local || 0),
+                funded_avg_unit_price_local: fundedCoinsTotal > 0 ? roundTopupMoney(fundedValueTotalLocal / fundedCoinsTotal) : 0,
+                funding_currency: Number(row.funding_currency_count || 0) === 1 ? normalizeCurrencyCode(row.funding_currency) : "",
+                funding_currency_mixed: Number(row.funding_currency_count || 0) > 1,
                 last_funded_at: Math.max(0, parseInt(row.last_funded_at, 10) || 0)
             });
         });
@@ -6369,7 +6405,7 @@ function getAgentTopupReportMap(agentIdsRaw) {
 
 function buildOwnerAgentReportsSummary(agents, pendingOrders) {
     const rows = Array.isArray(agents) ? agents : [];
-    return rows.reduce((acc, agent) => {
+    const summary = rows.reduce((acc, agent) => {
         const report = agent && agent.report ? agent.report : buildEmptyAgentTopupReport();
         acc.agents_total += 1;
         if (agent && agent.status === "active" && agent.wallet_status === "active") {
@@ -6381,7 +6417,44 @@ function buildOwnerAgentReportsSummary(agents, pendingOrders) {
         acc.approved_orders_month += Math.max(0, parseInt(report.approved_orders_month, 10) || 0);
         acc.approved_coins_month += Math.max(0, parseInt(report.approved_coins_month, 10) || 0);
         acc.funded_coins_total += Math.max(0, parseInt(report.funded_coins_total, 10) || 0);
+        acc.funded_value_total_local += roundTopupMoney(report.funded_value_total_local || 0);
+        acc.customer_sales_today_local += roundTopupMoney(report.approved_sales_value_today_local || 0);
+        acc.customer_sales_month_local += roundTopupMoney(report.approved_sales_value_month_local || 0);
+        acc.owner_share_today_local += roundTopupMoney(report.owner_share_today_local || 0);
+        acc.owner_share_month_local += roundTopupMoney(report.owner_share_month_local || 0);
+        acc.agent_profit_today_local += roundTopupMoney(report.approved_profit_today_local || 0);
+        acc.agent_profit_month_local += roundTopupMoney(report.approved_profit_month_local || 0);
         acc.wallet_balance_total += Math.max(0, parseInt(agent && agent.wallet_balance_coins, 10) || 0);
+        if (roundTopupMoney(report.owner_share_month_local || 0) > acc.best_owner_share_month_local) {
+            acc.best_owner_share_month_local = roundTopupMoney(report.owner_share_month_local || 0);
+            acc.best_owner_share_agent_name = String(agent && agent.name ? agent.name : "");
+        }
+        if (roundTopupMoney(report.approved_profit_month_local || 0) > acc.best_agent_profit_month_local) {
+            acc.best_agent_profit_month_local = roundTopupMoney(report.approved_profit_month_local || 0);
+            acc.best_agent_profit_agent_name = String(agent && agent.name ? agent.name : "");
+        }
+        if (roundTopupMoney(report.funded_value_total_local || 0) > 0) {
+            if (report.funding_currency_mixed) {
+                acc.funding_currency_mixed = true;
+            } else if (report.funding_currency) {
+                if (!acc.funding_currency) {
+                    acc.funding_currency = report.funding_currency;
+                } else if (acc.funding_currency !== report.funding_currency) {
+                    acc.funding_currency_mixed = true;
+                }
+            }
+        }
+        if (roundTopupMoney(report.owner_share_month_local || 0) > 0 || roundTopupMoney(report.approved_sales_value_month_local || 0) > 0) {
+            if (report.approved_currency_mixed) {
+                acc.sales_currency_mixed = true;
+            } else if (report.approved_currency) {
+                if (!acc.sales_currency) {
+                    acc.sales_currency = report.approved_currency;
+                } else if (acc.sales_currency !== report.approved_currency) {
+                    acc.sales_currency_mixed = true;
+                }
+            }
+        }
         return acc;
     }, {
         agents_total: rows.length,
@@ -6392,8 +6465,25 @@ function buildOwnerAgentReportsSummary(agents, pendingOrders) {
         approved_orders_month: 0,
         approved_coins_month: 0,
         funded_coins_total: 0,
-        wallet_balance_total: 0
+        funded_value_total_local: 0,
+        customer_sales_today_local: 0,
+        customer_sales_month_local: 0,
+        owner_share_today_local: 0,
+        owner_share_month_local: 0,
+        agent_profit_today_local: 0,
+        agent_profit_month_local: 0,
+        wallet_balance_total: 0,
+        funding_currency: "",
+        funding_currency_mixed: false,
+        sales_currency: "",
+        sales_currency_mixed: false,
+        best_owner_share_agent_name: "",
+        best_owner_share_month_local: 0,
+        best_agent_profit_agent_name: "",
+        best_agent_profit_month_local: 0
     });
+    summary.funded_avg_unit_price_local = summary.funded_coins_total > 0 ? roundTopupMoney(summary.funded_value_total_local / summary.funded_coins_total) : 0;
+    return summary;
 }
 
 function getAgentPanelDashboard(agentRow) {
