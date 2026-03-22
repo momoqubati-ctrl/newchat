@@ -208,6 +208,10 @@
         if (isTextEntry) {
             setTimeout(normalizeMobileViewportPosition, 180);
             setTimeout(requestDeferredFixSize, 220);
+            setTimeout(function () {
+                normalizeMobileViewportPosition();
+                requestDeferredFixSize();
+            }, 380);
         }
     });
     document.addEventListener("focusout", function () {
