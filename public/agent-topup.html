@@ -222,6 +222,27 @@
                     <div class="agent-stat-label">حالة المحفظة</div>
                     <div id="agentWalletStatus" class="agent-stat-value" style="font-size:19px;">-</div>
                 </div>
+                <div class="agent-stat">
+                    <div class="agent-stat-label">مبيعات اليوم</div>
+                    <div id="agentApprovedCoinsToday" class="agent-stat-value" style="font-size:21px;">0</div>
+                </div>
+                <div class="agent-stat">
+                    <div class="agent-stat-label">مبيعات هذا الشهر</div>
+                    <div id="agentApprovedCoinsMonth" class="agent-stat-value" style="font-size:21px;">0</div>
+                </div>
+                <div class="agent-stat">
+                    <div class="agent-stat-label">إجمالي التمويل</div>
+                    <div id="agentFundedCoinsTotal" class="agent-stat-value" style="font-size:21px;">0</div>
+                </div>
+                <div class="agent-stat">
+                    <div class="agent-stat-label">إجمالي الطلبات المعتمدة</div>
+                    <div id="agentApprovedOrdersTotal" class="agent-stat-value" style="font-size:21px;">0</div>
+                </div>
+            </div>
+
+            <div class="agent-card" style="margin-top:16px;">
+                <div class="agent-card-title">ملخص الأداء</div>
+                <div id="agentReportSummary" class="agent-list"></div>
             </div>
 
             <div class="agent-card" style="margin-top:16px;">
@@ -268,12 +289,17 @@
             </div>
 
             <div class="agent-card">
+                <div class="agent-card-title">آخر تحويلات الرصيد من المالك</div>
+                <div id="agentRecentTransfers" class="agent-list"></div>
+            </div>
+
+            <div class="agent-card">
                 <div class="agent-card-title">سجل الرصيد</div>
                 <div id="agentLedgerList" class="agent-list"></div>
             </div>
         </div>
     </div>
 
-    <script src="/js/agent-topup.js?v=20260322-topup-receipt-1"></script>
+    <script src="/js/agent-topup.js?v=20260322-agent-reports-1"></script>
 </body>
 </html>

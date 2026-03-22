@@ -7,9 +7,11 @@
     var dashboardState = {
         agent: null,
         wallet: null,
+        report: null,
         paymentMethods: [],
         pendingOrders: [],
         recentOrders: [],
+        recentTransfers: [],
         recentLedger: []
     };
     var dashboardPollTimer = null;
@@ -428,9 +430,38 @@
         });
     }
 
+    function renderReportSummary() {
+        var list = $("#agentReportSummary");
+        var report = dashboardState.report || {};
+        list.empty();
+        list.append('<div class="agent-item"><div class="agent-item-title">اليوم</div><div class="agent-item-meta">الطلبات المعتمدة: ' + escapeHtml(String(parseInt(report.approved_orders_today, 10) || 0)) + ' | المبيعات: ' + escapeHtml(formatCoins(report.approved_coins_today || 0)) + '</div></div>');
+        list.append('<div class="agent-item"><div class="agent-item-title">هذا الأسبوع</div><div class="agent-item-meta">الطلبات المعتمدة: ' + escapeHtml(String(parseInt(report.approved_orders_week, 10) || 0)) + ' | المبيعات: ' + escapeHtml(formatCoins(report.approved_coins_week || 0)) + '</div></div>');
+        list.append('<div class="agent-item"><div class="agent-item-title">هذا الشهر</div><div class="agent-item-meta">الطلبات المعتمدة: ' + escapeHtml(String(parseInt(report.approved_orders_month, 10) || 0)) + ' | المبيعات: ' + escapeHtml(formatCoins(report.approved_coins_month || 0)) + '</div></div>');
+        list.append('<div class="agent-item"><div class="agent-item-title">كشف الحساب المختصر</div><div class="agent-item-meta">إجمالي التمويل: ' + escapeHtml(formatCoins(report.funded_coins_total || 0)) + ' | إجمالي المبيعات: ' + escapeHtml(formatCoins(report.approved_coins_total || 0)) + ' | الطلبات المرفوضة: ' + escapeHtml(String(parseInt(report.rejected_orders_total, 10) || 0)) + '</div></div>');
+    }
+
+    function renderRecentTransfers() {
+        var list = $("#agentRecentTransfers");
+        list.empty();
+        if (!dashboardState.recentTransfers.length) {
+            list.html("<div class='agent-item'><div class='agent-item-meta'>لا توجد تحويلات تمويل بعد</div></div>");
+            return;
+        }
+        $.each(dashboardState.recentTransfers, function (_, row) {
+            var item = $('<div class="agent-item"></div>');
+            item.append('<div class="agent-item-title">' + escapeHtml(formatCoins(row.coins_amount || 0)) + '</div>');
+            item.append('<div class="agent-item-meta">' + formatDateTime(row.created_at || row.approved_at) + (row.currency ? (" | " + escapeHtml(row.currency)) : "") + (row.settlement_amount_local ? (" | " + escapeHtml(String(row.settlement_amount_local))) : "") + "</div>");
+            if (row.note) {
+                item.append('<div class="agent-item-meta">' + escapeHtml(row.note) + "</div>");
+            }
+            list.append(item);
+        });
+    }
+
     function renderDashboard() {
         var agent = dashboardState.agent || {};
         var wallet = dashboardState.wallet || {};
+        var report = dashboardState.report || {};
         $("#agentDashName").text(agent.name || agent.username || "الوكيل");
         $("#agentDashMeta").text(
             (agent.code || "-") +
@@ -442,9 +473,15 @@
         $("#agentWalletBalance").text(formatCoins(wallet.balance_coins || 0));
         $("#agentPendingCount").text(String((dashboardState.pendingOrders || []).length || 0));
         $("#agentWalletStatus").text(wallet.status === "active" ? "نشطة" : (wallet.status || "-"));
+        $("#agentApprovedCoinsToday").text(formatCoins(report.approved_coins_today || 0));
+        $("#agentApprovedCoinsMonth").text(formatCoins(report.approved_coins_month || 0));
+        $("#agentFundedCoinsTotal").text(formatCoins(report.funded_coins_total || 0));
+        $("#agentApprovedOrdersTotal").text(String(parseInt(report.approved_orders_total, 10) || 0));
+        renderReportSummary();
         renderMethods();
         renderPendingOrders();
         renderRecentOrders();
+        renderRecentTransfers();
         renderLedger();
     }
 
@@ -490,9 +527,11 @@
             dashboardReadyOnce = true;
             dashboardState.agent = resp.data && resp.data.agent ? resp.data.agent : null;
             dashboardState.wallet = resp.data && resp.data.wallet ? resp.data.wallet : null;
+            dashboardState.report = resp.data && resp.data.report ? resp.data.report : null;
             dashboardState.paymentMethods = $.isArray(resp.data && resp.data.paymentMethods) ? resp.data.paymentMethods : [];
             dashboardState.pendingOrders = nextPendingOrders;
             dashboardState.recentOrders = $.isArray(resp.data && resp.data.recentOrders) ? resp.data.recentOrders : [];
+            dashboardState.recentTransfers = $.isArray(resp.data && resp.data.recentTransfers) ? resp.data.recentTransfers : [];
             dashboardState.recentLedger = $.isArray(resp.data && resp.data.recentLedger) ? resp.data.recentLedger : [];
             showDashboardView();
             renderDashboard();

@@ -3350,6 +3350,7 @@ $('#sett_head').val(data1.setthead);
 				masterWallet: null,
 				masterLedger: [],
 				recentTransfers: [],
+				reportsSummary: null,
 				topupPackages: [],
 				pendingTopupOrders: [],
 				recentTopupOrders: []
@@ -3419,6 +3420,7 @@ $('#sett_head').val(data1.setthead);
 					agentWalletDashboardCache.agents = $.isArray(jq.data && jq.data.agents) ? jq.data.agents : [];
 					agentWalletDashboardCache.masterLedger = $.isArray(jq.data && jq.data.masterLedger) ? jq.data.masterLedger : [];
 					agentWalletDashboardCache.recentTransfers = $.isArray(jq.data && jq.data.recentTransfers) ? jq.data.recentTransfers : [];
+					agentWalletDashboardCache.reportsSummary = jq.data && jq.data.reportsSummary ? jq.data.reportsSummary : null;
 					agentWalletDashboardCache.topupPackages = $.isArray(jq.data && jq.data.topupPackages) ? jq.data.topupPackages : [];
 					agentWalletDashboardCache.pendingTopupOrders = $.isArray(jq.data && jq.data.pendingTopupOrders) ? jq.data.pendingTopupOrders : [];
 					agentWalletDashboardCache.recentTopupOrders = $.isArray(jq.data && jq.data.recentTopupOrders) ? jq.data.recentTopupOrders : [];
@@ -3431,6 +3433,7 @@ $('#sett_head').val(data1.setthead);
 				var masterWallet = agentWalletDashboardCache.masterWallet || {};
 				$('#masterWalletBalance').text(formatAdminCoins(masterWallet.balance_coins) + ' coin');
 				$('#masterWalletStatus').text(masterWallet.status || 'active');
+				renderAgentWalletReportsSummary();
 				renderAgentWalletAgents();
 				renderMasterWalletLedger();
 				renderAgentWalletTransfers();
@@ -3438,6 +3441,25 @@ $('#sett_head').val(data1.setthead);
 				renderTopupPackagesAdmin();
 				renderPendingTopupOrdersAdmin();
 				renderRecentTopupOrdersAdmin();
+			}
+			function renderAgentWalletReportsSummary() {
+				var wrap = $('#agentWalletReportsSummary');
+				var summary = agentWalletDashboardCache.reportsSummary || {};
+				var cards = [
+					{ label: 'الوكلاء النشطون', value: String(parseInt(summary.active_agents_total, 10) || 0) + ' / ' + String(parseInt(summary.agents_total, 10) || 0) },
+					{ label: 'الطلبات المعلقة', value: String(parseInt(summary.pending_orders_total, 10) || 0) },
+					{ label: 'مبيعات اليوم', value: formatAdminCoins(summary.approved_coins_today || 0) + ' coin' },
+					{ label: 'مبيعات الشهر', value: formatAdminCoins(summary.approved_coins_month || 0) + ' coin' },
+					{ label: 'إجمالي التمويل', value: formatAdminCoins(summary.funded_coins_total || 0) + ' coin' },
+					{ label: 'إجمالي أرصدة الوكلاء', value: formatAdminCoins(summary.wallet_balance_total || 0) + ' coin' }
+				];
+				wrap.empty();
+				$.each(cards, function (_, card) {
+					var node = $('<div class="border" style="padding:12px;border-radius:16px;background:#fff;min-height:88px;"></div>');
+					node.append('<div style="font-size:12px;color:#5f738e;">' + escapeAdminHtml(card.label || '-') + '</div>');
+					node.append('<div style="font-size:22px;font-weight:800;color:#163252;margin-top:10px;">' + escapeAdminHtml(card.value || '0') + '</div>');
+					wrap.append(node);
+				});
 			}
 			function renderAgentWalletAgentsSelect() {
 				var select = $('#agentTransferAgentId');
@@ -3459,6 +3481,7 @@ $('#sett_head').val(data1.setthead);
 					return;
 				}
 				$.each(agentWalletDashboardCache.agents, function (_, agent) {
+					var report = agent && agent.report ? agent.report : {};
 					var nextStatus = agent.status === 'active' ? 'suspended' : 'active';
 					var toggleLabel = agent.status === 'active' ? 'إيقاف' : 'تفعيل';
 					var row = $('<div class="border" style="padding:12px;border-radius:18px;background:#fff;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;"></div>');
@@ -3466,6 +3489,8 @@ $('#sett_head').val(data1.setthead);
 					meta.append('<div style="font-weight:800;color:#163252;">' + (agent.name || '-') + ' <span class="label label-info" style="margin-right:6px;">' + (agent.code || '-') + '</span></div>');
 					meta.append('<div style="color:#5f738e;font-size:12px;margin-top:6px;">' + (agent.username || '-') + ' | ' + (agent.country_code || '-') + ' | ' + (agent.city || '-') + '</div>');
 					meta.append('<div style="color:#5f738e;font-size:12px;margin-top:4px;">الرصيد: ' + formatAdminCoins(agent.wallet_balance_coins) + ' coin | الحالة: ' + (agent.status || '-') + '</div>');
+					meta.append('<div style="color:#14517d;font-size:12px;margin-top:4px;">مبيعات اليوم: ' + formatAdminCoins(report.approved_coins_today || 0) + ' coin | هذا الشهر: ' + formatAdminCoins(report.approved_coins_month || 0) + ' coin</div>');
+					meta.append('<div style="color:#5f738e;font-size:12px;margin-top:4px;">تمويل إجمالي: ' + formatAdminCoins(report.funded_coins_total || 0) + ' coin | الطلبات المعتمدة: ' + formatAdminCoins(report.approved_orders_total || 0) + ' | المعلقة: ' + formatAdminCoins(report.pending_orders_total || 0) + '</div>');
 					row.append(meta);
 					var actions = $('<div style="display:flex;gap:8px;flex-wrap:wrap;"></div>');
 					actions.append('<button class="btn ' + (agent.status === 'active' ? 'btn-warning' : 'btn-success') + '" type="button">' + toggleLabel + '</button>');

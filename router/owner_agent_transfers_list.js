@@ -59,6 +59,20 @@ class OwnerAgentTransfersRepo {
              LIMIT ${lim}`
         );
     }
+
+    getRecentByAgentId(agentId, limit) {
+        const aid = parseInt(agentId, 10) || 0;
+        const lim = Math.min(200, Math.max(1, parseInt(limit, 10) || 20));
+        return this.dao.all(
+            `SELECT t.*, a.name AS agent_name, a.code AS agent_code
+             FROM owner_agent_transfers t
+             LEFT JOIN agents a ON a.id = t.agent_id
+             WHERE t.agent_id = ?
+             ORDER BY t.id DESC
+             LIMIT ${lim}`,
+            [aid]
+        );
+    }
 }
 
 module.exports = OwnerAgentTransfersRepo;

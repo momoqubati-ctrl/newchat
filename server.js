@@ -6165,6 +6165,160 @@ function getCoinTopupUserDashboard(userRow) {
     });
 }
 
+function buildEmptyAgentTopupReport() {
+    return {
+        orders_total: 0,
+        pending_orders_total: 0,
+        rejected_orders_total: 0,
+        approved_orders_total: 0,
+        approved_coins_total: 0,
+        approved_orders_today: 0,
+        approved_coins_today: 0,
+        approved_orders_week: 0,
+        approved_coins_week: 0,
+        approved_orders_month: 0,
+        approved_coins_month: 0,
+        funded_coins_total: 0,
+        funded_coins_today: 0,
+        funded_coins_month: 0,
+        last_approved_at: 0,
+        last_funded_at: 0
+    };
+}
+
+function getTopupReportPeriodStarts(nowRaw) {
+    const now = parseInt(nowRaw, 10) || Date.now();
+    const current = new Date(now);
+    const dayStart = new Date(current.getFullYear(), current.getMonth(), current.getDate()).getTime();
+    const weekday = current.getDay();
+    const diffToMonday = (weekday + 6) % 7;
+    const weekStart = new Date(current.getFullYear(), current.getMonth(), current.getDate() - diffToMonday).getTime();
+    const monthStart = new Date(current.getFullYear(), current.getMonth(), 1).getTime();
+    return {
+        now: now,
+        dayStart: dayStart,
+        weekStart: weekStart,
+        monthStart: monthStart
+    };
+}
+
+function getAgentTopupReportMap(agentIdsRaw) {
+    const agentIds = (Array.isArray(agentIdsRaw) ? agentIdsRaw : [])
+        .map((id) => parseInt(id, 10) || 0)
+        .filter((id) => id > 0);
+    const emptyMap = {};
+    agentIds.forEach((id) => {
+        emptyMap[String(id)] = buildEmptyAgentTopupReport();
+    });
+    if (!agentIds.length) {
+        return Promise.resolve(emptyMap);
+    }
+    const periods = getTopupReportPeriodStarts(Date.now());
+    const placeholders = agentIds.map(() => "?").join(",");
+    const ordersSql = `
+        SELECT agent_id,
+               COUNT(*) AS orders_total,
+               SUM(CASE WHEN status = 'pending' THEN 1 ELSE 0 END) AS pending_orders_total,
+               SUM(CASE WHEN status = 'rejected' THEN 1 ELSE 0 END) AS rejected_orders_total,
+               SUM(CASE WHEN status = 'approved' THEN 1 ELSE 0 END) AS approved_orders_total,
+               SUM(CASE WHEN status = 'approved' THEN package_coins ELSE 0 END) AS approved_coins_total,
+               SUM(CASE WHEN status = 'approved' AND processed_at >= ? THEN 1 ELSE 0 END) AS approved_orders_today,
+               SUM(CASE WHEN status = 'approved' AND processed_at >= ? THEN package_coins ELSE 0 END) AS approved_coins_today,
+               SUM(CASE WHEN status = 'approved' AND processed_at >= ? THEN 1 ELSE 0 END) AS approved_orders_week,
+               SUM(CASE WHEN status = 'approved' AND processed_at >= ? THEN package_coins ELSE 0 END) AS approved_coins_week,
+               SUM(CASE WHEN status = 'approved' AND processed_at >= ? THEN 1 ELSE 0 END) AS approved_orders_month,
+               SUM(CASE WHEN status = 'approved' AND processed_at >= ? THEN package_coins ELSE 0 END) AS approved_coins_month,
+               MAX(CASE WHEN status = 'approved' THEN processed_at ELSE 0 END) AS last_approved_at
+        FROM topup_orders
+        WHERE agent_id IN (${placeholders})
+        GROUP BY agent_id`;
+    const transfersSql = `
+        SELECT agent_id,
+               SUM(coins_amount) AS funded_coins_total,
+               SUM(CASE WHEN approved_at >= ? THEN coins_amount ELSE 0 END) AS funded_coins_today,
+               SUM(CASE WHEN approved_at >= ? THEN coins_amount ELSE 0 END) AS funded_coins_month,
+               MAX(approved_at) AS last_funded_at
+        FROM owner_agent_transfers
+        WHERE agent_id IN (${placeholders}) AND status = 'approved'
+        GROUP BY agent_id`;
+    const orderParams = [
+        periods.dayStart,
+        periods.dayStart,
+        periods.weekStart,
+        periods.weekStart,
+        periods.monthStart,
+        periods.monthStart
+    ].concat(agentIds);
+    const transferParams = [
+        periods.dayStart,
+        periods.monthStart
+    ].concat(agentIds);
+    return Promise.all([
+        db.all(ordersSql, orderParams),
+        db.all(transfersSql, transferParams)
+    ]).then((results) => {
+        const map = Object.assign({}, emptyMap);
+        (Array.isArray(results[0]) ? results[0] : []).forEach((row) => {
+            const key = String(parseInt(row.agent_id, 10) || 0);
+            const base = map[key] || buildEmptyAgentTopupReport();
+            map[key] = Object.assign({}, base, {
+                orders_total: Math.max(0, parseInt(row.orders_total, 10) || 0),
+                pending_orders_total: Math.max(0, parseInt(row.pending_orders_total, 10) || 0),
+                rejected_orders_total: Math.max(0, parseInt(row.rejected_orders_total, 10) || 0),
+                approved_orders_total: Math.max(0, parseInt(row.approved_orders_total, 10) || 0),
+                approved_coins_total: Math.max(0, parseInt(row.approved_coins_total, 10) || 0),
+                approved_orders_today: Math.max(0, parseInt(row.approved_orders_today, 10) || 0),
+                approved_coins_today: Math.max(0, parseInt(row.approved_coins_today, 10) || 0),
+                approved_orders_week: Math.max(0, parseInt(row.approved_orders_week, 10) || 0),
+                approved_coins_week: Math.max(0, parseInt(row.approved_coins_week, 10) || 0),
+                approved_orders_month: Math.max(0, parseInt(row.approved_orders_month, 10) || 0),
+                approved_coins_month: Math.max(0, parseInt(row.approved_coins_month, 10) || 0),
+                last_approved_at: Math.max(0, parseInt(row.last_approved_at, 10) || 0)
+            });
+        });
+        (Array.isArray(results[1]) ? results[1] : []).forEach((row) => {
+            const key = String(parseInt(row.agent_id, 10) || 0);
+            const base = map[key] || buildEmptyAgentTopupReport();
+            map[key] = Object.assign({}, base, {
+                funded_coins_total: Math.max(0, parseInt(row.funded_coins_total, 10) || 0),
+                funded_coins_today: Math.max(0, parseInt(row.funded_coins_today, 10) || 0),
+                funded_coins_month: Math.max(0, parseInt(row.funded_coins_month, 10) || 0),
+                last_funded_at: Math.max(0, parseInt(row.last_funded_at, 10) || 0)
+            });
+        });
+        return map;
+    });
+}
+
+function buildOwnerAgentReportsSummary(agents, pendingOrders) {
+    const rows = Array.isArray(agents) ? agents : [];
+    return rows.reduce((acc, agent) => {
+        const report = agent && agent.report ? agent.report : buildEmptyAgentTopupReport();
+        acc.agents_total += 1;
+        if (agent && agent.status === "active" && agent.wallet_status === "active") {
+            acc.active_agents_total += 1;
+        }
+        acc.pending_orders_total += Math.max(0, parseInt(report.pending_orders_total, 10) || 0);
+        acc.approved_orders_today += Math.max(0, parseInt(report.approved_orders_today, 10) || 0);
+        acc.approved_coins_today += Math.max(0, parseInt(report.approved_coins_today, 10) || 0);
+        acc.approved_orders_month += Math.max(0, parseInt(report.approved_orders_month, 10) || 0);
+        acc.approved_coins_month += Math.max(0, parseInt(report.approved_coins_month, 10) || 0);
+        acc.funded_coins_total += Math.max(0, parseInt(report.funded_coins_total, 10) || 0);
+        acc.wallet_balance_total += Math.max(0, parseInt(agent && agent.wallet_balance_coins, 10) || 0);
+        return acc;
+    }, {
+        agents_total: rows.length,
+        active_agents_total: 0,
+        pending_orders_total: 0,
+        approved_orders_today: 0,
+        approved_coins_today: 0,
+        approved_orders_month: 0,
+        approved_coins_month: 0,
+        funded_coins_total: 0,
+        wallet_balance_total: 0
+    });
+}
+
 function getAgentPanelDashboard(agentRow) {
     if (!agentRow || !agentRow.id) {
         return Promise.resolve({
@@ -6173,7 +6327,9 @@ function getAgentPanelDashboard(agentRow) {
             paymentMethods: [],
             pendingOrders: [],
             recentOrders: [],
-            recentLedger: []
+            recentLedger: [],
+            recentTransfers: [],
+            report: buildEmptyAgentTopupReport()
         });
     }
     return Promise.all([
@@ -6181,7 +6337,9 @@ function getAgentPanelDashboard(agentRow) {
         AgentPaymentMethodsRepo.getByAgentId(agentRow.id, false),
         TopupOrdersRepo.getRecentByAgentId(agentRow.id, 25, "pending"),
         TopupOrdersRepo.getRecentByAgentId(agentRow.id, 25, ""),
-        AgentWalletLedgerRepo.getRecentByAgentId(agentRow.id, 20)
+        AgentWalletLedgerRepo.getRecentByAgentId(agentRow.id, 20),
+        OwnerAgentTransfersRepo.getRecentByAgentId(agentRow.id, 12),
+        getAgentTopupReportMap([agentRow.id])
     ]).then((results) => {
         return {
             agent: normalizeAgentDashboardRow(results[0]),
@@ -6193,7 +6351,9 @@ function getAgentPanelDashboard(agentRow) {
             paymentMethods: (Array.isArray(results[1]) ? results[1] : []).map(normalizeAgentPaymentMethodRow).filter(Boolean),
             pendingOrders: (Array.isArray(results[2]) ? results[2] : []).map(normalizeTopupOrderRow).filter(Boolean),
             recentOrders: (Array.isArray(results[3]) ? results[3] : []).map(normalizeTopupOrderRow).filter(Boolean),
-            recentLedger: Array.isArray(results[4]) ? results[4] : []
+            recentLedger: Array.isArray(results[4]) ? results[4] : [],
+            recentTransfers: Array.isArray(results[5]) ? results[5] : [],
+            report: (results[6] && results[6][String(agentRow.id)]) ? results[6][String(agentRow.id)] : buildEmptyAgentTopupReport()
         };
     });
 }
@@ -6227,20 +6387,31 @@ function getAgentWalletDashboardSnapshot() {
             TopupOrdersRepo.getRecentForDashboard(20, "")
         ]);
     }).then((results) => {
-        return {
-            masterWallet: results[0] || {
-                site_id: SITE_MASTER_WALLET_SITE_ID,
-                balance_coins: 0,
-                reserved_coins: 0,
-                status: "active"
-            },
-            agents: (Array.isArray(results[1]) ? results[1] : []).map(normalizeAgentDashboardRow).filter(Boolean),
-            masterLedger: Array.isArray(results[2]) ? results[2] : [],
-            recentTransfers: Array.isArray(results[3]) ? results[3] : [],
-            topupPackages: (Array.isArray(results[4]) ? results[4] : []).map(normalizeCoinPackageRow).filter(Boolean),
-            pendingTopupOrders: (Array.isArray(results[5]) ? results[5] : []).map(normalizeTopupOrderRow).filter(Boolean),
-            recentTopupOrders: (Array.isArray(results[6]) ? results[6] : []).map(normalizeTopupOrderRow).filter(Boolean)
-        };
+        const pendingTopupOrders = (Array.isArray(results[5]) ? results[5] : []).map(normalizeTopupOrderRow).filter(Boolean);
+        const recentTopupOrders = (Array.isArray(results[6]) ? results[6] : []).map(normalizeTopupOrderRow).filter(Boolean);
+        const agents = (Array.isArray(results[1]) ? results[1] : []).map(normalizeAgentDashboardRow).filter(Boolean);
+        const agentIds = agents.map((row) => row.id);
+        return getAgentTopupReportMap(agentIds).then((reportMap) => {
+            const agentsWithReports = agents.map((agent) => {
+                agent.report = reportMap[String(agent.id || "")] || buildEmptyAgentTopupReport();
+                return agent;
+            });
+            return {
+                masterWallet: results[0] || {
+                    site_id: SITE_MASTER_WALLET_SITE_ID,
+                    balance_coins: 0,
+                    reserved_coins: 0,
+                    status: "active"
+                },
+                agents: agentsWithReports,
+                masterLedger: Array.isArray(results[2]) ? results[2] : [],
+                recentTransfers: Array.isArray(results[3]) ? results[3] : [],
+                topupPackages: (Array.isArray(results[4]) ? results[4] : []).map(normalizeCoinPackageRow).filter(Boolean),
+                pendingTopupOrders: pendingTopupOrders,
+                recentTopupOrders: recentTopupOrders,
+                reportsSummary: buildOwnerAgentReportsSummary(agentsWithReports, pendingTopupOrders)
+            };
+        });
     });
 }
 
