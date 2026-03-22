@@ -16825,12 +16825,19 @@ io.on("connection", function (socket) {
                                 emitLengthLimitNotice(socket, "lengthMsgRoom");
                                 return;
                             }
+                            const incomingRoomMsg = String(data.data.msg || "");
                             const idmsg = stringGen(10);
                             const roomGameKey = getBrbGameKey("room", UserInfo[socket.id].idroom);
                             const competitionHint = await getCompetitionHint(roomGameKey);
                             const shouldCheckCompetitions = !!(competitionHint && (competitionHint.activeBrb || competitionHint.activeCapitals));
-                            const brbGame = shouldCheckCompetitions ? await loadBrbGame(roomGameKey) : null;
-                            const capitalsGame = shouldCheckCompetitions ? await loadCapitalsGame(roomGameKey) : null;
+                            const competitionGames = shouldCheckCompetitions
+                                ? await Promise.all([
+                                    loadBrbGame(roomGameKey),
+                                    loadCapitalsGame(roomGameKey)
+                                ])
+                                : [null, null];
+                            const brbGame = competitionGames[0];
+                            const capitalsGame = competitionGames[1];
                             const competitionRoundOpen = isCompetitionRoundOpen(brbGame, capitalsGame);
                             if (UserInfo[socket.id] && !competitionRoundOpen) {
                                 UserInfo[socket.id].tikmsg += 1;
@@ -16851,7 +16858,7 @@ io.on("connection", function (socket) {
                             } else if (UserInfo[socket.id]) {
                                 UserInfo[socket.id].tikmsg = 0;
                             }
-                            const normalizedBrbMsg = normalizeBrbText(data.data.msg);
+                            const normalizedBrbMsg = normalizeBrbText(incomingRoomMsg);
                             var brbRoundWinner = null;
                             var capitalsRoundWinner = null;
                             if (brbGame && brbGame.enabled && brbGame.roundOpen && normalizedBrbMsg === "برب") {
@@ -16871,7 +16878,7 @@ io.on("connection", function (socket) {
                                     points: brbGame.scores[playerKey].points
                                 };
                             }
-                            if (capitalsGame && capitalsGame.enabled && capitalsGame.roundOpen && capitalsGame.currentQuestion && isCapitalsAnswerCorrect(capitalsGame.currentQuestion, data.data.msg)) {
+                            if (capitalsGame && capitalsGame.enabled && capitalsGame.roundOpen && capitalsGame.currentQuestion && isCapitalsAnswerCorrect(capitalsGame.currentQuestion, incomingRoomMsg)) {
                                 capitalsGame.roundOpen = false;
                                 const playerKey = String(UserInfo[socket.id].lid || socket.id);
                                 if (!capitalsGame.scores[playerKey]) {
@@ -16909,8 +16916,10 @@ io.on("connection", function (socket) {
                             };
                             };
                             });*/
-                            const senderBase = buildSenderMessageBase(UserInfo[socket.id], UserInfo[socket.id].id);
-                            const roomRawMsg = String(data.data.msg || "").slice(0, msgRoomLimit);
+                            const senderUser = UserInfo[socket.id];
+                            const senderRoomId = senderUser.idroom;
+                            const senderBase = buildSenderMessageBase(senderUser, senderUser.id);
+                            const roomRawMsg = incomingRoomMsg.slice(0, msgRoomLimit);
                             const roomExpandedMsg = ektisara(roomRawMsg);
                             const roomFinalMsg = roomExpandedMsg || roomRawMsg.split("<").join("&#x3C;");
                             const roomPayload = {
@@ -16927,27 +16936,34 @@ io.on("connection", function (socket) {
                                 topic: senderBase.topic,
                                 ucol: senderBase.ucol
                             };
-                            emitSocketMessage(io.to(UserInfo[socket.id].idroom), "msg", roomPayload);
-                            queueRecentChatMessageCache("room", UserInfo[socket.id].idroom, roomPayload);
+                            emitSocketMessage(io.to(senderRoomId), "msg", roomPayload);
+                            queueRecentChatMessageCache("room", senderRoomId, roomPayload);
+                            const mentionTargetIdreg = incomingRoomMsg.includes("@")
+                                ? String((incomingRoomMsg.split("@")[1] || "").split(" ")[0] || "").trim()
+                                : "";
                             setImmediate(function () {
-                                FilterChat(data.data.msg, buildFilterActorMeta(UserInfo[socket.id], {
-                                    source: "الغرفة: " + String(getname(UserInfo[socket.id].idroom) || UserInfo[socket.id].idroom || "غير معروفة")
+                                FilterChat(incomingRoomMsg, buildFilterActorMeta(senderUser, {
+                                    source: "الغرفة: " + String(getname(senderRoomId) || senderRoomId || "غير معروفة")
                                 }));
-                                if (!data.data.msg.includes("@")) {
+                                if (!mentionTargetIdreg) {
                                     return;
                                 }
-                                const istag = online.findIndex((x) => x.idreg == "#" + data.data.msg.split("@")[1].split(" ")[0]);
-                                if (istag == -1) {
+                                let taggedOnlineIndex = getOnlineIndexByIdregCached(mentionTargetIdreg, false);
+                                if (taggedOnlineIndex === -1) {
+                                    taggedOnlineIndex = getOnlineIndexByIdregCached(mentionTargetIdreg, true);
+                                }
+                                if (taggedOnlineIndex == -1 || !online[taggedOnlineIndex]) {
                                     return;
                                 }
-                                const taggedUser = UserInfo[online[istag].id];
+                                const taggedOnlineRow = online[taggedOnlineIndex];
+                                const taggedUser = UserInfo[taggedOnlineRow.id];
                                 if (!taggedUser) {
                                     return;
                                 }
-                                if (taggedUser.idroom != UserInfo[socket.id].idroom || online[istag].id == socket.id) {
+                                if (taggedUser.idroom != senderRoomId || taggedOnlineRow.id == socket.id) {
                                     return;
                                 }
-                                io.to(online[istag].id).emit("msg", {
+                                io.to(taggedOnlineRow.id).emit("msg", {
                                     cmd: "not",
                                     data: {
                                         topic: senderBase.topic,
