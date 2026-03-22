@@ -7569,7 +7569,7 @@ function ensureAppLayoutLoaded() {
             return;
         }
         var script = document.createElement("script");
-        script.src = buildVersionedBundleSrc("/js/app-layout.js", "20260321-stage-mic-fix-1");
+        script.src = buildVersionedBundleSrc("/js/app-layout.js", "20260322-chat-perf-3");
         script.async = true;
         script.defer = true;
         script.setAttribute("data-app-layout", "1");

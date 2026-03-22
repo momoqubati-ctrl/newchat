@@ -211,16 +211,55 @@ function refreshonline() {
     });
 }
 hydrateInitialOnlinePayload();
+function getLayoutViewportHeight() {
+    var vv = window.visualViewport;
+    if (!vv || !vv.height) {
+        return $(window).height();
+    }
+    var offsetTop = typeof vv.offsetTop === "number" ? vv.offsetTop : 0;
+    return Math.max(vv.height, vv.height + Math.max(0, offsetTop));
+}
+function syncViewportHeightToLayout(viewportHeight) {
+    var normalizedHeight = Math.max(120, Math.round(viewportHeight) - 2);
+    var heightCss = normalizedHeight + "px";
+    $(document.documentElement).css({
+        height: heightCss,
+        minHeight: heightCss,
+        maxHeight: heightCss
+    });
+    $(document.body).css({
+        height: heightCss,
+        minHeight: heightCss,
+        maxHeight: heightCss
+    });
+    $(".dad").css({
+        height: heightCss,
+        minHeight: heightCss,
+        maxHeight: heightCss
+    });
+    $("#room,#Hchat").css({
+        height: heightCss,
+        minHeight: heightCss,
+        maxHeight: heightCss
+    });
+    if (document.documentElement && document.documentElement.style) {
+        document.documentElement.style.setProperty("--app-vh", heightCss);
+    }
+    if (document.body && document.body.style) {
+        document.body.style.setProperty("--app-vh", heightCss);
+    }
+    return normalizedHeight;
+}
 function fixSize(again) {
-    var viewportHeight = (window.visualViewport && window.visualViewport.height) ? window.visualViewport.height : $(window).height();
-    $(document.documentElement).css("height", viewportHeight - 2 + "px");
+    var viewportHeight = getLayoutViewportHeight();
+    viewportHeight = syncViewportHeightToLayout(viewportHeight);
     docss();
     startcss();
     var lonline = $(".lonline");
     if (lonline.length > 0) {
         lonline.css("height", viewportHeight - lonline.position().top - 5 + "px");
     }
-    $("#dpnl").css("left", $(".dad").width() - ($("#dpnl").width() + 2) + "px").css("height", $("#room").height() - ($("#d0").height() + 2) + "px").css("top", "0px");
+    $("#dpnl").css("left", $(".dad").width() - ($("#dpnl").width() + 2) + "px").css("height", Math.max(0, $("#room").height() - ($("#d0").outerHeight(true) + 2)) + "px").css("top", "0px");
     if (again != 1) {
         setTimeout(function () {
             fixSize(1);
