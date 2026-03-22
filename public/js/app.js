@@ -7942,7 +7942,7 @@ function ensureAppSendRoomLoaded() {
             return;
         }
         var script = document.createElement("script");
-        script.src = "/js/app-send-room.js?z7-room-delete-placeholder";
+        script.src = "/js/app-send-room.js?z8-room-echo-immediate";
         script.async = true;
         script.defer = true;
         script.setAttribute("data-app-send-room", "1");

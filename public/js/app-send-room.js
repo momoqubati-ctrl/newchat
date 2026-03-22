@@ -259,6 +259,32 @@ function renderPendingRoomLocalEcho(msg, traceMeta) {
         }, 15000)
     };
 }
+var renderPendingRoomLocalEchoImmediate = function (msg, traceMeta) {
+    var me = typeof getuser === "function" ? getuser(myid) : null;
+    var pendingData = {
+        _cid: traceMeta._cid,
+        _cts: traceMeta._cts,
+        uid: myid,
+        topic: me && me.topic ? me.topic : "",
+        pic: me && me.pic ? me.pic : "",
+        ucol: me && me.ucol ? me.ucol : "#000",
+        bg: me && me.bg ? me.bg : "",
+        mcol: me && me.mcol ? me.mcol : "",
+        msg: toEnglishDigits(msg),
+        t: Date.now(),
+        reply: isreplydone || null
+    };
+    var rendered = AddMsg("#d2", pendingData);
+    decoratePendingRoomLocalEcho(rendered, traceMeta._cid);
+    pendingRoomLocalEchoes[traceMeta._cid] = {
+        el: rendered,
+        createdAt: Date.now(),
+        timeoutId: setTimeout(function () {
+            markPendingRoomLocalEchoFailed(traceMeta._cid);
+        }, 15000)
+    };
+};
+renderPendingRoomLocalEcho = renderPendingRoomLocalEchoImmediate;
 
 function resolvePendingRoomMsgAck(data) {
     prunePendingRoomMsgAcks();
