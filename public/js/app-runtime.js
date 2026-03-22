@@ -635,14 +635,48 @@ function newsock() {
         }
     });
     var o = null;
-    var itv = setInterval(() => {
-        if (o != null && power != null) {
-            if (power.rank != o.rank || power.name != o.name || power.unick != o.unick || power.alert != o.alert || power.ban != o.ban || power.bootedit != o.bootedit || power.brbbot != o.brbbot || power.cp != o.cp || power.createroom != o.createroom || power.delbc != o.delbc || power.delmsg != o.delmsg || power.delpic != o.delpic || power.edituser != o.edituser || power.flter != o.flter || power.forcepm != o.forcepm || power.grupes != o.grupes || power.history != o.history || power.ico != o.ico || power.kick != o.kick || power.loveu != o.loveu || power.meiut != o.meiut || power.msgs != o.msgs || power.mynick != o.mynick || power.owner != o.owner || power.publicmsg != o.publicmsg || power.roomowner != o.roomowner || power.rooms != o.rooms || power.setpower != o.setpower || power.shrt != o.shrt || power.stealth != o.stealth || power.subs != o.subs || power.ulike != o.ulike || power.upgrades != o.upgrades) {
-                document.body.innerHTML = "";
-                close(1);
+    var powerIntegritySignature = "";
+    var powerIntegrityKeys = [
+        "rank", "name", "unick", "alert", "ban", "bootedit", "brbbot", "cp",
+        "createroom", "delbc", "delmsg", "delpic", "edituser", "flter", "forcepm",
+        "grupes", "history", "ico", "kick", "loveu", "meiut", "msgs", "mynick",
+        "owner", "publicmsg", "roomowner", "rooms", "setpower", "shrt", "stealth",
+        "subs", "ulike", "upgrades"
+    ];
+    function buildPowerIntegritySignature(source) {
+        var safeSource = source || {};
+        return powerIntegrityKeys.map(function (key) {
+            return key + ":" + String(typeof safeSource[key] === "undefined" ? "" : safeSource[key]);
+        }).join("|");
+    }
+    function rememberPowerIntegrityBaseline(source) {
+        o = source ? Object.assign({}, source) : null;
+        powerIntegritySignature = o ? buildPowerIntegritySignature(o) : "";
+    }
+    function rememberPowerIntegrityBaselineFromList(list) {
+        if (!o || !list || !list.length) {
+            return;
+        }
+        for (var i = 0; i < list.length; i++) {
+            if (list[i] && list[i].name == o.name) {
+                rememberPowerIntegrityBaseline(list[i]);
+                return;
             }
         }
-    }, 1000);
+    }
+    function verifyPowerIntegrityOrClose(reason) {
+        if (o == null || power == null) {
+            return;
+        }
+        if (buildPowerIntegritySignature(power) === powerIntegritySignature) {
+            return;
+        }
+        if (typeof appTrace === "function") {
+            appTrace("power:integrity:mismatch", reason || "", "error");
+        }
+        document.body.innerHTML = "";
+        close(1);
+    }
     var ok = false;
     socket.on("msg", function (data) {
         if (data.cmd == "ok") {
@@ -656,16 +690,15 @@ function newsock() {
             lk = data.k;
         }
         if (data.cmd == "power") {
-            o = Object.assign({}, data.data);
+            rememberPowerIntegrityBaseline(data.data);
         }
-        if (data.cmd == "powers" && o != null) {
-            for (var i = 0; i < data.data.length; i++) {
-                if (data.data[i].name == o.name) {
-                    o = Object.assign({}, data.data[i]);
-                }
-            }
+        if (data.cmd == "powers") {
+            rememberPowerIntegrityBaselineFromList(data.data);
         }
         ondata(data.cmd, data.data);
+        if (data.cmd == "power" || data.cmd == "powers") {
+            verifyPowerIntegrityOrClose(data.cmd);
+        }
     });
     socket.on("sviw", function (data) {
         sviw = data;
@@ -680,7 +713,6 @@ function newsock() {
         if (typeof appTrace === "function") {
             appTrace("socket:event:disconnect", data == null ? "" : String(data), "warn");
         }
-        clearInterval(itv);
         lstat("danger", "غير متصل");
         reconnecting = false;
         if (data === "io client disconnect") {
@@ -696,7 +728,6 @@ function newsock() {
             }
             appTrace("socket:event:connect_error", errorDetails, "error");
         }
-        clearInterval(itv);
         $(".ovr div").attr("class", "label-danger").find("div").text("فشل الاتصال ..");
         lstat("danger", "غير متصل");
         reconnecting = false;
@@ -706,7 +737,6 @@ function newsock() {
         if (typeof appTrace === "function") {
             appTrace("socket:event:connect_timeout", data == null ? "" : String(data), "error");
         }
-        clearInterval(itv);
         $(".ovr div").attr("class", "label-danger").find("div").text("فشل الاتصال ..");
         lstat("danger", "غير متصل");
         reconnecting = false;
@@ -720,7 +750,6 @@ function newsock() {
             }
             appTrace("socket:event:error", genericError, "error");
         }
-        clearInterval(itv);
         $(".ovr div").attr("class", "label-danger").find("div").text("فشل الاتصال ..");
         lstat("danger", "غير متصل");
         reconnecting = false;

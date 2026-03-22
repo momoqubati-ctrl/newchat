@@ -7624,7 +7624,7 @@ function ensureAppRuntimeLoaded() {
             return;
         }
         var script = document.createElement("script");
-        script.src = buildVersionedBundleSrc("/js/app-runtime.js", "20260322-presence-polling-off-1");
+        script.src = buildVersionedBundleSrc("/js/app-runtime.js", "20260323-power-integrity-event-1");
         script.async = true;
         script.defer = true;
         script.setAttribute("data-app-runtime", "1");
