@@ -33,6 +33,22 @@
         }, 80);
     }
 
+    function normalizeMobileViewportPosition() {
+        if (!window.__pageInitMobileQuery) {
+            window.__pageInitMobileQuery = window.matchMedia("(max-width: 980px)");
+        }
+        if (!window.__pageInitMobileQuery.matches) {
+            return;
+        }
+        try {
+            window.scrollTo(0, 0);
+        } catch (e) {}
+        try {
+            document.documentElement.scrollTop = 0;
+            document.body.scrollTop = 0;
+        } catch (e) {}
+    }
+
     function setKeyboardState() {
         if (!window.__pageInitMobileQuery) {
             window.__pageInitMobileQuery = window.matchMedia("(max-width: 980px)");
@@ -68,6 +84,9 @@
             return;
         }
         document.body.classList.toggle("keyboard-open", isKeyboardOpen);
+        if (isKeyboardOpen) {
+            normalizeMobileViewportPosition();
+        }
         requestDeferredFixSize();
     }
 
@@ -175,12 +194,25 @@
     window.addEventListener("resize", setKeyboardState, { passive: true });
     if (window.visualViewport) {
         window.visualViewport.addEventListener("resize", setKeyboardState, { passive: true });
+        window.visualViewport.addEventListener("scroll", setKeyboardState, { passive: true });
     }
-    document.addEventListener("focusin", function () {
-        setTimeout(setKeyboardState, 50);
+    document.addEventListener("focusin", function (event) {
+        var target = event && event.target;
+        var isTextEntry = target && /^(TEXTAREA|INPUT)$/i.test(target.tagName || "");
+        setTimeout(function () {
+            if (isTextEntry) {
+                normalizeMobileViewportPosition();
+            }
+            setKeyboardState();
+        }, 50);
+        if (isTextEntry) {
+            setTimeout(normalizeMobileViewportPosition, 180);
+            setTimeout(requestDeferredFixSize, 220);
+        }
     });
     document.addEventListener("focusout", function () {
         setTimeout(setKeyboardState, 150);
+        setTimeout(normalizeMobileViewportPosition, 180);
     });
     window.addEventListener("orientationchange", function () {
         window.__pageInitBaselineHeight = 0;

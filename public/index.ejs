@@ -11,7 +11,7 @@
     <link rel="icon" type="image/x-icon" href="<%= logo %>" />
     <meta name="google" value="notranslate" />
     <meta name="HandheldFriendly" content="True" />
-    <meta name="viewport" content=" user-scalable=0, width=device-width" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
     <link rel="dns-prefetch" href="//cdn.jsdelivr.net" />
@@ -36,7 +36,7 @@
     <script type="text/javascript" src="/jscolor/jscolor.js?z200" defer></script>
     <script src="/js/huebee.pkgd.min.js?z1" type="text/javascript" defer></script>
     <script>
-        window.APP_BUNDLE_VERSION = "20260322-chat-perf-3";
+        window.APP_BUNDLE_VERSION = "20260322-chat-perf-4";
         window.DAILY_ROOM_URL = <%- JSON.stringify(typeof dailyRoomUrl !== "undefined" ? dailyRoomUrl : "") %>;
         window.JITSI_MEETING_URL = <%- JSON.stringify(typeof jitsiMeetingUrl !== "undefined" ? jitsiMeetingUrl : "") %>;
         window.LIVEKIT_WS_URL = <%- JSON.stringify(typeof liveKitWsUrl !== "undefined" ? liveKitWsUrl : "") %>;
@@ -132,7 +132,7 @@
         })();
     </script>
     <script type="text/javascript" src="/js/zuck-runtime.js?z1" defer></script>
-    <script type="text/javascript" src="/js/app.js?v=20260322-chat-perf-3" defer></script>
+    <script type="text/javascript" src="/js/app.js?v=20260322-chat-perf-4" defer></script>
     <link rel="stylesheet" href="/css/app-inline-extracted.css?z5" />
     <link rel="stylesheet" href="/css/customize.css?z3" />
     <style>
@@ -241,6 +241,20 @@
                 width: 100% !important;
                 max-width: 100% !important;
                 border-radius: 0 !important;
+            }
+
+            #room > .tablebox.footer #tbox,
+            #room > .tablebox.footer .tbox.filw,
+            #usearch,
+            .tboxbc {
+                font-size: 16px !important;
+                line-height: 1.3 !important;
+            }
+
+            body.keyboard-open,
+            body.keyboard-open .dad,
+            body.keyboard-open #room {
+                overscroll-behavior: none !important;
             }
         }
 
@@ -646,7 +660,7 @@
     <% if(head){ %>
     <%- head %>
     <% } %>
-    <script src="/js/page-init.js?z5" type="text/javascript" defer></script>
+    <script src="/js/page-init.js?z6" type="text/javascript" defer></script>
 </head>
 
 <body class="bg entry-split"
