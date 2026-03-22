@@ -54,6 +54,9 @@
     typing = false,
     flagsound=0,
     lastTypingTime, needSort = true;
+var lastPresenceMarkedRoomId = null;
+var lastPresenceMarkedUsers = {};
+var lastUsersSortSignature = "";
     
 var stor;
 var xxp = [];
@@ -4327,22 +4330,55 @@ function normalizeRoomId(roomId) {
     return rid === "" ? null : rid;
 }
 
-function refreshInRoomMarkers() {
-    var currentRoomId = normalizeRoomId(myroom);
-    $("#users").find(".inroom").removeClass("inroom");
-    $("#rooms").find(".inroom").removeClass("inroom");
-    if (!currentRoomId) {
+function toggleCurrentRoomMarker(roomId, shouldMark) {
+    if (!roomId) {
         return;
     }
-    $.each(users || [], function (i, u) {
-        if (!u || !u.id || u.s != null) {
+    $("#rooms").find(".r" + roomId).toggleClass("inroom", shouldMark === true);
+}
+
+function refreshInRoomMarkers() {
+    var currentRoomId = normalizeRoomId(myroom);
+    var nextMarkedUsers = {};
+    if (refreshInRoomMarkers.__initialized !== true) {
+        $("#users").find(".inroom").removeClass("inroom");
+        $("#rooms").find(".inroom").removeClass("inroom");
+        refreshInRoomMarkers.__initialized = true;
+    }
+    if (currentRoomId) {
+        $.each(users || [], function (i, u) {
+            if (!u || !u.id || u.s != null) {
+                return;
+            }
+            if (normalizeRoomId(u.roomid) === currentRoomId) {
+                nextMarkedUsers[String(u.id)] = true;
+            }
+        });
+    }
+    $.each(lastPresenceMarkedUsers, function (uid) {
+        if (nextMarkedUsers[uid]) {
             return;
         }
-        if (normalizeRoomId(u.roomid) === currentRoomId && ux[u.id] != null) {
-            ux[u.id].addClass("inroom");
+        if (ux[uid] != null) {
+            ux[uid].removeClass("inroom");
         }
     });
-    $("#rooms").find(".r" + currentRoomId).addClass("inroom");
+    $.each(nextMarkedUsers, function (uid) {
+        if (lastPresenceMarkedUsers[uid]) {
+            return;
+        }
+        if (ux[uid] != null) {
+            ux[uid].addClass("inroom");
+        }
+    });
+    if (lastPresenceMarkedRoomId && lastPresenceMarkedRoomId !== currentRoomId) {
+        toggleCurrentRoomMarker(lastPresenceMarkedRoomId, false);
+    }
+    if (currentRoomId) {
+        toggleCurrentRoomMarker(currentRoomId, true);
+    }
+    lastPresenceMarkedRoomId = currentRoomId;
+    lastPresenceMarkedUsers = nextMarkedUsers;
 }
 
 function applyPresenceSync(payload) {
@@ -5712,31 +5748,84 @@ $(document).off("input.userSearch", "#usearch").on("input.userSearch", "#usearch
     }, 120);
 });
 usearch(true);
+function getUserSortIdentity(node) {
+    if (!node) {
+        return "";
+    }
+    var className = String(node.className || "");
+    var userIdMatch = className.match(/\buid([^\s]+)/);
+    if (userIdMatch && userIdMatch[1]) {
+        return "uid:" + userIdMatch[1];
+    }
+    if (node.classList && node.classList.contains("ninr")) {
+        return "ninr";
+    }
+    return className;
+}
+function getUserSortTopic(node) {
+    if (!node || !node.querySelector) {
+        return "";
+    }
+    var topicNode = node.querySelector(".u-topic");
+    return topicNode ? String(topicNode.textContent || "") : "";
+}
+function getUserSortValue(node) {
+    if (!node) {
+        return 0;
+    }
+    var sortValue = parseInt(node.getAttribute("v") || 0, 10) || 0;
+    if (node.classList && node.classList.contains("inroom")) {
+        sortValue += 100000;
+    }
+    if (node.classList && node.classList.contains("ninr")) {
+        sortValue += 9999;
+    }
+    return sortValue;
+}
+function comparePresenceUserNodes(a, b) {
+    var av = getUserSortValue(a);
+    var bv = getUserSortValue(b);
+    if (av === bv) {
+        return getUserSortTopic(a).localeCompare(getUserSortTopic(b));
+    }
+    return av < bv ? 1 : -1;
+}
+function buildUsersSortSignature() {
+    var parts = [];
+    $("#users").find(".uzr").each(function () {
+        parts.push([
+            getUserSortIdentity(this),
+            this.getAttribute("v") || "0",
+            this.classList && this.classList.contains("inroom") ? "1" : "0",
+            this.classList && this.classList.contains("ninr") ? "1" : "0",
+            getUserSortTopic(this)
+        ].join("^"));
+    });
+    return parts.join("|");
+}
+function sortUsersListIfNeeded(forceSort) {
+    var usersRoot = $("#users");
+    if (!usersRoot.length) {
+        return;
+    }
+    if (forceSort === true) {
+        usersRoot.find(".uzr").sort(comparePresenceUserNodes);
+        lastUsersSortSignature = buildUsersSortSignature();
+        return;
+    }
+    var nextSignature = buildUsersSortSignature();
+    if (nextSignature === lastUsersSortSignature) {
+        return;
+    }
+    usersRoot.find(".uzr").sort(comparePresenceUserNodes);
+    lastUsersSortSignature = buildUsersSortSignature();
+}
 function updateusers() {
-    if (needUpdate == false) {
+    if (needUpdate == false && needSort !== true) {
         return;
     }
     refreshInRoomMarkers();
-    $("#users").find(".uzr").sort(function (a, b) {
-        var av = parseInt($(a).attr("v") || 0);
-        var bv = parseInt($(b).attr("v") || 0);
-        if ($(a).hasClass("inroom")) {
-            av += 100000;
-        }
-        if ($(b).hasClass("inroom")) {
-            bv += 100000;
-        }
-        if ($(a).hasClass("ninr")) {
-            av += 9999;
-        }
-        if ($(b).hasClass("ninr")) {
-            bv += 9999;
-        }
-        if (av == bv) {
-            return ($(a).find(".u-topic").text() + "").localeCompare($(b).find(".u-topic").text() + "");
-        }
-        return av < bv ? 1 : -1;
-    });
+    sortUsersListIfNeeded(needSort === true);
     $.each($.grep(users, function (e) {
         return e.s != null;
     }), function (i, e) {
@@ -7343,7 +7432,7 @@ function ensureAppRoomsLoaded() {
             return;
         }
         var script = document.createElement("script");
-        script.src = "/js/app-rooms.js?z1";
+        script.src = "/js/app-rooms.js?z2-room-list-cache";
         script.async = true;
         script.defer = true;
         script.setAttribute("data-app-rooms", "1");
@@ -7734,7 +7823,7 @@ function ensureAppMessageEventsLoaded() {
                 return;
             }
             var script = document.createElement("script");
-            script.src = buildVersionedBundleSrc("/js/app-message-events.js", "20260322-presence-polling-off-1");
+            script.src = buildVersionedBundleSrc("/js/app-message-events.js", "20260322-presence-roomlist-opt-1");
             script.async = true;
             script.defer = true;
             script.setAttribute("data-app-message-events", "1");

@@ -1,4 +1,59 @@
 (function () {
+var roomCardCache = {};
+var roomListStateCache = {};
+var lastRenderedRoomsCount = -1;
+function getRoomCardElement(roomId) {
+    var roomIdKey = String(roomId || "");
+    if (!roomIdKey) {
+        return $();
+    }
+    var cached = roomCardCache[roomIdKey];
+    if (cached && cached.length) {
+        return cached;
+    }
+    cached = $(".r" + roomIdKey);
+    if (cached.length) {
+        roomCardCache[roomIdKey] = cached;
+        return cached;
+    }
+    delete roomCardCache[roomIdKey];
+    return $();
+}
+function buildRoomListState(room, viewer) {
+    var count = parseInt(roomCountsCache[room.id], 10) || 0;
+    return {
+        ownerMatch: room.owner == (viewer.lid || "") || room.owner == (viewer.idreg || ""),
+        count: count,
+        label: count + "/" + room.max
+    };
+}
+function applyRoomListState(room, viewer) {
+    if (!room || !room.id || !viewer) {
+        return;
+    }
+    var roomIdKey = String(room.id);
+    var ht = getRoomCardElement(roomIdKey);
+    if (!ht.length) {
+        return;
+    }
+    var nextState = buildRoomListState(room, viewer);
+    var prevState = roomListStateCache[roomIdKey];
+    if (prevState && prevState.ownerMatch === nextState.ownerMatch && prevState.count === nextState.count && prevState.label === nextState.label) {
+        return;
+    }
+    if (!prevState || prevState.ownerMatch !== nextState.ownerMatch) {
+        ht.css("background-color", nextState.ownerMatch ? "snow" : "");
+    }
+    var countEl = ht.find(".uc");
+    if (!prevState || prevState.label !== nextState.label) {
+        countEl.text(nextState.label);
+    }
+    if (!prevState || prevState.count !== nextState.count) {
+        countEl.attr("v", nextState.count);
+        ht.attr("v", nextState.count);
+    }
+    roomListStateCache[roomIdKey] = nextState;
+}
 function rjoin(rid) {
     var pwd = "";
     var room = getroom(rid);
@@ -49,50 +104,59 @@ function rjoinAdmin(rid, pass) {
     }
 }
 function updaterooms() {
-    if (needUpdate == false) {
+    if (needUpdate == false && needSort !== true) {
         return;
     }
     var u = getuser(myid);
     if (u == null) {
         return;
     }
-    $(".brooms").text(rooms.length);
+    if (lastRenderedRoomsCount !== rooms.length) {
+        $(".brooms").text(rooms.length);
+        lastRenderedRoomsCount = rooms.length;
+    }
     $.each(rooms, function (i, e) {
-        var ht = $(".r" + e.id);
-        if (e.owner == (u.lid || "") || e.owner == (u.idreg || "")) {
-            ht.css("background-color", "snow");
-        }
-        var count = parseInt(roomCountsCache[e.id], 10) || 0;
-        ht.find(".uc").html(count + "/" + e.max).attr("v", count);
-        ht.attr("v", count);
+        applyRoomListState(e, u);
     });
     updateRoomHeader();
 }
 function updater(r) {
-    var ht = $(".r" + r.id);
-    ht.find(".u-pic").attr("src", r.pic + "?1");
-    ht.find(".u-topic").text(r.topic).css("color", r.color);
-    ht.find(".u-msg").text(r.about);
+    var ht = getRoomCardElement(r.id);
+    if (!ht.length) {
+        return;
+    }
+    var picEl = ht.find(".u-pic");
+    var topicEl = ht.find(".u-topic");
+    var aboutEl = ht.find(".u-msg");
+    var countEl = ht.find(".uc");
+    picEl.attr("src", r.pic + "?1");
+    topicEl.text(r.topic).css("color", r.color);
+    aboutEl.text(r.about);
     if (r.broadcast) {
         if (ht.find(".istoa").length == 0) {
-            ht.find(".uc").removeClass("fa-user");
-            ht.find(".uc").addClass("fa-microphone");
-            ht.find(".uc").removeClass("label-primary");
-            ht.find(".uc").addClass("label-danger");
+            countEl.removeClass("fa-user");
+            countEl.addClass("fa-microphone");
+            countEl.removeClass("label-primary");
+            countEl.addClass("label-danger");
         }
     } else {
         $(".r" + r.id + ">span.istoa").remove();
-        ht.find(".uc").removeClass("fa-microphone");
-        ht.find(".uc").addClass("fa-user");
-        ht.find(".uc").removeClass("");
-        ht.find(".uc").addClass("label-primary");
+        countEl.removeClass("fa-microphone");
+        countEl.addClass("fa-user");
+        countEl.removeClass("");
+        countEl.addClass("label-primary");
         getMicBarRoot().html("");
         istalkromm = false;
         getMicBarRoot().css("padding", "0px");
         $("#d2").css("padding-top", "0px");
     }
+    topicEl.find(".room-lock-icon").remove();
     if (r.needpass) {
-        ht.find(".u-topic").prepend('<img src="imgs/lock.png" style="margin:2px;margin-top:4px;" class="fl">');
+        topicEl.prepend('<img src="imgs/lock.png" style="margin:2px;margin-top:4px;" class="fl room-lock-icon">');
+    }
+    var currentUser = getuser(myid);
+    if (currentUser != null) {
+        applyRoomListState(r, currentUser);
     }
 }
 function addroom(r) {
@@ -103,6 +167,9 @@ function addroom(r) {
     ht.find(".uc").text(count + "/" + r.max).attr("v", count);
     ht.attr("v", count);
     $("#rooms").append(ht);
+    roomCardCache[String(r.id)] = ht;
+    roomListStateCache[String(r.id)] = null;
+    lastRenderedRoomsCount = -1;
     updater(r);
 }
 function getroom(id) {

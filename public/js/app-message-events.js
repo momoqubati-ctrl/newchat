@@ -1351,6 +1351,13 @@ function ondata(cmd, data) {
                     if (ux[data.id] == null) {
                         return;
                     }
+                    var existingUserState = getuser(data.id);
+                    if (existingUserState == null) {
+                        return;
+                    }
+                    var previousTopic = existingUserState.topic;
+                    var previousPower = existingUserState.power;
+                    var previousRoomId = normalizeRoomId(existingUserState.roomid);
                     var existingUserMetaTs = parseInt(ucach[data.id].meta_ts, 10) || 0;
                     var incomingUserMetaTs = parseInt(data.meta_ts, 10) || 0;
                     if (incomingUserMetaTs && existingUserMetaTs && incomingUserMetaTs < existingUserMetaTs) {
@@ -1362,16 +1369,16 @@ function ondata(cmd, data) {
                             meta_ts: existingUserMetaTs
                         });
                     }
-                    Object.assign(ucach[data.id], data);
+                    Object.assign(existingUserState, data);
                     if (Object.keys(data).length == 1 && data.rep != null) {
                         return;
                     }
-                    var ou = getuser(data.id);
+                    var ou = existingUserState;
                     updateu(data.id, ou);
                     if (typeof window.__appRealRefreshStageAudience === "function") {
                         window.__appRealRefreshStageAudience();
                     }
-                    if (ou.topic != data.topic || ou.power != data.power || ou.roomid != data.roomid) {
+                    if (previousTopic != ou.topic || previousPower != ou.power || previousRoomId != normalizeRoomId(ou.roomid)) {
                         needUpdate = true;
                         schedulePresencePanelsRefresh(true);
                     }
