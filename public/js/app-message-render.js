@@ -371,11 +371,12 @@ function AddMsg(wid, data, options) {
         msg.append(mmm);
     }
     if (data.mi != null) {
-        msglist.push({
-            mi: data.mi,
-            like: []
-        });
+        var messageMeta = ensureRoomMessageMeta(data.mi);
         msg.addClass("mi" + data.mi);
+        msg.attr("data-mi", String(data.mi));
+        if (messageMeta && !messageMeta.likeIndex) {
+            messageMeta.likeIndex = Object.create(null);
+        }
         if (power.delmsg) {
             msg.append('<div onclick="send(\'delmsg\',{mi:\'' + data.mi + '\',topic:$(this).parent().find(\'.u-topic\').text()})" style="display:inline-flex;margin-top:-40px;padding:4px;top:0px;right:-34px;" class="btn minix btn-primary fa fa-times fr">&nbsp;</div>');
         }

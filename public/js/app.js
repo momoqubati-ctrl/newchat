@@ -6172,6 +6172,86 @@ function StartLove() {
     }, 5000);
 }
 var msglist = [];
+var msglistById = Object.create(null);
+function normalizeRoomMessageMetaId(mi) {
+    return String(mi == null ? "" : mi).trim();
+}
+function getRoomMessageMeta(mi) {
+    var safeMi = normalizeRoomMessageMetaId(mi);
+    if (!safeMi) {
+        return null;
+    }
+    return msglistById[safeMi] || null;
+}
+function ensureRoomMessageMeta(mi) {
+    var safeMi = normalizeRoomMessageMetaId(mi);
+    if (!safeMi) {
+        return null;
+    }
+    if (msglistById[safeMi]) {
+        return msglistById[safeMi];
+    }
+    var entry = {
+        mi: safeMi,
+        like: [],
+        likeIndex: Object.create(null)
+    };
+    msglistById[safeMi] = entry;
+    msglist.push(entry);
+    return entry;
+}
+function removeRoomMessageMeta(mi) {
+    var safeMi = normalizeRoomMessageMetaId(mi);
+    if (!safeMi || !msglistById[safeMi]) {
+        return;
+    }
+    delete msglistById[safeMi];
+    msglist = msglist.filter(function (entry) {
+        return String(entry && entry.mi || "") !== safeMi;
+    });
+}
+function addRoomMessageLike(mi, userId) {
+    var safeMi = normalizeRoomMessageMetaId(mi);
+    var entry = getRoomMessageMeta(safeMi);
+    var safeUserId = String(userId == null ? "" : userId);
+    if (!entry) {
+        if (!$(".mi" + safeMi).length) {
+            return null;
+        }
+        entry = ensureRoomMessageMeta(safeMi);
+    }
+    if (!entry) {
+        return null;
+    }
+    if (safeUserId && !entry.likeIndex[safeUserId]) {
+        entry.likeIndex[safeUserId] = true;
+        entry.like.push(userId);
+    }
+    return entry;
+}
+function removeRoomMessageMetaForElements(elements) {
+    if (!elements || !elements.length) {
+        return;
+    }
+    elements.each(function () {
+        var mi = "";
+        try {
+            mi = normalizeRoomMessageMetaId(this.getAttribute("data-mi"));
+        } catch (e) {
+            mi = "";
+        }
+        if (!mi) {
+            var className = String(this.className || "");
+            var match = className.match(/\bmi([^\s]+)/);
+            if (match && match[1]) {
+                mi = normalizeRoomMessageMetaId(match[1]);
+            }
+        }
+        if (mi) {
+            removeRoomMessageMeta(mi);
+        }
+    });
+}
 function enhanceMessageMediaLinks(msg) {
     var links = msg.find("a.uplink");
     if (!links.length) {
@@ -6216,11 +6296,14 @@ function trimMessageList(container, isBroadcast) {
     if (extra <= 0) {
         return;
     }
+    var removedItems;
     if (isBroadcast) {
-        items.slice(-extra).remove();
+        removedItems = items.slice(-extra);
     } else {
-        items.slice(0, extra).remove();
+        removedItems = items.slice(0, extra);
     }
+    removeRoomMessageMetaForElements(removedItems);
+    removedItems.remove();
 }
 
 function keepMessageViewportStable(container, msg, isBroadcast) {

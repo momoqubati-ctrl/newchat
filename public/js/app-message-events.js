@@ -996,13 +996,9 @@ function ondata(cmd, data) {
                 }
             case "likemsg":
                 if (myid) {
-                    const islikemsg = msglist.findIndex((x) => x.mi == data.mi);
-                    if (islikemsg != -1) {
-                        const islikemsgs = msglist[islikemsg]["like"].findIndex((x) => x == data.id);
-                        if (islikemsgs == -1) {
-                            msglist[islikemsg].like.push(data.id);
-                        }
-                        $(".mi" + data.mi).find(".islikemsg > span").text(msglist[islikemsg].like.length);
+                    var likedMessageMeta = (typeof addRoomMessageLike === "function") ? addRoomMessageLike(data.mi, data.id) : null;
+                    if (likedMessageMeta) {
+                        $(".mi" + data.mi).find(".islikemsg > span").text(likedMessageMeta.like.length);
                     } else {
                         $(".mi" + data.mi).find(".islikemsg > span").text(0);
                     }
@@ -1010,6 +1006,9 @@ function ondata(cmd, data) {
                 break;
             case "delmsg":
                 if (myid) {
+                    if (typeof removeRoomMessageMeta === "function") {
+                        removeRoomMessageMeta(data);
+                    }
                     $(".mi" + data).remove();
                 };
                 break;
