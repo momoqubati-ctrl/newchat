@@ -205,11 +205,22 @@ function openCoinTopupModal() {
     loadCoinTopupDashboard();
 }
 
+function normalizeTopupAjaxResponse(d) {
+    if (d && typeof d === "object") {
+        return d;
+    }
+    try {
+        return JSON.parse(d || "{}");
+    } catch (e) {
+        return { err: true, msg: "تعذر قراءة رد السيرفر" };
+    }
+}
+
 function loadCoinTopupDashboard() {
     $("#coinTopupPackages").html("<div class='label label-default'>جاري تحميل الباقات...</div>");
     $("#coinTopupOrders").html("<div class='label label-default'>جاري تحميل الطلبات...</div>");
     $.get("/wallet/topup.nd?cmd=dashboard&token=" + encodeURIComponent(token) + "&rnd=" + Date.now(), function (d) {
-        var jq = JSON.parse(d || "{}");
+        var jq = normalizeTopupAjaxResponse(d);
         if (jq.err) {
             $("#coinTopupPackages").html("<div class='label label-danger'>" + escapeHtml(jq.msg || "تعذر تحميل البيانات") + "</div>");
             $("#coinTopupOrders").html("");
@@ -284,7 +295,7 @@ function renderCoinTopupPackages() {
                 return;
             }
             $.get("/wallet/topup.nd?cmd=create&token=" + encodeURIComponent(token) + "&data=" + encodeURIComponent(JSON.stringify(payload)), function (d) {
-                var jq = JSON.parse(d || "{}");
+                var jq = normalizeTopupAjaxResponse(d);
                 if (jq.err) {
                     alert(jq.msg || "تعذر إنشاء طلب الشحن");
                     return;
