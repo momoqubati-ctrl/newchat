@@ -56,6 +56,17 @@ function getPendingRoomLocalEchoDelayMs() {
     return Math.max(90, Math.min(220, Math.round(averageMs * 0.45)));
 }
 
+function scheduleRoomMessageSend(callback) {
+    if (typeof callback !== "function") {
+        return;
+    }
+    if (window.requestAnimationFrame) {
+        window.requestAnimationFrame(callback);
+        return;
+    }
+    setTimeout(callback, 16);
+}
+
 function buildRoomLatencyBreakdown(sentAt, data) {
     var now = Date.now();
     var total = Math.max(0, now - sentAt);
@@ -307,7 +318,9 @@ function Tsend() {
     };
     if (shouldUseOptimisticRoomEcho(myroom)) {
         renderPendingRoomLocalEcho(m, traceMeta);
-        send("msg", outgoingPayload);
+        scheduleRoomMessageSend(function () {
+            send("msg", outgoingPayload);
+        });
     } else {
         send("msg", outgoingPayload);
     }

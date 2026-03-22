@@ -7852,7 +7852,7 @@ function ensureAppSendRoomLoaded() {
             return;
         }
         var script = document.createElement("script");
-        script.src = "/js/app-send-room.js?z4-room-send-immediate";
+        script.src = "/js/app-send-room.js?z5-room-send-smooth";
         script.async = true;
         script.defer = true;
         script.setAttribute("data-app-send-room", "1");
