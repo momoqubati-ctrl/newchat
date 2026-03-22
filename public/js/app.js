@@ -66,6 +66,7 @@ var ybshort=yytu;
 var ybshortimg;
 var inmic=false;
 prs();
+window.PRESENCE_TRACE = window.PRESENCE_TRACE === true;
 var __appTraceLogs = [];
 function appTrace() {
     try {
@@ -77,7 +78,7 @@ function appTrace() {
         if (__appTraceLogs.length > 400) {
             __appTraceLogs = __appTraceLogs.slice(__appTraceLogs.length - 400);
         }
-        if (window.localStorage && window.localStorage.getItem("presence_trace") === "1") {
+        if (window.PRESENCE_TRACE === true) {
             console.log.apply(console, ["[APP_TRACE]"].concat(args));
         }
     } catch (e) {}
@@ -648,7 +649,7 @@ window.loadCoinTopupDashboard = loadCoinTopupDashboard;
 
 function presenceConsoleTrace(label, payload) {
     try {
-        if (!(window.localStorage && window.localStorage.getItem("presence_trace") === "1")) {
+        if (window.PRESENCE_TRACE !== true) {
             return;
         }
         console.log("[PRESENCE_UI]", label, payload || {});
@@ -7490,7 +7491,7 @@ function ensureAppStageRtcLoaded() {
             return;
         }
         var script = document.createElement("script");
-        script.src = buildVersionedBundleSrc("/js/app-stage-rtc.js", "20260321-stage-mic-fix-1");
+        script.src = buildVersionedBundleSrc("/js/app-stage-rtc.js", "20260322-console-trace-off-1");
         script.async = true;
         script.defer = true;
         script.setAttribute("data-app-stage-rtc", "1");

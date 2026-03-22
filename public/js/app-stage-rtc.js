@@ -143,7 +143,7 @@ var STAGE_LISTENER_BOOTSTRAP_THROTTLE_MS = 300;
 window.__stageMicStateSyncSuppressed = 0;
 function stageTrace(label, payload) {
     try {
-        if (window.STAGE_TRACE === false) {
+        if (window.STAGE_TRACE !== true) {
             return;
         }
         console.log("[STAGE_TRACE]", label, payload || {});
