@@ -3386,6 +3386,48 @@ $('#sett_head').val(data1.setthead);
 				var text = (Math.round(amount * 100) / 100).toFixed(amount % 1 === 0 ? 0 : 2);
 				return text + (currency ? (' ' + currency) : '');
 			}
+			function normalizeAdminCommissionType(value) {
+				value = $.trim(String(value || '')).toLowerCase();
+				if (value === 'percent' || value === 'fixed') {
+					return value;
+				}
+				return 'spread';
+			}
+			function buildAdminCommissionLabel(agent) {
+				var commissionType = normalizeAdminCommissionType(agent && agent.commission_type);
+				var commissionValue = Number(agent && agent.commission_value || 0);
+				if (!isFinite(commissionValue)) commissionValue = 0;
+				if (commissionType === 'percent') {
+					return 'العمولة: ' + ((commissionValue % 1 === 0) ? commissionValue.toFixed(0) : commissionValue.toFixed(2)) + '%';
+				}
+				if (commissionType === 'fixed') {
+					return 'التسعير: سعر ثابت ' + formatAdminMoney(commissionValue, '');
+				}
+				return 'العمولة: فرق سعر ' + formatAdminMoney(commissionValue, '');
+			}
+			function buildAdminReportCurrency(report) {
+				if (!report) {
+					return '';
+				}
+				if (report.approved_currency_mixed) {
+					return 'متعدد';
+				}
+				return report.approved_currency || '';
+			}
+			function buildAdminOrderPriceSummary(order) {
+				var basePrice = Number(order && order.package_price_local || 0);
+				var finalPrice = Number(order && (order.customer_price_local != null ? order.customer_price_local : order.package_price_local) || 0);
+				var profit = Number(order && (order.agent_profit_local != null ? order.agent_profit_local : (finalPrice - basePrice)) || 0);
+				var currency = order && order.currency ? order.currency : '';
+				var parts = ['السعر: ' + formatAdminMoney(finalPrice, currency)];
+				if (Math.abs(finalPrice - basePrice) >= 0.0001) {
+					parts.push('الأساسي: ' + formatAdminMoney(basePrice, currency));
+				}
+				if (Math.abs(profit) >= 0.0001) {
+					parts.push('هامش الوكيل: ' + formatAdminMoney(profit, currency));
+				}
+				return parts.join(' | ');
+			}
 			function getTopupOrderStatusLabel(status) {
 				switch (String(status || '').toLowerCase()) {
 					case 'approved': return 'تم الاعتماد';
@@ -3482,6 +3524,7 @@ $('#sett_head').val(data1.setthead);
 				}
 				$.each(agentWalletDashboardCache.agents, function (_, agent) {
 					var report = agent && agent.report ? agent.report : {};
+					var reportCurrency = buildAdminReportCurrency(report);
 					var nextStatus = agent.status === 'active' ? 'suspended' : 'active';
 					var toggleLabel = agent.status === 'active' ? 'إيقاف' : 'تفعيل';
 					var row = $('<div class="border" style="padding:12px;border-radius:18px;background:#fff;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;"></div>');
@@ -3490,13 +3533,24 @@ $('#sett_head').val(data1.setthead);
 					meta.append('<div style="color:#5f738e;font-size:12px;margin-top:6px;">' + (agent.username || '-') + ' | ' + (agent.country_code || '-') + ' | ' + (agent.city || '-') + '</div>');
 					meta.append('<div style="color:#5f738e;font-size:12px;margin-top:4px;">الرصيد: ' + formatAdminCoins(agent.wallet_balance_coins) + ' coin | الحالة: ' + (agent.status || '-') + '</div>');
 					meta.append('<div style="color:#14517d;font-size:12px;margin-top:4px;">مبيعات اليوم: ' + formatAdminCoins(report.approved_coins_today || 0) + ' coin | هذا الشهر: ' + formatAdminCoins(report.approved_coins_month || 0) + ' coin</div>');
+					meta.append('<div style="color:#14517d;font-size:12px;margin-top:4px;">ربح اليوم: ' + formatAdminMoney(report.approved_profit_today_local || 0, reportCurrency) + ' | ربح الشهر: ' + formatAdminMoney(report.approved_profit_month_local || 0, reportCurrency) + '</div>');
 					meta.append('<div style="color:#5f738e;font-size:12px;margin-top:4px;">تمويل إجمالي: ' + formatAdminCoins(report.funded_coins_total || 0) + ' coin | الطلبات المعتمدة: ' + formatAdminCoins(report.approved_orders_total || 0) + ' | المعلقة: ' + formatAdminCoins(report.pending_orders_total || 0) + '</div>');
+					meta.append('<div style="color:#5f738e;font-size:12px;margin-top:4px;">' + escapeAdminHtml(buildAdminCommissionLabel(agent)) + '</div>');
 					row.append(meta);
 					var actions = $('<div style="display:flex;gap:8px;flex-wrap:wrap;"></div>');
-					actions.append('<button class="btn ' + (agent.status === 'active' ? 'btn-warning' : 'btn-success') + '" type="button">' + toggleLabel + '</button>');
-					actions.find('button').click(function () {
+					var toggleBtn = $('<button class="btn ' + (agent.status === 'active' ? 'btn-warning' : 'btn-success') + '" type="button">' + toggleLabel + '</button>');
+					var commissionType = $('<select class="form-control" style="width:150px;"><option value="spread">فرق سعر</option><option value="percent">نسبة</option><option value="fixed">سعر ثابت</option></select>');
+					var commissionValue = $('<input class="form-control" type="number" min="0" step="0.01" style="width:130px;" placeholder="العمولة">');
+					var saveCommissionBtn = $('<button class="btn btn-primary" type="button">حفظ العمولة</button>');
+					commissionType.val(normalizeAdminCommissionType(agent.commission_type));
+					commissionValue.val(agent.commission_value || 0);
+					toggleBtn.on('click', function () {
 						toggleAgentWalletStatus(agent.id, nextStatus);
 					});
+					saveCommissionBtn.on('click', function () {
+						saveAgentWalletCommission(agent.id, commissionType.val(), commissionValue.val());
+					});
+					actions.append(toggleBtn).append(commissionType).append(commissionValue).append(saveCommissionBtn);
 					row.append(actions);
 					list.append(row);
 				});
@@ -3591,7 +3645,7 @@ $('#sett_head').val(data1.setthead);
 					var receiptUrl = order.receipt_path ? encodeURI(String(order.receipt_path || '')) : '';
 					row.append('<div style="font-weight:800;color:#163252;">' + escapeAdminHtml(order.order_no || ('طلب #' + order.id)) + ' <span style="color:' + getTopupOrderStatusColor(order.status) + ';margin-right:8px;">' + getTopupOrderStatusLabel(order.status) + '</span></div>');
 					row.append('<div style="font-size:12px;color:#5f738e;margin-top:4px;">المستخدم: ' + escapeAdminHtml(order.user_topic || order.user_username || '-') + ' | الوكيل: ' + escapeAdminHtml(order.agent_name || '-') + '</div>');
-					row.append('<div style="font-size:12px;color:#5f738e;margin-top:4px;">' + escapeAdminHtml(order.package_title || '-') + ' | ' + formatAdminCoins(order.package_coins) + ' coin' + (order.currency ? (' | ' + formatAdminMoney(order.package_price_local, order.currency)) : '') + '</div>');
+					row.append('<div style="font-size:12px;color:#5f738e;margin-top:4px;">' + escapeAdminHtml(order.package_title || '-') + ' | ' + formatAdminCoins(order.package_coins) + ' coin' + (order.currency ? (' | ' + escapeAdminHtml(buildAdminOrderPriceSummary(order))) : '') + '</div>');
 					row.append('<div style="font-size:12px;color:#5f738e;margin-top:4px;">' + formatAdminDateTime(order.requested_at) + (order.payment_reference ? (' | المرجع: ' + escapeAdminHtml(order.payment_reference)) : '') + '</div>');
 					if (order.payment_method_name || order.payment_method_account_name || order.payment_method_identifier) {
 						row.append('<div style="font-size:12px;color:#14517d;margin-top:4px;">وسيلة الدفع: ' + escapeAdminHtml([order.payment_method_name || '', order.payment_method_account_name || '', order.payment_method_identifier || ''].filter(Boolean).join(' | ')) + '</div>');
@@ -3628,7 +3682,7 @@ $('#sett_head').val(data1.setthead);
 					var row = $('<div class="border" style="padding:10px;border-radius:16px;background:#fff;"></div>');
 					var receiptUrl = order.receipt_path ? encodeURI(String(order.receipt_path || '')) : '';
 					row.append('<div style="font-weight:700;color:#163252;">' + escapeAdminHtml(order.order_no || ('طلب #' + order.id)) + ' <span style="color:' + getTopupOrderStatusColor(order.status) + ';margin-right:8px;">' + getTopupOrderStatusLabel(order.status) + '</span></div>');
-					row.append('<div style="font-size:12px;color:#5f738e;margin-top:4px;">' + escapeAdminHtml(order.user_topic || '-') + ' | ' + escapeAdminHtml(order.agent_name || '-') + ' | ' + escapeAdminHtml(order.package_title || '-') + '</div>');
+					row.append('<div style="font-size:12px;color:#5f738e;margin-top:4px;">' + escapeAdminHtml(order.user_topic || '-') + ' | ' + escapeAdminHtml(order.agent_name || '-') + ' | ' + escapeAdminHtml(order.package_title || '-') + (order.currency ? (' | ' + escapeAdminHtml(buildAdminOrderPriceSummary(order))) : '') + '</div>');
 					row.append('<div style="font-size:12px;color:#5f738e;margin-top:4px;">' + formatAdminDateTime(order.requested_at) + (order.processed_at ? (' | المعالجة: ' + formatAdminDateTime(order.processed_at)) : '') + '</div>');
 					if (order.payment_method_name || order.payment_method_account_name || order.payment_method_identifier) {
 						row.append('<div style="font-size:12px;color:#14517d;margin-top:4px;">وسيلة الدفع: ' + escapeAdminHtml([order.payment_method_name || '', order.payment_method_account_name || '', order.payment_method_identifier || ''].filter(Boolean).join(' | ')) + '</div>');
@@ -3754,6 +3808,29 @@ $('#sett_head').val(data1.setthead);
 						alert(jq.msg || 'تعذر تحديث حالة الوكيل');
 						return;
 					}
+					loadAgentWalletDashboard();
+				}).fail(function () {
+					alert('تعذر الاتصال بالسيرفر');
+				});
+			}
+			function saveAgentWalletCommission(agentId, commissionType, commissionValue) {
+				var normalizedType = normalizeAdminCommissionType(commissionType);
+				var value = Number(commissionValue || 0);
+				if (!isFinite(value) || value < 0) {
+					alert('الرجاء إدخال قيمة عمولة صحيحة');
+					return;
+				}
+				$.get('cp.nd?cmd=agent_wallet_commission_save&token=' + token + '&id=' + encodeURIComponent(agentId) + '&commission_type=' + encodeURIComponent(normalizedType) + '&commission_value=' + encodeURIComponent(value), function (d) {
+					var jq = JSON.parse(d || '{}');
+					if (isCpAccessDeniedPayload(jq)) {
+						showCpAccessDenied('#agentwallets');
+						return;
+					}
+					if (jq.err) {
+						alert(jq.msg || 'تعذر تحديث عمولة الوكيل');
+						return;
+					}
+					alert(jq.msg || 'تم تحديث عمولة الوكيل');
 					loadAgentWalletDashboard();
 				}).fail(function () {
 					alert('تعذر الاتصال بالسيرفر');

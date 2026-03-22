@@ -71,6 +71,63 @@
         }
     }
 
+    function formatMoney(value, currency) {
+        var amount = Number(value || 0);
+        if (!isFinite(amount)) {
+            amount = 0;
+        }
+        var text = (Math.round(amount * 100) / 100).toFixed(amount % 1 === 0 ? 0 : 2);
+        return text + (currency ? (" " + currency) : "");
+    }
+
+    function normalizeCommissionType(value) {
+        value = $.trim(String(value || "")).toLowerCase();
+        if (value === "percent" || value === "fixed") {
+            return value;
+        }
+        return "spread";
+    }
+
+    function buildCommissionLabel(agent) {
+        var commissionType = normalizeCommissionType(agent && agent.commission_type);
+        var commissionValue = Number(agent && agent.commission_value || 0);
+        if (!isFinite(commissionValue)) {
+            commissionValue = 0;
+        }
+        if (commissionType === "percent") {
+            return "العمولة: " + ((commissionValue % 1 === 0) ? commissionValue.toFixed(0) : commissionValue.toFixed(2)) + "%";
+        }
+        if (commissionType === "fixed") {
+            return "التسعير: سعر ثابت " + formatMoney(commissionValue, "");
+        }
+        return "العمولة: فرق سعر " + formatMoney(commissionValue, "");
+    }
+
+    function getReportCurrency(report) {
+        if (!report) {
+            return "";
+        }
+        if (report.approved_currency_mixed) {
+            return "متعدد";
+        }
+        return report.approved_currency || "";
+    }
+
+    function buildOrderPriceSummary(order) {
+        var basePrice = Number(order && order.package_price_local || 0);
+        var finalPrice = Number(order && (order.customer_price_local != null ? order.customer_price_local : order.package_price_local) || 0);
+        var profit = Number(order && (order.agent_profit_local != null ? order.agent_profit_local : (finalPrice - basePrice)) || 0);
+        var currency = order && order.currency ? order.currency : "";
+        var parts = ["السعر: " + formatMoney(finalPrice, currency)];
+        if (Math.abs(finalPrice - basePrice) >= 0.0001) {
+            parts.push("الأساسي: " + formatMoney(basePrice, currency));
+        }
+        if (Math.abs(profit) >= 0.0001) {
+            parts.push("هامش الوكيل: " + formatMoney(profit, currency));
+        }
+        return parts.join(" | ");
+    }
+
     function buildMethodDisplay(methodName, accountName, identifier) {
         var parts = [];
         if (methodName) {
@@ -359,7 +416,7 @@
             var item = $('<div class="agent-item"></div>');
             item.append('<div class="agent-item-title">' + escapeHtml(order.order_no || ("طلب #" + order.id)) + ' <span class="agent-status-pill" style="color:' + getStatusColor(order.status) + ';">' + escapeHtml(getStatusLabel(order.status)) + "</span></div>");
             item.append('<div class="agent-item-meta">المستخدم: ' + escapeHtml(order.user_topic || order.user_username || "-") + "</div>");
-            item.append('<div class="agent-item-meta">' + escapeHtml(order.package_title || "-") + " | " + formatCoins(order.package_coins || 0) + "</div>");
+            item.append('<div class="agent-item-meta">' + escapeHtml(order.package_title || "-") + " | " + formatCoins(order.package_coins || 0) + (order.currency ? (" | " + escapeHtml(buildOrderPriceSummary(order))) : "") + "</div>");
             item.append('<div class="agent-item-meta">' + formatDateTime(order.requested_at) + (order.payment_reference ? (" | المرجع: " + escapeHtml(order.payment_reference)) : "") + "</div>");
             if (order.payment_method_name || order.payment_method_account_name || order.payment_method_identifier) {
                 item.append('<div class="agent-item-meta" style="color:#14517d;">وسيلة الدفع: ' + escapeHtml(buildMethodDisplay(order.payment_method_name, order.payment_method_account_name, order.payment_method_identifier) || "-") + "</div>");
@@ -393,7 +450,7 @@
         $.each(dashboardState.recentOrders, function (_, order) {
             var item = $('<div class="agent-item"></div>');
             item.append('<div class="agent-item-title">' + escapeHtml(order.order_no || ("طلب #" + order.id)) + ' <span class="agent-status-pill" style="color:' + getStatusColor(order.status) + ';">' + escapeHtml(getStatusLabel(order.status)) + "</span></div>");
-            item.append('<div class="agent-item-meta">' + escapeHtml(order.user_topic || "-") + " | " + escapeHtml(order.package_title || "-") + "</div>");
+            item.append('<div class="agent-item-meta">' + escapeHtml(order.user_topic || "-") + " | " + escapeHtml(order.package_title || "-") + (order.currency ? (" | " + escapeHtml(buildOrderPriceSummary(order))) : "") + "</div>");
             item.append('<div class="agent-item-meta">' + formatDateTime(order.requested_at) + (order.processed_at ? (" | المعالجة: " + formatDateTime(order.processed_at)) : "") + "</div>");
             if (order.payment_method_name || order.payment_method_account_name || order.payment_method_identifier) {
                 item.append('<div class="agent-item-meta" style="color:#14517d;">وسيلة الدفع: ' + escapeHtml(buildMethodDisplay(order.payment_method_name, order.payment_method_account_name, order.payment_method_identifier) || "-") + "</div>");
@@ -433,11 +490,14 @@
     function renderReportSummary() {
         var list = $("#agentReportSummary");
         var report = dashboardState.report || {};
+        var agent = dashboardState.agent || {};
+        var reportCurrency = getReportCurrency(report);
         list.empty();
-        list.append('<div class="agent-item"><div class="agent-item-title">اليوم</div><div class="agent-item-meta">الطلبات المعتمدة: ' + escapeHtml(String(parseInt(report.approved_orders_today, 10) || 0)) + ' | المبيعات: ' + escapeHtml(formatCoins(report.approved_coins_today || 0)) + '</div></div>');
-        list.append('<div class="agent-item"><div class="agent-item-title">هذا الأسبوع</div><div class="agent-item-meta">الطلبات المعتمدة: ' + escapeHtml(String(parseInt(report.approved_orders_week, 10) || 0)) + ' | المبيعات: ' + escapeHtml(formatCoins(report.approved_coins_week || 0)) + '</div></div>');
-        list.append('<div class="agent-item"><div class="agent-item-title">هذا الشهر</div><div class="agent-item-meta">الطلبات المعتمدة: ' + escapeHtml(String(parseInt(report.approved_orders_month, 10) || 0)) + ' | المبيعات: ' + escapeHtml(formatCoins(report.approved_coins_month || 0)) + '</div></div>');
-        list.append('<div class="agent-item"><div class="agent-item-title">كشف الحساب المختصر</div><div class="agent-item-meta">إجمالي التمويل: ' + escapeHtml(formatCoins(report.funded_coins_total || 0)) + ' | إجمالي المبيعات: ' + escapeHtml(formatCoins(report.approved_coins_total || 0)) + ' | الطلبات المرفوضة: ' + escapeHtml(String(parseInt(report.rejected_orders_total, 10) || 0)) + '</div></div>');
+        list.append('<div class="agent-item"><div class="agent-item-title">إعداد التسعير</div><div class="agent-item-meta">' + escapeHtml(buildCommissionLabel(agent)) + '</div></div>');
+        list.append('<div class="agent-item"><div class="agent-item-title">اليوم</div><div class="agent-item-meta">الطلبات المعتمدة: ' + escapeHtml(String(parseInt(report.approved_orders_today, 10) || 0)) + ' | المبيعات: ' + escapeHtml(formatCoins(report.approved_coins_today || 0)) + ' | الربح: ' + escapeHtml(formatMoney(report.approved_profit_today_local || 0, reportCurrency)) + '</div></div>');
+        list.append('<div class="agent-item"><div class="agent-item-title">هذا الأسبوع</div><div class="agent-item-meta">الطلبات المعتمدة: ' + escapeHtml(String(parseInt(report.approved_orders_week, 10) || 0)) + ' | المبيعات: ' + escapeHtml(formatCoins(report.approved_coins_week || 0)) + ' | الربح: ' + escapeHtml(formatMoney(report.approved_profit_week_local || 0, reportCurrency)) + '</div></div>');
+        list.append('<div class="agent-item"><div class="agent-item-title">هذا الشهر</div><div class="agent-item-meta">الطلبات المعتمدة: ' + escapeHtml(String(parseInt(report.approved_orders_month, 10) || 0)) + ' | المبيعات: ' + escapeHtml(formatCoins(report.approved_coins_month || 0)) + ' | الربح: ' + escapeHtml(formatMoney(report.approved_profit_month_local || 0, reportCurrency)) + '</div></div>');
+        list.append('<div class="agent-item"><div class="agent-item-title">كشف الحساب المختصر</div><div class="agent-item-meta">إجمالي التمويل: ' + escapeHtml(formatCoins(report.funded_coins_total || 0)) + ' | إجمالي المبيعات: ' + escapeHtml(formatCoins(report.approved_coins_total || 0)) + ' | الربح الكلي: ' + escapeHtml(formatMoney(report.approved_profit_total_local || 0, reportCurrency)) + ' | الطلبات المرفوضة: ' + escapeHtml(String(parseInt(report.rejected_orders_total, 10) || 0)) + '</div></div>');
     }
 
     function renderRecentTransfers() {
@@ -462,19 +522,24 @@
         var agent = dashboardState.agent || {};
         var wallet = dashboardState.wallet || {};
         var report = dashboardState.report || {};
+        var reportCurrency = getReportCurrency(report);
         $("#agentDashName").text(agent.name || agent.username || "الوكيل");
         $("#agentDashMeta").text(
             (agent.code || "-") +
             " | " +
             (agent.username || "-") +
             (agent.phone ? (" | " + agent.phone) : "") +
-            (agent.city ? (" | " + agent.city) : "")
+            (agent.city ? (" | " + agent.city) : "") +
+            " | " +
+            buildCommissionLabel(agent)
         );
         $("#agentWalletBalance").text(formatCoins(wallet.balance_coins || 0));
         $("#agentPendingCount").text(String((dashboardState.pendingOrders || []).length || 0));
         $("#agentWalletStatus").text(wallet.status === "active" ? "نشطة" : (wallet.status || "-"));
         $("#agentApprovedCoinsToday").text(formatCoins(report.approved_coins_today || 0));
         $("#agentApprovedCoinsMonth").text(formatCoins(report.approved_coins_month || 0));
+        $("#agentProfitTodayLocal").text(formatMoney(report.approved_profit_today_local || 0, reportCurrency));
+        $("#agentProfitMonthLocal").text(formatMoney(report.approved_profit_month_local || 0, reportCurrency));
         $("#agentFundedCoinsTotal").text(formatCoins(report.funded_coins_total || 0));
         $("#agentApprovedOrdersTotal").text(String(parseInt(report.approved_orders_total, 10) || 0));
         renderReportSummary();

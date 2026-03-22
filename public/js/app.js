@@ -156,6 +156,70 @@ function formatCoinTopupMoney(value, currency) {
     return text + (currency ? (" " + currency) : "");
 }
 
+function normalizeTopupCommissionType(value) {
+    value = $.trim(String(value || "")).toLowerCase();
+    if (value === "percent" || value === "fixed") {
+        return value;
+    }
+    return "spread";
+}
+
+function roundTopupClientMoney(value) {
+    var amount = Number(value || 0);
+    if (!isFinite(amount)) {
+        amount = 0;
+    }
+    return Math.round(amount * 10000) / 10000;
+}
+
+function calculateTopupAgentPricingClient(basePrice, agent) {
+    var normalizedBase = Math.max(0, roundTopupClientMoney(basePrice));
+    var commissionType = normalizeTopupCommissionType(agent && agent.commission_type);
+    var commissionValue = Math.max(0, roundTopupClientMoney(agent && agent.commission_value));
+    var customerPrice = normalizedBase;
+    if (commissionType === "fixed") {
+        customerPrice = commissionValue;
+    } else if (commissionType === "percent") {
+        customerPrice = normalizedBase + ((normalizedBase * commissionValue) / 100);
+    } else {
+        customerPrice = normalizedBase + commissionValue;
+    }
+    customerPrice = Math.max(0, roundTopupClientMoney(customerPrice));
+    return {
+        base_price_local: normalizedBase,
+        customer_price_local: customerPrice,
+        agent_profit_local: roundTopupClientMoney(customerPrice - normalizedBase),
+        agent_commission_type: commissionType,
+        agent_commission_value: commissionValue
+    };
+}
+
+function buildTopupCommissionLabel(agent, pricing, currency) {
+    var commissionType = normalizeTopupCommissionType(agent && agent.commission_type);
+    var commissionValue = roundTopupClientMoney(agent && agent.commission_value);
+    if (commissionType === "percent") {
+        return "عمولة الوكيل: " + (commissionValue % 1 === 0 ? commissionValue.toFixed(0) : commissionValue.toFixed(2)) + "%";
+    }
+    if (commissionType === "fixed") {
+        return "السعر المحدد للوكيل: " + formatCoinTopupMoney(pricing.customer_price_local, currency);
+    }
+    return "فرق السعر: " + formatCoinTopupMoney(commissionValue, currency);
+}
+
+function buildTopupOrderPriceSummary(basePrice, customerPrice, currency, profit) {
+    var baseAmount = roundTopupClientMoney(basePrice);
+    var finalAmount = roundTopupClientMoney(customerPrice != null ? customerPrice : baseAmount);
+    var profitAmount = roundTopupClientMoney(profit != null ? profit : (finalAmount - baseAmount));
+    var parts = ["السعر: " + formatCoinTopupMoney(finalAmount, currency)];
+    if (Math.abs(finalAmount - baseAmount) >= 0.0001) {
+        parts.push("الأساسي: " + formatCoinTopupMoney(baseAmount, currency));
+    }
+    if (Math.abs(profitAmount) >= 0.0001) {
+        parts.push("هامش الوكيل: " + formatCoinTopupMoney(profitAmount, currency));
+    }
+    return parts.join(" | ");
+}
+
 function getCoinTopupStatusLabel(status) {
     switch (String(status || "").toLowerCase()) {
         case "approved":
@@ -291,6 +355,7 @@ function renderCoinTopupPackages() {
         var agentMeta = $('<div style="font-size:12px;color:#5f738e;margin-top:6px;"></div>');
         var methodSelect = $('<select class="form-control" style="margin-top:8px;"></select>');
         var methodMeta = $('<div style="font-size:12px;color:#14517d;background:#f4fbff;border:1px solid #d8eaf6;border-radius:10px;padding:8px;margin-top:6px;line-height:1.8;"></div>');
+        var priceMeta = $('<div style="font-size:12px;color:#0f4f7b;background:#f7fbff;border:1px solid #d8eaf6;border-radius:10px;padding:8px;margin-top:6px;line-height:1.8;"></div>');
         var refInput = $('<input class="form-control" type="text" maxlength="120" placeholder="مرجع التحويل بعد الدفع" style="margin-top:8px;">');
         var noteInput = $('<input class="form-control" type="text" maxlength="180" placeholder="ملاحظة إضافية" style="margin-top:8px;">');
         var fileInput = $('<input type="file" accept="image/*" style="display:none;">');
@@ -376,14 +441,22 @@ function renderCoinTopupPackages() {
         };
         var renderAgentMeta = function () {
             var agent = getSelectedAgent();
+            var pricing = calculateTopupAgentPricingClient(pkg.price_local, agent);
             if (!agent) {
                 agentMeta.text("اختر الوكيل المناسب لهذه الباقة.");
+                priceMeta.html("السعر الأساسي: " + escapeHtml(formatCoinTopupMoney(pkg.price_local || 0, pkg.currency || "")) + "<br>اختر الوكيل لعرض السعر النهائي الخاص به.");
+                renderPaymentMethods();
                 methodMeta.html("اختر الوكيل أولاً لعرض وسائل الدفع المتاحة.");
                 return;
             }
             var lines = [];
             lines.push("الوكيل: " + (agent.name || "-") + (agent.phone ? (" | " + agent.phone) : "") + (agent.city ? (" | " + agent.city) : ""));
             agentMeta.html(escapeHtml(lines.join("\n")).replace(/\n/g, "<br>"));
+            priceMeta.html(escapeHtml([
+                "السعر الأساسي: " + formatCoinTopupMoney(pricing.base_price_local, pkg.currency || ""),
+                "السعر النهائي لهذا الوكيل: " + formatCoinTopupMoney(pricing.customer_price_local, pkg.currency || ""),
+                buildTopupCommissionLabel(agent, pricing, pkg.currency || "") + (Math.abs(pricing.agent_profit_local) >= 0.0001 ? (" | هامش الوكيل: " + formatCoinTopupMoney(pricing.agent_profit_local, pkg.currency || "")) : "")
+            ].join("\n")).replace(/\n/g, "<br>"));
             var methods = renderPaymentMethods();
             if (!methods.length) {
                 methodMeta.html("لا توجد وسائل دفع مفعلة لهذا الوكيل حاليًا.");
@@ -511,7 +584,11 @@ function renderCoinTopupPackages() {
                 receiptState.uploadedAt = 0;
                 renderAgentMeta();
                 updateReceiptUI();
-                alert((jq.msg || "تم إنشاء الطلب") + ((jq.data && jq.data.agent_name) ? (" | الوكيل: " + jq.data.agent_name + (jq.data.agent_phone ? (" - " + jq.data.agent_phone) : "")) : ""));
+                alert(
+                    (jq.msg || "تم إنشاء الطلب") +
+                    ((jq.data && jq.data.agent_name) ? (" | الوكيل: " + jq.data.agent_name + (jq.data.agent_phone ? (" - " + jq.data.agent_phone) : "")) : "") +
+                    ((jq.data && jq.data.currency) ? (" | السعر: " + formatCoinTopupMoney(jq.data.customer_price_local || jq.data.package_price_local || 0, jq.data.currency || "")) : "")
+                );
                 loadCoinTopupDashboard();
             }).fail(function () {
                 alert("تعذر الاتصال بالسيرفر");
@@ -519,6 +596,7 @@ function renderCoinTopupPackages() {
         });
         card.append(select);
         card.append(agentMeta);
+        card.append(priceMeta);
         card.append(methodSelect);
         card.append(methodMeta);
         card.append(fileInput);
@@ -545,7 +623,7 @@ function renderCoinTopupOrders() {
     $.each(coinTopupState.orders, function (_, order) {
         var item = $('<div class="borderg corner" style="background:#fff;padding:10px;"></div>');
         item.append('<div style="font-weight:700;color:#163252;">' + escapeHtml(order.package_title || ("طلب #" + order.id)) + ' <span style="color:' + getCoinTopupStatusColor(order.status) + ';margin-right:8px;">' + escapeHtml(getCoinTopupStatusLabel(order.status)) + '</span></div>');
-        item.append('<div style="font-size:12px;color:#5f738e;margin-top:4px;">' + formatCoinNumber(order.package_coins || 0) + ' coin' + (order.currency ? (' | ' + formatCoinTopupMoney(order.package_price_local, order.currency)) : '') + '</div>');
+        item.append('<div style="font-size:12px;color:#5f738e;margin-top:4px;">' + formatCoinNumber(order.package_coins || 0) + ' coin' + (order.currency ? (' | ' + escapeHtml(buildTopupOrderPriceSummary(order.package_price_local, order.customer_price_local, order.currency, order.agent_profit_local))) : '') + '</div>');
         item.append('<div style="font-size:12px;color:#5f738e;margin-top:4px;">' + escapeHtml(order.agent_name || "-") + (order.agent_phone ? (' | ' + escapeHtml(order.agent_phone)) : '') + '</div>');
         item.append('<div style="font-size:12px;color:#5f738e;margin-top:4px;">' + escapeHtml(order.order_no || "-") + ' | ' + escapeHtml(formatCoinTopupDateTime(order.requested_at)) + '</div>');
         if (order.payment_method_name || order.payment_method_account_name || order.payment_method_identifier) {

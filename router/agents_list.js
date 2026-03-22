@@ -99,6 +99,22 @@ class AgentsRepo {
             ]
         );
     }
+
+    updateCommission(data, executor) {
+        if (!data || !data.id) {
+            return Promise.resolve({ id: 0, affectedRows: 0 });
+        }
+        const db = executor || this.dao;
+        return db.run(
+            "UPDATE agents SET commission_type = ?, commission_value = ?, updated_at = ? WHERE id = ?",
+            [
+                data.commission_type || "spread",
+                Number(data.commission_value || 0),
+                parseInt(data.updated_at, 10) || Date.now(),
+                parseInt(data.id, 10) || 0
+            ]
+        );
+    }
 }
 
 module.exports = AgentsRepo;

@@ -6043,6 +6043,13 @@ function normalizeTopupOrderRow(row) {
     if (!row) {
         return null;
     }
+    const packagePriceLocal = Number(row.package_price_local || 0);
+    const customerPriceLocal = row.customer_price_local != null && String(row.customer_price_local) !== ""
+        ? Number(row.customer_price_local || 0)
+        : packagePriceLocal;
+    const agentProfitLocal = row.agent_profit_local != null && String(row.agent_profit_local) !== ""
+        ? Number(row.agent_profit_local || 0)
+        : (customerPriceLocal - packagePriceLocal);
     return {
         id: parseInt(row.id, 10) || 0,
         order_no: String(row.order_no || ""),
@@ -6059,7 +6066,11 @@ function normalizeTopupOrderRow(row) {
         package_id: parseInt(row.package_id, 10) || 0,
         package_title: String(row.package_title || ""),
         package_coins: Math.max(0, parseInt(row.package_coins, 10) || 0),
-        package_price_local: Number(row.package_price_local || 0),
+        package_price_local: packagePriceLocal,
+        customer_price_local: customerPriceLocal,
+        agent_profit_local: agentProfitLocal,
+        agent_commission_type: normalizeAgentCommissionType(row.agent_commission_type),
+        agent_commission_value: Number(row.agent_commission_value || 0),
         currency: normalizeCurrencyCode(row.currency),
         package_country_code: normalizeCountryCode(row.package_country_code),
         package_city: String(row.package_city || ""),
@@ -6078,6 +6089,36 @@ function normalizeTopupOrderRow(row) {
         requested_at: parseInt(row.requested_at, 10) || 0,
         processed_at: parseInt(row.processed_at, 10) || 0,
         source_ip: String(row.source_ip || "")
+    };
+}
+
+function roundTopupMoney(value) {
+    const amount = Number(value || 0);
+    if (!isFinite(amount)) {
+        return 0;
+    }
+    return Math.round(amount * 10000) / 10000;
+}
+
+function calculateTopupAgentPricing(basePriceRaw, commissionTypeRaw, commissionValueRaw) {
+    const basePrice = Math.max(0, roundTopupMoney(basePriceRaw));
+    const commissionType = normalizeAgentCommissionType(commissionTypeRaw);
+    const commissionValue = Math.max(0, roundTopupMoney(commissionValueRaw));
+    let customerPrice = basePrice;
+    if (commissionType === "fixed") {
+        customerPrice = commissionValue;
+    } else if (commissionType === "percent") {
+        customerPrice = basePrice + ((basePrice * commissionValue) / 100);
+    } else {
+        customerPrice = basePrice + commissionValue;
+    }
+    customerPrice = Math.max(0, roundTopupMoney(customerPrice));
+    return {
+        base_price_local: basePrice,
+        customer_price_local: customerPrice,
+        agent_profit_local: roundTopupMoney(customerPrice - basePrice),
+        agent_commission_type: commissionType,
+        agent_commission_value: commissionValue
     };
 }
 
@@ -6172,15 +6213,25 @@ function buildEmptyAgentTopupReport() {
         rejected_orders_total: 0,
         approved_orders_total: 0,
         approved_coins_total: 0,
+        approved_sales_value_total_local: 0,
+        approved_profit_total_local: 0,
         approved_orders_today: 0,
         approved_coins_today: 0,
+        approved_sales_value_today_local: 0,
+        approved_profit_today_local: 0,
         approved_orders_week: 0,
         approved_coins_week: 0,
+        approved_sales_value_week_local: 0,
+        approved_profit_week_local: 0,
         approved_orders_month: 0,
         approved_coins_month: 0,
+        approved_sales_value_month_local: 0,
+        approved_profit_month_local: 0,
         funded_coins_total: 0,
         funded_coins_today: 0,
         funded_coins_month: 0,
+        approved_currency: "",
+        approved_currency_mixed: false,
         last_approved_at: 0,
         last_funded_at: 0
     };
@@ -6222,12 +6273,22 @@ function getAgentTopupReportMap(agentIdsRaw) {
                SUM(CASE WHEN status = 'rejected' THEN 1 ELSE 0 END) AS rejected_orders_total,
                SUM(CASE WHEN status = 'approved' THEN 1 ELSE 0 END) AS approved_orders_total,
                SUM(CASE WHEN status = 'approved' THEN package_coins ELSE 0 END) AS approved_coins_total,
+               SUM(CASE WHEN status = 'approved' THEN customer_price_local ELSE 0 END) AS approved_sales_value_total_local,
+               SUM(CASE WHEN status = 'approved' THEN agent_profit_local ELSE 0 END) AS approved_profit_total_local,
                SUM(CASE WHEN status = 'approved' AND processed_at >= ? THEN 1 ELSE 0 END) AS approved_orders_today,
                SUM(CASE WHEN status = 'approved' AND processed_at >= ? THEN package_coins ELSE 0 END) AS approved_coins_today,
+               SUM(CASE WHEN status = 'approved' AND processed_at >= ? THEN customer_price_local ELSE 0 END) AS approved_sales_value_today_local,
+               SUM(CASE WHEN status = 'approved' AND processed_at >= ? THEN agent_profit_local ELSE 0 END) AS approved_profit_today_local,
                SUM(CASE WHEN status = 'approved' AND processed_at >= ? THEN 1 ELSE 0 END) AS approved_orders_week,
                SUM(CASE WHEN status = 'approved' AND processed_at >= ? THEN package_coins ELSE 0 END) AS approved_coins_week,
+               SUM(CASE WHEN status = 'approved' AND processed_at >= ? THEN customer_price_local ELSE 0 END) AS approved_sales_value_week_local,
+               SUM(CASE WHEN status = 'approved' AND processed_at >= ? THEN agent_profit_local ELSE 0 END) AS approved_profit_week_local,
                SUM(CASE WHEN status = 'approved' AND processed_at >= ? THEN 1 ELSE 0 END) AS approved_orders_month,
                SUM(CASE WHEN status = 'approved' AND processed_at >= ? THEN package_coins ELSE 0 END) AS approved_coins_month,
+               SUM(CASE WHEN status = 'approved' AND processed_at >= ? THEN customer_price_local ELSE 0 END) AS approved_sales_value_month_local,
+               SUM(CASE WHEN status = 'approved' AND processed_at >= ? THEN agent_profit_local ELSE 0 END) AS approved_profit_month_local,
+               COUNT(DISTINCT CASE WHEN status = 'approved' AND currency <> '' THEN currency ELSE NULL END) AS approved_currency_count,
+               MAX(CASE WHEN status = 'approved' THEN currency ELSE '' END) AS approved_currency,
                MAX(CASE WHEN status = 'approved' THEN processed_at ELSE 0 END) AS last_approved_at
         FROM topup_orders
         WHERE agent_id IN (${placeholders})
@@ -6244,8 +6305,14 @@ function getAgentTopupReportMap(agentIdsRaw) {
     const orderParams = [
         periods.dayStart,
         periods.dayStart,
+        periods.dayStart,
+        periods.dayStart,
         periods.weekStart,
         periods.weekStart,
+        periods.weekStart,
+        periods.weekStart,
+        periods.monthStart,
+        periods.monthStart,
         periods.monthStart,
         periods.monthStart
     ].concat(agentIds);
@@ -6267,12 +6334,22 @@ function getAgentTopupReportMap(agentIdsRaw) {
                 rejected_orders_total: Math.max(0, parseInt(row.rejected_orders_total, 10) || 0),
                 approved_orders_total: Math.max(0, parseInt(row.approved_orders_total, 10) || 0),
                 approved_coins_total: Math.max(0, parseInt(row.approved_coins_total, 10) || 0),
+                approved_sales_value_total_local: roundTopupMoney(row.approved_sales_value_total_local || 0),
+                approved_profit_total_local: roundTopupMoney(row.approved_profit_total_local || 0),
                 approved_orders_today: Math.max(0, parseInt(row.approved_orders_today, 10) || 0),
                 approved_coins_today: Math.max(0, parseInt(row.approved_coins_today, 10) || 0),
+                approved_sales_value_today_local: roundTopupMoney(row.approved_sales_value_today_local || 0),
+                approved_profit_today_local: roundTopupMoney(row.approved_profit_today_local || 0),
                 approved_orders_week: Math.max(0, parseInt(row.approved_orders_week, 10) || 0),
                 approved_coins_week: Math.max(0, parseInt(row.approved_coins_week, 10) || 0),
+                approved_sales_value_week_local: roundTopupMoney(row.approved_sales_value_week_local || 0),
+                approved_profit_week_local: roundTopupMoney(row.approved_profit_week_local || 0),
                 approved_orders_month: Math.max(0, parseInt(row.approved_orders_month, 10) || 0),
                 approved_coins_month: Math.max(0, parseInt(row.approved_coins_month, 10) || 0),
+                approved_sales_value_month_local: roundTopupMoney(row.approved_sales_value_month_local || 0),
+                approved_profit_month_local: roundTopupMoney(row.approved_profit_month_local || 0),
+                approved_currency: Number(row.approved_currency_count || 0) === 1 ? normalizeCurrencyCode(row.approved_currency) : "",
+                approved_currency_mixed: Number(row.approved_currency_count || 0) > 1,
                 last_approved_at: Math.max(0, parseInt(row.last_approved_at, 10) || 0)
             });
         });
@@ -6602,6 +6679,45 @@ function updateAgentStatusAtomic(actor, agentIdRaw, nextStatusRaw) {
     });
 }
 
+function updateAgentCommissionAtomic(actor, agentIdRaw, commissionTypeRaw, commissionValueRaw) {
+    const agentId = parseInt(agentIdRaw, 10) || 0;
+    const commissionType = normalizeAgentCommissionType(commissionTypeRaw);
+    const commissionValue = Math.max(0, roundTopupMoney(commissionValueRaw));
+    if (agentId < 1) {
+        const err = new Error("AGENT_ID_INVALID");
+        err.code = "AGENT_ID_INVALID";
+        return Promise.reject(err);
+    }
+    return db.transaction(async (tx) => {
+        const agentRow = await tx.get(
+            `SELECT a.*, COALESCE(w.balance_coins, 0) AS wallet_balance_coins, COALESCE(w.reserved_coins, 0) AS wallet_reserved_coins, COALESCE(w.status, a.status) AS wallet_status
+             FROM agents a
+             LEFT JOIN agent_wallets w ON w.agent_id = a.id
+             WHERE a.id = ? FOR UPDATE`,
+            [agentId]
+        );
+        if (!agentRow) {
+            const err = new Error("AGENT_NOT_FOUND");
+            err.code = "AGENT_NOT_FOUND";
+            throw err;
+        }
+        await AgentsRepo.updateCommission({
+            id: agentId,
+            commission_type: commissionType,
+            commission_value: commissionValue,
+            updated_at: Date.now()
+        }, tx);
+        const updatedRow = await tx.get(
+            `SELECT a.*, COALESCE(w.balance_coins, 0) AS wallet_balance_coins, COALESCE(w.reserved_coins, 0) AS wallet_reserved_coins, COALESCE(w.status, a.status) AS wallet_status
+             FROM agents a
+             LEFT JOIN agent_wallets w ON w.agent_id = a.id
+             WHERE a.id = ?`,
+            [agentId]
+        );
+        return normalizeAgentDashboardRow(updatedRow);
+    });
+}
+
 function transferSiteMasterWalletToAgentAtomic(actor, payload) {
     const agentId = parseInt(payload && payload.agent_id, 10) || 0;
     const coinsAmount = parsePositiveCoinAmount(payload && payload.coins_amount);
@@ -6893,6 +7009,11 @@ function createTopupOrderAtomic(userRow, payload, sourceIp) {
             throw err;
         }
         const normalizedPaymentMethod = normalizeAgentPaymentMethodRow(paymentMethodRow);
+        const pricing = calculateTopupAgentPricing(
+            packageRow.price_local,
+            agentRow.commission_type,
+            agentRow.commission_value
+        );
         const orderNo = buildTopupOrderNo();
         const now = Date.now();
         const created = await TopupOrdersRepo.create({
@@ -6910,7 +7031,11 @@ function createTopupOrderAtomic(userRow, payload, sourceIp) {
             package_id: packageId,
             package_title: String(packageRow.title || ""),
             package_coins: Math.max(0, parseInt(packageRow.coins_amount, 10) || 0),
-            package_price_local: Number(packageRow.price_local || 0),
+            package_price_local: pricing.base_price_local,
+            customer_price_local: pricing.customer_price_local,
+            agent_profit_local: pricing.agent_profit_local,
+            agent_commission_type: pricing.agent_commission_type,
+            agent_commission_value: pricing.agent_commission_value,
             currency: normalizeCurrencyCode(packageRow.currency),
             package_country_code: packageCountry,
             package_city: String(packageRow.city || ""),
@@ -6931,6 +7056,9 @@ function createTopupOrderAtomic(userRow, payload, sourceIp) {
         const eventNoteParts = [];
         if (normalizedPaymentMethod && normalizedPaymentMethod.method_name) {
             eventNoteParts.push("وسيلة الدفع: " + String(normalizedPaymentMethod.method_name || ""));
+        }
+        if (pricing.customer_price_local > 0) {
+            eventNoteParts.push("السعر النهائي: " + String(pricing.customer_price_local) + (packageRow.currency ? (" " + normalizeCurrencyCode(packageRow.currency)) : ""));
         }
         if (paymentReference) {
             eventNoteParts.push("المرجع: " + paymentReference);
@@ -10512,6 +10640,29 @@ app.get("/cp/cp.nd", function (req, res) {
                             return;
                         }
                         res.end(JSON.stringify({ err: true, msg: "تعذر إنشاء الوكيل" }));
+                    });
+                } else if (req.query.cmd == "agent_wallet_commission_save") {
+                    if (MyCpA != -1 && !ShowPowers[MyCpA].owner) {
+                        res.end(JSON.stringify({ err: true, msg: "لا تملك صلاحية" }));
+                        return;
+                    }
+                    updateAgentCommissionAtomic(data, req.query.id, req.query.commission_type, req.query.commission_value).then((agentRow) => {
+                        savestate({
+                            state: "تعديل عمولة وكيل",
+                            topic: data.topic,
+                            topic1: String(agentRow && agentRow.name ? agentRow.name : ""),
+                            room: "",
+                            ip: data.ip,
+                            time: Date.now()
+                        });
+                        res.end(JSON.stringify({ err: false, msg: "تم تحديث عمولة الوكيل", data: agentRow }));
+                    }).catch((err) => {
+                        console.log(err);
+                        if (err && err.code === "AGENT_NOT_FOUND") {
+                            res.end(JSON.stringify({ err: true, msg: "الوكيل غير موجود" }));
+                            return;
+                        }
+                        res.end(JSON.stringify({ err: true, msg: "تعذر تحديث عمولة الوكيل" }));
                     });
                 } else if (req.query.cmd == "agent_wallet_toggle") {
                     if (MyCpA != -1 && !ShowPowers[MyCpA].owner) {

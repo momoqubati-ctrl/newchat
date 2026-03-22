@@ -42,6 +42,10 @@ class TopupOrdersRepo {
       package_title VARCHAR(255) DEFAULT '',
       package_coins BIGINT NOT NULL,
       package_price_local DECIMAL(18,4) DEFAULT 0,
+      customer_price_local DECIMAL(18,4) DEFAULT 0,
+      agent_profit_local DECIMAL(18,4) DEFAULT 0,
+      agent_commission_type VARCHAR(32) DEFAULT 'spread',
+      agent_commission_value DECIMAL(18,4) DEFAULT 0,
       currency VARCHAR(16) DEFAULT '',
       package_country_code VARCHAR(16) DEFAULT '',
       package_city VARCHAR(255) DEFAULT '',
@@ -68,6 +72,10 @@ class TopupOrdersRepo {
     )`;
         this._createTablePromise = this.dao.run(sql).then(() => {
             return Promise.all([
+                this.ensureColumnExists("customer_price_local", "DECIMAL(18,4) DEFAULT 0"),
+                this.ensureColumnExists("agent_profit_local", "DECIMAL(18,4) DEFAULT 0"),
+                this.ensureColumnExists("agent_commission_type", "VARCHAR(32) DEFAULT 'spread'"),
+                this.ensureColumnExists("agent_commission_value", "DECIMAL(18,4) DEFAULT 0"),
                 this.ensureColumnExists("payment_method_id", "BIGINT DEFAULT 0"),
                 this.ensureColumnExists("payment_method_name", "VARCHAR(255) DEFAULT ''"),
                 this.ensureColumnExists("payment_method_account_name", "VARCHAR(255) DEFAULT ''"),
@@ -76,6 +84,10 @@ class TopupOrdersRepo {
                 this.ensureColumnExists("receipt_uploaded_at", "BIGINT DEFAULT 0")
             ]).then(() => {
                 return Promise.all([
+                    this.dao.run("UPDATE topup_orders SET customer_price_local = package_price_local WHERE (customer_price_local IS NULL OR customer_price_local = 0) AND package_price_local > 0 AND (agent_profit_local IS NULL OR agent_profit_local = 0) AND (agent_commission_value IS NULL OR agent_commission_value = 0)"),
+                    this.dao.run("UPDATE topup_orders SET agent_profit_local = 0 WHERE agent_profit_local IS NULL"),
+                    this.dao.run("UPDATE topup_orders SET agent_commission_type = 'spread' WHERE agent_commission_type IS NULL OR agent_commission_type = ''"),
+                    this.dao.run("UPDATE topup_orders SET agent_commission_value = 0 WHERE agent_commission_value IS NULL"),
                     this.dao.run("UPDATE topup_orders SET payment_method_id = 0 WHERE payment_method_id IS NULL"),
                     this.dao.run("UPDATE topup_orders SET payment_method_name = '' WHERE payment_method_name IS NULL"),
                     this.dao.run("UPDATE topup_orders SET payment_method_account_name = '' WHERE payment_method_account_name IS NULL"),
@@ -97,8 +109,8 @@ class TopupOrdersRepo {
         }
         const db = executor || this.dao;
         return db.run(
-            `INSERT INTO topup_orders (order_no,user_uid,user_idreg,user_topic,user_username,agent_id,agent_code,agent_name,agent_phone,agent_country_code,agent_city,package_id,package_title,package_coins,package_price_local,currency,package_country_code,package_city,payment_method_id,payment_method_name,payment_method_account_name,payment_method_identifier,receipt_path,receipt_uploaded_at,payment_reference,payment_note,status,processed_by,processed_note,reject_reason,requested_at,processed_at,source_ip)
-             VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+            `INSERT INTO topup_orders (order_no,user_uid,user_idreg,user_topic,user_username,agent_id,agent_code,agent_name,agent_phone,agent_country_code,agent_city,package_id,package_title,package_coins,package_price_local,customer_price_local,agent_profit_local,agent_commission_type,agent_commission_value,currency,package_country_code,package_city,payment_method_id,payment_method_name,payment_method_account_name,payment_method_identifier,receipt_path,receipt_uploaded_at,payment_reference,payment_note,status,processed_by,processed_note,reject_reason,requested_at,processed_at,source_ip)
+             VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
             [
                 data.order_no || "",
                 data.user_uid || "",
@@ -115,6 +127,10 @@ class TopupOrdersRepo {
                 data.package_title || "",
                 parseInt(data.package_coins, 10) || 0,
                 Number(data.package_price_local || 0),
+                Number(data.customer_price_local || 0),
+                Number(data.agent_profit_local || 0),
+                data.agent_commission_type || "spread",
+                Number(data.agent_commission_value || 0),
                 data.currency || "",
                 data.package_country_code || "",
                 data.package_city || "",
