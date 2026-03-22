@@ -1,7 +1,8 @@
 var pendingRoomMsgAcks = Object.create(null);
 var pendingRoomMsgAckOrder = [];
 var pendingRoomLocalEchoes = Object.create(null);
-var ROOM_PENDING_ECHO_DELAY_MS = 350;
+var ROOM_PENDING_ECHO_DELAY_MS = 120;
+var ROOM_LATENCY_COMPONENT_TOLERANCE_MS = 50;
 window.__roomMsgLatencyDebugEnabled = window.__roomMsgLatencyDebugEnabled === true;
 
 function normalizeLatencyTrackedMessage(msg) {
@@ -28,6 +29,9 @@ function logRoomMessageLatency(result) {
         return;
     }
     var parts = ["[ROOM-MSG-LATENCY] total=" + result.totalMs + "ms"];
+    if (result.clockSkewDetected) {
+        parts.push("clock-skew-detected");
+    }
     if (result.clientToServerMs != null) {
         parts.push("client->server=" + result.clientToServerMs + "ms");
     }
@@ -38,6 +42,60 @@ function logRoomMessageLatency(result) {
         parts.push("server->client=" + result.serverToClientMs + "ms");
     }
     console.log(parts.join(" | "), result);
+}
+
+function getPendingRoomLocalEchoDelayMs() {
+    var stats = window.__roomMsgLatencyStats;
+    if (!stats || !stats.count) {
+        return ROOM_PENDING_ECHO_DELAY_MS;
+    }
+    var averageMs = Math.round((stats.totalMs || 0) / Math.max(1, stats.count));
+    if (!isFinite(averageMs) || averageMs <= 0) {
+        return ROOM_PENDING_ECHO_DELAY_MS;
+    }
+    return Math.max(90, Math.min(220, Math.round(averageMs * 0.45)));
+}
+
+function buildRoomLatencyBreakdown(sentAt, data) {
+    var now = Date.now();
+    var total = Math.max(0, now - sentAt);
+    var serverStamp = data && data._sts ? Number(data._sts) : null;
+    var clientStamp = data && data._cts ? Number(data._cts) : sentAt;
+    var result = {
+        totalMs: total,
+        clientToServerMs: null,
+        serverProcessingMs: null,
+        serverToClientMs: null,
+        serverStamp: serverStamp,
+        clientStamp: clientStamp,
+        clientSentAt: sentAt,
+        receivedAt: now,
+        clockSkewDetected: false
+    };
+
+    if (!serverStamp || !clientStamp) {
+        return result;
+    }
+
+    var serverTransit = now - serverStamp;
+    var clientToServer = serverStamp - clientStamp;
+    var serverProcessing = total - clientToServer - serverTransit;
+    var invalidBreakdown =
+        clientToServer < -ROOM_LATENCY_COMPONENT_TOLERANCE_MS ||
+        serverTransit < -ROOM_LATENCY_COMPONENT_TOLERANCE_MS ||
+        clientToServer > total + ROOM_LATENCY_COMPONENT_TOLERANCE_MS ||
+        serverTransit > total + ROOM_LATENCY_COMPONENT_TOLERANCE_MS ||
+        serverProcessing < -ROOM_LATENCY_COMPONENT_TOLERANCE_MS;
+
+    if (invalidBreakdown) {
+        result.clockSkewDetected = true;
+        return result;
+    }
+
+    result.clientToServerMs = Math.max(0, Math.round(clientToServer));
+    result.serverToClientMs = Math.max(0, Math.round(serverTransit));
+    result.serverProcessingMs = Math.max(0, Math.round(serverProcessing));
+    return result;
 }
 
 function createRoomMessageTraceMeta(msg) {
@@ -152,7 +210,7 @@ function renderPendingRoomLocalEcho(msg, traceMeta) {
             }
             pending.el = rendered;
             pending.delayId = null;
-        }, ROOM_PENDING_ECHO_DELAY_MS),
+        }, getPendingRoomLocalEchoDelayMs()),
         timeoutId: setTimeout(function () {
             markPendingRoomLocalEchoFailed(traceMeta._cid);
         }, 15000)
@@ -211,33 +269,9 @@ function noteRoomMessageAck(data) {
     pendingRoomMsgAckOrder = pendingRoomMsgAckOrder.filter(function (cid) {
         return cid !== resolved.cid;
     });
-    var now = Date.now();
-    var total = now - sentAt;
-    var serverStamp = data._sts ? Number(data._sts) : null;
-    var clientStamp = data._cts ? Number(data._cts) : sentAt;
-    var serverTransit = serverStamp ? (now - serverStamp) : null;
-    var clientToServer = serverStamp && clientStamp ? Math.max(0, serverStamp - clientStamp) : null;
-    var serverProcessing = total;
-    if (clientToServer != null) {
-        serverProcessing -= clientToServer;
-    }
-    if (serverTransit != null) {
-        serverProcessing -= serverTransit;
-    }
-    if (serverProcessing != null) {
-        serverProcessing = Math.max(0, serverProcessing);
-    }
-    var result = {
-        totalMs: total,
-        clientToServerMs: clientToServer,
-        serverProcessingMs: serverProcessing,
-        serverToClientMs: serverTransit,
-        serverStamp: serverStamp,
-        clientStamp: clientStamp,
-        clientSentAt: sentAt,
-        receivedAt: now
-    };
+    var result = buildRoomLatencyBreakdown(sentAt, data);
     window.__lastRoomMsgLatency = result;
+    window.__roomMsgClockSkewDetected = !!result.clockSkewDetected;
     if (!window.__roomMsgLatencyStats) {
         window.__roomMsgLatencyStats = {
             count: 0,
