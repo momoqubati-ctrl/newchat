@@ -250,11 +250,36 @@ function syncViewportHeightToLayout(viewportHeight) {
     }
     return normalizedHeight;
 }
+function syncRoomBottomBarsLayout() {
+    var footer = $("#room > .tablebox.footer:visible").first();
+    var bottomNav = $("#room > #d0:visible").first();
+    var footerHeight = footer.length ? Math.max(0, Math.round(footer.outerHeight(true) || 0)) : 0;
+    var bottomNavHeight = bottomNav.length ? Math.max(0, Math.round(bottomNav.outerHeight(true) || 0)) : 0;
+    var stackHeight = footerHeight + bottomNavHeight;
+    var rootStyle = document.documentElement && document.documentElement.style;
+    if (rootStyle) {
+        rootStyle.setProperty("--app-footer-height", footerHeight + "px");
+        rootStyle.setProperty("--app-d0-height", bottomNavHeight + "px");
+        rootStyle.setProperty("--app-bottom-stack-height", stackHeight + "px");
+    }
+    if ($(document.body).hasClass("keyboard-open")) {
+        $("#room > #d2").css({
+            paddingBottom: (stackHeight + 8) + "px",
+            scrollPaddingBottom: (stackHeight + 8) + "px"
+        });
+    } else {
+        $("#room > #d2").css({
+            paddingBottom: "",
+            scrollPaddingBottom: ""
+        });
+    }
+}
 function fixSize(again) {
     var viewportHeight = getLayoutViewportHeight();
     viewportHeight = syncViewportHeightToLayout(viewportHeight);
     docss();
     startcss();
+    syncRoomBottomBarsLayout();
     var lonline = $(".lonline");
     if (lonline.length > 0) {
         lonline.css("height", viewportHeight - lonline.position().top - 5 + "px");
