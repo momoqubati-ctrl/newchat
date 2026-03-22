@@ -122,7 +122,18 @@ const PRESENCE_TRACE_MATCH = String(process.env.PRESENCE_TRACE_MATCH || "").trim
 const SECRET_COINS_SESSION_TTL_MS = 10 * 60 * 1000;
 const SecretCoinsSessions = new Map();
 const AGENT_PANEL_SESSION_TTL_MS = 12 * 60 * 60 * 1000;
-const AgentPanelSessions = new Map();
+const AGENT_PANEL_SESSION_SECRET = crypto
+    .createHash("sha256")
+    .update([
+        SECRET_COINS_KEY,
+        String(Config.SecretCoinsKey || ""),
+        String(Config.LiveKitApiSecret || ""),
+        String(Config.PassowrdOwner || ""),
+        String(Config.PassowrdOwner1 || ""),
+        String(Config.DBDB || ""),
+        String(Config.UserDB || "")
+    ].filter(Boolean).join("|") || "agent-panel-session")
+    .digest("hex");
 const SITE_MASTER_WALLET_SITE_ID = 1;
 const GIFT_RATE_LIMIT_WINDOW_MS = 15 * 1000;
 const GIFT_RATE_LIMIT_MAX = 6;
@@ -5861,24 +5872,63 @@ function buildAgentActorLabel(agentRow) {
     return [code, username || name].filter(Boolean).join(" ").trim();
 }
 
+function encodeAgentPanelSessionPayload(payload) {
+    return Buffer.from(JSON.stringify(payload || {}), "utf8")
+        .toString("base64")
+        .replace(/\+/g, "-")
+        .replace(/\//g, "_")
+        .replace(/=+$/g, "");
+}
+
+function decodeAgentPanelSessionPayload(encoded) {
+    const safe = String(encoded || "").trim();
+    if (!safe) {
+        return null;
+    }
+    const normalized = safe
+        .replace(/-/g, "+")
+        .replace(/_/g, "/");
+    const pad = normalized.length % 4;
+    const padded = normalized + (pad ? "=".repeat(4 - pad) : "");
+    try {
+        return JSON.parse(Buffer.from(padded, "base64").toString("utf8"));
+    } catch (error) {
+        return null;
+    }
+}
+
 function buildAgentPanelSession(agentRow) {
-    const sid = "agent_" + Date.now() + "_" + crypto.randomBytes(12).toString("hex");
     const expiresAt = Date.now() + AGENT_PANEL_SESSION_TTL_MS;
-    const sessionRow = {
-        sid: sid,
-        expiresAt: expiresAt,
-        agent: {
-            id: parseInt(agentRow && agentRow.id, 10) || 0,
-            code: String(agentRow && agentRow.code || ""),
-            name: String(agentRow && agentRow.name || ""),
-            username: String(agentRow && agentRow.username || ""),
-            phone: String(agentRow && agentRow.phone || ""),
-            country_code: normalizeCountryCode(agentRow && agentRow.country_code),
-            city: String(agentRow && agentRow.city || "")
-        }
+    const agent = {
+        id: parseInt(agentRow && agentRow.id, 10) || 0,
+        code: String(agentRow && agentRow.code || ""),
+        name: String(agentRow && agentRow.name || ""),
+        username: String(agentRow && agentRow.username || ""),
+        phone: String(agentRow && agentRow.phone || ""),
+        country_code: normalizeCountryCode(agentRow && agentRow.country_code),
+        city: String(agentRow && agentRow.city || "")
     };
-    AgentPanelSessions.set(sid, sessionRow);
-    return sessionRow;
+    const payload = {
+        typ: "agent_panel",
+        aid: agent.id,
+        code: agent.code,
+        exp: expiresAt,
+        iat: Date.now(),
+        nonce: crypto.randomBytes(10).toString("hex")
+    };
+    const encodedPayload = encodeAgentPanelSessionPayload(payload);
+    const signature = crypto
+        .createHmac("sha256", AGENT_PANEL_SESSION_SECRET)
+        .update(encodedPayload)
+        .digest("base64")
+        .replace(/\+/g, "-")
+        .replace(/\//g, "_")
+        .replace(/=+$/g, "");
+    return {
+        sid: encodedPayload + "." + signature,
+        expiresAt: expiresAt,
+        agent: agent
+    };
 }
 
 function getValidAgentPanelSession(sidRaw) {
@@ -5886,26 +5936,45 @@ function getValidAgentPanelSession(sidRaw) {
     if (!sid) {
         return null;
     }
-    const row = AgentPanelSessions.get(sid);
-    if (!row) {
+    const parts = sid.split(".");
+    if (parts.length !== 2 || !parts[0] || !parts[1]) {
         return null;
     }
-    if (!row.expiresAt || row.expiresAt <= Date.now()) {
-        AgentPanelSessions.delete(sid);
+    const encodedPayload = parts[0];
+    const providedSignature = parts[1];
+    const expectedSignature = crypto
+        .createHmac("sha256", AGENT_PANEL_SESSION_SECRET)
+        .update(encodedPayload)
+        .digest("base64")
+        .replace(/\+/g, "-")
+        .replace(/\//g, "_")
+        .replace(/=+$/g, "");
+    const left = Buffer.from(providedSignature, "utf8");
+    const right = Buffer.from(expectedSignature, "utf8");
+    if (left.length !== right.length || !crypto.timingSafeEqual(left, right)) {
         return null;
     }
-    return row;
+    const payload = decodeAgentPanelSessionPayload(encodedPayload);
+    if (!payload || payload.typ !== "agent_panel") {
+        return null;
+    }
+    const expiresAt = parseInt(payload.exp, 10) || 0;
+    if (!expiresAt || expiresAt <= Date.now()) {
+        return null;
+    }
+    return {
+        sid: sid,
+        expiresAt: expiresAt,
+        agent: {
+            id: parseInt(payload.aid, 10) || 0,
+            code: String(payload.code || "")
+        }
+    };
 }
 
 function cleanupAgentPanelSessions() {
-    const now = Date.now();
-    AgentPanelSessions.forEach((row, sid) => {
-        if (!row || !row.expiresAt || row.expiresAt <= now) {
-            AgentPanelSessions.delete(sid);
-        }
-    });
+    return;
 }
-setInterval(cleanupAgentPanelSessions, 60 * 1000);
 
 function normalizeTopupOrderStatus(input) {
     const value = String(input || "").trim().toLowerCase();
@@ -9075,10 +9144,6 @@ app.get("/agent/topup.nd", function (req, res) {
         }
 
         if (cmd === "logout") {
-            const sid = String(req.query.sid || "").trim();
-            if (sid) {
-                AgentPanelSessions.delete(sid);
-            }
             res.json({ err: false, msg: "logged_out" });
             return;
         }
@@ -9088,21 +9153,23 @@ app.get("/agent/topup.nd", function (req, res) {
             res.json({ err: true, msg: "انتهت الجلسة، سجل دخول من جديد" });
             return;
         }
-        sessionRow.expiresAt = Date.now() + AGENT_PANEL_SESSION_TTL_MS;
         resolveActiveAgentPanelActor(sessionRow.agent.id).then((agentActor) => {
             if (!agentActor) {
-                AgentPanelSessions.delete(sessionRow.sid);
                 res.json({ err: true, msg: "حساب الوكيل غير مفعل حالياً" });
                 return;
             }
-            sessionRow.agent = agentActor;
-            AgentPanelSessions.set(sessionRow.sid, sessionRow);
+            const refreshedSession = buildAgentPanelSession(agentActor);
+            const refreshedSessionMeta = {
+                sid: refreshedSession.sid,
+                expiresAt: refreshedSession.expiresAt,
+                ttlMs: AGENT_PANEL_SESSION_TTL_MS
+            };
 
             if (cmd === "dashboard") {
                 getAgentPanelDashboard(agentActor).then((snapshot) => {
                     res.json({
                         err: false,
-                        session: { expiresAt: sessionRow.expiresAt, ttlMs: AGENT_PANEL_SESSION_TTL_MS },
+                        session: refreshedSessionMeta,
                         data: snapshot
                     });
                 }).catch((error) => {
@@ -9127,7 +9194,7 @@ app.get("/agent/topup.nd", function (req, res) {
                     res.json({
                         err: false,
                         msg: "تم حفظ وسيلة الدفع",
-                        session: { expiresAt: sessionRow.expiresAt, ttlMs: AGENT_PANEL_SESSION_TTL_MS },
+                        session: refreshedSessionMeta,
                         data: row
                     });
                 }).catch((err) => {
@@ -9154,7 +9221,7 @@ app.get("/agent/topup.nd", function (req, res) {
                     res.json({
                         err: false,
                         msg: "تم تحديث حالة وسيلة الدفع",
-                        session: { expiresAt: sessionRow.expiresAt, ttlMs: AGENT_PANEL_SESSION_TTL_MS },
+                        session: refreshedSessionMeta,
                         data: row
                     });
                 }).catch((err) => {
@@ -9175,7 +9242,7 @@ app.get("/agent/topup.nd", function (req, res) {
                     res.json({
                         err: false,
                         msg: "تم اعتماد طلب الشحن",
-                        session: { expiresAt: sessionRow.expiresAt, ttlMs: AGENT_PANEL_SESSION_TTL_MS },
+                        session: refreshedSessionMeta,
                         data: result.order
                     });
                 }).catch((err) => {
@@ -9203,7 +9270,7 @@ app.get("/agent/topup.nd", function (req, res) {
                     res.json({
                         err: false,
                         msg: "تم رفض طلب الشحن",
-                        session: { expiresAt: sessionRow.expiresAt, ttlMs: AGENT_PANEL_SESSION_TTL_MS },
+                        session: refreshedSessionMeta,
                         data: result.order
                     });
                 }).catch((err) => {

@@ -112,8 +112,13 @@
     }
 
     function handleSessionMeta(resp) {
-        if (resp && resp.session && resp.session.expiresAt) {
-            session.expiresAt = Number(resp.session.expiresAt || 0);
+        if (resp && resp.session) {
+            if (resp.session.sid) {
+                session.sid = String(resp.session.sid || "");
+            }
+            if (resp.session.expiresAt) {
+                session.expiresAt = Number(resp.session.expiresAt || 0);
+            }
             persistSession();
         }
     }
