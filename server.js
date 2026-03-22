@@ -4529,23 +4529,32 @@ async function patchDistributedUserSessionMeta(socketId, patch) {
     return next;
 }
 
+const PRESENCE_BROADCAST_BUNDLE_TTL_MS = Math.max(0, parseInt(process.env.PRESENCE_BROADCAST_BUNDLE_TTL_MS || "150", 10) || 150);
+const PresenceBroadcastBundleCache = {
+    value: null,
+    promise: null,
+    expiresAt: 0
+};
+
+function invalidatePresenceBroadcastBundleCache() {
+    PresenceBroadcastBundleCache.value = null;
+    PresenceBroadcastBundleCache.promise = null;
+    PresenceBroadcastBundleCache.expiresAt = 0;
+}
+
 async function emitAuthoritativePresenceToSocket(socket) {
     if (!socket || !socket.connected) {
         return;
     }
-    const [onlineSnapshot, roomCountsSnapshot, presenceSnapshot] = await Promise.all([
-        buildOnlineSnapshotForClient(),
-        buildRoomCountsSnapshot(),
-        buildPresenceSyncSnapshot()
-    ]);
-    socket.emit("msg", { cmd: "ulist", data: onlineSnapshot });
-    socket.emit("msg", { cmd: "rooms_counts", data: roomCountsSnapshot });
+    const bundle = await buildPresenceBroadcastBundle();
+    socket.emit("msg", { cmd: "ulist", data: bundle.onlineSnapshot });
+    socket.emit("msg", { cmd: "rooms_counts", data: bundle.roomCountsSnapshot });
     socket.emit("msg", {
         cmd: "presence_sync",
         data: {
             ver: PresenceSyncVersion,
-            ts: Date.now(),
-            users: presenceSnapshot
+            ts: bundle.generatedAt,
+            users: bundle.presenceSyncSnapshot
         }
     });
 }
@@ -4621,15 +4630,25 @@ async function getPresenceRowsSnapshot() {
     return Array.isArray(online) ? online.slice() : [];
 }
 
-async function buildRoomCountsSnapshot() {
+function buildValidRoomIdSet() {
+    return new Set((Array.isArray(roomslists) ? roomslists : []).map(function (roomRow) {
+        return String(roomRow && roomRow.id || "");
+    }).filter(Boolean));
+}
+
+function buildRoomCountsSnapshotFromRows(rows, validRooms) {
     const counts = Object.create(null);
-    const validRooms = new Set((Array.isArray(roomslists) ? roomslists : []).map((r) => String(r && r.id || "")));
-    const rows = await buildResolvedPresenceRows();
-    for (let i = 0; i < rows.length; i += 1) {
-        const u = rows[i];
-        if (!u || u.s != null || !u.id) continue;
+    const validRoomIds = validRooms || buildValidRoomIdSet();
+    const safeRows = Array.isArray(rows) ? rows : [];
+    for (let i = 0; i < safeRows.length; i += 1) {
+        const u = safeRows[i];
+        if (!u || u.s != null || !u.id) {
+            continue;
+        }
         const liveRoomId = String(u.roomid || "");
-        if (!liveRoomId || !validRooms.has(liveRoomId)) continue;
+        if (!liveRoomId || !validRoomIds.has(liveRoomId)) {
+            continue;
+        }
         counts[liveRoomId] = (counts[liveRoomId] || 0) + 1;
     }
     return counts;
@@ -4642,13 +4661,15 @@ async function flushPendingRoomCounts() {
         clearTimeout(activeTimer);
     }
     try {
-        io.emit("msg", { cmd: "rooms_counts", data: await buildRoomCountsSnapshot() });
+        const bundle = await buildPresenceBroadcastBundle();
+        io.emit("msg", { cmd: "rooms_counts", data: bundle.roomCountsSnapshot });
     } catch (error) {
         console.log(error);
     }
 }
 
 function queueRoomCountsBroadcast() {
+    invalidatePresenceBroadcastBundleCache();
     if (PendingRoomCountsTimer) {
         return;
     }
@@ -4773,16 +4794,20 @@ async function buildResolvedPresenceRows() {
     return Array.from(preferredByIdentity.values());
 }
 
-async function buildOnlineSnapshotForClient() {
-    const rows = await buildResolvedPresenceRows();
+function buildOnlineSnapshotForClientFromRows(rows) {
     const out = [];
-    for (let i = 0; i < rows.length; i += 1) {
-        const snap = buildOnlineUserSnapshot(rows[i]);
+    const safeRows = Array.isArray(rows) ? rows : [];
+    for (let i = 0; i < safeRows.length; i += 1) {
+        const snap = buildOnlineUserSnapshot(safeRows[i]);
         if (snap) {
             out.push(snap);
         }
     }
     return sortOnlineSnapshots(out);
+}
+
+async function buildOnlineSnapshotForClient() {
+    return buildOnlineSnapshotForClientFromRows(await buildResolvedPresenceRows());
 }
 
 function buildLoginOnlinePreview(onlineSnapshot, limit) {
@@ -4813,23 +4838,69 @@ function buildLoginOnlinePreview(onlineSnapshot, limit) {
     });
 }
 
-async function buildPresenceSyncSnapshot() {
-    const rows = await buildResolvedPresenceRows();
-    const validRooms = new Set((Array.isArray(roomslists) ? roomslists : []).map((r) => String(r && r.id || "")));
+function buildPresenceSyncSnapshotFromRows(rows, validRooms) {
+    const validRoomIds = validRooms || buildValidRoomIdSet();
     const usersMap = Object.create(null);
-    for (let i = 0; i < rows.length; i += 1) {
-        const u = rows[i];
-        if (!u || u.s != null || !u.id) continue;
+    const safeRows = Array.isArray(rows) ? rows : [];
+    for (let i = 0; i < safeRows.length; i += 1) {
+        const u = safeRows[i];
+        if (!u || u.s != null || !u.id) {
+            continue;
+        }
         const uid = String(u.id);
         const liveRoomId = u.roomid;
         const rid = liveRoomId == null ? null : String(liveRoomId);
         usersMap[uid] = {
-            roomid: rid && validRooms.has(rid) ? rid : null,
+            roomid: rid && validRoomIds.has(rid) ? rid : null,
             stat: parseInt(u.stat, 10) || 0,
             offline: !!u.offline
         };
     }
     return usersMap;
+}
+
+async function buildPresenceSyncSnapshot() {
+    const rows = await buildResolvedPresenceRows();
+    return buildPresenceSyncSnapshotFromRows(rows, buildValidRoomIdSet());
+}
+
+async function buildRoomCountsSnapshot() {
+    const rows = await buildResolvedPresenceRows();
+    return buildRoomCountsSnapshotFromRows(rows, buildValidRoomIdSet());
+}
+
+async function buildPresenceBroadcastBundle() {
+    const now = Date.now();
+    if (PresenceBroadcastBundleCache.value && PresenceBroadcastBundleCache.expiresAt > now) {
+        return PresenceBroadcastBundleCache.value;
+    }
+    if (PresenceBroadcastBundleCache.promise) {
+        return PresenceBroadcastBundleCache.promise;
+    }
+    const bundlePromise = (async function () {
+        const rows = await buildResolvedPresenceRows();
+        const validRoomIds = buildValidRoomIdSet();
+        return {
+            generatedAt: Date.now(),
+            onlineSnapshot: buildOnlineSnapshotForClientFromRows(rows),
+            roomCountsSnapshot: buildRoomCountsSnapshotFromRows(rows, validRoomIds),
+            presenceSyncSnapshot: buildPresenceSyncSnapshotFromRows(rows, validRoomIds)
+        };
+    })();
+    PresenceBroadcastBundleCache.promise = bundlePromise;
+    try {
+        const bundle = await bundlePromise;
+        PresenceBroadcastBundleCache.value = bundle;
+        PresenceBroadcastBundleCache.expiresAt = Date.now() + PRESENCE_BROADCAST_BUNDLE_TTL_MS;
+        return bundle;
+    } catch (error) {
+        invalidatePresenceBroadcastBundleCache();
+        throw error;
+    } finally {
+        if (PresenceBroadcastBundleCache.promise === bundlePromise) {
+            PresenceBroadcastBundleCache.promise = null;
+        }
+    }
 }
 
 async function flushPendingPresenceSync() {
@@ -4839,12 +4910,13 @@ async function flushPendingPresenceSync() {
         clearTimeout(activeTimer);
     }
     try {
+        const bundle = await buildPresenceBroadcastBundle();
         io.emit("msg", {
             cmd: "presence_sync",
             data: {
                 ver: PresenceSyncVersion,
-                ts: Date.now(),
-                users: await buildPresenceSyncSnapshot()
+                ts: bundle.generatedAt,
+                users: bundle.presenceSyncSnapshot
             }
         });
     } catch (error) {
@@ -4867,6 +4939,7 @@ function queuePresenceSyncBroadcast() {
 
 function markPresenceDirty() {
     PresenceSyncVersion += 1;
+    invalidatePresenceBroadcastBundleCache();
     queuePresenceSyncBroadcast();
 }
 
@@ -5484,7 +5557,8 @@ setInterval(async function () {
         if (!isPrimaryPm2Instance()) {
             return;
         }
-        io.emit("msg", { cmd: "ulist", data: await buildOnlineSnapshotForClient() });
+        const bundle = await buildPresenceBroadcastBundle();
+        io.emit("msg", { cmd: "ulist", data: bundle.onlineSnapshot });
         ListIPAll = [];
     } catch (error) {
         console.log(error);
@@ -13855,19 +13929,15 @@ io.on("connection", function (socket) {
             if (!socket || !socket.connected) {
                 return;
             }
-            const [onlineSnapshot, roomCountsSnapshot, presenceSnapshot] = await Promise.all([
-                buildOnlineSnapshotForClient(),
-                buildRoomCountsSnapshot(),
-                buildPresenceSyncSnapshot()
-            ]);
-            io.emit("msg", { cmd: "ulist", data: onlineSnapshot });
-            io.emit("msg", { cmd: "rooms_counts", data: roomCountsSnapshot });
+            const bundle = await buildPresenceBroadcastBundle();
+            io.emit("msg", { cmd: "ulist", data: bundle.onlineSnapshot });
+            io.emit("msg", { cmd: "rooms_counts", data: bundle.roomCountsSnapshot });
             io.emit("msg", {
                 cmd: "presence_sync",
                 data: {
                     ver: PresenceSyncVersion,
-                    ts: Date.now(),
-                    users: presenceSnapshot
+                    ts: bundle.generatedAt,
+                    users: bundle.presenceSyncSnapshot
                 }
             });
         });
