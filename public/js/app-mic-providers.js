@@ -167,6 +167,11 @@ async function main(xxx) {
 
     jitsiApi.addEventListener("audioMuteStatusChanged", function (evt) {
         jitsiAudioMuted = !!evt.muted;
+        try {
+            if (typeof window.__appStageRefreshSoundButtons === "function") {
+                window.__appStageRefreshSoundButtons();
+            }
+        } catch (soundStateErr) {}
         if (window.__voiceTrace) {
             window.__voiceTrace("jitsi:audioMuteStatusChanged", { muted: jitsiAudioMuted });
         }
@@ -192,6 +197,11 @@ async function main(xxx) {
     jitsiApi.addEventListener("videoConferenceJoined", function (evt) {
         __jitsiConferenceJoined = true;
         updateParticipants(evt);
+        try {
+            if (typeof window.__appStageRefreshSoundButtons === "function") {
+                window.__appStageRefreshSoundButtons();
+            }
+        } catch (jitsiJoinUiErr) {}
         if (window.__voiceTrace) {
             window.__voiceTrace("jitsi:videoConferenceJoined", evt || {});
         }
@@ -206,6 +216,11 @@ async function main(xxx) {
     jitsiApi.addEventListener("videoConferenceLeft", function (evt) {
         __jitsiConferenceJoined = false;
         __jitsiLastParticipantCount = 0;
+        try {
+            if (typeof window.__appStageRefreshSoundButtons === "function") {
+                window.__appStageRefreshSoundButtons();
+            }
+        } catch (jitsiLeftUiErr) {}
         if (window.__voiceTrace) {
             window.__voiceTrace("jitsi:videoConferenceLeft", evt || {});
         }
@@ -213,6 +228,11 @@ async function main(xxx) {
     jitsiApi.addEventListener("readyToClose", function () {
         __jitsiConferenceJoined = false;
         __jitsiLastParticipantCount = 0;
+        try {
+            if (typeof window.__appStageRefreshSoundButtons === "function") {
+                window.__appStageRefreshSoundButtons();
+            }
+        } catch (jitsiCloseUiErr) {}
         if (window.__voiceTrace) {
             window.__voiceTrace("jitsi:readyToClose");
         }
@@ -692,16 +712,17 @@ main = async function (xxx) {
     }
 };
 
-setInterval(function () {
+function __syncLiveKitRoomNameWithApp(force) {
     if (typeof myroom === "undefined") {
         return;
     }
-    if (myroom === __livekitLastAppRoomId) {
+    var currentRoomId = String(myroom || "");
+    if (!force && currentRoomId === String(__livekitLastAppRoomId || "")) {
         return;
     }
 
-    __livekitLastAppRoomId = myroom;
-    var roomName = resolveLiveKitRoomName(myroom);
+    __livekitLastAppRoomId = currentRoomId;
+    var roomName = resolveLiveKitRoomName(currentRoomId);
     if (roomName) {
         window.LIVEKIT_ROOM_NAME = roomName;
     }
@@ -720,7 +741,43 @@ setInterval(function () {
                 flagsound = 0;
             });
     }
-}, 400);
+}
+
+window.__appMicProvidersOnRoomChanged = function (force) {
+    __syncLiveKitRoomNameWithApp(!!force);
+    try {
+        if (typeof window.__appStageRefreshSoundButtons === "function") {
+            window.__appStageRefreshSoundButtons();
+        }
+    } catch (e) {}
+    try {
+        if (typeof window.__appStageRefreshLocalMuteControls === "function") {
+            window.__appStageRefreshLocalMuteControls();
+        }
+    } catch (e2) {}
+};
+
+document.addEventListener("app:auth-state-changed", function () {
+    window.__appMicProvidersOnRoomChanged(true);
+});
+document.addEventListener("visibilitychange", function () {
+    if (!document.hidden) {
+        window.__appMicProvidersOnRoomChanged(false);
+    }
+});
+window.addEventListener("focus", function () {
+    window.__appMicProvidersOnRoomChanged(false);
+});
+
+setInterval(function () {
+    if (document.hidden) {
+        return;
+    }
+    if (!livekitRoom && !__livekitConnectedRoomName && !__livekitLastAppRoomId) {
+        return;
+    }
+    __syncLiveKitRoomNameWithApp(false);
+}, 5000);
 
 /* Force LiveKit only (disable Jitsi fallback) */
 main = async function (xxx) {
@@ -1194,6 +1251,7 @@ function __setLiveKitTrackEnabled(track, enabled) {
 
 /* Stage sound button state sync */
 (function () {
+    var __stageSoundButtonsRefreshRafId = 0;
     function __livekitTrackIsEnabled(track) {
         if (!track) {
             return false;
@@ -1278,14 +1336,37 @@ function __setLiveKitTrackEnabled(track, enabled) {
         };
     }
 
-    setInterval(function () {
+    function __flushStageSoundButtonsState() {
         __patchCallSetLocalAudio();
         if (typeof livekitLocalTrack !== "undefined" && livekitLocalTrack && typeof myid !== "undefined" && myid) {
             __syncMySoundButtonState(__livekitTrackIsEnabled(livekitLocalTrack));
         } else if (typeof jitsiApi !== "undefined" && jitsiApi && typeof myid !== "undefined" && myid) {
             __syncMySoundButtonState(__jitsiTrackIsEnabled());
         }
-    }, 1500);
+    }
+
+    window.__appStageRefreshSoundButtons = function () {
+        if (__stageSoundButtonsRefreshRafId) {
+            return;
+        }
+        var scheduleFn = window.requestAnimationFrame || function (cb) { return setTimeout(cb, 16); };
+        __stageSoundButtonsRefreshRafId = scheduleFn(function () {
+            __stageSoundButtonsRefreshRafId = 0;
+            __flushStageSoundButtonsState();
+        });
+    };
+
+    document.addEventListener("app:auth-state-changed", function () {
+        window.__appStageRefreshSoundButtons();
+    });
+    document.addEventListener("visibilitychange", function () {
+        if (!document.hidden) {
+            window.__appStageRefreshSoundButtons();
+        }
+    });
+    window.addEventListener("focus", function () {
+        window.__appStageRefreshSoundButtons();
+    });
 })();
 
 /* Jitsi diagnostics and join-state recovery */
@@ -1496,6 +1577,9 @@ function __setLiveKitTrackEnabled(track, enabled) {
 
 /* Local listener mute controls (for me only) */
 (function () {
+    var __stageLocalMuteRefreshRafId = 0;
+    var __stageLocalMuteObserver = null;
+    var __stageLocalMuteObservedRoot = null;
     function __roomKey() {
         try {
             return String((typeof myroom !== "undefined" && myroom) ? myroom : "_global");
@@ -1636,6 +1720,49 @@ function __setLiveKitTrackEnabled(track, enabled) {
         });
     }
 
+    function __ensureStageLocalMuteObserver() {
+        if (!window.MutationObserver) {
+            return;
+        }
+        var root = getMicBarRoot();
+        var rootNode = root && root.length ? root[0] : null;
+        if (rootNode === __stageLocalMuteObservedRoot) {
+            return;
+        }
+        if (__stageLocalMuteObserver) {
+            __stageLocalMuteObserver.disconnect();
+            __stageLocalMuteObserver = null;
+            __stageLocalMuteObservedRoot = null;
+        }
+        if (!rootNode) {
+            return;
+        }
+        __stageLocalMuteObserver = new MutationObserver(function (mutations) {
+            for (var i = 0; i < mutations.length; i++) {
+                if ((mutations[i].addedNodes && mutations[i].addedNodes.length) || (mutations[i].removedNodes && mutations[i].removedNodes.length)) {
+                    window.__appStageRefreshLocalMuteControls();
+                    break;
+                }
+            }
+        });
+        __stageLocalMuteObserver.observe(rootNode, {
+            childList: true,
+            subtree: true
+        });
+        __stageLocalMuteObservedRoot = rootNode;
+    }
+
+    function __flushStageLocalMuteControlsRefresh() {
+        __ensureStageLocalMuteObserver();
+        __rebindStageMuteHandlers();
+        __applyAllLocalMutes();
+        try {
+            if (typeof window.__appStageRefreshSoundButtons === "function") {
+                window.__appStageRefreshSoundButtons();
+            }
+        } catch (e) {}
+    }
+
     var __oldPlayTrackLocalMute = (typeof playTrack === "function") ? playTrack : null;
     if (__oldPlayTrackLocalMute) {
         playTrack = function (evt) {
@@ -1742,14 +1869,26 @@ function __setLiveKitTrackEnabled(track, enabled) {
     }
 
     window.__appStageRefreshLocalMuteControls = function () {
-        __rebindStageMuteHandlers();
-        __applyAllLocalMutes();
+        if (__stageLocalMuteRefreshRafId) {
+            return;
+        }
+        var scheduleFn = window.requestAnimationFrame || function (cb) { return setTimeout(cb, 16); };
+        __stageLocalMuteRefreshRafId = scheduleFn(function () {
+            __stageLocalMuteRefreshRafId = 0;
+            __flushStageLocalMuteControlsRefresh();
+        });
     };
-
-    setInterval(function () {
-        __rebindStageMuteHandlers();
-        __applyAllLocalMutes();
-    }, 2000);
+    document.addEventListener("app:auth-state-changed", function () {
+        window.__appStageRefreshLocalMuteControls();
+    });
+    document.addEventListener("visibilitychange", function () {
+        if (!document.hidden) {
+            window.__appStageRefreshLocalMuteControls();
+        }
+    });
+    window.addEventListener("focus", function () {
+        window.__appStageRefreshLocalMuteControls();
+    });
 })();
 
 window.__appMicProvidersReady = true;

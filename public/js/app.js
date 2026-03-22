@@ -4592,6 +4592,11 @@ function roomChanged(isme) {
     syncMicConnectionWithCurrentRoom();
     requestCurrentRoomMicState(false);
     try {
+        if (typeof window.__appMicProvidersOnRoomChanged === "function") {
+            window.__appMicProvidersOnRoomChanged(true);
+        }
+    } catch (micProviderRoomSyncErr) {}
+    try {
         if (typeof window.__appRealRefreshStageAudience === "function") {
             window.__appRealRefreshStageAudience();
         }
@@ -8020,7 +8025,7 @@ function ensureAppMicProvidersLoaded() {
             return;
         }
         var script = document.createElement("script");
-        script.src = buildVersionedBundleSrc("/js/app-mic-providers.js", "20260321-stage-mic-fix-1");
+        script.src = buildVersionedBundleSrc("/js/app-mic-providers.js", "20260323-mic-polling-opt-1");
         script.async = true;
         script.defer = true;
         script.setAttribute("data-app-mic-providers", "1");
