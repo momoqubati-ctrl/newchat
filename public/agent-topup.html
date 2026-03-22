@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>لوحة الوكيل</title>
+    <link rel="stylesheet" href="/css/bootstrap.min.css?z153">
+    <link rel="stylesheet" href="/css/font-awesome.min.css?z200">
+    <script src="/js/jquery-1.11.1.min.js?z200"></script>
+    <script src="/js/bootstrap.min.js?z200"></script>
+    <style>
+        body {
+            margin: 0;
+            background:
+                radial-gradient(circle at top right, rgba(41, 132, 255, 0.18), transparent 32%),
+                linear-gradient(145deg, #eef6ff 0%, #f8fbff 52%, #eef2f7 100%);
+            min-height: 100vh;
+            font-family: Tahoma, Arial, sans-serif;
+            color: #18324a;
+        }
+        .agent-shell {
+            max-width: 1160px;
+            margin: 0 auto;
+            padding: 28px 14px 42px;
+        }
+        .agent-hero {
+            background: linear-gradient(135deg, #0f4f7b 0%, #1d79a9 48%, #2f90c7 100%);
+            color: #fff;
+            border-radius: 24px;
+            padding: 22px 24px;
+            box-shadow: 0 18px 48px rgba(13, 49, 77, 0.18);
+            margin-bottom: 18px;
+        }
+        .agent-hero h1 {
+            margin: 0 0 8px;
+            font-size: 28px;
+            font-weight: 800;
+        }
+        .agent-hero p {
+            margin: 0;
+            line-height: 1.8;
+            opacity: 0.94;
+        }
+        .agent-card {
+            background: rgba(255, 255, 255, 0.96);
+            border: 1px solid rgba(31, 83, 130, 0.08);
+            border-radius: 22px;
+            box-shadow: 0 16px 42px rgba(34, 72, 117, 0.08);
+            padding: 18px;
+            margin-bottom: 16px;
+        }
+        .agent-card-title {
+            font-size: 18px;
+            font-weight: 800;
+            margin-bottom: 10px;
+            color: #12385a;
+        }
+        .agent-muted {
+            color: #5d738b;
+            font-size: 13px;
+        }
+        .agent-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            gap: 14px;
+        }
+        .agent-stat {
+            background: linear-gradient(180deg, #ffffff 0%, #f7fbff 100%);
+            border-radius: 18px;
+            padding: 14px;
+            border: 1px solid rgba(19, 71, 110, 0.08);
+        }
+        .agent-stat-label {
+            font-size: 12px;
+            color: #68829a;
+            margin-bottom: 8px;
+        }
+        .agent-stat-value {
+            font-size: 24px;
+            font-weight: 800;
+            color: #12385a;
+        }
+        .agent-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .agent-item {
+            border: 1px solid rgba(17, 66, 103, 0.08);
+            border-radius: 18px;
+            padding: 14px;
+            background: #fff;
+        }
+        .agent-item-title {
+            font-size: 16px;
+            font-weight: 700;
+            color: #163252;
+        }
+        .agent-item-meta {
+            margin-top: 6px;
+            color: #5f738e;
+            font-size: 12px;
+            line-height: 1.8;
+        }
+        .agent-actions {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-top: 10px;
+        }
+        .agent-login {
+            max-width: 440px;
+            margin: 40px auto 0;
+        }
+        .agent-panel-hidden {
+            display: none;
+        }
+        .agent-top-bar {
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+            align-items: center;
+            flex-wrap: wrap;
+            margin-bottom: 14px;
+        }
+        .agent-badge {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 999px;
+            background: #dff3ff;
+            color: #14517d;
+            font-size: 12px;
+            font-weight: 700;
+        }
+        .agent-status-pill {
+            font-weight: 700;
+        }
+        @media (max-width: 700px) {
+            .agent-shell {
+                padding: 16px 10px 24px;
+            }
+            .agent-hero {
+                padding: 18px;
+                border-radius: 20px;
+            }
+            .agent-card {
+                border-radius: 18px;
+                padding: 14px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="agent-shell">
+        <div class="agent-hero">
+            <h1>لوحة وكيل الشحن</h1>
+            <p>سجّل دخولك كوكيل لإدارة وسائل الدفع الخاصة بك، متابعة الطلبات المرسلة إليك، واعتمادها مباشرة من رصيدك.</p>
+        </div>
+
+        <div id="agentLoginView" class="agent-login">
+            <div class="agent-card">
+                <div class="agent-card-title">تسجيل دخول الوكيل</div>
+                <div class="agent-muted" style="margin-bottom:12px;">استخدم اسم المستخدم وكلمة المرور اللذين أنشأهما لك صاحب الشات.</div>
+                <div class="form-group">
+                    <label>اسم المستخدم</label>
+                    <input id="agentLoginUsername" type="text" class="form-control" placeholder="username">
+                </div>
+                <div class="form-group">
+                    <label>كلمة المرور</label>
+                    <input id="agentLoginPassword" type="password" class="form-control" placeholder="كلمة المرور">
+                </div>
+                <button id="agentLoginBtn" class="btn btn-primary btn-block fa fa-sign-in"> تسجيل الدخول</button>
+                <div id="agentLoginMsg" class="agent-muted" style="margin-top:10px;"></div>
+            </div>
+        </div>
+
+        <div id="agentDashboardView" class="agent-panel-hidden">
+            <div class="agent-top-bar">
+                <div>
+                    <div id="agentDashName" class="agent-card-title" style="margin:0;"></div>
+                    <div id="agentDashMeta" class="agent-muted"></div>
+                </div>
+                <div class="agent-actions" style="margin-top:0;">
+                    <button id="agentRefreshBtn" class="btn btn-info fa fa-refresh"> تحديث</button>
+                    <button id="agentLogoutBtn" class="btn btn-danger fa fa-sign-out"> خروج</button>
+                </div>
+            </div>
+
+            <div class="agent-grid">
+                <div class="agent-stat">
+                    <div class="agent-stat-label">رصيدك الحالي</div>
+                    <div id="agentWalletBalance" class="agent-stat-value">0</div>
+                </div>
+                <div class="agent-stat">
+                    <div class="agent-stat-label">الطلبات المعلقة</div>
+                    <div id="agentPendingCount" class="agent-stat-value">0</div>
+                </div>
+                <div class="agent-stat">
+                    <div class="agent-stat-label">حالة المحفظة</div>
+                    <div id="agentWalletStatus" class="agent-stat-value" style="font-size:19px;">-</div>
+                </div>
+            </div>
+
+            <div class="agent-card" style="margin-top:16px;">
+                <div class="agent-card-title">وسائل الدفع الخاصة بك</div>
+                <div class="agent-muted" style="margin-bottom:12px;">هذه البيانات ستظهر للمستخدم عند اختياره لك أثناء طلب الشحن.</div>
+                <input type="hidden" id="agentMethodId" value="">
+                <div class="agent-grid">
+                    <div class="form-group">
+                        <label>اسم الوسيلة</label>
+                        <input id="agentMethodName" type="text" class="form-control" placeholder="مثال: تحويل بنكي أو فودافون كاش">
+                    </div>
+                    <div class="form-group">
+                        <label>اسم الحساب</label>
+                        <input id="agentMethodAccountName" type="text" class="form-control" placeholder="اسم المستفيد">
+                    </div>
+                    <div class="form-group">
+                        <label>المعرف أو الرقم</label>
+                        <input id="agentMethodIdentifier" type="text" class="form-control" placeholder="رقم الحساب أو المحفظة">
+                    </div>
+                    <div class="form-group">
+                        <label>ترتيب الظهور</label>
+                        <input id="agentMethodSortOrder" type="number" class="form-control" value="0">
+                    </div>
+                    <div class="form-group" style="grid-column:1/-1;">
+                        <label>تعليمات إضافية</label>
+                        <textarea id="agentMethodInstructions" class="form-control" rows="3" placeholder="أي ملاحظات يحتاجها المستخدم أثناء الدفع"></textarea>
+                    </div>
+                </div>
+                <div class="agent-actions">
+                    <button id="agentSaveMethodBtn" class="btn btn-success fa fa-save"> حفظ الوسيلة</button>
+                    <button id="agentResetMethodBtn" class="btn btn-default fa fa-times"> تفريغ</button>
+                </div>
+                <div id="agentMethodsList" class="agent-list" style="margin-top:14px;"></div>
+            </div>
+
+            <div class="agent-card">
+                <div class="agent-card-title">الطلبات المعلقة</div>
+                <div id="agentPendingOrders" class="agent-list"></div>
+            </div>
+
+            <div class="agent-card">
+                <div class="agent-card-title">آخر الطلبات</div>
+                <div id="agentRecentOrders" class="agent-list"></div>
+            </div>
+
+            <div class="agent-card">
+                <div class="agent-card-title">سجل الرصيد</div>
+                <div id="agentLedgerList" class="agent-list"></div>
+            </div>
+        </div>
+    </div>
+
+    <script src="/js/agent-topup.js?v=20260322-agent-panel-1"></script>
+</body>
+</html>

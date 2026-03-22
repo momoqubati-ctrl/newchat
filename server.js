@@ -61,6 +61,7 @@ const OwnerAgentTransfersRepoClass = require("./router/owner_agent_transfers_lis
 const CoinPackagesRepoClass = require("./router/coin_packages_list");
 const TopupOrdersRepoClass = require("./router/topup_orders_list");
 const TopupOrderEventsRepoClass = require("./router/topup_order_events_list");
+const AgentPaymentMethodsRepoClass = require("./router/agent_payment_methods_list");
 const db = new AppDataBase();
 const DbIndexEnsurer = new EnsureIndexes(db);
 const BotsRepo = new GetBots(db);
@@ -97,6 +98,7 @@ const OwnerAgentTransfersRepo = new OwnerAgentTransfersRepoClass(db);
 const CoinPackagesRepo = new CoinPackagesRepoClass(db);
 const TopupOrdersRepo = new TopupOrdersRepoClass(db);
 const TopupOrderEventsRepo = new TopupOrderEventsRepoClass(db);
+const AgentPaymentMethodsRepo = new AgentPaymentMethodsRepoClass(db);
 
 const myDate = new Date();
 const PORT = process.env.PORT || Config.Port;
@@ -119,6 +121,8 @@ const PRESENCE_TRACE_ENABLED = /^(1|true|yes)$/i.test(String(process.env.PRESENC
 const PRESENCE_TRACE_MATCH = String(process.env.PRESENCE_TRACE_MATCH || "").trim().toLowerCase();
 const SECRET_COINS_SESSION_TTL_MS = 10 * 60 * 1000;
 const SecretCoinsSessions = new Map();
+const AGENT_PANEL_SESSION_TTL_MS = 12 * 60 * 60 * 1000;
+const AgentPanelSessions = new Map();
 const SITE_MASTER_WALLET_SITE_ID = 1;
 const GIFT_RATE_LIMIT_WINDOW_MS = 15 * 1000;
 const GIFT_RATE_LIMIT_MAX = 6;
@@ -5058,6 +5062,7 @@ OwnerAgentTransfersRepo.createTable();
 CoinPackagesRepo.createTable();
 TopupOrdersRepo.createTable();
 TopupOrderEventsRepo.createTable();
+AgentPaymentMethodsRepo.createTable();
 
 var databaseIndexesEnsured = false;
 function ensureDatabaseIndexesSoon() {
@@ -5828,6 +5833,80 @@ function normalizeAgentDashboardRow(row) {
     };
 }
 
+function normalizeAgentPaymentMethodRow(row) {
+    if (!row) {
+        return null;
+    }
+    return {
+        id: parseInt(row.id, 10) || 0,
+        agent_id: parseInt(row.agent_id, 10) || 0,
+        method_name: String(row.method_name || ""),
+        account_name: String(row.account_name || ""),
+        account_identifier: String(row.account_identifier || ""),
+        instructions: String(row.instructions || ""),
+        is_active: !!row.is_active,
+        sort_order: parseInt(row.sort_order, 10) || 0,
+        created_at: parseInt(row.created_at, 10) || 0,
+        updated_at: parseInt(row.updated_at, 10) || 0
+    };
+}
+
+function buildAgentActorLabel(agentRow) {
+    if (!agentRow) {
+        return "";
+    }
+    const code = String(agentRow.code || "").trim();
+    const username = String(agentRow.username || "").trim();
+    const name = String(agentRow.name || "").trim();
+    return [code, username || name].filter(Boolean).join(" ").trim();
+}
+
+function buildAgentPanelSession(agentRow) {
+    const sid = "agent_" + Date.now() + "_" + crypto.randomBytes(12).toString("hex");
+    const expiresAt = Date.now() + AGENT_PANEL_SESSION_TTL_MS;
+    const sessionRow = {
+        sid: sid,
+        expiresAt: expiresAt,
+        agent: {
+            id: parseInt(agentRow && agentRow.id, 10) || 0,
+            code: String(agentRow && agentRow.code || ""),
+            name: String(agentRow && agentRow.name || ""),
+            username: String(agentRow && agentRow.username || ""),
+            phone: String(agentRow && agentRow.phone || ""),
+            country_code: normalizeCountryCode(agentRow && agentRow.country_code),
+            city: String(agentRow && agentRow.city || "")
+        }
+    };
+    AgentPanelSessions.set(sid, sessionRow);
+    return sessionRow;
+}
+
+function getValidAgentPanelSession(sidRaw) {
+    const sid = String(sidRaw || "").trim();
+    if (!sid) {
+        return null;
+    }
+    const row = AgentPanelSessions.get(sid);
+    if (!row) {
+        return null;
+    }
+    if (!row.expiresAt || row.expiresAt <= Date.now()) {
+        AgentPanelSessions.delete(sid);
+        return null;
+    }
+    return row;
+}
+
+function cleanupAgentPanelSessions() {
+    const now = Date.now();
+    AgentPanelSessions.forEach((row, sid) => {
+        if (!row || !row.expiresAt || row.expiresAt <= now) {
+            AgentPanelSessions.delete(sid);
+        }
+    });
+}
+setInterval(cleanupAgentPanelSessions, 60 * 1000);
+
 function normalizeTopupOrderStatus(input) {
     const value = String(input || "").trim().toLowerCase();
     if (value === "approved" || value === "rejected" || value === "cancelled") {
@@ -5926,11 +6005,30 @@ function emitTopupUserNotification(targetUser, message, nextCoins) {
 
 function getActiveTopupAgents() {
     return AgentsRepo.getAllWithWallets().then((rows) => {
-        return (Array.isArray(rows) ? rows : [])
+        const agents = (Array.isArray(rows) ? rows : [])
             .map(normalizeAgentDashboardRow)
             .filter((row) => {
                 return !!(row && row.id && row.status === "active" && row.wallet_status === "active" && row.can_receive_orders);
             });
+        const agentIds = agents.map((row) => row.id);
+        return AgentPaymentMethodsRepo.getByAgentIds(agentIds, true).then((methodsRows) => {
+            const grouped = {};
+            (Array.isArray(methodsRows) ? methodsRows : []).forEach((row) => {
+                const normalized = normalizeAgentPaymentMethodRow(row);
+                if (!normalized) {
+                    return;
+                }
+                const key = String(normalized.agent_id || "");
+                if (!grouped[key]) {
+                    grouped[key] = [];
+                }
+                grouped[key].push(normalized);
+            });
+            return agents.map((agent) => {
+                agent.payment_methods = grouped[String(agent.id || "")] || [];
+                return agent;
+            });
+        });
     });
 }
 
@@ -5952,6 +6050,52 @@ function getCoinTopupUserDashboard(userRow) {
             agents: Array.isArray(results[1]) ? results[1] : [],
             orders: (Array.isArray(results[2]) ? results[2] : []).map(normalizeTopupOrderRow).filter(Boolean)
         };
+    });
+}
+
+function getAgentPanelDashboard(agentRow) {
+    if (!agentRow || !agentRow.id) {
+        return Promise.resolve({
+            agent: null,
+            wallet: null,
+            paymentMethods: [],
+            pendingOrders: [],
+            recentOrders: [],
+            recentLedger: []
+        });
+    }
+    return Promise.all([
+        AgentsRepo.getByIdWithWallet(agentRow.id),
+        AgentPaymentMethodsRepo.getByAgentId(agentRow.id, false),
+        TopupOrdersRepo.getRecentByAgentId(agentRow.id, 25, "pending"),
+        TopupOrdersRepo.getRecentByAgentId(agentRow.id, 25, ""),
+        AgentWalletLedgerRepo.getRecentByAgentId(agentRow.id, 20)
+    ]).then((results) => {
+        return {
+            agent: normalizeAgentDashboardRow(results[0]),
+            wallet: results[0] ? {
+                balance_coins: Math.max(0, parseInt(results[0].wallet_balance_coins, 10) || 0),
+                reserved_coins: Math.max(0, parseInt(results[0].wallet_reserved_coins, 10) || 0),
+                status: normalizeAgentStatus(results[0].wallet_status || results[0].status)
+            } : null,
+            paymentMethods: (Array.isArray(results[1]) ? results[1] : []).map(normalizeAgentPaymentMethodRow).filter(Boolean),
+            pendingOrders: (Array.isArray(results[2]) ? results[2] : []).map(normalizeTopupOrderRow).filter(Boolean),
+            recentOrders: (Array.isArray(results[3]) ? results[3] : []).map(normalizeTopupOrderRow).filter(Boolean),
+            recentLedger: Array.isArray(results[4]) ? results[4] : []
+        };
+    });
+}
+
+function resolveActiveAgentPanelActor(agentId) {
+    return AgentsRepo.getByIdWithWallet(agentId).then((row) => {
+        const agent = normalizeAgentDashboardRow(row);
+        if (!agent || !agent.id) {
+            return null;
+        }
+        if (agent.status !== "active" || agent.wallet_status !== "active" || !agent.can_receive_orders) {
+            return null;
+        }
+        return agent;
     });
 }
 
@@ -6643,6 +6787,288 @@ function rejectTopupOrderAtomic(actor, orderIdRaw, reasonRaw) {
             old_status: "pending",
             new_status: "rejected",
             actor_type: "owner",
+            actor_id: actorLabel,
+            note: reason,
+            created_at: now
+        }, tx);
+        return {
+            order: normalizeTopupOrderRow(Object.assign({}, orderRow, {
+                status: "rejected",
+                processed_by: actorLabel,
+                processed_note: reason,
+                reject_reason: reason,
+                processed_at: now
+            })),
+            userRow: {
+                idreg: parseInt(orderRow.user_idreg, 10) || 0,
+                uid: String(orderRow.user_uid || ""),
+                topic: String(orderRow.user_topic || ""),
+                username: String(orderRow.user_username || "")
+            }
+        };
+    });
+}
+
+function saveAgentPaymentMethodAtomic(agentRow, payload) {
+    const methodId = parseInt(payload && payload.id, 10) || 0;
+    const methodName = normalizeAgentText(payload && payload.method_name, 255);
+    const accountName = normalizeAgentText(payload && payload.account_name, 255);
+    const accountIdentifier = normalizeAgentText(payload && payload.account_identifier, 255);
+    const instructions = normalizeAgentText(payload && payload.instructions, 500);
+    const sortOrder = parseInt(payload && payload.sort_order, 10) || 0;
+    const isActive = payload && payload.is_active != null
+        ? !/^(0|false|no)$/i.test(String(payload.is_active || ""))
+        : true;
+    if (!agentRow || !agentRow.id) {
+        const err = new Error("AGENT_NOT_FOUND");
+        err.code = "AGENT_NOT_FOUND";
+        return Promise.reject(err);
+    }
+    if (!methodName) {
+        const err = new Error("AGENT_PAYMENT_METHOD_NAME_REQUIRED");
+        err.code = "AGENT_PAYMENT_METHOD_NAME_REQUIRED";
+        return Promise.reject(err);
+    }
+    if (!accountIdentifier) {
+        const err = new Error("AGENT_PAYMENT_METHOD_ACCOUNT_REQUIRED");
+        err.code = "AGENT_PAYMENT_METHOD_ACCOUNT_REQUIRED";
+        return Promise.reject(err);
+    }
+    return db.transaction(async (tx) => {
+        const now = Date.now();
+        let currentId = methodId;
+        if (currentId > 0) {
+            const existing = await tx.get("SELECT * FROM agent_payment_methods WHERE id = ? FOR UPDATE", [currentId]);
+            if (!existing || parseInt(existing.agent_id, 10) !== parseInt(agentRow.id, 10)) {
+                const err = new Error("AGENT_PAYMENT_METHOD_NOT_FOUND");
+                err.code = "AGENT_PAYMENT_METHOD_NOT_FOUND";
+                throw err;
+            }
+            await AgentPaymentMethodsRepo.update({
+                id: currentId,
+                method_name: methodName,
+                account_name: accountName,
+                account_identifier: accountIdentifier,
+                instructions: instructions,
+                is_active: isActive,
+                sort_order: sortOrder,
+                updated_at: now
+            }, tx);
+        } else {
+            const created = await AgentPaymentMethodsRepo.create({
+                agent_id: agentRow.id,
+                method_name: methodName,
+                account_name: accountName,
+                account_identifier: accountIdentifier,
+                instructions: instructions,
+                is_active: isActive,
+                sort_order: sortOrder,
+                created_at: now,
+                updated_at: now
+            }, tx);
+            currentId = created && created.id ? created.id : 0;
+        }
+        const row = await AgentPaymentMethodsRepo.getById(currentId, tx);
+        return normalizeAgentPaymentMethodRow(row);
+    });
+}
+
+function updateAgentPaymentMethodStatusAtomic(agentRow, methodIdRaw, isActiveRaw) {
+    const methodId = parseInt(methodIdRaw, 10) || 0;
+    const isActive = !/^(0|false|no)$/i.test(String(isActiveRaw || ""));
+    if (!agentRow || !agentRow.id) {
+        const err = new Error("AGENT_NOT_FOUND");
+        err.code = "AGENT_NOT_FOUND";
+        return Promise.reject(err);
+    }
+    if (methodId < 1) {
+        const err = new Error("AGENT_PAYMENT_METHOD_ID_INVALID");
+        err.code = "AGENT_PAYMENT_METHOD_ID_INVALID";
+        return Promise.reject(err);
+    }
+    return db.transaction(async (tx) => {
+        const existing = await tx.get("SELECT * FROM agent_payment_methods WHERE id = ? FOR UPDATE", [methodId]);
+        if (!existing || parseInt(existing.agent_id, 10) !== parseInt(agentRow.id, 10)) {
+            const err = new Error("AGENT_PAYMENT_METHOD_NOT_FOUND");
+            err.code = "AGENT_PAYMENT_METHOD_NOT_FOUND";
+            throw err;
+        }
+        await AgentPaymentMethodsRepo.updateStatus({
+            id: methodId,
+            is_active: isActive,
+            updated_at: Date.now()
+        }, tx);
+        const row = await AgentPaymentMethodsRepo.getById(methodId, tx);
+        return normalizeAgentPaymentMethodRow(row);
+    });
+}
+
+function approveTopupOrderByAgentAtomic(agentRow, orderIdRaw, noteRaw) {
+    const orderId = parseInt(orderIdRaw, 10) || 0;
+    const processedNote = normalizeAgentText(noteRaw, 500);
+    if (!agentRow || !agentRow.id) {
+        const err = new Error("AGENT_NOT_FOUND");
+        err.code = "AGENT_NOT_FOUND";
+        return Promise.reject(err);
+    }
+    if (orderId < 1) {
+        const err = new Error("TOPUP_ORDER_ID_INVALID");
+        err.code = "TOPUP_ORDER_ID_INVALID";
+        return Promise.reject(err);
+    }
+    const txid = makeCoinTxId("agent_topup");
+    return db.transaction(async (tx) => {
+        const orderRow = await tx.get("SELECT * FROM topup_orders WHERE id = ? FOR UPDATE", [orderId]);
+        if (!orderRow || parseInt(orderRow.agent_id, 10) !== parseInt(agentRow.id, 10)) {
+            const err = new Error("TOPUP_ORDER_NOT_FOUND");
+            err.code = "TOPUP_ORDER_NOT_FOUND";
+            throw err;
+        }
+        if (normalizeTopupOrderStatus(orderRow.status) !== "pending") {
+            const err = new Error("TOPUP_ORDER_NOT_PENDING");
+            err.code = "TOPUP_ORDER_NOT_PENDING";
+            throw err;
+        }
+        const walletRow = await tx.get("SELECT * FROM agent_wallets WHERE agent_id = ? FOR UPDATE", [parseInt(agentRow.id, 10) || 0]);
+        if (!walletRow) {
+            const err = new Error("AGENT_WALLET_NOT_FOUND");
+            err.code = "AGENT_WALLET_NOT_FOUND";
+            throw err;
+        }
+        const userRow = await tx.get("SELECT idreg,uid,topic,username,coins FROM users WHERE idreg = ? FOR UPDATE", [parseInt(orderRow.user_idreg, 10) || 0]);
+        if (!userRow) {
+            const err = new Error("TOPUP_USER_NOT_FOUND");
+            err.code = "TOPUP_USER_NOT_FOUND";
+            throw err;
+        }
+        const coinsAmount = Math.max(0, parseInt(orderRow.package_coins, 10) || 0);
+        if (coinsAmount < 1) {
+            const err = new Error("TOPUP_PACKAGE_COINS_REQUIRED");
+            err.code = "TOPUP_PACKAGE_COINS_REQUIRED";
+            throw err;
+        }
+        const agentBefore = Math.max(0, parseInt(walletRow.balance_coins, 10) || 0);
+        if (agentBefore < coinsAmount) {
+            const err = new Error("AGENT_WALLET_INSUFFICIENT");
+            err.code = "AGENT_WALLET_INSUFFICIENT";
+            throw err;
+        }
+        const userBefore = Math.max(0, parseInt(userRow.coins, 10) || 0);
+        const agentAfter = agentBefore - coinsAmount;
+        const userAfter = userBefore + coinsAmount;
+        const actorLabel = buildAgentActorLabel(agentRow);
+        const now = Date.now();
+        await tx.run(
+            "UPDATE agent_wallets SET balance_coins = ?, updated_at = ? WHERE agent_id = ?",
+            [agentAfter, now, parseInt(agentRow.id, 10) || 0]
+        );
+        await tx.run("UPDATE users SET coins = ? WHERE idreg = ?", [userAfter, parseInt(orderRow.user_idreg, 10) || 0]);
+        await tx.run(
+            "UPDATE topup_orders SET status = ?, processed_by = ?, processed_note = ?, reject_reason = '', processed_at = ? WHERE id = ?",
+            ["approved", actorLabel, processedNote, now, orderId]
+        );
+        await TopupOrderEventsRepo.create({
+            order_id: orderId,
+            order_no: String(orderRow.order_no || ""),
+            event_type: "approved",
+            old_status: "pending",
+            new_status: "approved",
+            actor_type: "agent",
+            actor_id: actorLabel,
+            note: processedNote,
+            created_at: now
+        }, tx);
+        await AgentWalletLedgerRepo.create({
+            txid: txid,
+            agent_id: parseInt(agentRow.id, 10) || 0,
+            event_type: "topup_order_sale",
+            amount: -coinsAmount,
+            before_balance: agentBefore,
+            after_balance: agentAfter,
+            actor_type: "agent",
+            actor_id: actorLabel,
+            counterparty_type: "user",
+            counterparty_id: String(orderRow.user_idreg || ""),
+            note: "order " + String(orderRow.order_no || "") + (processedNote ? (" | " + processedNote) : ""),
+            reference_table: "topup_orders",
+            reference_id: orderId,
+            created_at: now
+        }, tx);
+        await CoinLedgerRepo.create({
+            txid: txid,
+            event_type: "topup_order_receive",
+            actor_uid: "",
+            actor_idreg: 0,
+            user_uid: String(userRow.uid || ""),
+            user_idreg: parseInt(userRow.idreg, 10) || 0,
+            counterparty_uid: "",
+            counterparty_idreg: 0,
+            amount: coinsAmount,
+            before_balance: userBefore,
+            after_balance: userAfter,
+            gift_file: "",
+            note: "topup order " + String(orderRow.order_no || "") + " via agent #" + String(agentRow.id || ""),
+            ip: "",
+            created_at: now
+        }, tx);
+        return {
+            order: normalizeTopupOrderRow(Object.assign({}, orderRow, {
+                status: "approved",
+                processed_by: actorLabel,
+                processed_note: processedNote,
+                reject_reason: "",
+                processed_at: now
+            })),
+            userRow: {
+                idreg: parseInt(userRow.idreg, 10) || 0,
+                uid: String(userRow.uid || ""),
+                topic: String(userRow.topic || ""),
+                username: String(userRow.username || "")
+            },
+            userAfter: userAfter,
+            agentAfter: agentAfter
+        };
+    });
+}
+
+function rejectTopupOrderByAgentAtomic(agentRow, orderIdRaw, reasonRaw) {
+    const orderId = parseInt(orderIdRaw, 10) || 0;
+    const reason = normalizeAgentText(reasonRaw, 500);
+    if (!agentRow || !agentRow.id) {
+        const err = new Error("AGENT_NOT_FOUND");
+        err.code = "AGENT_NOT_FOUND";
+        return Promise.reject(err);
+    }
+    if (orderId < 1) {
+        const err = new Error("TOPUP_ORDER_ID_INVALID");
+        err.code = "TOPUP_ORDER_ID_INVALID";
+        return Promise.reject(err);
+    }
+    return db.transaction(async (tx) => {
+        const orderRow = await tx.get("SELECT * FROM topup_orders WHERE id = ? FOR UPDATE", [orderId]);
+        if (!orderRow || parseInt(orderRow.agent_id, 10) !== parseInt(agentRow.id, 10)) {
+            const err = new Error("TOPUP_ORDER_NOT_FOUND");
+            err.code = "TOPUP_ORDER_NOT_FOUND";
+            throw err;
+        }
+        if (normalizeTopupOrderStatus(orderRow.status) !== "pending") {
+            const err = new Error("TOPUP_ORDER_NOT_PENDING");
+            err.code = "TOPUP_ORDER_NOT_PENDING";
+            throw err;
+        }
+        const actorLabel = buildAgentActorLabel(agentRow);
+        const now = Date.now();
+        await tx.run(
+            "UPDATE topup_orders SET status = ?, processed_by = ?, processed_note = ?, reject_reason = ?, processed_at = ? WHERE id = ?",
+            ["rejected", actorLabel, reason, reason, now, orderId]
+        );
+        await TopupOrderEventsRepo.create({
+            order_id: orderId,
+            order_no: String(orderRow.order_no || ""),
+            event_type: "rejected",
+            old_status: "pending",
+            new_status: "rejected",
+            actor_type: "agent",
             actor_id: actorLabel,
             note: reason,
             created_at: now
@@ -8600,6 +9026,214 @@ app.get("/wallet/topup.nd", function (req, res) {
         console.log(error);
         res.status(500).json({ err: true, msg: "Server Error" });
     }
+});
+
+app.get("/agent/topup.nd", function (req, res) {
+    try {
+        const cmd = String(req.query.cmd || "").trim().toLowerCase();
+        if (!cmd) {
+            res.json({ err: true, msg: "cmd is required" });
+            return;
+        }
+        if (cmd === "login") {
+            const username = String(req.query.username || "").trim().toLowerCase();
+            const password = String(req.query.password || "");
+            if (!username || !password) {
+                res.json({ err: true, msg: "اسم المستخدم وكلمة المرور مطلوبان" });
+                return;
+            }
+            AgentsRepo.getByUsername(username).then((agentRow) => {
+                if (!agentRow || !agentRow.id || !agentRow.password_hash || !passwordHash.verify(password, agentRow.password_hash)) {
+                    res.json({ err: true, msg: "بيانات الدخول غير صحيحة" });
+                    return;
+                }
+                resolveActiveAgentPanelActor(agentRow.id).then((agentActor) => {
+                    if (!agentActor) {
+                        res.json({ err: true, msg: "حساب الوكيل غير مفعل حالياً" });
+                        return;
+                    }
+                    const sessionRow = buildAgentPanelSession(agentActor);
+                    res.json({
+                        err: false,
+                        msg: "تم تسجيل الدخول بنجاح",
+                        session: {
+                            sid: sessionRow.sid,
+                            ttlMs: AGENT_PANEL_SESSION_TTL_MS,
+                            expiresAt: sessionRow.expiresAt
+                        },
+                        data: sessionRow.agent
+                    });
+                }).catch((error) => {
+                    console.log(error);
+                    res.json({ err: true, msg: "تعذر تسجيل الدخول" });
+                });
+            }).catch((error) => {
+                console.log(error);
+                res.json({ err: true, msg: "تعذر تسجيل الدخول" });
+            });
+            return;
+        }
+
+        if (cmd === "logout") {
+            const sid = String(req.query.sid || "").trim();
+            if (sid) {
+                AgentPanelSessions.delete(sid);
+            }
+            res.json({ err: false, msg: "logged_out" });
+            return;
+        }
+
+        const sessionRow = getValidAgentPanelSession(req.query.sid);
+        if (!sessionRow || !sessionRow.agent || !sessionRow.agent.id) {
+            res.json({ err: true, msg: "انتهت الجلسة، سجل دخول من جديد" });
+            return;
+        }
+        sessionRow.expiresAt = Date.now() + AGENT_PANEL_SESSION_TTL_MS;
+        resolveActiveAgentPanelActor(sessionRow.agent.id).then((agentActor) => {
+            if (!agentActor) {
+                AgentPanelSessions.delete(sessionRow.sid);
+                res.json({ err: true, msg: "حساب الوكيل غير مفعل حالياً" });
+                return;
+            }
+            sessionRow.agent = agentActor;
+            AgentPanelSessions.set(sessionRow.sid, sessionRow);
+
+            if (cmd === "dashboard") {
+                getAgentPanelDashboard(agentActor).then((snapshot) => {
+                    res.json({
+                        err: false,
+                        session: { expiresAt: sessionRow.expiresAt, ttlMs: AGENT_PANEL_SESSION_TTL_MS },
+                        data: snapshot
+                    });
+                }).catch((error) => {
+                    console.log(error);
+                    res.json({ err: true, msg: "تعذر تحميل لوحة الوكيل" });
+                });
+                return;
+            }
+
+            if (cmd === "payment_method_save") {
+                let payload = null;
+                try {
+                    payload = JSON.parse(req.query.data || "{}");
+                } catch (e) {
+                    payload = null;
+                }
+                if (!payload || typeof payload !== "object") {
+                    res.json({ err: true, msg: "بيانات وسيلة الدفع غير صالحة" });
+                    return;
+                }
+                saveAgentPaymentMethodAtomic(agentActor, payload).then((row) => {
+                    res.json({
+                        err: false,
+                        msg: "تم حفظ وسيلة الدفع",
+                        session: { expiresAt: sessionRow.expiresAt, ttlMs: AGENT_PANEL_SESSION_TTL_MS },
+                        data: row
+                    });
+                }).catch((err) => {
+                    console.log(err);
+                    if (err && err.code === "AGENT_PAYMENT_METHOD_NAME_REQUIRED") {
+                        res.json({ err: true, msg: "اسم وسيلة الدفع مطلوب" });
+                        return;
+                    }
+                    if (err && err.code === "AGENT_PAYMENT_METHOD_ACCOUNT_REQUIRED") {
+                        res.json({ err: true, msg: "رقم الحساب أو المعرف مطلوب" });
+                        return;
+                    }
+                    if (err && err.code === "AGENT_PAYMENT_METHOD_NOT_FOUND") {
+                        res.json({ err: true, msg: "وسيلة الدفع غير موجودة" });
+                        return;
+                    }
+                    res.json({ err: true, msg: "تعذر حفظ وسيلة الدفع" });
+                });
+                return;
+            }
+
+            if (cmd === "payment_method_toggle") {
+                updateAgentPaymentMethodStatusAtomic(agentActor, req.query.id, req.query.active).then((row) => {
+                    res.json({
+                        err: false,
+                        msg: "تم تحديث حالة وسيلة الدفع",
+                        session: { expiresAt: sessionRow.expiresAt, ttlMs: AGENT_PANEL_SESSION_TTL_MS },
+                        data: row
+                    });
+                }).catch((err) => {
+                    console.log(err);
+                    if (err && err.code === "AGENT_PAYMENT_METHOD_NOT_FOUND") {
+                        res.json({ err: true, msg: "وسيلة الدفع غير موجودة" });
+                        return;
+                    }
+                    res.json({ err: true, msg: "تعذر تحديث حالة وسيلة الدفع" });
+                });
+                return;
+            }
+
+            if (cmd === "order_approve") {
+                approveTopupOrderByAgentAtomic(agentActor, req.query.id, req.query.note).then((result) => {
+                    applyCoinsToOnlineUser(result.userRow, result.userAfter);
+                    emitTopupUserNotification(result.userRow, "تم اعتماد طلب الشحن رقم " + String(result.order.order_no || ""), result.userAfter);
+                    res.json({
+                        err: false,
+                        msg: "تم اعتماد طلب الشحن",
+                        session: { expiresAt: sessionRow.expiresAt, ttlMs: AGENT_PANEL_SESSION_TTL_MS },
+                        data: result.order
+                    });
+                }).catch((err) => {
+                    console.log(err);
+                    if (err && err.code === "TOPUP_ORDER_NOT_FOUND") {
+                        res.json({ err: true, msg: "طلب الشحن غير موجود" });
+                        return;
+                    }
+                    if (err && err.code === "TOPUP_ORDER_NOT_PENDING") {
+                        res.json({ err: true, msg: "الطلب لم يعد معلقاً" });
+                        return;
+                    }
+                    if (err && err.code === "AGENT_WALLET_INSUFFICIENT") {
+                        res.json({ err: true, msg: "رصيدك غير كاف لاعتماد هذا الطلب" });
+                        return;
+                    }
+                    res.json({ err: true, msg: "تعذر اعتماد الطلب" });
+                });
+                return;
+            }
+
+            if (cmd === "order_reject") {
+                rejectTopupOrderByAgentAtomic(agentActor, req.query.id, req.query.reason).then((result) => {
+                    emitTopupUserNotification(result.userRow, "تم رفض طلب الشحن رقم " + String(result.order.order_no || "") + (result.order.reject_reason ? (" | " + result.order.reject_reason) : ""), null);
+                    res.json({
+                        err: false,
+                        msg: "تم رفض طلب الشحن",
+                        session: { expiresAt: sessionRow.expiresAt, ttlMs: AGENT_PANEL_SESSION_TTL_MS },
+                        data: result.order
+                    });
+                }).catch((err) => {
+                    console.log(err);
+                    if (err && err.code === "TOPUP_ORDER_NOT_FOUND") {
+                        res.json({ err: true, msg: "طلب الشحن غير موجود" });
+                        return;
+                    }
+                    if (err && err.code === "TOPUP_ORDER_NOT_PENDING") {
+                        res.json({ err: true, msg: "الطلب لم يعد معلقاً" });
+                        return;
+                    }
+                    res.json({ err: true, msg: "تعذر رفض الطلب" });
+                });
+                return;
+            }
+
+            res.json({ err: true, msg: "cmd غير مدعوم" });
+        }).catch((error) => {
+            console.log(error);
+            res.json({ err: true, msg: "تعذر التحقق من حساب الوكيل" });
+        });
+    } catch (error) {
+        console.log(error);
+        res.status(500).json({ err: true, msg: "Server Error" });
+    }
+});
+
+app.get("/agent/topup", function (req, res) {
+    res.redirect("/agent-topup.html");
 });
 
 app.get("/health", function (req, res) {

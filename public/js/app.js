@@ -280,7 +280,27 @@ function renderCoinTopupPackages() {
                 agentMeta.text("اختر الوكيل المناسب لهذه الباقة.");
                 return;
             }
-            agentMeta.text("الوكيل: " + (agent.name || "-") + (agent.phone ? (" | " + agent.phone) : "") + (agent.city ? (" | " + agent.city) : ""));
+            var methods = $.isArray(agent.payment_methods) ? agent.payment_methods : [];
+            var lines = [];
+            lines.push("الوكيل: " + (agent.name || "-") + (agent.phone ? (" | " + agent.phone) : "") + (agent.city ? (" | " + agent.city) : ""));
+            if (methods.length) {
+                $.each(methods, function (_, method) {
+                    var text = (method.method_name || "وسيلة دفع");
+                    if (method.account_name) {
+                        text += " | " + method.account_name;
+                    }
+                    if (method.account_identifier) {
+                        text += " | " + method.account_identifier;
+                    }
+                    if (method.instructions) {
+                        text += " | " + method.instructions;
+                    }
+                    lines.push(text);
+                });
+            } else {
+                lines.push("لا توجد وسائل دفع مضافة لهذا الوكيل حتى الآن.");
+            }
+            agentMeta.html(escapeHtml(lines.join("\n")).replace(/\n/g, "<br>"));
         };
         select.on("change", renderAgentMeta);
         button.on("click", function () {

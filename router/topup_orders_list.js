@@ -107,6 +107,22 @@ class TopupOrdersRepo {
             [String(userUid || "")]
         );
     }
+
+    getRecentByAgentId(agentId, limit, status) {
+        const lim = Math.min(200, Math.max(1, parseInt(limit, 10) || 20));
+        const aid = parseInt(agentId, 10) || 0;
+        const safeStatus = String(status || "").trim().toLowerCase();
+        if (safeStatus) {
+            return this.dao.all(
+                `SELECT * FROM topup_orders WHERE agent_id = ? AND status = ? ORDER BY id DESC LIMIT ${lim}`,
+                [aid, safeStatus]
+            );
+        }
+        return this.dao.all(
+            `SELECT * FROM topup_orders WHERE agent_id = ? ORDER BY id DESC LIMIT ${lim}`,
+            [aid]
+        );
+    }
 }
 
 module.exports = TopupOrdersRepo;
