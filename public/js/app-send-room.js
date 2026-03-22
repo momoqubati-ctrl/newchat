@@ -1,7 +1,6 @@
 var pendingRoomMsgAcks = Object.create(null);
 var pendingRoomMsgAckOrder = [];
 var pendingRoomLocalEchoes = Object.create(null);
-var ROOM_PENDING_ECHO_DELAY_MS = 120;
 var ROOM_LATENCY_COMPONENT_TOLERANCE_MS = 50;
 window.__roomMsgLatencyDebugEnabled = window.__roomMsgLatencyDebugEnabled === true;
 
@@ -42,18 +41,6 @@ function logRoomMessageLatency(result) {
         parts.push("server->client=" + result.serverToClientMs + "ms");
     }
     console.log(parts.join(" | "), result);
-}
-
-function getPendingRoomLocalEchoDelayMs() {
-    var stats = window.__roomMsgLatencyStats;
-    if (!stats || !stats.count) {
-        return ROOM_PENDING_ECHO_DELAY_MS;
-    }
-    var averageMs = Math.round((stats.totalMs || 0) / Math.max(1, stats.count));
-    if (!isFinite(averageMs) || averageMs <= 0) {
-        return ROOM_PENDING_ECHO_DELAY_MS;
-    }
-    return Math.max(90, Math.min(220, Math.round(averageMs * 0.45)));
 }
 
 function scheduleRoomMessageSend(callback) {
@@ -123,24 +110,25 @@ function createRoomMessageTraceMeta(msg) {
         _cts: cts
     };
 }
+
 function normalizeRoomMessageMode(mode) {
     return String(mode || "").toLowerCase() === "local" ? "local" : "real";
 }
+
 function getCurrentRoomMessageMode(roomId) {
     var room = typeof getroom === "function" ? getroom(roomId || myroom) : null;
     return normalizeRoomMessageMode(room && room.message_mode);
 }
+
 function shouldUseOptimisticRoomEcho(roomId) {
     return getCurrentRoomMessageMode(roomId) === "local";
 }
+
 function removePendingRoomLocalEcho(cid) {
     var pending = pendingRoomLocalEchoes[cid];
     if (!pending) {
         $(".room-local-pending[data-cid='" + cid + "']").remove();
         return;
-    }
-    if (pending.delayId) {
-        clearTimeout(pending.delayId);
     }
     if (pending.timeoutId) {
         clearTimeout(pending.timeoutId);
@@ -152,13 +140,11 @@ function removePendingRoomLocalEcho(cid) {
     }
     delete pendingRoomLocalEchoes[cid];
 }
+
 function finalizePendingRoomLocalEcho(cid, confirmedEl) {
     var pending = pendingRoomLocalEchoes[cid];
     if (!pending) {
         return false;
-    }
-    if (pending.delayId) {
-        clearTimeout(pending.delayId);
     }
     if (pending.timeoutId) {
         clearTimeout(pending.timeoutId);
@@ -173,10 +159,12 @@ function finalizePendingRoomLocalEcho(cid, confirmedEl) {
     delete pendingRoomLocalEchoes[cid];
     return true;
 }
+
 function hasRenderedPendingRoomLocalEcho(cid) {
     var pending = pendingRoomLocalEchoes[cid];
     return !!(pending && pending.el && pending.el.length);
 }
+
 function markPendingRoomLocalEchoFailed(cid) {
     var pending = pendingRoomLocalEchoes[cid];
     if (!pending || !pending.el || !pending.el.length) {
@@ -185,21 +173,23 @@ function markPendingRoomLocalEchoFailed(cid) {
     pending.el.css({
         border: "1px solid #d9534f"
     });
-    pending.el.find(".u-msg").append('<div class="room-local-failed" style="margin-top:4px;color:#b94a48;font-size:11px;">تعذر تأكيد الإرسال من السيرفر</div>');
+    pending.el.find(".u-msg").append('<div class="room-local-failed" style="margin-top:4px;color:#b94a48;font-size:11px;">طھط¹ط°ط± طھط£ظƒظٹط¯ ط§ظ„ط¥ط±ط³ط§ظ„ ظ…ظ† ط§ظ„ط³ظٹط±ظپط±</div>');
 }
+
 function decoratePendingRoomLocalEcho(rendered, cid) {
     if (!rendered || !rendered.length) {
         return;
     }
     rendered.addClass("room-local-pending").attr("data-cid", cid);
-    rendered.find(".u-msg").prepend('<span class="room-local-pending-note" style="display:inline-block;margin-left:6px;color:rgba(49,112,143,.42);font-size:12px;vertical-align:middle;"><i class="fa fa-clock-o" title="بانتظار تأكيد السيرفر"></i></span>');
+    rendered.find(".u-msg").prepend('<span class="room-local-pending-note" style="display:inline-block;margin-left:6px;color:rgba(49,112,143,.42);font-size:12px;vertical-align:middle;"><i class="fa fa-clock-o" title="ط¨ط§ظ†طھط¸ط§ط± طھط£ظƒظٹط¯ ط§ظ„ط³ظٹط±ظپط±"></i></span>');
     if (power.delmsg && !rendered.find(".room-local-delete-placeholder").length) {
-        rendered.append('<div title="بانتظار تأكيد الإرسال" style="display:inline-flex;margin-top:-40px;padding:4px;top:0px;right:-34px;opacity:.38;pointer-events:none;" class="btn minix btn-primary fa fa-times fr room-local-delete-placeholder">&nbsp;</div>');
+        rendered.append('<div title="ط¨ط§ظ†طھط¸ط§ط± طھط£ظƒظٹط¯ ط§ظ„ط¥ط±ط³ط§ظ„" style="display:inline-flex;margin-top:-40px;padding:4px;top:0px;right:-34px;opacity:.38;pointer-events:none;" class="btn minix btn-primary fa fa-times fr room-local-delete-placeholder">&nbsp;</div>');
     }
 }
-function renderPendingRoomLocalEcho(msg, traceMeta) {
+
+function buildPendingRoomLocalEchoData(msg, traceMeta) {
     var me = typeof getuser === "function" ? getuser(myid) : null;
-    var pendingData = {
+    return {
         _cid: traceMeta._cid,
         _cts: traceMeta._cts,
         uid: myid,
@@ -211,70 +201,11 @@ function renderPendingRoomLocalEcho(msg, traceMeta) {
         msg: toEnglishDigits(msg),
         t: Date.now(),
         reply: isreplydone || null
-    };
-    var rendered = AddMsg("#d2", pendingData);
-    if (rendered && rendered.length) {
-        rendered.addClass("room-local-pending").attr("data-cid", traceMeta._cid);
-        rendered.find(".u-msg").prepend('<span class="room-local-pending-note" style="display:inline-block;margin-left:6px;color:rgba(49,112,143,.42);font-size:12px;vertical-align:middle;"><i class="fa fa-clock-o" title="بانتظار تأكيد السيرفر"></i></span>');
-    }
-    pendingRoomLocalEchoes[traceMeta._cid] = {
-        el: rendered,
-        createdAt: Date.now(),
-        timeoutId: setTimeout(function () {
-            markPendingRoomLocalEchoFailed(traceMeta._cid);
-        }, 15000)
     };
 }
 
 function renderPendingRoomLocalEcho(msg, traceMeta) {
-    pendingRoomLocalEchoes[traceMeta._cid] = {
-        el: null,
-        createdAt: Date.now(),
-        delayId: setTimeout(function () {
-            var pending = pendingRoomLocalEchoes[traceMeta._cid];
-            if (!pending) {
-                return;
-            }
-            var me = typeof getuser === "function" ? getuser(myid) : null;
-            var pendingData = {
-                _cid: traceMeta._cid,
-                _cts: traceMeta._cts,
-                uid: myid,
-                topic: me && me.topic ? me.topic : "",
-                pic: me && me.pic ? me.pic : "",
-                ucol: me && me.ucol ? me.ucol : "#000",
-                bg: me && me.bg ? me.bg : "",
-                mcol: me && me.mcol ? me.mcol : "",
-                msg: toEnglishDigits(msg),
-                t: Date.now(),
-                reply: isreplydone || null
-            };
-            var rendered = AddMsg("#d2", pendingData);
-            decoratePendingRoomLocalEcho(rendered, traceMeta._cid);
-            pending.el = rendered;
-            pending.delayId = null;
-        }, getPendingRoomLocalEchoDelayMs()),
-        timeoutId: setTimeout(function () {
-            markPendingRoomLocalEchoFailed(traceMeta._cid);
-        }, 15000)
-    };
-}
-var renderPendingRoomLocalEchoImmediate = function (msg, traceMeta) {
-    var me = typeof getuser === "function" ? getuser(myid) : null;
-    var pendingData = {
-        _cid: traceMeta._cid,
-        _cts: traceMeta._cts,
-        uid: myid,
-        topic: me && me.topic ? me.topic : "",
-        pic: me && me.pic ? me.pic : "",
-        ucol: me && me.ucol ? me.ucol : "#000",
-        bg: me && me.bg ? me.bg : "",
-        mcol: me && me.mcol ? me.mcol : "",
-        msg: toEnglishDigits(msg),
-        t: Date.now(),
-        reply: isreplydone || null
-    };
-    var rendered = AddMsg("#d2", pendingData);
+    var rendered = AddMsg("#d2", buildPendingRoomLocalEchoData(msg, traceMeta));
     decoratePendingRoomLocalEcho(rendered, traceMeta._cid);
     pendingRoomLocalEchoes[traceMeta._cid] = {
         el: rendered,
@@ -283,8 +214,8 @@ var renderPendingRoomLocalEchoImmediate = function (msg, traceMeta) {
             markPendingRoomLocalEchoFailed(traceMeta._cid);
         }, 15000)
     };
-};
-renderPendingRoomLocalEcho = renderPendingRoomLocalEchoImmediate;
+    return rendered;
+}
 
 function resolvePendingRoomMsgAck(data) {
     prunePendingRoomMsgAcks();
