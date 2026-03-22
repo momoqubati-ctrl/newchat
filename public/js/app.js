@@ -57,6 +57,13 @@
 var lastPresenceMarkedRoomId = null;
 var lastPresenceMarkedUsers = {};
 var lastUsersSortSignature = "";
+var queuedUserUiUpdates = Object.create(null);
+var queuedUserUiUpdateFlags = Object.create(null);
+var queuedUserUiOrder = [];
+var queuedUserUiFlushHandle = 0;
+var presenceUserCardSignatureCache = Object.create(null);
+var presenceUserChatSignatureCache = Object.create(null);
+var presenceSelfSignatureCache = "";
     
 var stor;
 var xxp = [];
@@ -5466,7 +5473,60 @@ function applyPresenceCardMeta(card, user) {
         youtubeEl.hide().removeAttr("title").off("click");
     }
 }
-function updateu(id, uuu) {
+function buildPresenceUserCardSignature(u, computed) {
+    return [
+        computed.stat,
+        computed.ico,
+        computed.them,
+        computed.cover,
+        String(u.topic || ""),
+        String(u.msg || ""),
+        String(u.pic || ""),
+        String(u.bg || ""),
+        String(u.ucol || ""),
+        String(u.co || ""),
+        String(u.yp || ""),
+        String(u.idreg || ""),
+        String(u.power || ""),
+        String(u.site_badge_id || u.siteBadgeId || ""),
+        String(u.site_badge || u.siteBadge || ""),
+        String(getGiftIco(u) || ""),
+        u.offline === true ? "1" : "0",
+        String(parseInt(u.stat, 10) || 0),
+        u.s ? "1" : "0",
+        u.meiut ? "1" : "0",
+        ismuted(u) ? "1" : "0",
+        String((power && power.rank) || 0)
+    ].join("\u001f");
+}
+function buildPresenceUserChatSignature(u, computed) {
+    return [
+        computed.stat,
+        computed.ico,
+        computed.them,
+        String(u.topic || ""),
+        String(u.bg || ""),
+        String(u.ucol || ""),
+        String(u.pic || ""),
+        String(u.site_badge_id || u.siteBadgeId || ""),
+        String(u.site_badge || u.siteBadge || ""),
+        String(getGiftIco(u) || "")
+    ].join("\u001f");
+}
+function buildPresenceSelfSignature(u) {
+    return [
+        String(u.pic || ""),
+        String(u.pich || ""),
+        String(u.topic || ""),
+        String(u.msg || ""),
+        String(u.ucol || ""),
+        String(u.mcol || ""),
+        String(u.bg || ""),
+        String(u.yp || ""),
+        String(u.coin || 0)
+    ].join("\u001f");
+}
+function renderUserUiNow(id, uuu) {
     var u = uuu || getuser(id);
     if (u == null) {
         return;
@@ -5495,87 +5555,121 @@ function updateu(id, uuu) {
     if (u.msg == "") {
         u.msg = "..";
     }
+    var selfSignature = buildPresenceSelfSignature(u);
+    var cardSignature = buildPresenceUserCardSignature(u, {
+        stat: stat,
+        ico: ico,
+        them: them,
+        cover: cover
+    });
+    var chatSignature = buildPresenceUserChatSignature(u, {
+        stat: stat,
+        ico: ico,
+        them: them
+    });
+    var shouldUpdateSelf = u.id == myid && presenceSelfSignatureCache !== selfSignature;
+    if (shouldUpdateSelf) {
+        presenceSelfSignatureCache = selfSignature;
+    }
     var uh = ux[id];
+    var shouldUpdateCard = !!(uh && uh.length) && presenceUserCardSignatureCache[id] !== cardSignature;
+    if (shouldUpdateCard) {
+        presenceUserCardSignatureCache[id] = cardSignature;
+    }
+    var chatCard = $("#c" + id);
+    var shouldUpdateChat = !!(chatCard && chatCard.length) && presenceUserChatSignatureCache[id] !== chatSignature;
+    if (shouldUpdateChat) {
+        presenceUserChatSignatureCache[id] = chatSignature;
+    }
+    if (!shouldUpdateSelf && !shouldUpdateCard && !shouldUpdateChat) {
+        return;
+    }
+    if (!uh || !uh.length) {
+        if (!shouldUpdateChat) {
+            return;
+        }
+        uh = $();
+    }
 
-    if(them != ""){
-        if (them == "them/undefined") {
+    if (shouldUpdateCard) {
+        if(them != ""){
+            if (them == "them/undefined") {
+                uh.find(".u-them").css( "height", '0px');
+                uh.find(".u-them").css("background-image", '');
+            }
+            else {
+                uh.find(".u-them").css("background-image", 'url("' + them + '")');
+                uh.find(".u-them").css( "width", '100%');
+                uh.find(".u-them").css( "height", '100px');
+                uh.find(".u-them").css(  "background-size", 'cover');
+                uh.find(".u-them").css( "background-position", 'center center');
+            }
+        }else{
             uh.find(".u-them").css( "height", '0px');
             uh.find(".u-them").css("background-image", '');
-      
         }
-        else {
-            uh.find(".u-them").css("background-image", 'url("' + them + '")');
-            uh.find(".u-them").css( "width", '100%');
-            uh.find(".u-them").css( "height", '100px');
-            uh.find(".u-them").css(  "background-size", 'cover');
-            uh.find(".u-them").css( "background-position", 'center center');
+        var hasValidCover = !!cover && cover !== "cover/undefined";
+        var hasValidBanner = !!them && them !== "them/undefined";
+        if (hasValidCover) {
+            uh.find(".u-cover").attr("src", cover);
+        } else {
+            uh.find(".u-cover").removeAttr("src");
         }
-     
-    }else{
-        uh.find(".u-them").css( "height", '0px');
-        uh.find(".u-them").css("background-image", '');
-    }
-    var hasValidCover = !!cover && cover !== "cover/undefined";
-    var hasValidBanner = !!them && them !== "them/undefined";
-    if (hasValidCover) {
-        uh.find(".u-cover").attr("src", cover);
-    } else {
-        uh.find(".u-cover").removeAttr("src");
-    }
-    applyPresenceCardVisualLayout(uh, hasValidCover);
-    applyPresenceBannerTopicVisibility(uh, hasValidBanner);
-    uh.find(".ustat").attr("src", stat);
-    applyPresenceCardMeta(uh, u);
-    if (ismuted(u)) {
-        uh.find(".muted").toggleClass("fa-ban", true);
-    } else {
-        uh.find(".muted").toggleClass("fa-ban", false);
-    }
-    if (u.meiut) {
-        uh.find(".muteds").toggleClass("fa-ban", true);
-    } else {
-        uh.find(".muteds").toggleClass("fa-ban", false);
-    }
-    uh.attr("v", getpower(u.power).rank);
-    if (ico != "") {
-        uh.find(".u-ico").attr("src", ico);
-        setImportantStyles(uh.find(".u-ico"), {
-            display: "",
+        applyPresenceCardVisualLayout(uh, hasValidCover);
+        applyPresenceBannerTopicVisibility(uh, hasValidBanner);
+        uh.find(".ustat").attr("src", stat);
+        applyPresenceCardMeta(uh, u);
+        if (ismuted(u)) {
+            uh.find(".muted").toggleClass("fa-ban", true);
+        } else {
+            uh.find(".muted").toggleClass("fa-ban", false);
+        }
+        if (u.meiut) {
+            uh.find(".muteds").toggleClass("fa-ban", true);
+        } else {
+            uh.find(".muteds").toggleClass("fa-ban", false);
+        }
+        uh.attr("v", getpower(u.power).rank);
+        if (ico != "") {
+            uh.find(".u-ico").attr("src", ico);
+            setImportantStyles(uh.find(".u-ico"), {
+                display: "",
+                width: "auto",
+                margin: "0 2px 0 0"
+            });
+        } else {
+            uh.find(".u-ico").removeAttr("src");
+            setImportantStyles(uh.find(".u-ico"), {
+                display: "none",
+                width: "0px",
+                margin: "0"
+            });
+        }
+        uh.find(".uhash").text(u.idreg);
+        uh.find(".u-topic").html(u.topic).css({
+            "background-color": u.bg,
+            color: u.ucol
+        });
+        setImportantStyles(uh.find(".u-topic").parent(), {
             width: "auto",
-            margin: "0 2px 0 0"
+            "max-width": "100%",
+            margin: "0",
+            padding: "0",
+            float: "left"
         });
-    } else {
-        uh.find(".u-ico").removeAttr("src");
-        setImportantStyles(uh.find(".u-ico"), {
-            display: "none",
-            width: "0px",
-            margin: "0"
+        setImportantStyles(uh.find(".u-topic"), {
+            display: "inline-block",
+            margin: "0",
+            "margin-left": "0",
+            padding: "0",
+            "text-align": "left"
         });
+        applySiteBadgeToTopicWrap(uh, u);
+        uh.find(".u-msg").html(emo(u.msg));
+        uh.find(".u-pic").css("background-image", 'url("' + removegifpic(u.pic) + '")');
     }
-    uh.find(".uhash").text(u.idreg);
-    uh.find(".u-topic").html(u.topic).css({
-        "background-color": u.bg,
-        color: u.ucol
-    });
-    setImportantStyles(uh.find(".u-topic").parent(), {
-        width: "auto",
-        "max-width": "100%",
-        margin: "0",
-        padding: "0",
-        float: "left"
-    });
-    setImportantStyles(uh.find(".u-topic"), {
-        display: "inline-block",
-        margin: "0",
-        "margin-left": "0",
-        padding: "0",
-        "text-align": "left"
-    });
-    applySiteBadgeToTopicWrap(uh, u);
-    uh.find(".u-msg").html(emo(u.msg));
-    uh.find(".u-pic").css("background-image", 'url("' + removegifpic(u.pic) + '")');
-    uh = $("#c" + id);
-    if (uh.length) {
+    if (shouldUpdateChat && chatCard.length) {
+        uh = chatCard;
         if (ico != "") {
             uh.find(".u-ico").attr("src", ico);
             setImportantStyles(uh.find(".u-ico"), {
@@ -5622,12 +5716,42 @@ function updateu(id, uuu) {
         }
         applySiteBadgeToTopicWrap(uh, u);
     }
-    stealthit(u);
-    if (lastus) {
+    if (shouldUpdateCard) {
+        stealthit(u);
+    }
+    if (shouldUpdateCard && lastus) {
         applyUserSearchVisibilityForUser(u);
     }
     
     return;
+}
+function flushQueuedUserUiUpdates() {
+    queuedUserUiFlushHandle = 0;
+    var order = queuedUserUiOrder.slice(0);
+    queuedUserUiOrder = [];
+    for (var i = 0; i < order.length; i++) {
+        var safeId = order[i];
+        delete queuedUserUiUpdateFlags[safeId];
+        var queuedUser = queuedUserUiUpdates[safeId];
+        delete queuedUserUiUpdates[safeId];
+        renderUserUiNow(safeId, queuedUser || getuser(safeId));
+    }
+}
+function updateu(id, uuu) {
+    var safeId = String(id || "");
+    if (!safeId) {
+        return;
+    }
+    queuedUserUiUpdates[safeId] = uuu || getuser(safeId) || null;
+    if (!queuedUserUiUpdateFlags[safeId]) {
+        queuedUserUiUpdateFlags[safeId] = true;
+        queuedUserUiOrder.push(safeId);
+    }
+    if (queuedUserUiFlushHandle) {
+        return;
+    }
+    var scheduleFn = window.requestAnimationFrame || function (cb) { return setTimeout(cb, 16); };
+    queuedUserUiFlushHandle = scheduleFn(flushQueuedUserUiUpdates);
 }
 // function updateu(id, uuu) {
 //     var u = uuu || getuser(id);
@@ -6886,6 +7010,10 @@ function removePresenceUserById(userId) {
     if (!safeId) {
         return;
     }
+    delete queuedUserUiUpdates[safeId];
+    delete queuedUserUiUpdateFlags[safeId];
+    delete presenceUserCardSignatureCache[safeId];
+    delete presenceUserChatSignatureCache[safeId];
     if (ux[safeId]) {
         ux[safeId].remove();
     }
