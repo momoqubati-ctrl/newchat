@@ -23,7 +23,7 @@
         clearTimeout(window.__pageInitFixSizeTimer);
         window.__pageInitFixSizeTimer = setTimeout(function () {
             var run = function () {
-                window.fixSize(1);
+                window.fixSize();
             };
             if (window.requestAnimationFrame) {
                 window.requestAnimationFrame(run);

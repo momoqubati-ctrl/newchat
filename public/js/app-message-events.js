@@ -338,7 +338,7 @@ function ondata(cmd, data) {
                         try {
                             document.dispatchEvent(new CustomEvent("app:auth-state-changed"));
                         } catch (authStateEventError) {}
-                        fixSize(1);
+                        fixSize();
                         if (data.uid) {
                             $("#chngpass").css("display", "block");
                         }

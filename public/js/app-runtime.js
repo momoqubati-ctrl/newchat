@@ -218,7 +218,7 @@ function scheduleWindowLayoutRefresh(immediate) {
     clearTimeout(layoutRefreshTimer);
     layoutRefreshTimer = setTimeout(function () {
         layoutRefreshTimer = 0;
-        fixSize(1);
+        fixSize();
     }, immediate ? 0 : 80);
 }
 function deviceget() {
