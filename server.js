@@ -58,6 +58,9 @@ const AgentsRepoClass = require("./router/agents_list");
 const AgentWalletsRepoClass = require("./router/agent_wallets_list");
 const AgentWalletLedgerRepoClass = require("./router/agent_wallet_ledger_list");
 const OwnerAgentTransfersRepoClass = require("./router/owner_agent_transfers_list");
+const CoinPackagesRepoClass = require("./router/coin_packages_list");
+const TopupOrdersRepoClass = require("./router/topup_orders_list");
+const TopupOrderEventsRepoClass = require("./router/topup_order_events_list");
 const db = new AppDataBase();
 const DbIndexEnsurer = new EnsureIndexes(db);
 const BotsRepo = new GetBots(db);
@@ -91,6 +94,9 @@ const AgentsRepo = new AgentsRepoClass(db);
 const AgentWalletsRepo = new AgentWalletsRepoClass(db);
 const AgentWalletLedgerRepo = new AgentWalletLedgerRepoClass(db);
 const OwnerAgentTransfersRepo = new OwnerAgentTransfersRepoClass(db);
+const CoinPackagesRepo = new CoinPackagesRepoClass(db);
+const TopupOrdersRepo = new TopupOrdersRepoClass(db);
+const TopupOrderEventsRepo = new TopupOrderEventsRepoClass(db);
 
 const myDate = new Date();
 const PORT = process.env.PORT || Config.Port;
@@ -5049,6 +5055,9 @@ AgentsRepo.createTable();
 AgentWalletsRepo.createTable();
 AgentWalletLedgerRepo.createTable();
 OwnerAgentTransfersRepo.createTable();
+CoinPackagesRepo.createTable();
+TopupOrdersRepo.createTable();
+TopupOrderEventsRepo.createTable();
 
 var databaseIndexesEnsured = false;
 function ensureDatabaseIndexesSoon() {
@@ -5819,6 +5828,133 @@ function normalizeAgentDashboardRow(row) {
     };
 }
 
+function normalizeTopupOrderStatus(input) {
+    const value = String(input || "").trim().toLowerCase();
+    if (value === "approved" || value === "rejected" || value === "cancelled") {
+        return value;
+    }
+    return "pending";
+}
+
+function normalizeCoinPackageRow(row) {
+    if (!row) {
+        return null;
+    }
+    return {
+        id: parseInt(row.id, 10) || 0,
+        title: String(row.title || ""),
+        coins_amount: Math.max(0, parseInt(row.coins_amount, 10) || 0),
+        price_local: Number(row.price_local || 0),
+        currency: normalizeCurrencyCode(row.currency),
+        country_code: normalizeCountryCode(row.country_code),
+        city: String(row.city || ""),
+        is_active: !!row.is_active,
+        sort_order: parseInt(row.sort_order, 10) || 0,
+        notes: String(row.notes || ""),
+        created_at: parseInt(row.created_at, 10) || 0,
+        updated_at: parseInt(row.updated_at, 10) || 0
+    };
+}
+
+function normalizeTopupOrderRow(row) {
+    if (!row) {
+        return null;
+    }
+    return {
+        id: parseInt(row.id, 10) || 0,
+        order_no: String(row.order_no || ""),
+        user_uid: String(row.user_uid || ""),
+        user_idreg: parseInt(row.user_idreg, 10) || 0,
+        user_topic: String(row.user_topic || ""),
+        user_username: String(row.user_username || ""),
+        agent_id: parseInt(row.agent_id, 10) || 0,
+        agent_code: String(row.agent_code || ""),
+        agent_name: String(row.agent_name || ""),
+        agent_phone: String(row.agent_phone || ""),
+        agent_country_code: normalizeCountryCode(row.agent_country_code),
+        agent_city: String(row.agent_city || ""),
+        package_id: parseInt(row.package_id, 10) || 0,
+        package_title: String(row.package_title || ""),
+        package_coins: Math.max(0, parseInt(row.package_coins, 10) || 0),
+        package_price_local: Number(row.package_price_local || 0),
+        currency: normalizeCurrencyCode(row.currency),
+        package_country_code: normalizeCountryCode(row.package_country_code),
+        package_city: String(row.package_city || ""),
+        payment_reference: String(row.payment_reference || ""),
+        payment_note: String(row.payment_note || ""),
+        status: normalizeTopupOrderStatus(row.status),
+        processed_by: String(row.processed_by || ""),
+        processed_note: String(row.processed_note || ""),
+        reject_reason: String(row.reject_reason || ""),
+        requested_at: parseInt(row.requested_at, 10) || 0,
+        processed_at: parseInt(row.processed_at, 10) || 0,
+        source_ip: String(row.source_ip || "")
+    };
+}
+
+function buildTopupOrderNo() {
+    return "TP" + Date.now() + crypto.randomBytes(3).toString("hex").toUpperCase();
+}
+
+function emitTopupUserNotification(targetUser, message, nextCoins) {
+    try {
+        if (!targetUser || !targetUser.idreg) {
+            return;
+        }
+        const targetIdreg = String(targetUser.idreg).replace(/^#/, "");
+        const idx = getOnlineIndexByIdregCached(targetIdreg, true);
+        if (idx === -1 || !online[idx] || !online[idx].id) {
+            return;
+        }
+        if (message) {
+            emitDirectMsg(online[idx].id, "not", {
+                topic: "",
+                msg: String(message || ""),
+                user: "",
+                force: 1
+            });
+        }
+        if (nextCoins != null) {
+            emitDirectMsg(online[idx].id, "coin_balance", {
+                coin: Math.max(0, parseInt(nextCoins, 10) || 0)
+            });
+        }
+    } catch (error) {
+        console.log(error);
+    }
+}
+
+function getActiveTopupAgents() {
+    return AgentsRepo.getAllWithWallets().then((rows) => {
+        return (Array.isArray(rows) ? rows : [])
+            .map(normalizeAgentDashboardRow)
+            .filter((row) => {
+                return !!(row && row.id && row.status === "active" && row.wallet_status === "active" && row.can_receive_orders);
+            });
+    });
+}
+
+function getCoinTopupUserDashboard(userRow) {
+    if (!userRow || !userRow.uid) {
+        return Promise.resolve({
+            packages: [],
+            agents: [],
+            orders: []
+        });
+    }
+    return Promise.all([
+        CoinPackagesRepo.getAllActive(),
+        getActiveTopupAgents(),
+        TopupOrdersRepo.getRecentByUserUid(String(userRow.uid || ""), 15)
+    ]).then((results) => {
+        return {
+            packages: (Array.isArray(results[0]) ? results[0] : []).map(normalizeCoinPackageRow).filter(Boolean),
+            agents: Array.isArray(results[1]) ? results[1] : [],
+            orders: (Array.isArray(results[2]) ? results[2] : []).map(normalizeTopupOrderRow).filter(Boolean)
+        };
+    });
+}
+
 function ensureSiteMasterWalletReady() {
     return SiteMasterWalletRepo.ensureDefaultRow(SITE_MASTER_WALLET_SITE_ID);
 }
@@ -5829,7 +5965,10 @@ function getAgentWalletDashboardSnapshot() {
             SiteMasterWalletRepo.getBySiteId(SITE_MASTER_WALLET_SITE_ID),
             AgentsRepo.getAllWithWallets(),
             SiteMasterWalletLedgerRepo.getRecentBySiteId(SITE_MASTER_WALLET_SITE_ID, 12),
-            OwnerAgentTransfersRepo.getRecent(12)
+            OwnerAgentTransfersRepo.getRecent(12),
+            CoinPackagesRepo.getAll(),
+            TopupOrdersRepo.getRecentForDashboard(20, "pending"),
+            TopupOrdersRepo.getRecentForDashboard(20, "")
         ]);
     }).then((results) => {
         return {
@@ -5841,7 +5980,10 @@ function getAgentWalletDashboardSnapshot() {
             },
             agents: (Array.isArray(results[1]) ? results[1] : []).map(normalizeAgentDashboardRow).filter(Boolean),
             masterLedger: Array.isArray(results[2]) ? results[2] : [],
-            recentTransfers: Array.isArray(results[3]) ? results[3] : []
+            recentTransfers: Array.isArray(results[3]) ? results[3] : [],
+            topupPackages: (Array.isArray(results[4]) ? results[4] : []).map(normalizeCoinPackageRow).filter(Boolean),
+            pendingTopupOrders: (Array.isArray(results[5]) ? results[5] : []).map(normalizeTopupOrderRow).filter(Boolean),
+            recentTopupOrders: (Array.isArray(results[6]) ? results[6] : []).map(normalizeTopupOrderRow).filter(Boolean)
         };
     });
 }
@@ -6148,6 +6290,378 @@ function transferSiteMasterWalletToAgentAtomic(actor, payload) {
                 agentName: String(agentRow.name || "")
             };
         });
+    });
+}
+
+function saveCoinPackageAtomic(actor, payload) {
+    const packageId = parseInt(payload && payload.id, 10) || 0;
+    const title = normalizeAgentText(payload && payload.title, 255);
+    const coinsAmount = parsePositiveCoinAmount(payload && payload.coins_amount);
+    const priceLocal = Math.max(0, Number(payload && payload.price_local != null ? payload.price_local : 0) || 0);
+    const currency = normalizeCurrencyCode(payload && payload.currency);
+    const countryCode = normalizeCountryCode(payload && payload.country_code);
+    const city = normalizeAgentText(payload && payload.city, 255);
+    const sortOrder = parseInt(payload && payload.sort_order, 10) || 0;
+    const notes = normalizeAgentText(payload && payload.notes, 500);
+    const isActive = payload && payload.is_active != null
+        ? !/^(0|false|no)$/i.test(String(payload.is_active || ""))
+        : true;
+    if (!title) {
+        const err = new Error("TOPUP_PACKAGE_TITLE_REQUIRED");
+        err.code = "TOPUP_PACKAGE_TITLE_REQUIRED";
+        return Promise.reject(err);
+    }
+    if (coinsAmount < 1) {
+        const err = new Error("TOPUP_PACKAGE_COINS_REQUIRED");
+        err.code = "TOPUP_PACKAGE_COINS_REQUIRED";
+        return Promise.reject(err);
+    }
+    return db.transaction(async (tx) => {
+        const now = Date.now();
+        let currentId = packageId;
+        if (currentId > 0) {
+            const existing = await tx.get("SELECT * FROM coin_packages WHERE id = ? FOR UPDATE", [currentId]);
+            if (!existing) {
+                const err = new Error("TOPUP_PACKAGE_NOT_FOUND");
+                err.code = "TOPUP_PACKAGE_NOT_FOUND";
+                throw err;
+            }
+            await CoinPackagesRepo.update({
+                id: currentId,
+                title: title,
+                coins_amount: coinsAmount,
+                price_local: priceLocal,
+                currency: currency,
+                country_code: countryCode,
+                city: city,
+                is_active: isActive,
+                sort_order: sortOrder,
+                notes: notes,
+                updated_at: now
+            }, tx);
+        } else {
+            const created = await CoinPackagesRepo.create({
+                title: title,
+                coins_amount: coinsAmount,
+                price_local: priceLocal,
+                currency: currency,
+                country_code: countryCode,
+                city: city,
+                is_active: isActive,
+                sort_order: sortOrder,
+                notes: notes,
+                created_at: now,
+                updated_at: now
+            }, tx);
+            currentId = created && created.id ? created.id : 0;
+        }
+        const row = await CoinPackagesRepo.getById(currentId, tx);
+        return normalizeCoinPackageRow(row);
+    });
+}
+
+function updateCoinPackageStatusAtomic(actor, packageIdRaw, isActiveRaw) {
+    const packageId = parseInt(packageIdRaw, 10) || 0;
+    const isActive = !/^(0|false|no)$/i.test(String(isActiveRaw || ""));
+    if (packageId < 1) {
+        const err = new Error("TOPUP_PACKAGE_ID_INVALID");
+        err.code = "TOPUP_PACKAGE_ID_INVALID";
+        return Promise.reject(err);
+    }
+    return db.transaction(async (tx) => {
+        const existing = await tx.get("SELECT * FROM coin_packages WHERE id = ? FOR UPDATE", [packageId]);
+        if (!existing) {
+            const err = new Error("TOPUP_PACKAGE_NOT_FOUND");
+            err.code = "TOPUP_PACKAGE_NOT_FOUND";
+            throw err;
+        }
+        await CoinPackagesRepo.updateStatus({
+            id: packageId,
+            is_active: isActive,
+            updated_at: Date.now()
+        }, tx);
+        const row = await CoinPackagesRepo.getById(packageId, tx);
+        return normalizeCoinPackageRow(row);
+    });
+}
+
+function createTopupOrderAtomic(userRow, payload, sourceIp) {
+    const packageId = parseInt(payload && payload.package_id, 10) || 0;
+    const agentId = parseInt(payload && payload.agent_id, 10) || 0;
+    const paymentReference = normalizeAgentText(payload && payload.payment_reference, 255);
+    const paymentNote = normalizeAgentText(payload && payload.payment_note, 500);
+    if (!userRow || !userRow.uid || !userRow.idreg) {
+        const err = new Error("TOPUP_USER_INVALID");
+        err.code = "TOPUP_USER_INVALID";
+        return Promise.reject(err);
+    }
+    if (packageId < 1) {
+        const err = new Error("TOPUP_PACKAGE_ID_INVALID");
+        err.code = "TOPUP_PACKAGE_ID_INVALID";
+        return Promise.reject(err);
+    }
+    if (agentId < 1) {
+        const err = new Error("TOPUP_AGENT_ID_INVALID");
+        err.code = "TOPUP_AGENT_ID_INVALID";
+        return Promise.reject(err);
+    }
+    return db.transaction(async (tx) => {
+        const packageRow = await tx.get("SELECT * FROM coin_packages WHERE id = ? FOR UPDATE", [packageId]);
+        if (!packageRow) {
+            const err = new Error("TOPUP_PACKAGE_NOT_FOUND");
+            err.code = "TOPUP_PACKAGE_NOT_FOUND";
+            throw err;
+        }
+        if (!packageRow.is_active) {
+            const err = new Error("TOPUP_PACKAGE_INACTIVE");
+            err.code = "TOPUP_PACKAGE_INACTIVE";
+            throw err;
+        }
+        const agentRow = await tx.get(
+            `SELECT a.*, COALESCE(w.status, a.status) AS wallet_status
+             FROM agents a
+             LEFT JOIN agent_wallets w ON w.agent_id = a.id
+             WHERE a.id = ? FOR UPDATE`,
+            [agentId]
+        );
+        if (!agentRow) {
+            const err = new Error("AGENT_NOT_FOUND");
+            err.code = "AGENT_NOT_FOUND";
+            throw err;
+        }
+        const normalizedAgent = normalizeAgentDashboardRow(agentRow);
+        if (!normalizedAgent || normalizedAgent.status !== "active" || normalizedAgent.wallet_status !== "active" || !normalizedAgent.can_receive_orders) {
+            const err = new Error("TOPUP_AGENT_INACTIVE");
+            err.code = "TOPUP_AGENT_INACTIVE";
+            throw err;
+        }
+        const packageCountry = normalizeCountryCode(packageRow.country_code);
+        const agentCountry = normalizeCountryCode(agentRow.country_code);
+        if (packageCountry && agentCountry && packageCountry !== agentCountry) {
+            const err = new Error("TOPUP_AGENT_COUNTRY_MISMATCH");
+            err.code = "TOPUP_AGENT_COUNTRY_MISMATCH";
+            throw err;
+        }
+        const orderNo = buildTopupOrderNo();
+        const now = Date.now();
+        const created = await TopupOrdersRepo.create({
+            order_no: orderNo,
+            user_uid: String(userRow.uid || ""),
+            user_idreg: parseInt(String(userRow.idreg || "").replace(/^#/, ""), 10) || 0,
+            user_topic: String(userRow.topic || ""),
+            user_username: String(userRow.username || ""),
+            agent_id: agentId,
+            agent_code: String(agentRow.code || ""),
+            agent_name: String(agentRow.name || ""),
+            agent_phone: String(agentRow.phone || ""),
+            agent_country_code: agentCountry,
+            agent_city: String(agentRow.city || ""),
+            package_id: packageId,
+            package_title: String(packageRow.title || ""),
+            package_coins: Math.max(0, parseInt(packageRow.coins_amount, 10) || 0),
+            package_price_local: Number(packageRow.price_local || 0),
+            currency: normalizeCurrencyCode(packageRow.currency),
+            package_country_code: packageCountry,
+            package_city: String(packageRow.city || ""),
+            payment_reference: paymentReference,
+            payment_note: paymentNote,
+            status: "pending",
+            requested_at: now,
+            processed_at: 0,
+            source_ip: String(sourceIp || "")
+        }, tx);
+        const orderId = created && created.id ? created.id : 0;
+        await TopupOrderEventsRepo.create({
+            order_id: orderId,
+            order_no: orderNo,
+            event_type: "created",
+            old_status: "",
+            new_status: "pending",
+            actor_type: "user",
+            actor_id: buildWalletActorLabel(userRow),
+            note: paymentNote || paymentReference || "",
+            created_at: now
+        }, tx);
+        const row = await TopupOrdersRepo.getById(orderId, tx);
+        return normalizeTopupOrderRow(row);
+    });
+}
+
+function approveTopupOrderAtomic(actor, orderIdRaw, noteRaw) {
+    const orderId = parseInt(orderIdRaw, 10) || 0;
+    const processedNote = normalizeAgentText(noteRaw, 500);
+    if (orderId < 1) {
+        const err = new Error("TOPUP_ORDER_ID_INVALID");
+        err.code = "TOPUP_ORDER_ID_INVALID";
+        return Promise.reject(err);
+    }
+    const txid = makeCoinTxId("topup");
+    return db.transaction(async (tx) => {
+        const orderRow = await tx.get("SELECT * FROM topup_orders WHERE id = ? FOR UPDATE", [orderId]);
+        if (!orderRow) {
+            const err = new Error("TOPUP_ORDER_NOT_FOUND");
+            err.code = "TOPUP_ORDER_NOT_FOUND";
+            throw err;
+        }
+        if (normalizeTopupOrderStatus(orderRow.status) !== "pending") {
+            const err = new Error("TOPUP_ORDER_NOT_PENDING");
+            err.code = "TOPUP_ORDER_NOT_PENDING";
+            throw err;
+        }
+        const walletRow = await tx.get("SELECT * FROM agent_wallets WHERE agent_id = ? FOR UPDATE", [parseInt(orderRow.agent_id, 10) || 0]);
+        if (!walletRow) {
+            const err = new Error("AGENT_WALLET_NOT_FOUND");
+            err.code = "AGENT_WALLET_NOT_FOUND";
+            throw err;
+        }
+        const userRow = await tx.get("SELECT idreg,uid,topic,username,coins FROM users WHERE idreg = ? FOR UPDATE", [parseInt(orderRow.user_idreg, 10) || 0]);
+        if (!userRow) {
+            const err = new Error("TOPUP_USER_NOT_FOUND");
+            err.code = "TOPUP_USER_NOT_FOUND";
+            throw err;
+        }
+        const coinsAmount = Math.max(0, parseInt(orderRow.package_coins, 10) || 0);
+        if (coinsAmount < 1) {
+            const err = new Error("TOPUP_PACKAGE_COINS_REQUIRED");
+            err.code = "TOPUP_PACKAGE_COINS_REQUIRED";
+            throw err;
+        }
+        const agentBefore = Math.max(0, parseInt(walletRow.balance_coins, 10) || 0);
+        if (agentBefore < coinsAmount) {
+            const err = new Error("AGENT_WALLET_INSUFFICIENT");
+            err.code = "AGENT_WALLET_INSUFFICIENT";
+            throw err;
+        }
+        const userBefore = Math.max(0, parseInt(userRow.coins, 10) || 0);
+        const agentAfter = agentBefore - coinsAmount;
+        const userAfter = userBefore + coinsAmount;
+        const actorLabel = buildWalletActorLabel(actor);
+        const now = Date.now();
+        await tx.run(
+            "UPDATE agent_wallets SET balance_coins = ?, updated_at = ? WHERE agent_id = ?",
+            [agentAfter, now, parseInt(orderRow.agent_id, 10) || 0]
+        );
+        await tx.run("UPDATE users SET coins = ? WHERE idreg = ?", [userAfter, parseInt(orderRow.user_idreg, 10) || 0]);
+        await tx.run(
+            "UPDATE topup_orders SET status = ?, processed_by = ?, processed_note = ?, reject_reason = '', processed_at = ? WHERE id = ?",
+            ["approved", actorLabel, processedNote, now, orderId]
+        );
+        await TopupOrderEventsRepo.create({
+            order_id: orderId,
+            order_no: String(orderRow.order_no || ""),
+            event_type: "approved",
+            old_status: "pending",
+            new_status: "approved",
+            actor_type: "owner",
+            actor_id: actorLabel,
+            note: processedNote,
+            created_at: now
+        }, tx);
+        await AgentWalletLedgerRepo.create({
+            txid: txid,
+            agent_id: parseInt(orderRow.agent_id, 10) || 0,
+            event_type: "topup_order_sale",
+            amount: -coinsAmount,
+            before_balance: agentBefore,
+            after_balance: agentAfter,
+            actor_type: "owner",
+            actor_id: actorLabel,
+            counterparty_type: "user",
+            counterparty_id: String(orderRow.user_idreg || ""),
+            note: "order " + String(orderRow.order_no || "") + (processedNote ? (" | " + processedNote) : ""),
+            reference_table: "topup_orders",
+            reference_id: orderId,
+            created_at: now
+        }, tx);
+        await CoinLedgerRepo.create({
+            txid: txid,
+            event_type: "topup_order_receive",
+            actor_uid: "",
+            actor_idreg: 0,
+            user_uid: String(userRow.uid || ""),
+            user_idreg: parseInt(userRow.idreg, 10) || 0,
+            counterparty_uid: "",
+            counterparty_idreg: 0,
+            amount: coinsAmount,
+            before_balance: userBefore,
+            after_balance: userAfter,
+            gift_file: "",
+            note: "topup order " + String(orderRow.order_no || "") + " via agent #" + String(orderRow.agent_id || ""),
+            ip: String(actor && actor.ip ? actor.ip : ""),
+            created_at: now
+        }, tx);
+        return {
+            order: normalizeTopupOrderRow(Object.assign({}, orderRow, {
+                status: "approved",
+                processed_by: actorLabel,
+                processed_note: processedNote,
+                reject_reason: "",
+                processed_at: now
+            })),
+            userRow: {
+                idreg: parseInt(userRow.idreg, 10) || 0,
+                uid: String(userRow.uid || ""),
+                topic: String(userRow.topic || ""),
+                username: String(userRow.username || "")
+            },
+            userAfter: userAfter,
+            agentAfter: agentAfter
+        };
+    });
+}
+
+function rejectTopupOrderAtomic(actor, orderIdRaw, reasonRaw) {
+    const orderId = parseInt(orderIdRaw, 10) || 0;
+    const reason = normalizeAgentText(reasonRaw, 500);
+    if (orderId < 1) {
+        const err = new Error("TOPUP_ORDER_ID_INVALID");
+        err.code = "TOPUP_ORDER_ID_INVALID";
+        return Promise.reject(err);
+    }
+    return db.transaction(async (tx) => {
+        const orderRow = await tx.get("SELECT * FROM topup_orders WHERE id = ? FOR UPDATE", [orderId]);
+        if (!orderRow) {
+            const err = new Error("TOPUP_ORDER_NOT_FOUND");
+            err.code = "TOPUP_ORDER_NOT_FOUND";
+            throw err;
+        }
+        if (normalizeTopupOrderStatus(orderRow.status) !== "pending") {
+            const err = new Error("TOPUP_ORDER_NOT_PENDING");
+            err.code = "TOPUP_ORDER_NOT_PENDING";
+            throw err;
+        }
+        const actorLabel = buildWalletActorLabel(actor);
+        const now = Date.now();
+        await tx.run(
+            "UPDATE topup_orders SET status = ?, processed_by = ?, processed_note = ?, reject_reason = ?, processed_at = ? WHERE id = ?",
+            ["rejected", actorLabel, reason, reason, now, orderId]
+        );
+        await TopupOrderEventsRepo.create({
+            order_id: orderId,
+            order_no: String(orderRow.order_no || ""),
+            event_type: "rejected",
+            old_status: "pending",
+            new_status: "rejected",
+            actor_type: "owner",
+            actor_id: actorLabel,
+            note: reason,
+            created_at: now
+        }, tx);
+        return {
+            order: normalizeTopupOrderRow(Object.assign({}, orderRow, {
+                status: "rejected",
+                processed_by: actorLabel,
+                processed_note: reason,
+                reject_reason: reason,
+                processed_at: now
+            })),
+            userRow: {
+                idreg: parseInt(orderRow.user_idreg, 10) || 0,
+                uid: String(orderRow.user_uid || ""),
+                topic: String(orderRow.user_topic || ""),
+                username: String(orderRow.user_username || "")
+            }
+        };
     });
 }
 
@@ -7992,6 +8506,102 @@ app.get(SECRET_COINS_API_PATH, function (req, res) {
     }
 });
 
+app.get("/wallet/topup.nd", function (req, res) {
+    try {
+        const cmd = String(req.query.cmd || "").trim().toLowerCase();
+        if (!cmd) {
+            res.json({ err: true, msg: "cmd is required" });
+            return;
+        }
+        const tokenValue = String(req.query.token || "").trim();
+        if (!tokenValue) {
+            res.json({ err: true, msg: "غير مصرح" });
+            return;
+        }
+        UsersRepo.getByToken(tokenValue).then((userRow) => {
+            if (!userRow || !userRow.uid) {
+                res.json({ err: true, msg: "يجب تسجيل الدخول أولاً" });
+                return;
+            }
+            if (cmd === "dashboard") {
+                getCoinTopupUserDashboard(userRow).then((snapshot) => {
+                    res.json({ err: false, data: snapshot });
+                }).catch((error) => {
+                    console.log(error);
+                    res.json({ err: true, msg: "تعذر تحميل بيانات الشحن" });
+                });
+                return;
+            }
+            if (cmd !== "create") {
+                res.json({ err: true, msg: "cmd غير مدعوم" });
+                return;
+            }
+            let payload = null;
+            try {
+                payload = JSON.parse(req.query.data || "{}");
+            } catch (e) {
+                payload = null;
+            }
+            if (!payload || typeof payload !== "object") {
+                res.json({ err: true, msg: "بيانات الطلب غير صالحة" });
+                return;
+            }
+            createTopupOrderAtomic(userRow, payload, req.ip || "").then((orderRow) => {
+                savestate({
+                    state: "إنشاء طلب شحن",
+                    topic: userRow.topic || userRow.username || "",
+                    topic1: String(orderRow && orderRow.order_no ? orderRow.order_no : ""),
+                    room: "",
+                    ip: req.ip || "",
+                    time: Date.now()
+                });
+                res.json({
+                    err: false,
+                    msg: "تم إنشاء طلب الشحن بنجاح، تواصل مع الوكيل لإتمام الدفع",
+                    data: orderRow
+                });
+            }).catch((err) => {
+                console.log(err);
+                if (err && err.code === "TOPUP_PACKAGE_ID_INVALID") {
+                    res.json({ err: true, msg: "الرجاء اختيار الباقة" });
+                    return;
+                }
+                if (err && err.code === "TOPUP_AGENT_ID_INVALID") {
+                    res.json({ err: true, msg: "الرجاء اختيار الوكيل" });
+                    return;
+                }
+                if (err && err.code === "TOPUP_PACKAGE_NOT_FOUND") {
+                    res.json({ err: true, msg: "الباقة غير موجودة" });
+                    return;
+                }
+                if (err && err.code === "TOPUP_PACKAGE_INACTIVE") {
+                    res.json({ err: true, msg: "هذه الباقة غير مفعلة حاليًا" });
+                    return;
+                }
+                if (err && err.code === "TOPUP_AGENT_INACTIVE") {
+                    res.json({ err: true, msg: "هذا الوكيل غير متاح حاليًا" });
+                    return;
+                }
+                if (err && err.code === "TOPUP_AGENT_COUNTRY_MISMATCH") {
+                    res.json({ err: true, msg: "هذا الوكيل غير مخصص لهذه الباقة" });
+                    return;
+                }
+                if (err && err.code === "AGENT_NOT_FOUND") {
+                    res.json({ err: true, msg: "الوكيل غير موجود" });
+                    return;
+                }
+                res.json({ err: true, msg: "تعذر إنشاء طلب الشحن" });
+            });
+        }).catch((error) => {
+            console.log(error);
+            res.json({ err: true, msg: "تعذر التحقق من الجلسة" });
+        });
+    } catch (error) {
+        console.log(error);
+        res.status(500).json({ err: true, msg: "Server Error" });
+    }
+});
+
 app.get("/health", function (req, res) {
     res.status(200).send("ok");
 });
@@ -8932,6 +9542,135 @@ app.get("/cp/cp.nd", function (req, res) {
                             return;
                         }
                         res.end(JSON.stringify({ err: true, msg: "تعذر تحويل الرصيد إلى الوكيل" }));
+                    });
+                } else if (req.query.cmd == "topup_package_save") {
+                    if (MyCpA != -1 && !ShowPowers[MyCpA].owner) {
+                        res.end(JSON.stringify({ err: true, msg: "لا تملك صلاحية" }));
+                        return;
+                    }
+                    let payload = null;
+                    try {
+                        payload = JSON.parse(req.query.data || "{}");
+                    } catch (e) {
+                        payload = null;
+                    }
+                    if (!payload || typeof payload !== "object") {
+                        res.end(JSON.stringify({ err: true, msg: "بيانات الباقة غير صالحة" }));
+                        return;
+                    }
+                    saveCoinPackageAtomic(data, payload).then((packageRow) => {
+                        savestate({
+                            state: payload && payload.id ? "تعديل باقة شحن" : "إضافة باقة شحن",
+                            topic: data.topic,
+                            topic1: String(packageRow && packageRow.title ? packageRow.title : ""),
+                            room: "",
+                            ip: data.ip,
+                            time: Date.now()
+                        });
+                        res.end(JSON.stringify({ err: false, msg: "تم حفظ الباقة بنجاح", data: packageRow }));
+                    }).catch((err) => {
+                        console.log(err);
+                        if (err && err.code === "TOPUP_PACKAGE_TITLE_REQUIRED") {
+                            res.end(JSON.stringify({ err: true, msg: "اسم الباقة مطلوب" }));
+                            return;
+                        }
+                        if (err && err.code === "TOPUP_PACKAGE_COINS_REQUIRED") {
+                            res.end(JSON.stringify({ err: true, msg: "عدد الكوينز غير صالح" }));
+                            return;
+                        }
+                        if (err && err.code === "TOPUP_PACKAGE_NOT_FOUND") {
+                            res.end(JSON.stringify({ err: true, msg: "الباقة غير موجودة" }));
+                            return;
+                        }
+                        res.end(JSON.stringify({ err: true, msg: "تعذر حفظ الباقة" }));
+                    });
+                } else if (req.query.cmd == "topup_package_toggle") {
+                    if (MyCpA != -1 && !ShowPowers[MyCpA].owner) {
+                        res.end(JSON.stringify({ err: true, msg: "لا تملك صلاحية" }));
+                        return;
+                    }
+                    updateCoinPackageStatusAtomic(data, req.query.id, req.query.active).then((packageRow) => {
+                        savestate({
+                            state: packageRow && packageRow.is_active ? "تفعيل باقة شحن" : "إيقاف باقة شحن",
+                            topic: data.topic,
+                            topic1: String(packageRow && packageRow.title ? packageRow.title : ""),
+                            room: "",
+                            ip: data.ip,
+                            time: Date.now()
+                        });
+                        res.end(JSON.stringify({ err: false, msg: "تم تحديث حالة الباقة", data: packageRow }));
+                    }).catch((err) => {
+                        console.log(err);
+                        if (err && err.code === "TOPUP_PACKAGE_NOT_FOUND") {
+                            res.end(JSON.stringify({ err: true, msg: "الباقة غير موجودة" }));
+                            return;
+                        }
+                        res.end(JSON.stringify({ err: true, msg: "تعذر تحديث حالة الباقة" }));
+                    });
+                } else if (req.query.cmd == "topup_order_approve") {
+                    if (MyCpA != -1 && !ShowPowers[MyCpA].owner) {
+                        res.end(JSON.stringify({ err: true, msg: "لا تملك صلاحية" }));
+                        return;
+                    }
+                    approveTopupOrderAtomic(data, req.query.id, req.query.note).then((result) => {
+                        applyCoinsToOnlineUser(result.userRow, result.userAfter);
+                        emitTopupUserNotification(result.userRow, "تم اعتماد طلب الشحن رقم " + String(result.order.order_no || ""), result.userAfter);
+                        savestate({
+                            state: "اعتماد طلب شحن",
+                            topic: data.topic,
+                            topic1: String(result.order && result.order.order_no ? result.order.order_no : ""),
+                            room: "",
+                            ip: data.ip,
+                            time: Date.now()
+                        });
+                        res.end(JSON.stringify({ err: false, msg: "تم اعتماد طلب الشحن", data: result.order }));
+                    }).catch((err) => {
+                        console.log(err);
+                        if (err && err.code === "TOPUP_ORDER_NOT_FOUND") {
+                            res.end(JSON.stringify({ err: true, msg: "طلب الشحن غير موجود" }));
+                            return;
+                        }
+                        if (err && err.code === "TOPUP_ORDER_NOT_PENDING") {
+                            res.end(JSON.stringify({ err: true, msg: "طلب الشحن لم يعد بانتظار الاعتماد" }));
+                            return;
+                        }
+                        if (err && err.code === "AGENT_WALLET_INSUFFICIENT") {
+                            res.end(JSON.stringify({ err: true, msg: "رصيد الوكيل غير كاف لاعتماد هذا الطلب" }));
+                            return;
+                        }
+                        if (err && err.code === "TOPUP_USER_NOT_FOUND") {
+                            res.end(JSON.stringify({ err: true, msg: "المستخدم المرتبط بالطلب غير موجود" }));
+                            return;
+                        }
+                        res.end(JSON.stringify({ err: true, msg: "تعذر اعتماد طلب الشحن" }));
+                    });
+                } else if (req.query.cmd == "topup_order_reject") {
+                    if (MyCpA != -1 && !ShowPowers[MyCpA].owner) {
+                        res.end(JSON.stringify({ err: true, msg: "لا تملك صلاحية" }));
+                        return;
+                    }
+                    rejectTopupOrderAtomic(data, req.query.id, req.query.reason).then((result) => {
+                        emitTopupUserNotification(result.userRow, "تم رفض طلب الشحن رقم " + String(result.order.order_no || "") + (result.order.reject_reason ? (" | " + result.order.reject_reason) : ""), null);
+                        savestate({
+                            state: "رفض طلب شحن",
+                            topic: data.topic,
+                            topic1: String(result.order && result.order.order_no ? result.order.order_no : ""),
+                            room: "",
+                            ip: data.ip,
+                            time: Date.now()
+                        });
+                        res.end(JSON.stringify({ err: false, msg: "تم رفض طلب الشحن", data: result.order }));
+                    }).catch((err) => {
+                        console.log(err);
+                        if (err && err.code === "TOPUP_ORDER_NOT_FOUND") {
+                            res.end(JSON.stringify({ err: true, msg: "طلب الشحن غير موجود" }));
+                            return;
+                        }
+                        if (err && err.code === "TOPUP_ORDER_NOT_PENDING") {
+                            res.end(JSON.stringify({ err: true, msg: "طلب الشحن لم يعد بانتظار الاعتماد" }));
+                            return;
+                        }
+                        res.end(JSON.stringify({ err: true, msg: "تعذر رفض طلب الشحن" }));
                     });
                 } else if (req.query.cmd == "addico") {
                     if (MyCpA != -1) {

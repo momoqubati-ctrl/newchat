@@ -216,6 +216,15 @@ function ondata(cmd, data) {
             case "alert":
                 alert(data);
                 break;
+            case "coin_balance":
+                if (myid) {
+                    var nextCoin = Math.max(0, parseInt(data && data.coin, 10) || 0);
+                    $(".iscoin").text(formatCoinNumber(nextCoin));
+                    if (window.me && typeof window.me === "object") {
+                        window.me.coin = nextCoin;
+                    }
+                }
+                break;
             case "carrom_state":
                 if (typeof window.handleCarromStateUpdate === "function") {
                     window.handleCarromStateUpdate(data);

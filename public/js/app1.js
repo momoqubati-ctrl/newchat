@@ -3349,7 +3349,10 @@ $('#sett_head').val(data1.setthead);
 				agents: [],
 				masterWallet: null,
 				masterLedger: [],
-				recentTransfers: []
+				recentTransfers: [],
+				topupPackages: [],
+				pendingTopupOrders: [],
+				recentTopupOrders: []
 			};
 			function formatAdminCoins(value) {
 				var num = Math.max(0, parseInt(value, 10) || 0);
@@ -3373,6 +3376,31 @@ $('#sett_head').val(data1.setthead);
 					return '-';
 				}
 			}
+			function escapeAdminHtml(value) {
+				return $('<div>').text(value == null ? '' : String(value)).html();
+			}
+			function formatAdminMoney(value, currency) {
+				var amount = Number(value || 0);
+				if (!isFinite(amount)) amount = 0;
+				var text = (Math.round(amount * 100) / 100).toFixed(amount % 1 === 0 ? 0 : 2);
+				return text + (currency ? (' ' + currency) : '');
+			}
+			function getTopupOrderStatusLabel(status) {
+				switch (String(status || '').toLowerCase()) {
+					case 'approved': return 'تم الاعتماد';
+					case 'rejected': return 'مرفوض';
+					case 'cancelled': return 'ملغي';
+					default: return 'بانتظار الاعتماد';
+				}
+			}
+			function getTopupOrderStatusColor(status) {
+				switch (String(status || '').toLowerCase()) {
+					case 'approved': return '#15803d';
+					case 'rejected': return '#b91c1c';
+					case 'cancelled': return '#6b7280';
+					default: return '#b36b00';
+				}
+			}
 			function agentWalletTab() {
 				loadAgentWalletDashboard();
 			}
@@ -3391,6 +3419,9 @@ $('#sett_head').val(data1.setthead);
 					agentWalletDashboardCache.agents = $.isArray(jq.data && jq.data.agents) ? jq.data.agents : [];
 					agentWalletDashboardCache.masterLedger = $.isArray(jq.data && jq.data.masterLedger) ? jq.data.masterLedger : [];
 					agentWalletDashboardCache.recentTransfers = $.isArray(jq.data && jq.data.recentTransfers) ? jq.data.recentTransfers : [];
+					agentWalletDashboardCache.topupPackages = $.isArray(jq.data && jq.data.topupPackages) ? jq.data.topupPackages : [];
+					agentWalletDashboardCache.pendingTopupOrders = $.isArray(jq.data && jq.data.pendingTopupOrders) ? jq.data.pendingTopupOrders : [];
+					agentWalletDashboardCache.recentTopupOrders = $.isArray(jq.data && jq.data.recentTopupOrders) ? jq.data.recentTopupOrders : [];
 					renderAgentWalletDashboard();
 				}).fail(function () {
 					showCpAccessDenied('#agentwallets');
@@ -3404,6 +3435,9 @@ $('#sett_head').val(data1.setthead);
 				renderMasterWalletLedger();
 				renderAgentWalletTransfers();
 				renderAgentWalletAgentsSelect();
+				renderTopupPackagesAdmin();
+				renderPendingTopupOrdersAdmin();
+				renderRecentTopupOrdersAdmin();
 			}
 			function renderAgentWalletAgentsSelect() {
 				var select = $('#agentTransferAgentId');
@@ -3475,6 +3509,99 @@ $('#sett_head').val(data1.setthead);
 						item.append('<div style="font-size:12px;color:#5f738e;margin-top:4px;">' + row.note + '</div>');
 					}
 					list.append(item);
+				});
+			}
+			function resetTopupPackageForm(packageRow) {
+				var pkg = packageRow || {};
+				$('#topupPackageId').val(pkg.id || '');
+				$('#topupPackageTitle').val(pkg.title || '');
+				$('#topupPackageCoins').val(pkg.coins_amount || 1000);
+				$('#topupPackagePrice').val(pkg.price_local || 0);
+				$('#topupPackageCurrency').val(pkg.currency || '');
+				$('#topupPackageCountry').val(pkg.country_code || '');
+				$('#topupPackageCity').val(pkg.city || '');
+				$('#topupPackageSort').val(pkg.sort_order || 0);
+				$('#topupPackageNotes').val(pkg.notes || '');
+			}
+			function renderTopupPackagesAdmin() {
+				var list = $('#topupPackagesList');
+				list.empty();
+				if (!agentWalletDashboardCache.topupPackages.length) {
+					list.append("<div class='label label-default'>لا توجد باقات شحن بعد</div>");
+					return;
+				}
+				$.each(agentWalletDashboardCache.topupPackages, function (_, pkg) {
+					var row = $('<div class="border" style="padding:10px;border-radius:16px;background:#fff;display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between;"></div>');
+					var meta = $('<div style="min-width:260px;"></div>');
+					meta.append('<div style="font-weight:800;color:#163252;">' + escapeAdminHtml(pkg.title || ('باقة #' + pkg.id)) + ' <span class="label ' + (pkg.is_active ? 'label-success' : 'label-default') + '" style="margin-right:6px;">' + (pkg.is_active ? 'مفعلة' : 'موقفة') + '</span></div>');
+					meta.append('<div style="font-size:12px;color:#5f738e;margin-top:4px;">' + formatAdminCoins(pkg.coins_amount) + ' coin' + (pkg.price_local ? (' | ' + formatAdminMoney(pkg.price_local, pkg.currency || '')) : '') + '</div>');
+					meta.append('<div style="font-size:12px;color:#5f738e;margin-top:4px;">' + escapeAdminHtml(pkg.country_code || 'ALL') + (pkg.city ? (' | ' + escapeAdminHtml(pkg.city)) : '') + ' | sort: ' + (pkg.sort_order || 0) + '</div>');
+					if (pkg.notes) {
+						meta.append('<div style="font-size:12px;color:#5f738e;margin-top:4px;">' + escapeAdminHtml(pkg.notes) + '</div>');
+					}
+					row.append(meta);
+					var actions = $('<div style="display:flex;gap:8px;flex-wrap:wrap;"></div>');
+					var editBtn = $('<button class="btn btn-primary" type="button">تعديل</button>');
+					editBtn.on('click', function () {
+						resetTopupPackageForm(pkg);
+					});
+					var toggleBtn = $('<button class="btn ' + (pkg.is_active ? 'btn-warning' : 'btn-success') + '" type="button">' + (pkg.is_active ? 'إيقاف' : 'تفعيل') + '</button>');
+					toggleBtn.on('click', function () {
+						toggleTopupPackageStatus(pkg.id, !pkg.is_active);
+					});
+					actions.append(editBtn).append(toggleBtn);
+					row.append(actions);
+					list.append(row);
+				});
+			}
+			function renderPendingTopupOrdersAdmin() {
+				var list = $('#pendingTopupOrdersList');
+				list.empty();
+				if (!agentWalletDashboardCache.pendingTopupOrders.length) {
+					list.append("<div class='label label-default'>لا توجد طلبات معلقة</div>");
+					return;
+				}
+				$.each(agentWalletDashboardCache.pendingTopupOrders, function (_, order) {
+					var row = $('<div class="border" style="padding:10px;border-radius:16px;background:#fff;"></div>');
+					row.append('<div style="font-weight:800;color:#163252;">' + escapeAdminHtml(order.order_no || ('طلب #' + order.id)) + ' <span style="color:' + getTopupOrderStatusColor(order.status) + ';margin-right:8px;">' + getTopupOrderStatusLabel(order.status) + '</span></div>');
+					row.append('<div style="font-size:12px;color:#5f738e;margin-top:4px;">المستخدم: ' + escapeAdminHtml(order.user_topic || order.user_username || '-') + ' | الوكيل: ' + escapeAdminHtml(order.agent_name || '-') + '</div>');
+					row.append('<div style="font-size:12px;color:#5f738e;margin-top:4px;">' + escapeAdminHtml(order.package_title || '-') + ' | ' + formatAdminCoins(order.package_coins) + ' coin' + (order.currency ? (' | ' + formatAdminMoney(order.package_price_local, order.currency)) : '') + '</div>');
+					row.append('<div style="font-size:12px;color:#5f738e;margin-top:4px;">' + formatAdminDateTime(order.requested_at) + (order.payment_reference ? (' | المرجع: ' + escapeAdminHtml(order.payment_reference)) : '') + '</div>');
+					if (order.payment_note) {
+						row.append('<div style="font-size:12px;color:#5f738e;margin-top:4px;">' + escapeAdminHtml(order.payment_note) + '</div>');
+					}
+					var actions = $('<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;"></div>');
+					var approveBtn = $('<button class="btn btn-success" type="button">اعتماد</button>');
+					approveBtn.on('click', function () {
+						approveTopupOrder(order.id);
+					});
+					var rejectBtn = $('<button class="btn btn-danger" type="button">رفض</button>');
+					rejectBtn.on('click', function () {
+						rejectTopupOrder(order.id);
+					});
+					actions.append(approveBtn).append(rejectBtn);
+					row.append(actions);
+					list.append(row);
+				});
+			}
+			function renderRecentTopupOrdersAdmin() {
+				var list = $('#recentTopupOrdersList');
+				list.empty();
+				if (!agentWalletDashboardCache.recentTopupOrders.length) {
+					list.append("<div class='label label-default'>لا توجد طلبات حتى الآن</div>");
+					return;
+				}
+				$.each(agentWalletDashboardCache.recentTopupOrders, function (_, order) {
+					var row = $('<div class="border" style="padding:10px;border-radius:16px;background:#fff;"></div>');
+					row.append('<div style="font-weight:700;color:#163252;">' + escapeAdminHtml(order.order_no || ('طلب #' + order.id)) + ' <span style="color:' + getTopupOrderStatusColor(order.status) + ';margin-right:8px;">' + getTopupOrderStatusLabel(order.status) + '</span></div>');
+					row.append('<div style="font-size:12px;color:#5f738e;margin-top:4px;">' + escapeAdminHtml(order.user_topic || '-') + ' | ' + escapeAdminHtml(order.agent_name || '-') + ' | ' + escapeAdminHtml(order.package_title || '-') + '</div>');
+					row.append('<div style="font-size:12px;color:#5f738e;margin-top:4px;">' + formatAdminDateTime(order.requested_at) + (order.processed_at ? (' | المعالجة: ' + formatAdminDateTime(order.processed_at)) : '') + '</div>');
+					if (order.reject_reason) {
+						row.append('<div style="font-size:12px;color:#b91c1c;margin-top:4px;">سبب الرفض: ' + escapeAdminHtml(order.reject_reason) + '</div>');
+					} else if (order.processed_note) {
+						row.append('<div style="font-size:12px;color:#5f738e;margin-top:4px;">' + escapeAdminHtml(order.processed_note) + '</div>');
+					}
+					list.append(row);
 				});
 			}
 			function adjustMasterWallet() {
@@ -3586,6 +3713,102 @@ $('#sett_head').val(data1.setthead);
 						alert(jq.msg || 'تعذر تحديث حالة الوكيل');
 						return;
 					}
+					loadAgentWalletDashboard();
+				}).fail(function () {
+					alert('تعذر الاتصال بالسيرفر');
+				});
+			}
+			function saveTopupPackage() {
+				var payload = {
+					id: $('#topupPackageId').val() || '',
+					title: $('#topupPackageTitle').val() || '',
+					coins_amount: $('#topupPackageCoins').val() || 0,
+					price_local: $('#topupPackagePrice').val() || 0,
+					currency: $('#topupPackageCurrency').val() || '',
+					country_code: $('#topupPackageCountry').val() || '',
+					city: $('#topupPackageCity').val() || '',
+					sort_order: $('#topupPackageSort').val() || 0,
+					notes: $('#topupPackageNotes').val() || '',
+					is_active: 1
+				};
+				if (!payload.title.trim()) {
+					alert('الرجاء إدخال اسم الباقة');
+					return;
+				}
+				if ((parseInt(payload.coins_amount, 10) || 0) < 1) {
+					alert('الرجاء إدخال عدد كوينز صحيح');
+					return;
+				}
+				$.get('cp.nd?cmd=topup_package_save&token=' + token + '&data=' + encodeURIComponent(JSON.stringify(payload)), function (d) {
+					var jq = JSON.parse(d || '{}');
+					if (isCpAccessDeniedPayload(jq)) {
+						showCpAccessDenied('#agentwallets');
+						return;
+					}
+					if (jq.err) {
+						alert(jq.msg || 'تعذر حفظ الباقة');
+						return;
+					}
+					resetTopupPackageForm();
+					alert(jq.msg || 'تم حفظ الباقة');
+					loadAgentWalletDashboard();
+				}).fail(function () {
+					alert('تعذر الاتصال بالسيرفر');
+				});
+			}
+			function toggleTopupPackageStatus(packageId, nextActive) {
+				$.get('cp.nd?cmd=topup_package_toggle&token=' + token + '&id=' + encodeURIComponent(packageId) + '&active=' + encodeURIComponent(nextActive ? '1' : '0'), function (d) {
+					var jq = JSON.parse(d || '{}');
+					if (isCpAccessDeniedPayload(jq)) {
+						showCpAccessDenied('#agentwallets');
+						return;
+					}
+					if (jq.err) {
+						alert(jq.msg || 'تعذر تحديث حالة الباقة');
+						return;
+					}
+					loadAgentWalletDashboard();
+				}).fail(function () {
+					alert('تعذر الاتصال بالسيرفر');
+				});
+			}
+			function approveTopupOrder(orderId) {
+				var note = window.prompt('ملاحظة الاعتماد (اختيارية):', '');
+				if (note === null) {
+					return;
+				}
+				$.get('cp.nd?cmd=topup_order_approve&token=' + token + '&id=' + encodeURIComponent(orderId) + '&note=' + encodeURIComponent(note), function (d) {
+					var jq = JSON.parse(d || '{}');
+					if (isCpAccessDeniedPayload(jq)) {
+						showCpAccessDenied('#agentwallets');
+						return;
+					}
+					if (jq.err) {
+						alert(jq.msg || 'تعذر اعتماد الطلب');
+						return;
+					}
+					alert(jq.msg || 'تم اعتماد الطلب');
+					loadAgentWalletDashboard();
+				}).fail(function () {
+					alert('تعذر الاتصال بالسيرفر');
+				});
+			}
+			function rejectTopupOrder(orderId) {
+				var reason = window.prompt('سبب الرفض:', '');
+				if (reason === null) {
+					return;
+				}
+				$.get('cp.nd?cmd=topup_order_reject&token=' + token + '&id=' + encodeURIComponent(orderId) + '&reason=' + encodeURIComponent(reason), function (d) {
+					var jq = JSON.parse(d || '{}');
+					if (isCpAccessDeniedPayload(jq)) {
+						showCpAccessDenied('#agentwallets');
+						return;
+					}
+					if (jq.err) {
+						alert(jq.msg || 'تعذر رفض الطلب');
+						return;
+					}
+					alert(jq.msg || 'تم رفض الطلب');
 					loadAgentWalletDashboard();
 				}).fail(function () {
 					alert('تعذر الاتصال بالسيرفر');

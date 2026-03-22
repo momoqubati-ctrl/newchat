@@ -36,7 +36,7 @@
     <script type="text/javascript" src="/jscolor/jscolor.js?z200" defer></script>
     <script src="/js/huebee.pkgd.min.js?z1" type="text/javascript" defer></script>
     <script>
-        window.APP_BUNDLE_VERSION = "20260322-pm-video-call-layout-2";
+        window.APP_BUNDLE_VERSION = "20260322-topup-orders-1";
         window.DAILY_ROOM_URL = <%- JSON.stringify(typeof dailyRoomUrl !== "undefined" ? dailyRoomUrl : "") %>;
         window.JITSI_MEETING_URL = <%- JSON.stringify(typeof jitsiMeetingUrl !== "undefined" ? jitsiMeetingUrl : "") %>;
         window.LIVEKIT_WS_URL = <%- JSON.stringify(typeof liveKitWsUrl !== "undefined" ? liveKitWsUrl : "") %>;
@@ -132,7 +132,7 @@
         })();
     </script>
     <script type="text/javascript" src="/js/zuck-runtime.js?z1" defer></script>
-    <script type="text/javascript" src="/js/app.js?v=20260322-pm-video-call-layout-2" defer></script>
+    <script type="text/javascript" src="/js/app.js?v=20260322-topup-orders-1" defer></script>
     <link rel="stylesheet" href="/css/app-inline-extracted.css?z5" />
     <link rel="stylesheet" href="/css/customize.css?z3" />
     <style>
@@ -1953,6 +1953,9 @@ data-toggle="tab" data-target="#topWall3" class="border btn fl" aria-expanded="t
                     <span style="margin:0 6px;">|</span>
                     <span>coin: </span><span class="iscoin">0</span>
                 </label>
+                <label onclick="openCoinTopupModal();"
+                    style="background-color: #eef7ff;color: #0d4b78;margin:4px; padding:8px;width:98%;display:block;"
+                    class="label tc border btn fl"><span class="fl fa fa-credit-card"></span>شراء coin / طلب شحن</label>
                 <label id="tnbehseo" title="الإشعارات" onclick="$('.pnhead').text($(this).attr('title'));$('.dpnl').show();" style="margin: 4px; padding: 8px; width: 98%; display: block; background-color: #7c2f9b !important;color:#fff;" data-toggle="tab" data-target="#notf" class="label tc border  btn  label-info fl"><span class="fl fa fa-bell"></span>الإشعارات</label>
                     <label onclick=" sendpic();"
                         style="background-color: ghostwhite;color: black;margin:4px; padding:8px;width:98%;"
@@ -2030,6 +2033,26 @@ data-toggle="tab" data-target="#topWall3" class="border btn fl" aria-expanded="t
                     </label>
 
 
+                </div>
+            </div>
+        </div>
+
+        <div class="modal" id="coinTopupModal" role="dialog" style="z-index: 2150;">
+            <div class="modal-dialog">
+                <div class="modal-content" style="width: 340px; margin: -1px;">
+                    <div style="color: white; margin-top: -1px;"
+                        onclick="$(this).parent().parent().parent().modal('hide');" class="modal-header label-primary">
+                        <span class="pull-right clickable badge"><i class="fa fa-times"></i></span>
+                        <label style="margin: 1px; max-width: 90%;" class="mini dots modal-title">شراء coin / طلب شحن</label>
+                    </div>
+                    <div class="modal-body" style="padding: 8px; background: #f8fbff;">
+                        <div class="label label-info" style="display:block;white-space:normal;margin-bottom:8px;">
+                            اختر الباقة ثم الوكيل المناسب، وبعد إرسال الطلب تواصل مع الوكيل لإتمام الدفع المحلي.
+                        </div>
+                        <div id="coinTopupPackages" style="display:flex;flex-direction:column;gap:8px;max-height:300px;overflow:auto;"></div>
+                        <div class="label label-primary" style="display:block;margin:10px 0 6px;">طلباتك الأخيرة</div>
+                        <div id="coinTopupOrders" style="display:flex;flex-direction:column;gap:8px;max-height:220px;overflow:auto;"></div>
+                    </div>
                 </div>
             </div>
         </div>

@@ -1,0 +1,112 @@
+class TopupOrdersRepo {
+    constructor(dao) {
+        this.dao = dao;
+    }
+
+    createTable() {
+        const sql = `
+    CREATE TABLE IF NOT EXISTS topup_orders (
+      id BIGINT PRIMARY KEY AUTO_INCREMENT,
+      order_no VARCHAR(64) NOT NULL,
+      user_uid VARCHAR(255) DEFAULT '',
+      user_idreg INT DEFAULT 0,
+      user_topic VARCHAR(255) DEFAULT '',
+      user_username VARCHAR(64) DEFAULT '',
+      agent_id BIGINT NOT NULL,
+      agent_code VARCHAR(64) DEFAULT '',
+      agent_name VARCHAR(255) DEFAULT '',
+      agent_phone VARCHAR(64) DEFAULT '',
+      agent_country_code VARCHAR(16) DEFAULT '',
+      agent_city VARCHAR(255) DEFAULT '',
+      package_id BIGINT NOT NULL,
+      package_title VARCHAR(255) DEFAULT '',
+      package_coins BIGINT NOT NULL,
+      package_price_local DECIMAL(18,4) DEFAULT 0,
+      currency VARCHAR(16) DEFAULT '',
+      package_country_code VARCHAR(16) DEFAULT '',
+      package_city VARCHAR(255) DEFAULT '',
+      payment_reference VARCHAR(255) DEFAULT '',
+      payment_note TEXT,
+      status VARCHAR(32) DEFAULT 'pending',
+      processed_by VARCHAR(255) DEFAULT '',
+      processed_note TEXT,
+      reject_reason TEXT,
+      requested_at BIGINT NOT NULL,
+      processed_at BIGINT DEFAULT 0,
+      source_ip VARCHAR(255) DEFAULT '',
+      UNIQUE KEY uniq_topup_orders_order_no (order_no),
+      INDEX idx_topup_orders_status (status),
+      INDEX idx_topup_orders_user_uid (user_uid),
+      INDEX idx_topup_orders_agent_id (agent_id),
+      INDEX idx_topup_orders_requested_at (requested_at)
+    )`;
+        return this.dao.run(sql);
+    }
+
+    create(data, executor) {
+        if (!data || !data.order_no) {
+            return Promise.resolve({ id: 0, affectedRows: 0 });
+        }
+        const db = executor || this.dao;
+        return db.run(
+            `INSERT INTO topup_orders (order_no,user_uid,user_idreg,user_topic,user_username,agent_id,agent_code,agent_name,agent_phone,agent_country_code,agent_city,package_id,package_title,package_coins,package_price_local,currency,package_country_code,package_city,payment_reference,payment_note,status,processed_by,processed_note,reject_reason,requested_at,processed_at,source_ip)
+             VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+            [
+                data.order_no || "",
+                data.user_uid || "",
+                parseInt(data.user_idreg, 10) || 0,
+                data.user_topic || "",
+                data.user_username || "",
+                parseInt(data.agent_id, 10) || 0,
+                data.agent_code || "",
+                data.agent_name || "",
+                data.agent_phone || "",
+                data.agent_country_code || "",
+                data.agent_city || "",
+                parseInt(data.package_id, 10) || 0,
+                data.package_title || "",
+                parseInt(data.package_coins, 10) || 0,
+                Number(data.package_price_local || 0),
+                data.currency || "",
+                data.package_country_code || "",
+                data.package_city || "",
+                data.payment_reference || "",
+                data.payment_note || "",
+                data.status || "pending",
+                data.processed_by || "",
+                data.processed_note || "",
+                data.reject_reason || "",
+                parseInt(data.requested_at, 10) || Date.now(),
+                parseInt(data.processed_at, 10) || 0,
+                data.source_ip || ""
+            ]
+        );
+    }
+
+    getById(id, executor) {
+        const db = executor || this.dao;
+        return db.get("SELECT * FROM topup_orders WHERE id = ?", [parseInt(id, 10) || 0]);
+    }
+
+    getRecentForDashboard(limit, status) {
+        const lim = Math.min(200, Math.max(1, parseInt(limit, 10) || 20));
+        const safeStatus = String(status || "").trim().toLowerCase();
+        if (safeStatus) {
+            return this.dao.all(
+                `SELECT * FROM topup_orders WHERE status = ? ORDER BY id DESC LIMIT ${lim}`,
+                [safeStatus]
+            );
+        }
+        return this.dao.all(`SELECT * FROM topup_orders ORDER BY id DESC LIMIT ${lim}`);
+    }
+
+    getRecentByUserUid(userUid, limit) {
+        const lim = Math.min(200, Math.max(1, parseInt(limit, 10) || 20));
+        return this.dao.all(
+            `SELECT * FROM topup_orders WHERE user_uid = ? ORDER BY id DESC LIMIT ${lim}`,
+            [String(userUid || "")]
+        );
+    }
+}
+
+module.exports = TopupOrdersRepo;

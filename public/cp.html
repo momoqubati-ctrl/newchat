@@ -20,7 +20,7 @@
       <link rel="stylesheet" href="/css/font-awesome.min.css">
       <script src="/js/bootstrap.min.js" item="" str=""></script>
       <script src="/js/client.min.js"></script>
-      <script src="/js/app1.js?v=20260322-agent-wallets-1"></script>
+      <script src="/js/app1.js?v=20260322-topup-orders-1"></script>
       <script type="text/javascript" src="/jscolor/jscolor.js"></script>
       <link rel="stylesheet" href="/css/admin.css">
       <script>
@@ -2765,6 +2765,65 @@
 					<div class="cp-msg-title">أحدث تحويلات الوكلاء</div>
 				</div>
 				<div id="agentWalletTransfersList" style="display:flex;flex-direction:column;gap:8px;"></div>
+			</div>
+			<div class="cp-msg-composer">
+				<div class="cp-msg-head">
+					<div class="cp-msg-title">باقات الشحن</div>
+					<div class="cp-msg-sub">إنشاء باقات الشحن التي ستظهر للمستخدم النهائي مع ربطها بدولة وسعر محلي.</div>
+				</div>
+				<div class="cp-msg-grid">
+					<input id="topupPackageId" type="hidden" value="">
+					<div class="cp-msg-field">
+						<label class="label label-primary">اسم الباقة</label>
+						<input id="topupPackageTitle" class="form-control" placeholder="مثال: باقة 1000 coin">
+					</div>
+					<div class="cp-msg-field">
+						<label class="label label-primary">عدد coin</label>
+						<input id="topupPackageCoins" class="form-control" type="number" min="1" value="1000">
+					</div>
+					<div class="cp-msg-field">
+						<label class="label label-primary">السعر المحلي</label>
+						<input id="topupPackagePrice" class="form-control" type="number" min="0" step="0.01" value="0">
+					</div>
+					<div class="cp-msg-field">
+						<label class="label label-primary">العملة</label>
+						<input id="topupPackageCurrency" class="form-control" placeholder="YER / SAR / USD">
+					</div>
+					<div class="cp-msg-field">
+						<label class="label label-primary">الدولة</label>
+						<input id="topupPackageCountry" class="form-control" placeholder="مثال: YE">
+					</div>
+					<div class="cp-msg-field">
+						<label class="label label-primary">المدينة</label>
+						<input id="topupPackageCity" class="form-control" placeholder="اختياري">
+					</div>
+					<div class="cp-msg-field">
+						<label class="label label-primary">ترتيب الظهور</label>
+						<input id="topupPackageSort" class="form-control" type="number" value="0">
+					</div>
+					<div class="cp-msg-field">
+						<label class="label label-primary">ملاحظات</label>
+						<input id="topupPackageNotes" class="form-control" maxlength="200" placeholder="اختياري">
+					</div>
+					<div class="cp-msg-actions">
+						<button class="btn btn-primary fa fa-save" type="button" onclick="saveTopupPackage();">حفظ الباقة</button>
+						<button class="btn btn-default fa fa-times" type="button" onclick="resetTopupPackageForm();">تفريغ</button>
+					</div>
+				</div>
+				<div id="topupPackagesList" style="display:flex;flex-direction:column;gap:8px;margin-top:12px;"></div>
+			</div>
+			<div class="cp-msg-composer">
+				<div class="cp-msg-head">
+					<div class="cp-msg-title">طلبات الشحن المعلقة</div>
+					<div class="cp-msg-sub">عند اعتماد الطلب سيتم الخصم من رصيد الوكيل وإضافة الرصيد للمستخدم مباشرة.</div>
+				</div>
+				<div id="pendingTopupOrdersList" style="display:flex;flex-direction:column;gap:8px;"></div>
+			</div>
+			<div class="cp-msg-composer">
+				<div class="cp-msg-head">
+					<div class="cp-msg-title">أحدث طلبات الشحن</div>
+				</div>
+				<div id="recentTopupOrdersList" style="display:flex;flex-direction:column;gap:8px;"></div>
 			</div>
 		</div>
 		<div style="" id="hostin" class="tab-pane fade">
