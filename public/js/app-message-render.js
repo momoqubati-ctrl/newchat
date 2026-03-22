@@ -224,6 +224,49 @@ function applyBubbleMessageTone(msg, tone) {
     });
 }
 
+var cachedMessageTemplateHtml = "";
+var cachedMessageTemplateNode = null;
+var cachedMessageContainers = {};
+
+function createMessageTemplateInstance() {
+    var templateHtml = String(umsg || "").trim();
+    if (!templateHtml) {
+        return $(umsg);
+    }
+    if (!cachedMessageTemplateNode || cachedMessageTemplateHtml !== templateHtml) {
+        var wrapper = document.createElement("div");
+        wrapper.innerHTML = templateHtml;
+        cachedMessageTemplateNode = wrapper.firstElementChild ? wrapper.firstElementChild.cloneNode(true) : null;
+        cachedMessageTemplateHtml = templateHtml;
+    }
+    if (!cachedMessageTemplateNode) {
+        return $(umsg);
+    }
+    return $(cachedMessageTemplateNode.cloneNode(true));
+}
+
+function resolveMessageContainer(wid) {
+    if (!wid) {
+        return $();
+    }
+    if (wid.jquery) {
+        return wid;
+    }
+    if (wid.nodeType === 1) {
+        return $(wid);
+    }
+    var cacheKey = String(wid || "");
+    var cached = cachedMessageContainers[cacheKey];
+    if (cached && cached.length && document.documentElement.contains(cached[0])) {
+        return cached;
+    }
+    var resolved = $(wid);
+    if (resolved.length) {
+        cachedMessageContainers[cacheKey] = resolved;
+    }
+    return resolved;
+}
+
 function AddMsg(wid, data, options) {
     options = options || {};
 
@@ -232,14 +275,16 @@ function AddMsg(wid, data, options) {
 
         return
     }
-    var msg = $(umsg);
-    var msgPic = msg.find(".u-pic");
-    var msgAgo = msg.find(".tago");
-    var msgTopic = msg.find(".u-topic");
-    var msgReply = msg.find(".u-rply");
-    var msgBody = msg.find(".u-msg");
-    var msgIcon = msg.find(".u-ico");
+    var msg = createMessageTemplateInstance();
+    var msgEl = msg[0];
+    var msgPic = $(msgEl ? msgEl.querySelector(".u-pic") : []);
+    var msgAgo = $(msgEl ? msgEl.querySelector(".tago") : []);
+    var msgTopic = $(msgEl ? msgEl.querySelector(".u-topic") : []);
+    var msgReply = $(msgEl ? msgEl.querySelector(".u-rply") : []);
+    var msgBody = $(msgEl ? msgEl.querySelector(".u-msg") : []);
+    var msgIcon = $(msgEl ? msgEl.querySelector(".u-ico") : []);
     var u = getuser(data.uid);
+    var myUser = null;
     msgPic.css("background-image", 'url("' + removegifpic(data.pic) + '")').attr("onclick", `upro('${data.uid}');`);
     msgAgo.attr("ago", data.t);
     msgTopic.html(data.topic).css("color", data.ucol);
@@ -256,8 +301,12 @@ function AddMsg(wid, data, options) {
             '<hr style="margin:0;"></div>');
     }
     data.msg = emo(data.msg);
-    var normalizedMsg = typeof data.msg === "string" ? data.msg.replace(/\n/g, "") : "";
-    var yt = normalizedMsg.indexOf("youtu") !== -1 ? ytVidId(normalizedMsg) : [];
+    var normalizedMsg = "";
+    var yt = [];
+    if (wid != "#d2" && typeof data.msg === "string" && data.msg.indexOf("youtu") !== -1) {
+        normalizedMsg = data.msg.replace(/\n/g, "");
+        yt = ytVidId(normalizedMsg);
+    }
     if (yt.length > 1 && wid != "#d2") {
         data.msg = data.msg.replace(yt[1], "<button onclick='ytube(\"https://www.youtube.com/embed/" +
             yt[0] +
@@ -304,7 +353,8 @@ function AddMsg(wid, data, options) {
         msg.addClass("bid" + data.bid);
         var vxsa = parseArrayPayload(data.bcc);
         var liks = parseArrayPayload(data.likes);
-        if (power.delbc || data.lid == getuser(myid).lid) {
+        myUser = myUser || getuser(myid);
+        if (power.delbc || (myUser && data.lid == myUser.lid)) {
             msg.append('<a id="remove" onclick="send(\'delbc\',{bid:\'' + data.bid + '\'})" style="padding:1px;padding-left:3px;border:2px solid #b01813;background-color:#b01813 !important;border-radius:6px;margin:1px 0 0 1px;" class="btn minix btn-primary fa fa-times ' + (dbcb == false ? "fl" : "fr") + '">&nbsp;</a>');
         }
         var initialLikeCount = resolveWallHeartCount(data, liks);
@@ -326,8 +376,6 @@ function AddMsg(wid, data, options) {
             like: []
         });
         msg.addClass("mi" + data.mi);
-        const iksm = msglist.findIndex((x) => x.mi == data.mi);
-        if (iksm != -1) { } else { }
         if (power.delmsg) {
             msg.append('<div onclick="send(\'delmsg\',{mi:\'' + data.mi + '\',topic:$(this).parent().find(\'.u-topic\').text()})" style="display:inline-flex;margin-top:-40px;padding:4px;top:0px;right:-34px;" class="btn minix btn-primary fa fa-times fr">&nbsp;</div>');
         }
@@ -335,8 +383,10 @@ function AddMsg(wid, data, options) {
             msg.append('<div onclick="replaymsg({id:\'' + data.mi + '\',msg:$(this).parent().find(\'.u-msg\').text(),topic:$(this).parent().find(\'.u-topic\').text()})" style="display:flex;margin-top:25px;margin-right:2px;padding:4px;" class="btn minix btn-primary fa fa-reply fr">&nbsp;</div>');
         }
     }
-    var w = $(wid);
-    enhanceMessageMediaLinks(msg);
+    var w = resolveMessageContainer(wid);
+    if (typeof data.msg === "string" && data.msg.indexOf("uplink") !== -1) {
+        enhanceMessageMediaLinks(msg);
+    }
     if (isbc == true) {
         msg.prependTo(w);
     } else {
