@@ -64,7 +64,7 @@ function scheduleRoomMessageSend(callback) {
         window.requestAnimationFrame(callback);
         return;
     }
-    setTimeout(callback, 30);
+    setTimeout(callback, 5);
 }
 
 function buildRoomLatencyBreakdown(sentAt, data) {
@@ -152,6 +152,27 @@ function removePendingRoomLocalEcho(cid) {
     }
     delete pendingRoomLocalEchoes[cid];
 }
+function finalizePendingRoomLocalEcho(cid, confirmedEl) {
+    var pending = pendingRoomLocalEchoes[cid];
+    if (!pending) {
+        return false;
+    }
+    if (pending.delayId) {
+        clearTimeout(pending.delayId);
+    }
+    if (pending.timeoutId) {
+        clearTimeout(pending.timeoutId);
+    }
+    if (pending.el && pending.el.length && confirmedEl && confirmedEl.length && pending.el[0] !== confirmedEl[0]) {
+        pending.el.replaceWith(confirmedEl);
+    } else if (pending.el && pending.el.length) {
+        pending.el.remove();
+    } else if (!confirmedEl || !confirmedEl.length) {
+        $(".room-local-pending[data-cid='" + cid + "']").remove();
+    }
+    delete pendingRoomLocalEchoes[cid];
+    return true;
+}
 function hasRenderedPendingRoomLocalEcho(cid) {
     var pending = pendingRoomLocalEchoes[cid];
     return !!(pending && pending.el && pending.el.length);
@@ -165,6 +186,16 @@ function markPendingRoomLocalEchoFailed(cid) {
         border: "1px solid #d9534f"
     });
     pending.el.find(".u-msg").append('<div class="room-local-failed" style="margin-top:4px;color:#b94a48;font-size:11px;">تعذر تأكيد الإرسال من السيرفر</div>');
+}
+function decoratePendingRoomLocalEcho(rendered, cid) {
+    if (!rendered || !rendered.length) {
+        return;
+    }
+    rendered.addClass("room-local-pending").attr("data-cid", cid);
+    rendered.find(".u-msg").prepend('<span class="room-local-pending-note" style="display:inline-block;margin-left:6px;color:rgba(49,112,143,.42);font-size:12px;vertical-align:middle;"><i class="fa fa-clock-o" title="بانتظار تأكيد السيرفر"></i></span>');
+    if (power.delmsg && !rendered.find(".room-local-delete-placeholder").length) {
+        rendered.append('<div title="بانتظار تأكيد الإرسال" style="display:inline-flex;margin-top:-40px;padding:4px;top:0px;right:-34px;opacity:.38;pointer-events:none;" class="btn minix btn-primary fa fa-times fr room-local-delete-placeholder">&nbsp;</div>');
+    }
 }
 function renderPendingRoomLocalEcho(msg, traceMeta) {
     var me = typeof getuser === "function" ? getuser(myid) : null;
@@ -219,10 +250,7 @@ function renderPendingRoomLocalEcho(msg, traceMeta) {
                 reply: isreplydone || null
             };
             var rendered = AddMsg("#d2", pendingData);
-            if (rendered && rendered.length) {
-                rendered.addClass("room-local-pending").attr("data-cid", traceMeta._cid);
-                rendered.find(".u-msg").prepend('<span class="room-local-pending-note" style="display:inline-block;margin-left:6px;color:rgba(49,112,143,.42);font-size:12px;vertical-align:middle;"><i class="fa fa-clock-o" title="ط¨ط§ظ†طھط¸ط§ط± طھط£ظƒظٹط¯ ط§ظ„ط³ظٹط±ظپط±"></i></span>');
-            }
+            decoratePendingRoomLocalEcho(rendered, traceMeta._cid);
             pending.el = rendered;
             pending.delayId = null;
         }, getPendingRoomLocalEchoDelayMs()),
@@ -332,6 +360,7 @@ function Tsend() {
 }
 
 window.removePendingRoomLocalEcho = removePendingRoomLocalEcho;
+window.finalizePendingRoomLocalEcho = finalizePendingRoomLocalEcho;
 window.hasRenderedPendingRoomLocalEcho = hasRenderedPendingRoomLocalEcho;
 window.__noteRoomMessageAckDeferredLoader = noteRoomMessageAck;
 window.__TsendDeferredLoader = Tsend;

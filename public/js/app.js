@@ -7823,7 +7823,7 @@ function ensureAppMessageEventsLoaded() {
                 return;
             }
             var script = document.createElement("script");
-            script.src = buildVersionedBundleSrc("/js/app-message-events.js", "20260322-presence-roomlist-opt-1");
+            script.src = buildVersionedBundleSrc("/js/app-message-events.js", "20260323-room-msg-delete-fix-1");
             script.async = true;
             script.defer = true;
             script.setAttribute("data-app-message-events", "1");
@@ -7942,7 +7942,7 @@ function ensureAppSendRoomLoaded() {
             return;
         }
         var script = document.createElement("script");
-        script.src = "/js/app-send-room.js?z6-room-echo-swap";
+        script.src = "/js/app-send-room.js?z7-room-delete-placeholder";
         script.async = true;
         script.defer = true;
         script.setAttribute("data-app-send-room", "1");

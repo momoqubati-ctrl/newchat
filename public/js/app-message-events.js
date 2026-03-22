@@ -978,9 +978,12 @@ function ondata(cmd, data) {
                             removePendingRoomLocalEcho(roomAck.cid);
                         }
                     }
-                    queueMessageRender("#d2", data, function () {
-                        if (pendingRoomEchoRemovalCid && typeof removePendingRoomLocalEcho === "function") {
-                            removePendingRoomLocalEcho(pendingRoomEchoRemovalCid);
+                    queueMessageRender("#d2", data, function (rendered) {
+                        if (pendingRoomEchoRemovalCid) {
+                            if (typeof finalizePendingRoomLocalEcho === "function" && finalizePendingRoomLocalEcho(pendingRoomEchoRemovalCid, rendered)) {
+                            } else if (typeof removePendingRoomLocalEcho === "function") {
+                                removePendingRoomLocalEcho(pendingRoomEchoRemovalCid);
+                            }
                         }
                         if (window.__roomMsgLatencyDebugEnabled) {
                             var renderCost = Date.now() - roomMsgRenderStartedAt;
