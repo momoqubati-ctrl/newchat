@@ -112,6 +112,9 @@ function sendpm(d) {
     var m = $(".tbox" + d.data.uid).val();
     $(".tbox" + d.data.uid).val("");
     $(".tbox" + d.data.uid).focus();
+    if (typeof window.__appRuntimeSyncLegacyPmTypingState === "function") {
+        window.__appRuntimeSyncLegacyPmTypingState(true);
+    }
     if (m == "%0A" || m == "%0a" || m == "" || m == "\n") {
         return;
     }

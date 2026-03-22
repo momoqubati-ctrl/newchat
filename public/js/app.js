@@ -7530,7 +7530,7 @@ function ensureAppRuntimeLoaded() {
             return;
         }
         var script = document.createElement("script");
-        script.src = buildVersionedBundleSrc("/js/app-runtime.js", "20260321-stage-mic-fix-1");
+        script.src = buildVersionedBundleSrc("/js/app-runtime.js", "20260322-presence-polling-off-1");
         script.async = true;
         script.defer = true;
         script.setAttribute("data-app-runtime", "1");
@@ -7734,7 +7734,7 @@ function ensureAppMessageEventsLoaded() {
                 return;
             }
             var script = document.createElement("script");
-            script.src = buildVersionedBundleSrc("/js/app-message-events.js", "20260322-room-echo-swap-1");
+            script.src = buildVersionedBundleSrc("/js/app-message-events.js", "20260322-presence-polling-off-1");
             script.async = true;
             script.defer = true;
             script.setAttribute("data-app-message-events", "1");
@@ -7775,7 +7775,7 @@ function ensureAppSendPmLoaded() {
             return;
         }
         var script = document.createElement("script");
-        script.src = "/js/app-send-pm.js?z1";
+        script.src = "/js/app-send-pm.js?z2-typing-sync";
         script.async = true;
         script.defer = true;
         script.setAttribute("data-app-send-pm", "1");

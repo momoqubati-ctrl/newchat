@@ -435,6 +435,7 @@ function ondata(cmd, data) {
                         updateu(e.id, e);
                     }
                     needUpdate = true;
+                    schedulePresencePanelsRefresh(true);
                 };
                 break;
             case "rops":
@@ -1331,6 +1332,7 @@ function ondata(cmd, data) {
                     });
                     updateRoomHeader();
                     needSort = true;
+                    schedulePresencePanelsRefresh(true);
                 }
                 break;
             case "presence_sync":
@@ -1371,6 +1373,7 @@ function ondata(cmd, data) {
                     }
                     if (ou.topic != data.topic || ou.power != data.power || ou.roomid != data.roomid) {
                         needUpdate = true;
+                        schedulePresencePanelsRefresh(true);
                     }
                     break;
                 }
@@ -1399,6 +1402,9 @@ function ondata(cmd, data) {
                         roomSavePendingMode = "";
                         roomSavePendingRoomId = "";
                         alert("تم حفظ إعدادات الغرفة بنجاح");
+                    }
+                    if (needUpdate) {
+                        schedulePresencePanelsRefresh(true);
                     }
                 }
                 break;

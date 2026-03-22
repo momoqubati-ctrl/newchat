@@ -133,44 +133,101 @@ function refreshOpenProfileRoomInfo(changedUserId) {
     }
     renderProfileRoomSection(profileModal, profileUserId);
 }
-function checkupdate() {
-    var activePanelRoot = $("#dpnl:visible");
-    var usersPanelActive = activePanelRoot.find("#users.active").length > 0;
-    var roomsPanelActive = activePanelRoot.find("#rooms.active").length > 0;
-    if (needUpdate && (usersPanelActive || roomsPanelActive)) {
-        if (usersPanelActive) {
-            updateusers();
-        }
-        if (roomsPanelActive) {
-            updaterooms();
-        }
-        updateRoomHeader();
-        needUpdate = false;
-        needSort = true;
+var legacyPmTypingSyncTimer = 0;
+var legacyPmTypingForceOffPending = false;
+function resolveLegacyPmTypingContext(inputEl) {
+    var input = inputEl && inputEl.jquery ? inputEl : $(inputEl);
+    if (!input || !input.length) {
+        return null;
     }
-    if (myid != null && cpend == false && tbox != null) {
-        var t = $(tbox).find(".tbox:visible");
-        var tl = t.length > 0 ? t.val().length : 0;
-        if (t.length > 0 && tl > 0 && tboxl != 1 && tboxid != null) {
-            tboxl = 1;
-            send("ty", [tboxid, 1]);
-        } else if (tl == 0 && tboxl != 0) {
+    var box = input.closest(".w");
+    if (!box.length) {
+        return null;
+    }
+    var className = String(input.attr("class") || "");
+    var idMatch = className.match(/\btbox([^\s]+)/);
+    if (!idMatch || !idMatch[1]) {
+        return null;
+    }
+    return {
+        box: box,
+        id: idMatch[1]
+    };
+}
+function rememberLegacyPmTypingContext(inputEl) {
+    var context = resolveLegacyPmTypingContext(inputEl);
+    if (!context) {
+        return false;
+    }
+    tbox = context.box;
+    tboxid = context.id;
+    return true;
+}
+function sortVisibleRoomsList() {
+    $("#rooms").find(".room").sort(function (a, b) {
+        var av = parseInt($(a).attr("v"), 10) || 0;
+        var bv = parseInt($(b).attr("v"), 10) || 0;
+        if (av == bv) {
+            return ($(a).find(".u-topic").text() + "").localeCompare($(b).find(".u-topic").text() + "");
+        }
+        return av < bv ? 1 : -1;
+    });
+}
+function syncLegacyPmTypingState(forceOff) {
+    if (myid == null || cpend == true || tboxid == null) {
+        return;
+    }
+    var activeBox = tbox && tbox.jquery ? tbox : $(tbox || []);
+    if (!activeBox || !activeBox.length) {
+        if (forceOff && tboxl != 0) {
             tboxl = 0;
             send("ty", [tboxid, 0]);
         }
+        return;
     }
-    if (needSort && roomsPanelActive) {
-        needSort = false;
-        $("#rooms").find(".room").sort(function (a, b) {
-            var av = parseInt($(a).attr("v"));
-            var bv = parseInt($(b).attr("v"));
-            if (av == bv) {
-                return ($(a).find(".u-topic").text() + "").localeCompare($(b).find(".u-topic").text() + "");
-            }
-            return av < bv ? 1 : -1;
-        });
+    var input = activeBox.find(".tbox:visible").first();
+    if (!input.length) {
+        if (forceOff && tboxl != 0) {
+            tboxl = 0;
+            send("ty", [tboxid, 0]);
+        }
+        return;
     }
-    setTimeout(checkupdate, 250);
+    var inputValue = input.val();
+    var textLength = String(inputValue == null ? "" : inputValue).length;
+    if (!forceOff && textLength > 0) {
+        if (tboxl != 1) {
+            tboxl = 1;
+            send("ty", [tboxid, 1]);
+        }
+        return;
+    }
+    if (tboxl != 0) {
+        tboxl = 0;
+        send("ty", [tboxid, 0]);
+    }
+}
+function scheduleLegacyPmTypingSync(delayMs, forceOff) {
+    if (forceOff) {
+        legacyPmTypingForceOffPending = true;
+    } else {
+        legacyPmTypingForceOffPending = false;
+    }
+    if (legacyPmTypingSyncTimer) {
+        clearTimeout(legacyPmTypingSyncTimer);
+    }
+    legacyPmTypingSyncTimer = setTimeout(function () {
+        var shouldForceOff = legacyPmTypingForceOffPending;
+        legacyPmTypingSyncTimer = 0;
+        legacyPmTypingForceOffPending = false;
+        syncLegacyPmTypingState(shouldForceOff);
+    }, Math.max(0, parseInt(delayMs, 10) || 0));
+}
+function checkupdate() {
+    if (needUpdate || needSort) {
+        schedulePresencePanelsRefresh(true);
+    }
+    scheduleLegacyPmTypingSync(0, false);
 }
 function flushPresencePanelsNow(force) {
     if (!myid) {
@@ -186,19 +243,33 @@ function flushPresencePanelsNow(force) {
         }
         return;
     }
-    if (usersPanelActive) {
+    var shouldRefreshUsers = usersPanelActive && (force || needUpdate);
+    var shouldRefreshRooms = roomsPanelActive && (force || needUpdate);
+    var shouldSortRooms = roomsPanelActive && (force || needSort || needUpdate);
+    if (!shouldRefreshUsers && !shouldRefreshRooms && !shouldSortRooms) {
+        return;
+    }
+    if (shouldRefreshUsers) {
         updateusers();
     }
-    if (roomsPanelActive) {
+    if (shouldRefreshRooms) {
         updaterooms();
     }
     updateRoomHeader();
-    needUpdate = false;
-    needSort = true;
+    if (shouldSortRooms) {
+        sortVisibleRoomsList();
+        needSort = false;
+    }
+    if (shouldRefreshUsers || shouldRefreshRooms) {
+        needUpdate = false;
+    }
 }
 var presenceRafId = 0;
 var presenceForcePending = false;
 function schedulePresencePanelsRefresh(force) {
+    if (!force && !needUpdate && !needSort) {
+        return;
+    }
     if (force) {
         presenceForcePending = true;
     }
@@ -333,11 +404,24 @@ function load() {
     $('*[data-toggle="tab"]').on("shown.bs.tab", function (e) {
         fixSize();
         var target = ($(e.target).attr("data-target") || $(e.target).attr("href") || "").trim();
-        if (target == "#users") {
+        if (target == "#users" || target == "#rooms") {
             needUpdate = true;
             schedulePresencePanelsRefresh(true);
         }
     });
+    $(document).off("focus.pmTypingSync input.pmTypingSync blur.pmTypingSync", ".tbox")
+        .on("focus.pmTypingSync", ".tbox", function () {
+            rememberLegacyPmTypingContext(this);
+            scheduleLegacyPmTypingSync(0, false);
+        })
+        .on("input.pmTypingSync", ".tbox", function () {
+            rememberLegacyPmTypingContext(this);
+            scheduleLegacyPmTypingSync(0, false);
+        })
+        .on("blur.pmTypingSync", ".tbox", function () {
+            rememberLegacyPmTypingContext(this);
+            scheduleLegacyPmTypingSync(40, true);
+        });
     $(document).off("keydown.roomSend", "#tbox").on("keydown.roomSend", "#tbox", function (e) {
         if (e.isComposing || e.keyCode === 229) {
             return;
@@ -655,6 +739,7 @@ window.__appRuntimeRefreshOpenProfileRoomInfo = refreshOpenProfileRoomInfo;
 window.__appRuntimeCheckUpdate = checkupdate;
 window.__appRuntimeFlushPresencePanelsNow = flushPresencePanelsNow;
 window.__appRuntimeSchedulePresencePanelsRefresh = schedulePresencePanelsRefresh;
+window.__appRuntimeSyncLegacyPmTypingState = syncLegacyPmTypingState;
 window.__appRuntimeDeviceGet = deviceget;
 window.__appRuntimeSt = st;
 window.__appRuntimeLoad = load;
