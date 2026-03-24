@@ -180,6 +180,9 @@ function ondata(cmd, data) {
                 break;
             case "gifts_git":
                 giftsGit = $.isArray(data) ? data : [];
+                if (typeof resetEmoRenderCache === "function") {
+                    resetEmoRenderCache();
+                }
                 initGiftPopovers();
                 break;
             case "sicos":
@@ -206,6 +209,9 @@ function ondata(cmd, data) {
                         break;
             case "emos":
                 emos = data;
+                if (typeof resetEmoRenderCache === "function") {
+                    resetEmoRenderCache();
+                }
                 emopop(".emobox");
                 emopop(".emobc");
                 initGiftPopovers();

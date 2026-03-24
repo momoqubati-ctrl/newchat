@@ -6149,31 +6149,101 @@ function rjoinAdmin(rid, pass) {
     }).catch(function () {});
 }
 var umsg = "*";
+var EMO_TOKEN_PATTERN = /(^| )(?:\u0641|ظپ)(\d{1,3})(?= |$|\n)/g;
+var GIFT_TOKEN_PATTERN = /:g([0-9]{1,3}):/g;
+var EMO_RENDER_CACHE_LIMIT = 400;
+var emoRenderCache = Object.create(null);
+var emoRenderCacheOrder = [];
+var emoRenderCacheVersionToken = "";
+
+function buildEmoRenderCacheVersionToken() {
+    var emoCount = $.isArray(emos) ? emos.length : 0;
+    var giftCount = $.isArray(giftsGit) ? giftsGit.length : 0;
+    var firstEmo = emoCount ? String(emos[0] || "") : "";
+    var lastEmo = emoCount ? String(emos[emoCount - 1] || "") : "";
+    var firstGift = giftCount && giftsGit[0] && giftsGit[0].file ? String(giftsGit[0].file || "") : "";
+    var lastGift = giftCount && giftsGit[giftCount - 1] && giftsGit[giftCount - 1].file ? String(giftsGit[giftCount - 1].file || "") : "";
+    return [emoCount, firstEmo, lastEmo, giftCount, firstGift, lastGift].join("|");
+}
+
+function resetEmoRenderCache() {
+    emoRenderCache = Object.create(null);
+    emoRenderCacheOrder = [];
+    emoRenderCacheVersionToken = buildEmoRenderCacheVersionToken();
+}
+
+function getCachedEmoRender(cacheKey) {
+    if (!cacheKey || !Object.prototype.hasOwnProperty.call(emoRenderCache, cacheKey)) {
+        return null;
+    }
+    return emoRenderCache[cacheKey];
+}
+
+function setCachedEmoRender(cacheKey, value) {
+    if (!cacheKey) {
+        return value;
+    }
+    if (!Object.prototype.hasOwnProperty.call(emoRenderCache, cacheKey)) {
+        emoRenderCacheOrder.push(cacheKey);
+        if (emoRenderCacheOrder.length > EMO_RENDER_CACHE_LIMIT) {
+            var oldestCacheKey = emoRenderCacheOrder.shift();
+            if (oldestCacheKey) {
+                delete emoRenderCache[oldestCacheKey];
+            }
+        }
+    }
+    emoRenderCache[cacheKey] = value;
+    return value;
+}
+
 function emo(data) {
     if (typeof data !== "string" || (data.indexOf("ف") === -1 && data.indexOf("ظپ") === -1 && data.indexOf(":g") === -1)) {
         return data;
     }
-    for (i = 0; i < 5; i++) {
-        var emov = "(?:\\u0641|ظپ)";
-        var rg = new RegExp("(^| )" + emov + "([0-9][0-9][0-9]|[0-9][0-9]|[0-9])( |$|\n)");
-        var match = rg.exec(data);
-        if (match != null) {
-            var inx = parseInt(match[2]) - 1;
-            if (inx < emos.length && inx > -1) {
-                data = data.replace(rg, '$1<img src="emo/' + emos[inx] + '" alt="\u0641$2" title="\u0641$2" class="emoi">$3');
-            }
-        }
+
+    var currentVersionToken = buildEmoRenderCacheVersionToken();
+    if (currentVersionToken !== emoRenderCacheVersionToken) {
+        resetEmoRenderCache();
+        currentVersionToken = emoRenderCacheVersionToken;
     }
-    if (typeof data == "string" && giftsGit && giftsGit.length) {
-        data = data.replace(/:g([0-9]{1,3}):/g, function (m, num) {
+
+    var cacheKey = currentVersionToken + "::" + data;
+    var cached = getCachedEmoRender(cacheKey);
+    if (cached !== null) {
+        return cached;
+    }
+
+    var rendered = data;
+    if (rendered.indexOf("ف") !== -1 || rendered.indexOf("ظپ") !== -1) {
+        var emojiReplaceCount = 0;
+        rendered = rendered.replace(EMO_TOKEN_PATTERN, function (match, prefix, num) {
+            if (emojiReplaceCount >= 5) {
+                return match;
+            }
             var inx = parseInt(num, 10) - 1;
-            if (inx < 0 || inx >= giftsGit.length) return m;
-            var g = giftsGit[inx];
-            if (!g || !g.file) return m;
-            return '<img src="gifts_git/' + g.file + '" alt="' + m + '" title="' + m + '" class="emoi">';
+            if (inx < 0 || inx >= emos.length) {
+                return match;
+            }
+            emojiReplaceCount += 1;
+            return prefix + '<img src="emo/' + emos[inx] + '" alt="\u0641' + num + '" title="\u0641' + num + '" class="emoi">';
         });
     }
-    return data;
+
+    if (rendered.indexOf(":g") !== -1 && $.isArray(giftsGit) && giftsGit.length) {
+        rendered = rendered.replace(GIFT_TOKEN_PATTERN, function (match, num) {
+            var inx = parseInt(num, 10) - 1;
+            if (inx < 0 || inx >= giftsGit.length) {
+                return match;
+            }
+            var g = giftsGit[inx];
+            if (!g || !g.file) {
+                return match;
+            }
+            return '<img src="gifts_git/' + g.file + '" alt="' + match + '" title="' + match + '" class="emoi">';
+        });
+    }
+
+    return setCachedEmoRender(cacheKey, rendered);
 }
 function updateTimes() {
     ensureAppLayoutLoaded().then(function () {
