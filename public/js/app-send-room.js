@@ -2,6 +2,7 @@ var pendingRoomMsgAcks = Object.create(null);
 var pendingRoomMsgAckOrder = [];
 var pendingRoomLocalEchoes = Object.create(null);
 var ROOM_LATENCY_COMPONENT_TOLERANCE_MS = 50;
+var ROOM_LOCAL_PENDING_NOTE_DELAY_MS = 3000;
 window.__roomMsgLatencyDebugEnabled = window.__roomMsgLatencyDebugEnabled === true;
 
 function normalizeLatencyTrackedMessage(msg) {
@@ -130,6 +131,9 @@ function removePendingRoomLocalEcho(cid) {
         $(".room-local-pending[data-cid='" + cid + "']").remove();
         return;
     }
+    if (pending.noteTimerId) {
+        clearTimeout(pending.noteTimerId);
+    }
     if (pending.timeoutId) {
         clearTimeout(pending.timeoutId);
     }
@@ -145,6 +149,9 @@ function finalizePendingRoomLocalEcho(cid, confirmedEl) {
     var pending = pendingRoomLocalEchoes[cid];
     if (!pending) {
         return false;
+    }
+    if (pending.noteTimerId) {
+        clearTimeout(pending.noteTimerId);
     }
     if (pending.timeoutId) {
         clearTimeout(pending.timeoutId);
@@ -165,11 +172,21 @@ function hasRenderedPendingRoomLocalEcho(cid) {
     return !!(pending && pending.el && pending.el.length);
 }
 
+function showPendingRoomLocalEchoSlowIndicator(cid) {
+    var pending = pendingRoomLocalEchoes[cid];
+    if (!pending || !pending.el || !pending.el.length) {
+        return;
+    }
+    pending.noteTimerId = null;
+    pending.el.find(".room-local-pending-note").css("display", "inline-block");
+}
+
 function markPendingRoomLocalEchoFailed(cid) {
     var pending = pendingRoomLocalEchoes[cid];
     if (!pending || !pending.el || !pending.el.length) {
         return;
     }
+    showPendingRoomLocalEchoSlowIndicator(cid);
     pending.el.css({
         border: "1px solid #d9534f"
     });
@@ -181,7 +198,7 @@ function decoratePendingRoomLocalEcho(rendered, cid) {
         return;
     }
     rendered.addClass("room-local-pending").attr("data-cid", cid);
-    rendered.find(".u-msg").prepend('<span class="room-local-pending-note" style="display:inline-block;margin-left:6px;color:rgba(49,112,143,.42);font-size:12px;vertical-align:middle;"><i class="fa fa-clock-o" title="ط¨ط§ظ†طھط¸ط§ط± طھط£ظƒظٹط¯ ط§ظ„ط³ظٹط±ظپط±"></i></span>');
+    rendered.find(".u-msg").prepend('<span class="room-local-pending-note" style="display:none;margin-left:6px;color:rgba(49,112,143,.42);font-size:12px;vertical-align:middle;"><i class="fa fa-clock-o" title="ط¨ط§ظ†طھط¸ط§ط± طھط£ظƒظٹط¯ ط§ظ„ط³ظٹط±ظپط±"></i></span>');
     if (power.delmsg && !rendered.find(".room-local-delete-placeholder").length) {
         rendered.append('<div title="ط¨ط§ظ†طھط¸ط§ط± طھط£ظƒظٹط¯ ط§ظ„ط¥ط±ط³ط§ظ„" style="display:inline-flex;margin-top:-40px;padding:4px;top:0px;right:-34px;opacity:.38;pointer-events:none;" class="btn minix btn-primary fa fa-times fr room-local-delete-placeholder">&nbsp;</div>');
     }
@@ -210,6 +227,9 @@ function renderPendingRoomLocalEcho(msg, traceMeta) {
     pendingRoomLocalEchoes[traceMeta._cid] = {
         el: rendered,
         createdAt: Date.now(),
+        noteTimerId: setTimeout(function () {
+            showPendingRoomLocalEchoSlowIndicator(traceMeta._cid);
+        }, ROOM_LOCAL_PENDING_NOTE_DELAY_MS),
         timeoutId: setTimeout(function () {
             markPendingRoomLocalEchoFailed(traceMeta._cid);
         }, 15000)

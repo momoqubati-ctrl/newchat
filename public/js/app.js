@@ -8191,7 +8191,7 @@ function ensureAppSendRoomLoaded() {
             return;
         }
         var script = document.createElement("script");
-        script.src = "/js/app-send-room.js?z8-room-send-cleanup-1";
+        script.src = "/js/app-send-room.js?z8-room-local-echo-clock-delay-1";
         script.async = true;
         script.defer = true;
         script.setAttribute("data-app-send-room", "1");
