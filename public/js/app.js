@@ -6261,10 +6261,14 @@ function addstor(params) {
 }
 window.__addstorDeferredLoader = addstor;
 function agoo(d) {
-    var dd = new Date().getTime() - d;
+    var safeTs = parseInt(d, 10);
+    if (!safeTs || !isFinite(safeTs)) {
+        return "الآن";
+    }
+    var dd = new Date().getTime() - safeTs;
     var v = Math.abs(dd) / 1000;
     if (v < 59) {
-        ("الآن");
+        return "الآن";
     }
     v = v / 60;
     if (v < 59) {
@@ -7745,7 +7749,7 @@ function ensureAppMessageRenderLoaded() {
             return;
         }
         var script = document.createElement("script");
-        script.src = "/js/app-message-render.js?v=20260325-room-html-cache-1";
+        script.src = "/js/app-message-render.js?v=20260325-message-time-fix-1";
         script.async = true;
         script.defer = true;
         script.setAttribute("data-app-message-render", "1");

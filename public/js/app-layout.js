@@ -350,11 +350,13 @@ function toggleRoomMics() {
 }
 function updateTimes() {
     $.each($(".tago"), function (i, e) {
-        if ($(e).attr("ago") == null) {
-            $(e).attr("ago", new Date().getTime());
-        } else {
-            $(e).html(agoo(parseInt($(e).attr("ago"))));
+        var agoAttr = $(e).attr("ago");
+        var agoTs = parseInt(agoAttr, 10);
+        if (!agoAttr || !agoTs || !isFinite(agoTs)) {
+            agoTs = Date.now();
+            $(e).attr("ago", String(agoTs));
         }
+        $(e).html(agoo(agoTs));
     });
     setTimeout(function () {
         updateTimes();

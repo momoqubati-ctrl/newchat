@@ -373,13 +373,22 @@ function buildRenderedMessageHtml(wid, data) {
     return renderedMsg;
 }
 
+function resolveMessageTimestamp(data) {
+    var rawTs = data && data.t != null ? data.t : (data && data._sts != null ? data._sts : null);
+    var parsedTs = parseInt(rawTs, 10);
+    if (!parsedTs || !isFinite(parsedTs)) {
+        return Date.now();
+    }
+    return parsedTs;
+}
+
 function applyBaseMessageContent(ctx, wid, data) {
     if (ctx.msgPicEl) {
         ctx.msgPicEl.style.backgroundImage = 'url("' + removegifpic(data.pic) + '")';
         ctx.msgPicEl.setAttribute("onclick", "upro('" + data.uid + "');");
     }
     if (ctx.msgAgoEl) {
-        ctx.msgAgoEl.setAttribute("ago", data.t);
+        ctx.msgAgoEl.setAttribute("ago", String(resolveMessageTimestamp(data)));
     }
     if (ctx.msgTopicEl) {
         ctx.msgTopicEl.innerHTML = data.topic;
