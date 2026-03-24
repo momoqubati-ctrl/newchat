@@ -6221,7 +6221,8 @@ function ytVidId(url) {
         info.matchedText
     ];
 }
-function scrollRoomFeedToLatest(feed) {
+function scrollRoomFeedToLatest(feed, options) {
+    options = options || {};
     if (!feed || !feed.length || !feed[0]) {
         return;
     }
@@ -6229,6 +6230,10 @@ function scrollRoomFeedToLatest(feed) {
     var apply = function () {
         el.scrollTop = el.scrollHeight;
     };
+    if (options.immediate) {
+        apply();
+        return;
+    }
     if (window.requestAnimationFrame) {
         window.requestAnimationFrame(apply);
     } else {
@@ -6463,7 +6468,8 @@ function trimMessageList(container, isBroadcast) {
     removedItems.remove();
 }
 
-function keepMessageViewportStable(container, msg, isBroadcast) {
+function keepMessageViewportStable(container, msg, isBroadcast, options) {
+    options = options || {};
     if (isBroadcast) {
         if (container[0].scrollTop === 0) {
             container.scrollTop(msg.innerHeight());
@@ -6471,7 +6477,9 @@ function keepMessageViewportStable(container, msg, isBroadcast) {
         container[0].scrollTop = 0;
         return;
     }
-    scrollRoomFeedToLatest(container);
+    scrollRoomFeedToLatest(container, {
+        immediate: !!options.syncViewportUpdate
+    });
 }
 
 function applyOptimisticProfileLike(targetId) {
@@ -6710,6 +6718,31 @@ function queueMessageRender(target, data, afterRender) {
         afterRender: afterRender
     });
     schedulePendingMessageRender();
+}
+
+function hasPendingMessageRenderTarget(target) {
+    if (!target) {
+        return false;
+    }
+    var items = pendingMessageRenderQueues[target];
+    return !!(items && items.length);
+}
+
+function canFastRenderMessage(target) {
+    return typeof window.__appRealAddMsg === "function" && !hasPendingMessageRenderTarget(target);
+}
+
+function renderMessageNow(target, data, afterRender, options) {
+    if (!target || !data || typeof window.__appRealAddMsg !== "function") {
+        return null;
+    }
+    var rendered = AddMsg(target, data, options);
+    if (typeof afterRender === "function") {
+        try {
+            afterRender(rendered, data);
+        } catch (e) {}
+    }
+    return rendered;
 }
 
 function schedulePendingMessageRender() {

@@ -978,7 +978,7 @@ function ondata(cmd, data) {
                             removePendingRoomLocalEcho(roomAck.cid);
                         }
                     }
-                    queueMessageRender("#d2", data, function (rendered) {
+                    var finalizeRoomMessageRender = function (rendered) {
                         if (pendingRoomEchoRemovalCid) {
                             if (typeof finalizePendingRoomLocalEcho === "function" && finalizePendingRoomLocalEcho(pendingRoomEchoRemovalCid, rendered)) {
                             } else if (typeof removePendingRoomLocalEcho === "function") {
@@ -991,7 +991,22 @@ function ondata(cmd, data) {
                                 window.__lastRoomMsgRenderCost = renderCost;
                             }
                         }
-                    });
+                    };
+                    var shouldFastRenderConfirmedOwnRoomMsg =
+                        String(data.uid || "") === String(myid || "") &&
+                        !pendingRoomEchoRemovalCid &&
+                        (typeof shouldUseOptimisticRoomEcho !== "function" || !shouldUseOptimisticRoomEcho(myroom)) &&
+                        typeof canFastRenderMessage === "function" &&
+                        canFastRenderMessage("#d2");
+                    if (shouldFastRenderConfirmedOwnRoomMsg && typeof renderMessageNow === "function") {
+                        var fastRenderedRoomMsg = renderMessageNow("#d2", data, finalizeRoomMessageRender, {
+                            syncViewportUpdate: true
+                        });
+                        if (fastRenderedRoomMsg) {
+                            break;
+                        }
+                    }
+                    queueMessageRender("#d2", data, finalizeRoomMessageRender);
                     break;
                 }
             case "likemsg":

@@ -405,7 +405,7 @@ function AddMsg(wid, data, options) {
     }
     trimMessageList(w, isbc);
     if (!options.skipViewportUpdate) {
-        keepMessageViewportStable(w, msg, isbc);
+        keepMessageViewportStable(w, msg, isbc, options);
     }
     return msg;
 }
