@@ -7,10 +7,43 @@ var ROOM_SHORTCUT_EXPANSION_CACHE_MAX = 200;
 var roomShortcutRulesSource = null;
 var compiledRoomShortcutRules = [];
 var roomShortcutExpansionCache = new Map();
+var cachedRoomMessageInputBox = null;
+var cachedRoomMessageInputEl = null;
 window.__roomMsgLatencyDebugEnabled = window.__roomMsgLatencyDebugEnabled === true;
 
 function getRoomShortcutRules() {
     return Array.isArray(window.ROOM_SHORTCUTS) ? window.ROOM_SHORTCUTS : [];
+}
+
+function getRoomMessageInputBox() {
+    if (cachedRoomMessageInputBox && cachedRoomMessageInputBox.length && document.documentElement.contains(cachedRoomMessageInputBox[0])) {
+        return cachedRoomMessageInputBox;
+    }
+    cachedRoomMessageInputBox = $("#tbox");
+    cachedRoomMessageInputEl = cachedRoomMessageInputBox.length ? cachedRoomMessageInputBox[0] : null;
+    return cachedRoomMessageInputBox;
+}
+
+function getRoomMessageInputElement() {
+    if (cachedRoomMessageInputEl && document.documentElement.contains(cachedRoomMessageInputEl)) {
+        return cachedRoomMessageInputEl;
+    }
+    var box = getRoomMessageInputBox();
+    cachedRoomMessageInputEl = box.length ? box[0] : null;
+    return cachedRoomMessageInputEl;
+}
+
+function readAndResetRoomMessageInputValue() {
+    var inputEl = getRoomMessageInputElement();
+    if (!inputEl) {
+        return "";
+    }
+    var value = String(inputEl.value || "");
+    inputEl.value = "";
+    try {
+        inputEl.focus();
+    } catch (e) {}
+    return value;
 }
 
 function escapeRoomShortcutRegex(value) {
@@ -413,9 +446,7 @@ function noteRoomMessageAck(data) {
 }
 
 function Tsend() {
-    var m = $("#tbox").val().split("\n").join("");
-    $("#tbox").val("");
-    $("#tbox").focus();
+    var m = readAndResetRoomMessageInputValue().split("\n").join("");
     if (m == "%0A" || m == "%0a" || m == "" || m == "\n") {
         return;
     }

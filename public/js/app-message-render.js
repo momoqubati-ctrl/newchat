@@ -227,6 +227,9 @@ function applyBubbleMessageTone(msg, tone) {
 var cachedMessageTemplateHtml = "";
 var cachedMessageTemplateNode = null;
 var cachedMessageContainers = {};
+var ROOM_MESSAGE_USER_META_CACHE_LIMIT = 300;
+var roomMessageUserMetaCache = new Map();
+var cachedMessageActionTemplateNodes = {};
 
 function createMessageTemplateInstance() {
     var templateHtml = String(umsg || "").trim();
@@ -265,6 +268,70 @@ function resolveMessageContainer(wid) {
         cachedMessageContainers[cacheKey] = resolved;
     }
     return resolved;
+}
+
+function getRoomMessageUserMetaCacheKey(user, data) {
+    if (!user) {
+        return "";
+    }
+    return [
+        String(user.id || data && data.uid || ""),
+        String(parseInt(user.meta_ts, 10) || 0),
+        String(user.ico || ""),
+        String(user.power || ""),
+        String(user.ucol || ""),
+        String(user.bg || "")
+    ].join("|");
+}
+
+function setCachedRoomMessageUserMeta(cacheKey, value) {
+    if (!cacheKey) {
+        return value;
+    }
+    if (roomMessageUserMetaCache.has(cacheKey)) {
+        roomMessageUserMetaCache.delete(cacheKey);
+    }
+    roomMessageUserMetaCache.set(cacheKey, value);
+    if (roomMessageUserMetaCache.size > ROOM_MESSAGE_USER_META_CACHE_LIMIT) {
+        var oldestKey = roomMessageUserMetaCache.keys().next();
+        if (!oldestKey.done) {
+            roomMessageUserMetaCache.delete(oldestKey.value);
+        }
+    }
+    return value;
+}
+
+function getResolvedRoomMessageUserMeta(user, data) {
+    if (!user) {
+        return {
+            ico: "",
+            topicColor: data.ucol || "#000",
+            topicBg: data.bg || ""
+        };
+    }
+    var cacheKey = getRoomMessageUserMetaCacheKey(user, data);
+    if (cacheKey && roomMessageUserMetaCache.has(cacheKey)) {
+        var cached = roomMessageUserMetaCache.get(cacheKey);
+        roomMessageUserMetaCache.delete(cacheKey);
+        roomMessageUserMetaCache.set(cacheKey, cached);
+        return cached;
+    }
+    return setCachedRoomMessageUserMeta(cacheKey, {
+        ico: getico(user),
+        topicColor: user.ucol || data.ucol || "",
+        topicBg: user.bg || data.bg || ""
+    });
+}
+
+function createCachedMessageActionNode(templateKey, templateHtml) {
+    if (!cachedMessageActionTemplateNodes[templateKey]) {
+        var wrapper = document.createElement("div");
+        wrapper.innerHTML = templateHtml;
+        cachedMessageActionTemplateNodes[templateKey] = wrapper.firstElementChild ? wrapper.firstElementChild.cloneNode(true) : null;
+    }
+    return cachedMessageActionTemplateNodes[templateKey]
+        ? cachedMessageActionTemplateNodes[templateKey].cloneNode(true)
+        : null;
 }
 
 function createMessageRenderContext(data) {
@@ -345,13 +412,13 @@ function applyBaseMessageContent(ctx, wid, data) {
 
 function applyMessageUserIdentity(ctx, data) {
     if (ctx.user != null) {
-        var ico = getico(ctx.user);
-        if (ico != "" && ctx.msgIconEl) {
-            ctx.msgIconEl.setAttribute("src", ico);
+        var userMeta = getResolvedRoomMessageUserMeta(ctx.user, data);
+        if (userMeta.ico != "" && ctx.msgIconEl) {
+            ctx.msgIconEl.setAttribute("src", userMeta.ico);
         }
         if (ctx.msgTopicEl) {
-            ctx.msgTopicEl.style.color = ctx.user.ucol || "";
-            ctx.msgTopicEl.style.backgroundColor = ctx.user.bg || "";
+            ctx.msgTopicEl.style.color = userMeta.topicColor || "";
+            ctx.msgTopicEl.style.backgroundColor = userMeta.topicBg || "";
         }
         return;
     }
@@ -413,10 +480,32 @@ function applyRoomMessageFeatures(ctx, data) {
         messageMeta.likeIndex = Object.create(null);
     }
     if (power.delmsg) {
-        ctx.msg.append('<div onclick="send(\'delmsg\',{mi:\'' + data.mi + '\',topic:$(this).parent().find(\'.u-topic\').text()})" style="display:inline-flex;margin-top:-40px;padding:4px;top:0px;right:-34px;" class="btn minix btn-primary fa fa-times fr">&nbsp;</div>');
+        var deleteAction = createCachedMessageActionNode(
+            "room-delete",
+            '<div style="display:inline-flex;margin-top:-40px;padding:4px;top:0px;right:-34px;" class="btn minix btn-primary fa fa-times fr">&nbsp;</div>'
+        );
+        if (deleteAction) {
+            deleteAction.setAttribute("onclick", "send('delmsg',{mi:'" + data.mi + "',topic:$(this).parent().find('.u-topic').text()})");
+            if (ctx.msgEl) {
+                ctx.msgEl.appendChild(deleteAction);
+            } else {
+                ctx.msg.append(deleteAction);
+            }
+        }
     }
     if (!data.reply && isrepl) {
-        ctx.msg.append('<div onclick="replaymsg({id:\'' + data.mi + '\',msg:$(this).parent().find(\'.u-msg\').text(),topic:$(this).parent().find(\'.u-topic\').text()})" style="display:flex;margin-top:25px;margin-right:2px;padding:4px;" class="btn minix btn-primary fa fa-reply fr">&nbsp;</div>');
+        var replyAction = createCachedMessageActionNode(
+            "room-reply",
+            '<div style="display:flex;margin-top:25px;margin-right:2px;padding:4px;" class="btn minix btn-primary fa fa-reply fr">&nbsp;</div>'
+        );
+        if (replyAction) {
+            replyAction.setAttribute("onclick", "replaymsg({id:'" + data.mi + "',msg:$(this).parent().find('.u-msg').text(),topic:$(this).parent().find('.u-topic').text()})");
+            if (ctx.msgEl) {
+                ctx.msgEl.appendChild(replyAction);
+            } else {
+                ctx.msg.append(replyAction);
+            }
+        }
     }
 }
 
