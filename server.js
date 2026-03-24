@@ -10192,6 +10192,7 @@ function ensureDefaultHostRecord(hostnameValue) {
 function renderHomeWithCache(res, cacheKey, renderData) {
     const cachedHtml = getHomeHtmlCache(cacheKey);
     if (cachedHtml && cachedHtml.html) {
+        setHomeDocumentCacheHeaders(res);
         return res.status(200).send(cachedHtml.html);
     }
     return res.render("index", renderData, function (err, html) {
@@ -10204,9 +10205,24 @@ function renderHomeWithCache(res, cacheKey, renderData) {
         }
         setHomeHtmlCache(cacheKey, html);
         if (!res.headersSent) {
+            setHomeDocumentCacheHeaders(res);
             res.status(200).send(html);
         }
     });
+}
+
+const HOME_DOCUMENT_BROWSER_CACHE_MAX_AGE_SECONDS = 15;
+const HOME_DOCUMENT_BROWSER_CACHE_STALE_SECONDS = 30;
+
+function setHomeDocumentCacheHeaders(res) {
+    if (!res || res.headersSent) {
+        return;
+    }
+    res.set(
+        "Cache-Control",
+        "private, max-age=" + HOME_DOCUMENT_BROWSER_CACHE_MAX_AGE_SECONDS +
+        ", stale-while-revalidate=" + HOME_DOCUMENT_BROWSER_CACHE_STALE_SECONDS
+    );
 }
 
 async function buildHomeRenderData(renderBase) {
@@ -10563,6 +10579,7 @@ app.get("/", async function (req, res) {
                     perf.flush(200);
                 }
                 if (!res.headersSent) {
+                    setHomeDocumentCacheHeaders(res);
                     res.status(200).send(htmlResult.html);
                 }
             }).catch((error) => {
