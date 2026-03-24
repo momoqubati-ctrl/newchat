@@ -160,71 +160,10 @@ function shouldUseOptimisticRoomEcho(roomId) {
     return getCurrentRoomMessageMode(roomId) === "local";
 }
 
-function getCurrentPendingRoomContextId() {
-    if (typeof myroom === "undefined" || myroom == null) {
-        return "";
-    }
-    return String(myroom || "");
-}
-
-function clearPendingRoomLocalEchoesForRoomSwitch() {
-    Object.keys(pendingRoomLocalEchoes).forEach(function (cid) {
-        var pending = pendingRoomLocalEchoes[cid];
-        if (!pending) {
-            return;
-        }
-        if (pending.noteTimerId) {
-            clearTimeout(pending.noteTimerId);
-        }
-        if (pending.timeoutId) {
-            clearTimeout(pending.timeoutId);
-        }
-    });
-    pendingRoomLocalEchoes = Object.create(null);
-    $("#room-local-pending-host").children(".room-local-pending").remove();
-}
-
-function getPendingRoomLocalEchoHost() {
-    var host = $("#room-local-pending-host");
-    var currentRoomId = getCurrentPendingRoomContextId();
-    if (host.length) {
-        if (String(host.attr("data-roomid") || "") !== currentRoomId) {
-            clearPendingRoomLocalEchoesForRoomSwitch();
-            host.attr("data-roomid", currentRoomId);
-            syncPendingRoomLocalEchoHostVisibility();
-        }
-        return host;
-    }
-    var roomFeed = $("#d2");
-    if (!roomFeed.length) {
-        return $();
-    }
-    host = $('<div id="room-local-pending-host" class="light"></div>');
-    host.css({
-        display: "none",
-        width: "100%",
-        padding: "0 0 2px 0",
-        background: "rgba(232,232,232,.65)",
-        "border-top": "1px dashed rgba(49,112,143,.18)"
-    });
-    host.attr("data-roomid", currentRoomId);
-    roomFeed.after(host);
-    return host;
-}
-
-function syncPendingRoomLocalEchoHostVisibility() {
-    var host = $("#room-local-pending-host");
-    if (!host.length) {
-        return;
-    }
-    host.css("display", host.children(".mm").length ? "block" : "none");
-}
-
 function removePendingRoomLocalEcho(cid) {
     var pending = pendingRoomLocalEchoes[cid];
     if (!pending) {
         $(".room-local-pending[data-cid='" + cid + "']").remove();
-        syncPendingRoomLocalEchoHostVisibility();
         return;
     }
     if (pending.noteTimerId) {
@@ -239,7 +178,6 @@ function removePendingRoomLocalEcho(cid) {
         $(".room-local-pending[data-cid='" + cid + "']").remove();
     }
     delete pendingRoomLocalEchoes[cid];
-    syncPendingRoomLocalEchoHostVisibility();
 }
 
 function finalizePendingRoomLocalEcho(cid, confirmedEl) {
@@ -253,13 +191,14 @@ function finalizePendingRoomLocalEcho(cid, confirmedEl) {
     if (pending.timeoutId) {
         clearTimeout(pending.timeoutId);
     }
-    if (pending.el && pending.el.length) {
+    if (pending.el && pending.el.length && confirmedEl && confirmedEl.length && pending.el[0] !== confirmedEl[0]) {
+        pending.el.replaceWith(confirmedEl);
+    } else if (pending.el && pending.el.length) {
         pending.el.remove();
     } else if (!confirmedEl || !confirmedEl.length) {
         $(".room-local-pending[data-cid='" + cid + "']").remove();
     }
     delete pendingRoomLocalEchoes[cid];
-    syncPendingRoomLocalEchoHostVisibility();
     return true;
 }
 
@@ -318,11 +257,7 @@ function buildPendingRoomLocalEchoData(msg, traceMeta) {
 }
 
 function renderPendingRoomLocalEcho(msg, traceMeta) {
-    var host = getPendingRoomLocalEchoHost();
-    var target = host.length ? "#room-local-pending-host" : "#d2";
-    var rendered = AddMsg(target, buildPendingRoomLocalEchoData(msg, traceMeta), {
-        skipViewportUpdate: host.length
-    });
+    var rendered = AddMsg("#d2", buildPendingRoomLocalEchoData(msg, traceMeta));
     decoratePendingRoomLocalEcho(rendered, traceMeta._cid);
     pendingRoomLocalEchoes[traceMeta._cid] = {
         el: rendered,
@@ -334,7 +269,6 @@ function renderPendingRoomLocalEcho(msg, traceMeta) {
             markPendingRoomLocalEchoFailed(traceMeta._cid);
         }, 15000)
     };
-    syncPendingRoomLocalEchoHostVisibility();
     return rendered;
 }
 
