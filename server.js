@@ -10161,6 +10161,12 @@ async function buildHomeRenderData(renderBase) {
     const onlineCount = await getPublicOnlineCount();
         return Object.assign({}, renderBase, {
             entrySlides: getEntrySlides(),
+            roomShortcuts: Array.isArray(ektisar) ? ektisar.map(function (row) {
+                return {
+                    text1: String(row && row.text1 || ""),
+                    text2: String(row && row.text2 || "")
+                };
+            }) : [],
             online: onlineCount,
             initialOnlinePayload: {
                 powers: ShowPowers || [],
@@ -16977,7 +16983,10 @@ io.on("connection", function (socket) {
                                 emitLengthLimitNotice(socket, "lengthMsgRoom");
                                 return;
                             }
-                            const incomingRoomMsg = String(data.data.msg || "");
+                            const incomingDisplayRoomMsg = String(data.data.msg || "");
+                            const incomingRoomMsg = typeof data.data._rawmsg === "string"
+                                ? String(data.data._rawmsg || "")
+                                : incomingDisplayRoomMsg;
                             const idmsg = stringGen(10);
                             const roomGameKey = getBrbGameKey("room", UserInfo[socket.id].idroom);
                             const competitionHint = await getCompetitionHint(roomGameKey);

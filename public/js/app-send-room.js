@@ -5,6 +5,40 @@ var ROOM_LATENCY_COMPONENT_TOLERANCE_MS = 50;
 var ROOM_LOCAL_PENDING_NOTE_DELAY_MS = 3000;
 window.__roomMsgLatencyDebugEnabled = window.__roomMsgLatencyDebugEnabled === true;
 
+function getRoomShortcutRules() {
+    return Array.isArray(window.ROOM_SHORTCUTS) ? window.ROOM_SHORTCUTS : [];
+}
+
+function escapeRoomShortcutRegex(value) {
+    return String(value || "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function expandRoomShortcutMessageForClient(rawMsg) {
+    var text = String(rawMsg || "");
+    if (!text) {
+        return "";
+    }
+    if (text.indexOf("/:") !== -1) {
+        return text.split("<").join("&#x3C;");
+    }
+    var rules = getRoomShortcutRules();
+    if (!rules.length) {
+        return text.split("<").join("&#x3C;");
+    }
+    for (var pass = 0; pass < 3; pass++) {
+        text = rules.reduce(function (acc, rule) {
+            var from = String(rule && rule.text1 || "");
+            if (!from) {
+                return acc;
+            }
+            var to = String(rule && rule.text2 || "");
+            var regex = new RegExp("(^| )" + escapeRoomShortcutRegex(from) + "( |$|\\n)");
+            return acc.replace(regex, " " + to + " ");
+        }, text);
+    }
+    return text.split("<").join("&#x3C;");
+}
+
 function normalizeLatencyTrackedMessage(msg) {
     return String(msg || "").replace(/\s+/g, " ").trim();
 }
@@ -97,13 +131,14 @@ function buildRoomLatencyBreakdown(sentAt, data) {
     return result;
 }
 
-function createRoomMessageTraceMeta(msg) {
+function createRoomMessageTraceMeta(msg, displayMsg) {
     prunePendingRoomMsgAcks();
     var cid = "m" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
     var cts = Date.now();
     pendingRoomMsgAcks[cid] = {
         sentAt: cts,
-        rawMsg: normalizeLatencyTrackedMessage(msg)
+        rawMsg: normalizeLatencyTrackedMessage(msg),
+        displayMsg: normalizeLatencyTrackedMessage(typeof displayMsg === "string" ? displayMsg : msg)
     };
     pendingRoomMsgAckOrder.push(cid);
     return {
@@ -259,10 +294,17 @@ function resolvePendingRoomMsgAck(data) {
         if (!matchedCid) {
             matchedCid = cid;
         }
-        if (!incomingMsg || !item.rawMsg) {
+        if (!incomingMsg || (!item.rawMsg && !item.displayMsg)) {
             continue;
         }
-        if (incomingMsg === item.rawMsg || incomingMsg.indexOf(item.rawMsg) !== -1 || item.rawMsg.indexOf(incomingMsg) !== -1) {
+        var rawMsg = item.rawMsg || "";
+        var displayMsg = item.displayMsg || rawMsg;
+        if (
+            incomingMsg === rawMsg ||
+            incomingMsg === displayMsg ||
+            (rawMsg && (incomingMsg.indexOf(rawMsg) !== -1 || rawMsg.indexOf(incomingMsg) !== -1)) ||
+            (displayMsg && (incomingMsg.indexOf(displayMsg) !== -1 || displayMsg.indexOf(incomingMsg) !== -1))
+        ) {
             matchedCid = cid;
             break;
         }
@@ -318,15 +360,18 @@ function Tsend() {
     if (m == "%0A" || m == "%0a" || m == "" || m == "\n") {
         return;
     }
-    var traceMeta = createRoomMessageTraceMeta(m);
+    var rawOutgoingMsg = toEnglishDigits(m);
+    var displayOutgoingMsg = expandRoomShortcutMessageForClient(rawOutgoingMsg);
+    var traceMeta = createRoomMessageTraceMeta(rawOutgoingMsg, displayOutgoingMsg);
     var outgoingPayload = {
-        msg: toEnglishDigits(m),
+        msg: displayOutgoingMsg,
+        _rawmsg: rawOutgoingMsg,
         reply: isreplydone,
         _cid: traceMeta._cid,
         _cts: traceMeta._cts
     };
     if (shouldUseOptimisticRoomEcho(myroom)) {
-        renderPendingRoomLocalEcho(m, traceMeta);
+        renderPendingRoomLocalEcho(displayOutgoingMsg, traceMeta);
         scheduleRoomMessageSend(function () {
             send("msg", outgoingPayload);
         });
