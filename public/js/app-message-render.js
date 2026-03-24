@@ -267,131 +267,169 @@ function resolveMessageContainer(wid) {
     return resolved;
 }
 
-function AddMsg(wid, data, options) {
-    options = options || {};
-
-    if (wid == "stor") {
-
-
-        return
-    }
+function createMessageRenderContext(data) {
     var msg = createMessageTemplateInstance();
-    var msgEl = msg[0];
-    var msgPic = $(msgEl ? msgEl.querySelector(".u-pic") : []);
-    var msgAgo = $(msgEl ? msgEl.querySelector(".tago") : []);
-    var msgTopic = $(msgEl ? msgEl.querySelector(".u-topic") : []);
-    var msgReply = $(msgEl ? msgEl.querySelector(".u-rply") : []);
-    var msgBody = $(msgEl ? msgEl.querySelector(".u-msg") : []);
-    var msgIcon = $(msgEl ? msgEl.querySelector(".u-ico") : []);
-    var u = getuser(data.uid);
-    var myUser = null;
-    msgPic.css("background-image", 'url("' + removegifpic(data.pic) + '")').attr("onclick", `upro('${data.uid}');`);
-    msgAgo.attr("ago", data.t);
-    msgTopic.html(data.topic).css("color", data.ucol);
-    if (data.reply) {
-        msg.css("background", "aliceblue");
-        msgReply.css("display", "block");
-        msgReply.html('<div class="grid-container" style="margin-left:0px;border-radius:0px;border-left:4px solid cornflowerblue">' +
-            '<div class="item3" style="text-align:left">' +
-            data.reply.topic +
-            "</div>" +
-            '<div class="item5" style="text-align:left">' +
-            data.reply.msg +
-            "</div>" +
-            '<hr style="margin:0;"></div>');
-    }
-    data.msg = emo(data.msg);
+    var msgEl = msg[0] || null;
+    return {
+        msg: msg,
+        msgEl: msgEl,
+        msgPicEl: msgEl ? msgEl.querySelector(".u-pic") : null,
+        msgAgoEl: msgEl ? msgEl.querySelector(".tago") : null,
+        msgTopicEl: msgEl ? msgEl.querySelector(".u-topic") : null,
+        msgReplyEl: msgEl ? msgEl.querySelector(".u-rply") : null,
+        msgBodyEl: msgEl ? msgEl.querySelector(".u-msg") : null,
+        msgIconEl: msgEl ? msgEl.querySelector(".u-ico") : null,
+        msgUserRowEl: msgEl ? msgEl.querySelector(".uzr") : null,
+        user: getuser(data.uid),
+        myUser: null
+    };
+}
+
+function buildRenderedMessageHtml(wid, data) {
+    var renderedMsg = emo(data.msg);
     var normalizedMsg = "";
     var yt = [];
-    if (wid != "#d2" && typeof data.msg === "string" && data.msg.indexOf("youtu") !== -1) {
-        normalizedMsg = data.msg.replace(/\n/g, "");
+    if (wid != "#d2" && typeof renderedMsg === "string" && renderedMsg.indexOf("youtu") !== -1) {
+        normalizedMsg = renderedMsg.replace(/\n/g, "");
         yt = ytVidId(normalizedMsg);
     }
     if (yt.length > 1 && wid != "#d2") {
-        data.msg = data.msg.replace(yt[1], "<button onclick='ytube(\"https://www.youtube.com/embed/" +
+        renderedMsg = renderedMsg.replace(yt[1], "<button onclick='ytube(\"https://www.youtube.com/embed/" +
             yt[0] +
             "\",this);' style='font-size:40px!important;width:100%;max-width:200px;' class='btn fa fa-youtube'><img style='width:80px;' alt='[YouTube]' onerror='$(this).parent().remove();' src='https://img.youtube.com/vi/" +
             yt[0] +
             "/0.jpg' ></button>");
     }
     if (data.brbWinner) {
-        data.msg = renderBrbWinnerMarkup(data.brbWinner, data.msg || "فائز بوت برب");
+        renderedMsg = renderBrbWinnerMarkup(data.brbWinner, renderedMsg || "فائز بوت برب");
     }
-    msgBody.html(data.msg).css("color", data.mcol);
+    return renderedMsg;
+}
+
+function applyBaseMessageContent(ctx, wid, data) {
+    if (ctx.msgPicEl) {
+        ctx.msgPicEl.style.backgroundImage = 'url("' + removegifpic(data.pic) + '")';
+        ctx.msgPicEl.setAttribute("onclick", "upro('" + data.uid + "');");
+    }
+    if (ctx.msgAgoEl) {
+        ctx.msgAgoEl.setAttribute("ago", data.t);
+    }
+    if (ctx.msgTopicEl) {
+        ctx.msgTopicEl.innerHTML = data.topic;
+        ctx.msgTopicEl.style.color = data.ucol || "";
+    }
+    if (data.reply && ctx.msgReplyEl) {
+        if (ctx.msgEl) {
+            ctx.msgEl.style.background = "aliceblue";
+        }
+        ctx.msgReplyEl.style.display = "block";
+        ctx.msgReplyEl.innerHTML = '<div class="grid-container" style="margin-left:0px;border-radius:0px;border-left:4px solid cornflowerblue">' +
+            '<div class="item3" style="text-align:left">' +
+            data.reply.topic +
+            "</div>" +
+            '<div class="item5" style="text-align:left">' +
+            data.reply.msg +
+            "</div>" +
+            '<hr style="margin:0;"></div>';
+    }
+    data.msg = buildRenderedMessageHtml(wid, data);
+    if (ctx.msgBodyEl) {
+        ctx.msgBodyEl.innerHTML = data.msg;
+        ctx.msgBodyEl.style.color = data.mcol || "";
+    }
     if (data.class != null) {
-        msg.addClass(data.class);
+        ctx.msg.addClass(data.class);
     }
-    msg.addClass("mm");
-    if (u != null) {
-        var ico = getico(u);
-        if (ico != "") {
-            msgIcon.attr("src", ico);
+    ctx.msg.addClass("mm");
+}
+
+function applyMessageUserIdentity(ctx, data) {
+    if (ctx.user != null) {
+        var ico = getico(ctx.user);
+        if (ico != "" && ctx.msgIconEl) {
+            ctx.msgIconEl.setAttribute("src", ico);
         }
-        msgTopic.css({
-            color: u.ucol,
-            "background-color": u.bg
-        });
-    } else {
-        msgIcon.remove();
-        msgTopic.css({
-            color: data.ucol || "#000",
-            "background-color": data.bg || ""
-        });
+        if (ctx.msgTopicEl) {
+            ctx.msgTopicEl.style.color = ctx.user.ucol || "";
+            ctx.msgTopicEl.style.backgroundColor = ctx.user.bg || "";
+        }
+        return;
     }
-    applySiteBadgeInline(msg, u);
-    applyOwnerBadgeInline(msg, u);
+    if (ctx.msgIconEl && ctx.msgIconEl.parentNode) {
+        ctx.msgIconEl.parentNode.removeChild(ctx.msgIconEl);
+        ctx.msgIconEl = null;
+    }
+    if (ctx.msgTopicEl) {
+        ctx.msgTopicEl.style.color = data.ucol || "#000";
+        ctx.msgTopicEl.style.backgroundColor = data.bg || "";
+    }
+}
+
+function applyMessageDecorations(ctx, wid, data) {
+    applySiteBadgeInline(ctx.msg, ctx.user);
+    applyOwnerBadgeInline(ctx.msg, ctx.user);
     if (shouldUseBubbleMessageTheme(wid, data)) {
-        applyBubbleMessageTheme(msg);
-        applyBubbleMessageTone(msg, resolveBubbleMessageTone(data, u));
+        applyBubbleMessageTheme(ctx.msg);
+        applyBubbleMessageTone(ctx.msg, resolveBubbleMessageTone(data, ctx.user));
     }
-    var isbc = wid == ".d2bc";
-    if (data.bid != null) {
-        msg.find('.uzr').css('width', '78%')
-        msg.css({
-            width: "100%"
+}
+
+function applyWallMessageFeatures(ctx, data) {
+    if (ctx.msgUserRowEl) {
+        ctx.msgUserRowEl.style.width = "78%";
+    }
+    if (ctx.msgEl) {
+        ctx.msgEl.style.width = "100%";
+    }
+    ctx.msg.addClass("bid" + data.bid);
+    var commentsPayload = parseArrayPayload(data.bcc);
+    var likesPayload = parseArrayPayload(data.likes);
+    ctx.myUser = ctx.myUser || getuser(myid);
+    if (power.delbc || (ctx.myUser && data.lid == ctx.myUser.lid)) {
+        ctx.msg.append('<a id="remove" onclick="send(\'delbc\',{bid:\'' + data.bid + '\'})" style="padding:1px;padding-left:3px;border:2px solid #b01813;background-color:#b01813 !important;border-radius:6px;margin:1px 0 0 1px;" class="btn minix btn-primary fa fa-times ' + (dbcb == false ? "fl" : "fr") + '">&nbsp;</a>');
+    }
+    var initialLikeCount = resolveWallHeartCount(data, likesPayload);
+    ctx.msg.append("<a id='like' onclick=\"return wallLikeClick(this,'" + data.bid + "',2,event)\" style=\"padding: 2px;border: 2px solid #d9534f;background: #d9534f;border-radius: 4px;margin: 1px 3px 0 1px;\" class=\"like2 btn minix btn-danger fa fa-heart fr\">" + (initialLikeCount > 0 ? initialLikeCount : "&nbsp;") + "</a>");
+    ctx.msg.append('<a id="giftbc" tabindex="0" onclick="wallGiftPop(this,\'' + (data.lid || "") + '\',\'' + (data.uid || "") + '\',event);return false;" style="padding:2px;border:2px solid #3d8b5f;background:#3d8b5f !important;border-radius:5px;margin:1px 0px 0 1px;" class="btn minix btn-primary fa fa-gift fr">&nbsp;</a>');
+    if (cooment == true) {
+        ctx.msg.append('<a id="cooment" onclick="$(this).parent().children(\'.sco\').toggle();return false;" style="padding:2px;border:2px solid #47525d;background:#47525d !important;border-radius:5px;margin:1px 0 0 1px;" class="wall-comment-toggle btn minix btn-primary fa fa-comment fr">' + (commentsPayload.length || 0) + '</a>');
+        ctx.msg.append('<div class="sco wall-comment-box" style="display: none;width: 100%;"><input class="fl" style="margin-left:10px" placeholder="أكتب تعليقك هنا" type="text" ><button onclick="send(\'sco\',{bid:\'' + data.bid + '\',c:$(this).parent().children(\'input\').val()});$(this).parent().toggle()" style="margin-top:2px;margin-left:2px;" class="fa fa-send sndbc fl btn btn-primary">إرسال</button></div>');
+        var commentsWrap = $('<div class="bccos" style="float: right;width: 100%;padding: 2px" ></div>');
+        $.each(commentsPayload, function (i, e) {
+            $('<div style="border: 1px solid;float: right;width: 100%;padding: 2px;margin-bottom: -1px;" class="fl"><div class="fl" style="width: 87%;text-align: right;" c><span class="fr" style="width: 100%;">' + e.topic + '</span><span class="fl" style="color: #7e7c7c;width: 100%">' + e.pccus + '</span></div><img class="fr" src="' + e.pic + '" style="width: 30px;"></div>').prependTo(commentsWrap);
         });
-        msg.addClass("bid" + data.bid);
-        var vxsa = parseArrayPayload(data.bcc);
-        var liks = parseArrayPayload(data.likes);
-        myUser = myUser || getuser(myid);
-        if (power.delbc || (myUser && data.lid == myUser.lid)) {
-            msg.append('<a id="remove" onclick="send(\'delbc\',{bid:\'' + data.bid + '\'})" style="padding:1px;padding-left:3px;border:2px solid #b01813;background-color:#b01813 !important;border-radius:6px;margin:1px 0 0 1px;" class="btn minix btn-primary fa fa-times ' + (dbcb == false ? "fl" : "fr") + '">&nbsp;</a>');
-        }
-        var initialLikeCount = resolveWallHeartCount(data, liks);
-        msg.append("<a id='like' onclick=\"return wallLikeClick(this,'" + data.bid + "',2,event)\" style=\"padding: 2px;border: 2px solid #d9534f;background: #d9534f;border-radius: 4px;margin: 1px 3px 0 1px;\" class=\"like2 btn minix btn-danger fa fa-heart fr\">" + (initialLikeCount > 0 ? initialLikeCount : "&nbsp;") + "</a>");
-        msg.append('<a id="giftbc" tabindex="0" onclick="wallGiftPop(this,\'' + (data.lid || "") + '\',\'' + (data.uid || "") + '\',event);return false;" style="padding:2px;border:2px solid #3d8b5f;background:#3d8b5f !important;border-radius:5px;margin:1px 0px 0 1px;" class="btn minix btn-primary fa fa-gift fr">&nbsp;</a>');
-        if (cooment == true) {
-            msg.append('<a id="cooment" onclick="$(this).parent().children(\'.sco\').toggle();return false;" style="padding:2px;border:2px solid #47525d;background:#47525d !important;border-radius:5px;margin:1px 0 0 1px;" class="wall-comment-toggle btn minix btn-primary fa fa-comment fr">' + (vxsa.length || 0) + '</a>');
-            msg.append('<div class="sco wall-comment-box" style="display: none;width: 100%;"><input class="fl" style="margin-left:10px" placeholder="أكتب تعليقك هنا" type="text" ><button onclick="send(\'sco\',{bid:\'' + data.bid + '\',c:$(this).parent().children(\'input\').val()});$(this).parent().toggle()" style="margin-top:2px;margin-left:2px;" class="fa fa-send sndbc fl btn btn-primary">إرسال</button></div>');
-            var mmm = $('<div class="bccos" style="float: right;width: 100%;padding: 2px" ></div>')
-            $.each(vxsa, function (i, e) {
-                $('<div style="border: 1px solid;float: right;width: 100%;padding: 2px;margin-bottom: -1px;" class="fl"><div class="fl" style="width: 87%;text-align: right;" c><span class="fr" style="width: 100%;">' + e.topic + '</span><span class="fl" style="color: #7e7c7c;width: 100%">' + e.pccus + '</span></div><img class="fr" src="' + e.pic + '" style="width: 30px;"></div>').prependTo(mmm);
-            })
-        }
-        msg.append(mmm);
+        ctx.msg.append(commentsWrap);
     }
-    if (data.mi != null) {
-        var messageMeta = ensureRoomMessageMeta(data.mi);
-        msg.addClass("mi" + data.mi);
-        msg.attr("data-mi", String(data.mi));
-        if (messageMeta && !messageMeta.likeIndex) {
-            messageMeta.likeIndex = Object.create(null);
-        }
-        if (power.delmsg) {
-            msg.append('<div onclick="send(\'delmsg\',{mi:\'' + data.mi + '\',topic:$(this).parent().find(\'.u-topic\').text()})" style="display:inline-flex;margin-top:-40px;padding:4px;top:0px;right:-34px;" class="btn minix btn-primary fa fa-times fr">&nbsp;</div>');
-        }
-        if (!data.reply && isrepl) {
-            msg.append('<div onclick="replaymsg({id:\'' + data.mi + '\',msg:$(this).parent().find(\'.u-msg\').text(),topic:$(this).parent().find(\'.u-topic\').text()})" style="display:flex;margin-top:25px;margin-right:2px;padding:4px;" class="btn minix btn-primary fa fa-reply fr">&nbsp;</div>');
-        }
+}
+
+function applyRoomMessageFeatures(ctx, data) {
+    if (data.mi == null) {
+        return;
     }
-    var w = resolveMessageContainer(wid);
+    var messageMeta = ensureRoomMessageMeta(data.mi);
+    ctx.msg.addClass("mi" + data.mi);
+    ctx.msg.attr("data-mi", String(data.mi));
+    if (messageMeta && !messageMeta.likeIndex) {
+        messageMeta.likeIndex = Object.create(null);
+    }
+    if (power.delmsg) {
+        ctx.msg.append('<div onclick="send(\'delmsg\',{mi:\'' + data.mi + '\',topic:$(this).parent().find(\'.u-topic\').text()})" style="display:inline-flex;margin-top:-40px;padding:4px;top:0px;right:-34px;" class="btn minix btn-primary fa fa-times fr">&nbsp;</div>');
+    }
+    if (!data.reply && isrepl) {
+        ctx.msg.append('<div onclick="replaymsg({id:\'' + data.mi + '\',msg:$(this).parent().find(\'.u-msg\').text(),topic:$(this).parent().find(\'.u-topic\').text()})" style="display:flex;margin-top:25px;margin-right:2px;padding:4px;" class="btn minix btn-primary fa fa-reply fr">&nbsp;</div>');
+    }
+}
+
+function appendMessageToContainer(ctx, wid, data, options) {
+    var isBroadcast = wid == ".d2bc";
+    var container = resolveMessageContainer(wid);
     if (typeof data.msg === "string" && data.msg.indexOf("uplink") !== -1) {
-        enhanceMessageMediaLinks(msg);
+        enhanceMessageMediaLinks(ctx.msg);
     }
-    if (isbc == true) {
-        msg.prependTo(w);
+    if (isBroadcast) {
+        ctx.msg.prependTo(container);
     } else {
-        msg.appendTo(w);
+        ctx.msg.appendTo(container);
     }
     if (data.bid != null) {
         var pendingLikesPayload = pendingWallLikeCounts[String(data.bid)];
@@ -403,11 +441,31 @@ function AddMsg(wid, data, options) {
         };
         applyWallLikeCountsFromData(initialPayload);
     }
-    trimMessageList(w, isbc);
+    trimMessageList(container, isBroadcast);
     if (!options.skipViewportUpdate) {
-        keepMessageViewportStable(w, msg, isbc, options);
+        keepMessageViewportStable(container, ctx.msg, isBroadcast, options);
     }
-    return msg;
+    return ctx.msg;
+}
+
+function AddMsg(wid, data, options) {
+    options = options || {};
+
+    if (wid == "stor") {
+
+
+        return
+    }
+    var context = createMessageRenderContext(data);
+    applyBaseMessageContent(context, wid, data);
+    applyMessageUserIdentity(context, data);
+    applyMessageDecorations(context, wid, data);
+    if (data.bid != null) {
+        applyWallMessageFeatures(context, data);
+    } else {
+        applyRoomMessageFeatures(context, data);
+    }
+    return appendMessageToContainer(context, wid, data, options);
 }
 var isclose = false;
 window.__appRealAddMsg = AddMsg;
