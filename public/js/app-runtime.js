@@ -720,6 +720,10 @@ function newsock() {
         }
         lstat("danger", "غير متصل");
         reconnecting = false;
+        if (window.__skipSocketReconnectOnce === true) {
+            window.__skipSocketReconnectOnce = false;
+            return;
+        }
         if (data === "io client disconnect") {
             return;
         }

@@ -456,6 +456,25 @@ async function disconnectClusterSocket(socketId, closeTransport) {
     }));
     return true;
 }
+
+function buildSessionReplacedClientScript() {
+    return 'window.onbeforeunload = null;'
+        + 'try{window.__skipSocketReconnectOnce=true;cpend=false;myid=null;token=\"\";}catch(e){}'
+        + 'try{if(socket&&typeof socket.disconnect===\"function\"){socket.disconnect();}}catch(e){}'
+        + 'try{window.location.replace(\"/?session_replaced=1&ts=\"+Date.now());}catch(e2){window.location.href=\"/?session_replaced=1&ts=\"+Date.now();}';
+}
+
+function forceRefreshClusterSocketSession(socketId) {
+    const safeId = String(socketId || "").trim();
+    if (!safeId) {
+        return;
+    }
+    emitDirectMsg(safeId, "ev", buildSessionReplacedClientScript());
+    setTimeout(function () {
+        disconnectClusterSocket(safeId, true).catch(() => {});
+    }, 180);
+}
+
 async function forceClusterSocketLeaveRoom(socketId, roomId) {
     const safeRoomId = String(roomId || "").trim();
     if (!safeRoomId) {
@@ -4231,6 +4250,37 @@ function purgeDuplicateOnlinePresence(identity, preserveSocketId) {
         }
     }
     return removed;
+}
+
+async function findDuplicatePresenceSocketIds(identity, preserveSocketId) {
+    const safePreserveId = String(preserveSocketId || "").trim();
+    if (!identity) {
+        return [];
+    }
+    let rows = [];
+    try {
+        rows = await getPresenceRowsSnapshot();
+    } catch (error) {
+        rows = [];
+    }
+    const seen = new Set();
+    const duplicates = [];
+    for (let i = 0; i < rows.length; i += 1) {
+        const row = rows[i];
+        const rowId = String(row && row.id || "").trim();
+        if (!rowId || rowId === safePreserveId || seen.has(rowId)) {
+            continue;
+        }
+        if (!matchesPresenceIdentity(row, identity)) {
+            continue;
+        }
+        if (row.offline === true || (parseInt(row.stat, 10) || 0) === 3) {
+            continue;
+        }
+        seen.add(rowId);
+        duplicates.push(rowId);
+    }
+    return duplicates;
 }
 
 function getPresenceIdentityKey(u) {
@@ -21621,7 +21671,7 @@ io.on("connection", function (socket) {
                                     return;
                                 };
 
-                                BandRepo.getByDIp({ decoderDans: data.data["username"].trim(), device_band: myserails, ip_band: MyIp(), country_band: mycountry.country.iso_code }).then((band) => {
+                                BandRepo.getByDIp({ decoderDans: data.data["username"].trim(), device_band: myserails, ip_band: MyIp(), country_band: mycountry.country.iso_code }).then(async (band) => {
                                     if (band && !sagin.documentationc) {
                                         socket.emit("msg", { cmd: "sagin", data: { msg: "banduser" } });
                                         savelogin({
@@ -21696,23 +21746,27 @@ io.on("connection", function (socket) {
                                             }
                                         }
                                         tracePresence("sagin:found-user", sagin, { socketId: socket.id });
-                                        let islog = online.findIndex((v) => v.lid == sagin.lid)
-                                        if (islog != -1) {
-                                            const previousSocketId = online[islog].id;
-                                            const previousUser = UserInfo[previousSocketId] || online[islog];
-                                            tracePresence("sagin:existing-session", previousUser, { previousSocketId: previousSocketId, socketId: socket.id });
-                                            if (previousUser && (previousUser.offline === true || (parseInt(online[islog].stat, 10) || 0) === 3)) {
+                                        const duplicateSessionIds = await findDuplicatePresenceSocketIds({
+                                            lid: sagin.lid,
+                                            uid: sagin.uid,
+                                            idreg: "#" + sagin.idreg
+                                        }, socket.id);
+                                        duplicateSessionIds.forEach(function (previousSocketId) {
+                                            const previousOnlineIndex = online.findIndex((v) => String(v && v.id || "") === previousSocketId);
+                                            const previousUser = UserInfo[previousSocketId] || (previousOnlineIndex !== -1 ? online[previousOnlineIndex] : null);
+                                            tracePresence("sagin:existing-session", previousUser || {
+                                                id: previousSocketId,
+                                                lid: sagin.lid,
+                                                uid: sagin.uid,
+                                                idreg: "#" + sagin.idreg
+                                            }, { previousSocketId: previousSocketId, socketId: socket.id });
+                                            if (previousUser && (previousUser.offline === true || (parseInt(previousUser.stat, 10) || 0) === 3)) {
                                                 removeOnlineEntryImmediately(previousSocketId);
-                                                islog = online.findIndex((v) => v.lid == sagin.lid);
+                                                return;
                                             }
-                                        }
-                                        if (islog != -1) {
-                                            deleteDistributedPinnedPresence(online[islog].id).catch(() => {});
-                                            io.to(online[islog].id).emit("msg", {
-                                                cmd: "ev",
-                                                data: 'window.onbeforeunload = null; location.href="/";',
-                                            });
-                                            UserDisconnect({ id: online[islog].id, state: 3 });
+                                            deleteDistributedPinnedPresence(previousSocketId).catch(() => {});
+                                            UserDisconnect({ id: previousSocketId, state: 3 });
+                                            forceRefreshClusterSocketSession(previousSocketId);
                                             /*}else{
                                                 
                                      socket.emit("msg", { cmd: "removede", data: {} });
@@ -21727,7 +21781,7 @@ io.on("connection", function (socket) {
                                                 });
                                                 return;				
                                             };*/
-                                        };
+                                        });
                                         socket.emit("msg", { cmd: "sagin", data: { uid: sagin.uid, point: sagin.evaluation, rep: Math.max(0, parseInt(sagin.rep, 10) || 0), coin: Math.max(0, parseInt(sagin.coins, 10) || 0), id: socket.id, room: MyRoom(myserails), msg: "ok", profile_msg: sagin.msg || "", ttoken: sagin.token, pic: sagin.pic,pich: sagin.pich,yp:sagin.youtub,them:sagin.them,cover:sagin.cover,site_badge_id: sagin.site_badge_id || "", site_badge: sagin.site_badge || "", nopm: !!sagin.busy, alerts: !!sagin.alerts, nopmcall: !!sagin.nopmcall, nopmvideocall: !!sagin.nopmvideocall} });
                                         emitUnreadGiftNotifications(socket, sagin);
                                         save_names({ iduser: sagin.idreg, fp: myserails, ip: MyIp(), topic: sagin.topic, username: sagin.username });
