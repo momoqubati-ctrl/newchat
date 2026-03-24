@@ -5172,12 +5172,64 @@ String.prototype.replaceAll = function (str1, str2, ignore) {
 
 var ekti1 = [];
 var ekti2 = [];
+var compiledEktisarRules = [];
+const MESSAGE_EXPANSION_CACHE_MAX = 500;
+const messageExpansionCache = new Map();
+
+function resetMessageExpansionCache() {
+    messageExpansionCache.clear();
+}
+
+function cacheExpandedMessageResult(sourceText, expandedText) {
+    if (!sourceText || sourceText.length > 450) {
+        return expandedText;
+    }
+    if (messageExpansionCache.has(sourceText)) {
+        messageExpansionCache.delete(sourceText);
+    }
+    messageExpansionCache.set(sourceText, expandedText);
+    if (messageExpansionCache.size > MESSAGE_EXPANSION_CACHE_MAX) {
+        const oldestKey = messageExpansionCache.keys().next();
+        if (!oldestKey.done) {
+            messageExpansionCache.delete(oldestKey.value);
+        }
+    }
+    return expandedText;
+}
+
+function getCachedExpandedMessageResult(sourceText) {
+    if (!sourceText || !messageExpansionCache.has(sourceText)) {
+        return null;
+    }
+    const cached = messageExpansionCache.get(sourceText);
+    messageExpansionCache.delete(sourceText);
+    messageExpansionCache.set(sourceText, cached);
+    return cached;
+}
+
+function rebuildEktisarRulesCache() {
+    compiledEktisarRules = ekti1.reduce((acc, item, index) => {
+        if (!item) {
+            return acc;
+        }
+        acc.push({
+            regex: new RegExp('(^| )' + item + '( |$|\\n)'),
+            replacement: ' ' + String(ekti2[index] || '') + ' '
+        });
+        return acc;
+    }, []);
+    resetMessageExpansionCache();
+}
+
+function setNoLetterRules(nextRules) {
+    noletter = Array.isArray(nextRules) ? nextRules : [];
+    resetMessageExpansionCache();
+}
 
 function replaceEktisar(data) {
-    for (i = 0; i < 3; i++) {
-        data = ekti1.reduce((acc, item, i) => {
-            const regex = new RegExp('(^| )' + item + '( |$|\n)');
-            return acc.replace(regex, ' ' + ekti2[i] + ' ');
+    for (let i = 0; i < 3; i++) {
+        data = compiledEktisarRules.reduce((acc, rule) => {
+            return acc.replace(rule.regex, rule.replacement);
         }, data);
     }
     return data.split("<").join("&#x3C;");
@@ -8321,6 +8373,7 @@ function StartEktisar() {
                             ekti1.push(ektisar[i].text1);
                             ekti2.push(ektisar[i].text2);
                         };
+                        rebuildEktisarRulesCache();
                     };
                 });
             };
@@ -8336,7 +8389,7 @@ NotextRepo.createTable().then((table) => {
         if (table) {
             NotextRepo.getAll().then((res) => {
                 if (res) {
-                    noletter = res;
+                    setNoLetterRules(res);
                 };
             });
         };
@@ -10715,15 +10768,20 @@ function ektisara(data) {
         return "";
     }
     data = String(data);
+    const cached = getCachedExpandedMessageResult(data);
+    if (cached != null) {
+        return cached;
+    }
     if (data.includes('/:')) {
-        return "";
+        return cacheExpandedMessageResult(data, "");
     }
-    const isdone = noletter.findIndex((x) => data.includes(x.v) && x.path == "amsgs");
-    const noletter2 = noletter.findIndex((x) => data.search(x.v) != -1 && x.path == "bmsgs");
+    const activeNoLetterRules = Array.isArray(noletter) ? noletter : [];
+    const isdone = activeNoLetterRules.findIndex((x) => data.includes(x.v) && x.path == "amsgs");
+    const noletter2 = activeNoLetterRules.findIndex((x) => data.search(x.v) != -1 && x.path == "bmsgs");
     if (noletter2 != -1 && isdone == -1) {
-        return "";
+        return cacheExpandedMessageResult(data, "");
     }
-    return replaceEktisar(data);
+    return cacheExpandedMessageResult(data, replaceEktisar(data));
 }
 
 function getWallLikeNumber(key, fallback) {
@@ -12756,7 +12814,7 @@ app.get("/cp/cp.nd", function (req, res) {
                             savestate({ state: "مسح فلتر", topic: data.username, topic1: req.query.v, room: "", ip: data.ip, time: new Date().getTime() });
                             NotextRepo.getAll().then((isres) => {
                                 if (isres) {
-                                    noletter = isres;
+                                    setNoLetterRules(isres);
                                 }
                             });
                             res.end();
@@ -12782,7 +12840,7 @@ app.get("/cp/cp.nd", function (req, res) {
                         if (done) {
                             NotextRepo.getAll().then((isres) => {
                                 if (isres) {
-                                    noletter = isres;
+                                    setNoLetterRules(isres);
                                 }
                             });
     

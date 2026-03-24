@@ -3,6 +3,10 @@ var pendingRoomMsgAckOrder = [];
 var pendingRoomLocalEchoes = Object.create(null);
 var ROOM_LATENCY_COMPONENT_TOLERANCE_MS = 50;
 var ROOM_LOCAL_PENDING_NOTE_DELAY_MS = 3000;
+var ROOM_SHORTCUT_EXPANSION_CACHE_MAX = 200;
+var roomShortcutRulesSource = null;
+var compiledRoomShortcutRules = [];
+var roomShortcutExpansionCache = new Map();
 window.__roomMsgLatencyDebugEnabled = window.__roomMsgLatencyDebugEnabled === true;
 
 function getRoomShortcutRules() {
@@ -13,30 +17,85 @@ function escapeRoomShortcutRegex(value) {
     return String(value || "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
+function clearRoomShortcutExpansionCache() {
+    roomShortcutExpansionCache.clear();
+}
+
+function cacheRoomShortcutExpansion(sourceText, expandedText) {
+    if (!sourceText || sourceText.length > 450) {
+        return expandedText;
+    }
+    if (roomShortcutExpansionCache.has(sourceText)) {
+        roomShortcutExpansionCache.delete(sourceText);
+    }
+    roomShortcutExpansionCache.set(sourceText, expandedText);
+    if (roomShortcutExpansionCache.size > ROOM_SHORTCUT_EXPANSION_CACHE_MAX) {
+        var oldestKey = roomShortcutExpansionCache.keys().next();
+        if (!oldestKey.done) {
+            roomShortcutExpansionCache.delete(oldestKey.value);
+        }
+    }
+    return expandedText;
+}
+
+function getCachedRoomShortcutExpansion(sourceText) {
+    if (!sourceText || !roomShortcutExpansionCache.has(sourceText)) {
+        return null;
+    }
+    var cached = roomShortcutExpansionCache.get(sourceText);
+    roomShortcutExpansionCache.delete(sourceText);
+    roomShortcutExpansionCache.set(sourceText, cached);
+    return cached;
+}
+
+function rebuildCompiledRoomShortcutRules(rules) {
+    roomShortcutRulesSource = rules;
+    compiledRoomShortcutRules = rules.reduce(function (acc, rule) {
+        var from = String(rule && rule.text1 || "");
+        if (!from) {
+            return acc;
+        }
+        acc.push({
+            regex: new RegExp("(^| )" + escapeRoomShortcutRegex(from) + "( |$|\\n)"),
+            replacement: " " + String(rule && rule.text2 || "") + " "
+        });
+        return acc;
+    }, []);
+    clearRoomShortcutExpansionCache();
+    return compiledRoomShortcutRules;
+}
+
+function getCompiledRoomShortcutRules() {
+    var rules = getRoomShortcutRules();
+    if (rules !== roomShortcutRulesSource) {
+        return rebuildCompiledRoomShortcutRules(rules);
+    }
+    return compiledRoomShortcutRules;
+}
+
 function expandRoomShortcutMessageForClient(rawMsg) {
-    var text = String(rawMsg || "");
-    if (!text) {
+    var sourceText = String(rawMsg || "");
+    if (!sourceText) {
         return "";
     }
-    if (text.indexOf("/:") !== -1) {
-        return text.split("<").join("&#x3C;");
+    var cached = getCachedRoomShortcutExpansion(sourceText);
+    if (cached != null) {
+        return cached;
     }
-    var rules = getRoomShortcutRules();
+    if (sourceText.indexOf("/:") !== -1) {
+        return cacheRoomShortcutExpansion(sourceText, sourceText.split("<").join("&#x3C;"));
+    }
+    var rules = getCompiledRoomShortcutRules();
     if (!rules.length) {
-        return text.split("<").join("&#x3C;");
+        return cacheRoomShortcutExpansion(sourceText, sourceText.split("<").join("&#x3C;"));
     }
+    var text = sourceText;
     for (var pass = 0; pass < 3; pass++) {
         text = rules.reduce(function (acc, rule) {
-            var from = String(rule && rule.text1 || "");
-            if (!from) {
-                return acc;
-            }
-            var to = String(rule && rule.text2 || "");
-            var regex = new RegExp("(^| )" + escapeRoomShortcutRegex(from) + "( |$|\\n)");
-            return acc.replace(regex, " " + to + " ");
+            return acc.replace(rule.regex, rule.replacement);
         }, text);
     }
-    return text.split("<").join("&#x3C;");
+    return cacheRoomShortcutExpansion(sourceText, text.split("<").join("&#x3C;"));
 }
 
 function normalizeLatencyTrackedMessage(msg) {

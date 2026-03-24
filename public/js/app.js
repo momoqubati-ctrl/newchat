@@ -8294,7 +8294,7 @@ function ensureAppSendRoomLoaded() {
             return;
         }
         var script = document.createElement("script");
-        script.src = "/js/app-send-room.js?z8-room-local-order-revert-1";
+        script.src = "/js/app-send-room.js?z9-send-path-cache-1";
         script.async = true;
         script.defer = true;
         script.setAttribute("data-app-send-room", "1");
