@@ -145,7 +145,7 @@ function scheduleRoomMessageSend(callback) {
         window.requestAnimationFrame(callback);
         return;
     }
-    setTimeout(callback, 30);
+    setTimeout(callback, 16);
 }
 
 function buildRoomLatencyBreakdown(sentAt, data) {
