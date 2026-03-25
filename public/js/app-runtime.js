@@ -1,4 +1,5 @@
 (function () {
+var responsiveViewportBound = false;
 const updateTyping = function (id) {
     if (!typing) {
         typing = true;
@@ -14,6 +15,29 @@ const updateTyping = function (id) {
         }
     }, 1000);
 };
+function applyResponsiveViewportMeta() {
+    var viewportMeta = document.querySelector('meta[name="viewport"]');
+    if (!viewportMeta) {
+        return;
+    }
+    viewportMeta.setAttribute("content", "width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content");
+}
+function bindResponsiveViewportLayoutSync() {
+    if (responsiveViewportBound) {
+        return;
+    }
+    responsiveViewportBound = true;
+    $(window).off("orientationchange.appResponsiveViewport").on("orientationchange.appResponsiveViewport", function () {
+        applyResponsiveViewportMeta();
+        setTimeout(function () {
+            fixSize();
+        }, 30);
+    });
+    if (window.visualViewport && typeof window.visualViewport.addEventListener === "function") {
+        window.visualViewport.addEventListener("resize", fixSize, { passive: true });
+        window.visualViewport.addEventListener("scroll", fixSize, { passive: true });
+    }
+}
 function logout() {
     var finishLogout = function () {
         try {
@@ -361,12 +385,8 @@ function load() {
     umsg = $("#umsg").html();
     loadpro();
     loadblocked();
-    if ($(window).width() <= 400) {
-        $("meta[name='viewport']").attr("content", " user-scalable=0, width=400");
-    }
-    if ($(window).width() >= 600) {
-        $("meta[name='viewport']").attr("content", " user-scalable=0, width=600");
-    }
+    applyResponsiveViewportMeta();
+    bindResponsiveViewportLayoutSync();
     $("#d2").click(function () {
         if (spsh && spsh.css("display") == "block") {
             spsh.hide();

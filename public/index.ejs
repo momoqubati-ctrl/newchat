@@ -11,7 +11,7 @@
     <link rel="icon" type="image/x-icon" href="<%= logo %>" />
     <meta name="google" value="notranslate" />
     <meta name="HandheldFriendly" content="True" />
-    <meta name="viewport" content=" user-scalable=0, width=device-width" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
     <link rel="dns-prefetch" href="//cdn.jsdelivr.net" />
@@ -36,7 +36,7 @@
     <script type="text/javascript" src="/jscolor/jscolor.js?z200" defer></script>
     <script src="/js/huebee.pkgd.min.js?z1" type="text/javascript" defer></script>
     <script>
-        window.APP_BUNDLE_VERSION = "20260326-room-send-text-fix-1";
+        window.APP_BUNDLE_VERSION = "20260326-mobile-viewport-stability-1";
         window.DAILY_ROOM_URL = <%- JSON.stringify(typeof dailyRoomUrl !== "undefined" ? dailyRoomUrl : "") %>;
         window.JITSI_MEETING_URL = <%- JSON.stringify(typeof jitsiMeetingUrl !== "undefined" ? jitsiMeetingUrl : "") %>;
         window.LIVEKIT_WS_URL = <%- JSON.stringify(typeof liveKitWsUrl !== "undefined" ? liveKitWsUrl : "") %>;
@@ -133,7 +133,7 @@
         })();
     </script>
     <script type="text/javascript" src="/js/zuck-runtime.js?z1" defer></script>
-    <script type="text/javascript" src="/js/app.js?v=20260326-room-send-text-fix-1" defer></script>
+    <script type="text/javascript" src="/js/app.js?v=20260326-mobile-viewport-stability-1" defer></script>
     <link rel="stylesheet" href="/css/app-inline-extracted.css?z5" />
     <link rel="stylesheet" href="/css/customize.css?z3" />
     <style>
