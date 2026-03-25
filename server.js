@@ -20434,13 +20434,27 @@ io.on("connection", function (socket) {
 
                             socket.leave(UserInfo[socket.id].idroom);
                             UserInfo[socket.id].idroom = null;
+                            UserInfo[socket.id].roomid = null;
 
                             const inmed = online.findIndex((x) => x.id == socket.id);
                             if (inmed != -1) {
                                 online[inmed].roomid = null;
-                                setSocketPresenceMeta(socket, online[inmed]);
+                                if (Offline && UserInfo[socket.id].uid && UserInfo[socket.id].islogin == "عضو" && !UserInfo[socket.id].s) {
+                                    online[inmed].stat = 3;
+                                    online[inmed].time = null;
+                                    online[inmed].offline = true;
+                                    UserInfo[socket.id].stat = 3;
+                                    UserInfo[socket.id].offline = true;
+                                    setSocketPresenceMeta(socket, null);
+                                    upsertDistributedPinnedPresence(online[inmed]).catch(() => {});
+                                    broadcastUserUpdateAllMembers(online[inmed]);
+                                    markPresenceDirty();
+                                    PublicOnlineCountCache = { expiresAt: 0, value: 0 };
+                                } else {
+                                    setSocketPresenceMeta(socket, online[inmed]);
+                                    setSocketUserSessionMeta(socket, UserInfo[socket.id]).catch(() => {});
+                                }
                             }
-                            setSocketUserSessionMeta(socket, UserInfo[socket.id]).catch(() => {});
                             emitUserRoomUpdate(socket.id, null);
                             queueRoomCountsBroadcast();
                             await emitRoomListenerCountToRoom(previousRoomId);
