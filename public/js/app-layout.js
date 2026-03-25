@@ -4,6 +4,92 @@ var refreshOnlineTimer = null;
 var initialOnlineHydrated = false;
 var loginOnlineRenderToken = 0;
 var LOGIN_ONLINE_RENDER_BATCH = 12;
+var loginOnlineRootCache = null;
+var loginOnlineTemplateSource = "";
+var loginOnlineTemplateNode = null;
+var lastLoginOnlinePayloadSignature = "";
+function getLoginOnlineRoot() {
+    if (loginOnlineRootCache && loginOnlineRootCache.length) {
+        return loginOnlineRootCache;
+    }
+    loginOnlineRootCache = $(".lonline");
+    return loginOnlineRootCache;
+}
+function getLoginOnlineTemplateNode() {
+    var templateHtml = String($("#uhtml").html() || "");
+    if (!templateHtml) {
+        return null;
+    }
+    if (loginOnlineTemplateNode && loginOnlineTemplateSource === templateHtml) {
+        return loginOnlineTemplateNode;
+    }
+    var shell = document.createElement("div");
+    shell.innerHTML = templateHtml.trim();
+    loginOnlineTemplateSource = templateHtml;
+    loginOnlineTemplateNode = shell.firstElementChild || null;
+    return loginOnlineTemplateNode;
+}
+function createLoginOnlineCardElement() {
+    var templateNode = getLoginOnlineTemplateNode();
+    if (templateNode) {
+        return $(templateNode.cloneNode(true));
+    }
+    return $($("#uhtml").html());
+}
+function getLoginOnlineCardParts(card) {
+    var topicEl = card.find(".u-topic");
+    return {
+        card: card,
+        theme: card.find(".u-them"),
+        cover: card.find(".u-cover"),
+        pic: card.find(".u-pic"),
+        status: card.find(".ustat"),
+        icon: card.find(".u-ico"),
+        msg: card.find(".u-msg"),
+        flag: card.find(".co"),
+        muted: card.find(".muted"),
+        muteds: card.find(".muteds"),
+        hash: card.find(".uhash"),
+        topic: topicEl
+    };
+}
+function getBlockedRevisionToken() {
+    return parseInt(window.__blockedRevision, 10) || 0;
+}
+function buildLoginOnlineUserSignature(user) {
+    if (!user || !user.id) {
+        return "";
+    }
+    return [
+        String(user.id || ""),
+        String(user.lid || ""),
+        String(user.topic || ""),
+        String(user.msg || ""),
+        String(user.pic || ""),
+        String(user.bg || ""),
+        String(user.ucol || ""),
+        String(user.co || ""),
+        String(user.power || ""),
+        String(user.stat || ""),
+        user.offline === true ? "1" : "0",
+        user.s ? "1" : "0",
+        user.meiut ? "1" : "0",
+        String(user.ico || ""),
+        String(user.them || ""),
+        String(user.cover || ""),
+        ismuted(user) ? "1" : "0"
+    ].join("\u001f");
+}
+function buildLoginOnlinePayloadSignature(list, onlineCount) {
+    var parts = [
+        String(parseInt(onlineCount, 10) || 0),
+        String(getBlockedRevisionToken())
+    ];
+    for (var i = 0; i < list.length; i++) {
+        parts.push(buildLoginOnlineUserSignature(list[i]));
+    }
+    return parts.join("|");
+}
 function fxi() {
     if (isIphone) {
         $("textarea").on("focus", function () {
@@ -49,13 +135,17 @@ function renderOnlinePayload(d, requestId) {
         }
         return String((a && a.topic) || "").localeCompare(String((b && b.topic) || ""));
     });
-    var lonline = $(".lonline");
-    var loginCardHtml = $("#uhtml").html();
+    var lonline = getLoginOnlineRoot();
     var nextCount = parseInt(data.onlineCount, 10);
     if (isNaN(nextCount)) {
         nextCount = onlineList.length;
     }
     $(".s1").text(nextCount);
+    var nextPayloadSignature = buildLoginOnlinePayloadSignature(onlineList, nextCount);
+    if (lastLoginOnlinePayloadSignature === nextPayloadSignature && lonline.length && lonline.children().length) {
+        return;
+    }
+    lastLoginOnlinePayloadSignature = nextPayloadSignature;
     lonline.children().remove();
     loginOnlineRenderToken += 1;
     var renderToken = loginOnlineRenderToken;
@@ -63,7 +153,8 @@ function renderOnlinePayload(d, requestId) {
         if (!e || e.s == true) {
             return null;
         }
-        var uh = $(loginCardHtml);
+        var uh = createLoginOnlineCardElement();
+        var parts = getLoginOnlineCardParts(uh);
         var ico = getico(e);
         var them = getthem(e);
         var cover = getcover(e);
@@ -79,84 +170,84 @@ function renderOnlinePayload(d, requestId) {
         }
         if (them != "") {
             if (them == "them/undefined") {
-                uh.find(".u-them").css("height", "0px");
-                uh.find(".u-them").css("background-image", "");
+                parts.theme.css("height", "0px");
+                parts.theme.css("background-image", "");
             } else {
-                uh.find(".u-them").css("background-image", 'url("' + them + '")');
-                uh.find(".u-them").css("width", "100%");
-                uh.find(".u-them").css("height", "100px");
-                uh.find(".u-them").css("background-size", "cover");
-                uh.find(".u-them").css("background-position", "center center");
+                parts.theme.css("background-image", 'url("' + them + '")');
+                parts.theme.css("width", "100%");
+                parts.theme.css("height", "100px");
+                parts.theme.css("background-size", "cover");
+                parts.theme.css("background-position", "center center");
             }
         } else {
-            uh.find(".u-them").css("height", "0px");
-            uh.find(".u-them").css("background-image", "");
+            parts.theme.css("height", "0px");
+            parts.theme.css("background-image", "");
         }
         if (cover != "") {
             if (cover == "cover/undefined") {
                 if (them == "them/undefined") {
-                    uh.find(".u-them").css("height", "0px");
+                    parts.theme.css("height", "0px");
                 }
-                uh.find(".u-cover").css("height", "0px");
-                uh.find(".u-cover").css("margin", "0px");
-                uh.find(".u-pic").css("margin", "2px");
-                uh.find(".u-pic").css("width", "44px");
-                uh.find(".u-pic").css("height", "44px");
-                uh.find(".u-pic").css("border-radius", "6%");
-                uh.find(".u-topic").css("margin", "0px");
-                uh.find(".u-ico").css("margin-top", "0px");
-                uh.find(".ustat").css("width", "8px");
-                uh.find(".ustat").css("height", "48px");
-                uh.find(".ustat").css("margin", "0px");
-                uh.find(".u-msg").css("margin-top", "25px");
+                parts.cover.css("height", "0px");
+                parts.cover.css("margin", "0px");
+                parts.pic.css("margin", "2px");
+                parts.pic.css("width", "44px");
+                parts.pic.css("height", "44px");
+                parts.pic.css("border-radius", "6%");
+                parts.topic.css("margin", "0px");
+                parts.icon.css("margin-top", "0px");
+                parts.status.css("width", "8px");
+                parts.status.css("height", "48px");
+                parts.status.css("margin", "0px");
+                parts.msg.css("margin-top", "25px");
             } else {
-                uh.find(".u-cover").attr("src", cover);
-                uh.find(".u-cover").css("border-radius", "6px%");
-                uh.find(".u-cover").css("position", "absolute");
-                uh.find(".u-cover").css("left", "0px");
-                uh.find(".u-cover").css("top", "0px");
-                uh.find(".u-cover").css("height", "70px");
-                uh.find(".u-cover").css("margin", "14px");
-                uh.find(".u-them").css("width", "100%");
-                uh.find(".u-them").css("height", "100px");
-                uh.find(".u-them").css("background-size", "cover");
-                uh.find(".u-them").css("background-position", "center center");
-                uh.find(".u-pic").css("margin", "18px");
-                uh.find(".u-pic").css("width", "62px");
-                uh.find(".u-pic").css("height", "62px");
-                uh.find(".u-pic").css("border-radius", "50%");
-                uh.find(".u-topic").css("margin", "20px");
-                uh.find(".u-topic").css("margin-top", "2px");
-                uh.find(".ustat").css("width", "8px");
-                uh.find(".ustat").css("height", "8px");
-                uh.find(".ustat").css("margin", "8px");
-                uh.find(".u-ico").css("margin-top", "2px");
-                uh.find(".u-msg").css("margin-top", "-25px");
+                parts.cover.attr("src", cover);
+                parts.cover.css("border-radius", "6px%");
+                parts.cover.css("position", "absolute");
+                parts.cover.css("left", "0px");
+                parts.cover.css("top", "0px");
+                parts.cover.css("height", "70px");
+                parts.cover.css("margin", "14px");
+                parts.theme.css("width", "100%");
+                parts.theme.css("height", "100px");
+                parts.theme.css("background-size", "cover");
+                parts.theme.css("background-position", "center center");
+                parts.pic.css("margin", "18px");
+                parts.pic.css("width", "62px");
+                parts.pic.css("height", "62px");
+                parts.pic.css("border-radius", "50%");
+                parts.topic.css("margin", "20px");
+                parts.topic.css("margin-top", "2px");
+                parts.status.css("width", "8px");
+                parts.status.css("height", "8px");
+                parts.status.css("margin", "8px");
+                parts.icon.css("margin-top", "2px");
+                parts.msg.css("margin-top", "-25px");
             }
         } else {
-            uh.find(".u-cover").css("height", "0px");
+            parts.cover.css("height", "0px");
         }
-        uh.find(".ustat").attr("src", stat);
+        parts.status.attr("src", stat);
         if (e.co == "--" || e.co == null || e.co == "A1" || e.co == "A2" || e.co == "EU") {
-            uh.find(".co").remove();
+            parts.flag.remove();
         } else {
-            uh.find(".co").attr("src", "flag/" + (e.co.toLowerCase().replace("il", "ps") || "tn") + ".png");
+            parts.flag.attr("src", "flag/" + (e.co.toLowerCase().replace("il", "ps") || "tn") + ".png");
         }
-        uh.find(".muted").toggleClass("fa-ban", !!ismuted(e));
-        uh.find(".muteds").toggleClass("fa-ban", !!e.meiut);
+        parts.muted.toggleClass("fa-ban", !!ismuted(e));
+        parts.muteds.toggleClass("fa-ban", !!e.meiut);
         if (ico != "") {
-            uh.find(".u-ico").attr("src", ico);
+            parts.icon.attr("src", ico);
         } else {
-            uh.find(".u-ico").removeAttr("src");
+            parts.icon.removeAttr("src");
         }
         uh.attr("v", getpower(e.power).rank);
-        uh.find(".uhash").text(e.idreg);
-        uh.find(".u-topic").html(e.topic).css({
+        parts.hash.text(e.idreg);
+        parts.topic.html(e.topic).css({
             "background-color": e.bg,
             color: e.ucol
         });
-        uh.find(".u-msg").html(emo(e.msg));
-        uh.find(".u-pic").css("background-image", 'url("' + removegifpic(e.pic) + '")');
+        parts.msg.html(emo(e.msg));
+        parts.pic.css("background-image", 'url("' + removegifpic(e.pic) + '")');
         uh.attr("onclick", "upro('" + e.id + "');");
         return uh;
     }

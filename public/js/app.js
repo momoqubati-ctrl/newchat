@@ -59,6 +59,9 @@ var lastPresenceMarkedRoomId = null;
 var lastPresenceMarkedUsers = {};
 var lastUsersSortSignature = "";
 var usersRootCache = null;
+var usersByLid = Object.create(null);
+var blockedByLid = Object.create(null);
+var blockedRevision = 0;
 var presenceUserCardTemplateSource = "";
 var presenceUserCardTemplateNode = null;
 var presenceUserCardPartsCache = Object.create(null);
@@ -69,6 +72,7 @@ var queuedUserUiFlushHandle = 0;
 var presenceUserCardSignatureCache = Object.create(null);
 var presenceUserChatSignatureCache = Object.create(null);
 var presenceSelfSignatureCache = "";
+window.__blockedRevision = 0;
     
 var stor;
 var xxp = [];
@@ -7078,6 +7082,67 @@ function loadblocked() {
             }
         } catch (er) { }
     }
+    rebuildBlockedByLidIndex();
+}
+function normalizePresenceLidKey(value) {
+    var safeValue = String(value == null ? "" : value).trim();
+    return safeValue;
+}
+function bumpBlockedRevision() {
+    blockedRevision += 1;
+    window.__blockedRevision = blockedRevision;
+}
+function rebuildBlockedByLidIndex() {
+    blockedByLid = Object.create(null);
+    for (var i = 0; i < blocked.length; i++) {
+        var safeLid = normalizePresenceLidKey(blocked[i] && blocked[i].lid);
+        if (!safeLid) {
+            continue;
+        }
+        blockedByLid[safeLid] = true;
+    }
+    bumpBlockedRevision();
+}
+function rebuildUsersByLidIndex() {
+    usersByLid = Object.create(null);
+    for (var i = 0; i < users.length; i++) {
+        var userRow = users[i];
+        var safeLid = normalizePresenceLidKey(userRow && userRow.lid);
+        if (!safeLid || !userRow) {
+            continue;
+        }
+        usersByLid[safeLid] = userRow;
+    }
+}
+function cachePresenceUserByLid(user) {
+    var safeLid = normalizePresenceLidKey(user && user.lid);
+    if (!safeLid || !user) {
+        return;
+    }
+    usersByLid[safeLid] = user;
+}
+function removePresenceUserByLidIndex(user) {
+    var safeLid = normalizePresenceLidKey(user && user.lid);
+    var safeId = String(user && user.id || "");
+    if (!safeLid || !safeId) {
+        return;
+    }
+    var cached = usersByLid[safeLid];
+    if (!cached || String(cached.id || "") !== safeId) {
+        return;
+    }
+    delete usersByLid[safeLid];
+    for (var i = 0; i < users.length; i++) {
+        var userRow = users[i];
+        if (!userRow || String(userRow.id || "") === safeId) {
+            continue;
+        }
+        if (normalizePresenceLidKey(userRow.lid) !== safeLid) {
+            continue;
+        }
+        usersByLid[safeLid] = userRow;
+        return;
+    }
 }
 function saveblocked() {
     var d = JSON.stringify(blocked);
@@ -7091,6 +7156,7 @@ function unmute(u) {
             updateu(u.id);
         }
     }
+    rebuildBlockedByLidIndex();
     saveblocked();
 }
 function muteit(u) {
@@ -7106,17 +7172,13 @@ function muteit(u) {
     blocked.push({
         lid: u.lid
     });
+    rebuildBlockedByLidIndex();
     updateu(u.id);
     saveblocked();
 }
 function ismuted(u) {
-    for (var i = 0; i < blocked.length; i++) {
-        var bl = blocked[i];
-        if (bl.lid == u.lid) {
-            return true;
-        }
-    }
-    return false;
+    var safeLid = normalizePresenceLidKey(u && u.lid);
+    return !!(safeLid && blockedByLid[safeLid] === true);
 }
 Number.prototype.time = function () {
     var t = this;
@@ -7205,9 +7267,26 @@ function redit(e) {
     }).catch(function () {});
 }
 function getuserbylid(id) {
-    return $.grep(users, function (value) {
-        return value.lid == id;
-    })[0];
+    var safeLid = normalizePresenceLidKey(id);
+    if (!safeLid) {
+        return undefined;
+    }
+    var cached = usersByLid[safeLid];
+    if (cached) {
+        return cached;
+    }
+    for (var i = 0; i < users.length; i++) {
+        var userRow = users[i];
+        if (!userRow) {
+            continue;
+        }
+        if (normalizePresenceLidKey(userRow.lid) !== safeLid) {
+            continue;
+        }
+        usersByLid[safeLid] = userRow;
+        return userRow;
+    }
+    return undefined;
 }
 function getPresenceIdentityKeyClient(user) {
     if (!user) {
@@ -7250,6 +7329,7 @@ function comparePresencePriorityClient(a, b) {
 }
 function removePresenceUserById(userId) {
     var safeId = String(userId || "");
+    var removedUser = null;
     if (!safeId) {
         return;
     }
@@ -7258,6 +7338,9 @@ function removePresenceUserById(userId) {
     delete presenceUserCardSignatureCache[safeId];
     delete presenceUserChatSignatureCache[safeId];
     delete presenceUserCardPartsCache[safeId];
+    if (ucach[safeId]) {
+        removedUser = ucach[safeId];
+    }
     if (ux[safeId]) {
         ux[safeId].remove();
     }
@@ -7265,9 +7348,13 @@ function removePresenceUserById(userId) {
     delete ucach[safeId];
     for (var i = users.length - 1; i >= 0; i--) {
         if (String(users[i] && users[i].id || "") === safeId) {
+            if (!removedUser) {
+                removedUser = users[i];
+            }
             users.splice(i, 1);
         }
     }
+    removePresenceUserByLidIndex(removedUser);
     wclose(safeId);
 }
 function removeDuplicatePresenceUsers(targetUser, preserveId) {
@@ -7295,10 +7382,12 @@ function upsertPresenceUser(user) {
         return;
     }
     var safeId = String(user.id);
+    var previousUser = ucach[safeId] || null;
     removeDuplicatePresenceUsers(user, safeId);
     var replaced = false;
     for (var i = 0; i < users.length; i++) {
         if (String(users[i] && users[i].id || "") === safeId) {
+            previousUser = users[i] || previousUser;
             users[i] = user;
             replaced = true;
             break;
@@ -7308,6 +7397,10 @@ function upsertPresenceUser(user) {
     if (!replaced) {
         users.push(user);
     }
+    if (previousUser && normalizePresenceLidKey(previousUser.lid) !== normalizePresenceLidKey(user.lid)) {
+        removePresenceUserByLidIndex(previousUser);
+    }
+    cachePresenceUserByLid(user);
     appTrace("presence:upsert", {
         id: safeId,
         lid: user.lid || "",

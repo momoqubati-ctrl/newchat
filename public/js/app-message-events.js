@@ -1092,15 +1092,11 @@ function ondata(cmd, data) {
                         if (incomingById[existingId]) {
                             return;
                         }
-                        if (ux[existingId]) {
-                            ux[existingId].remove();
-                        }
-                        delete ux[existingId];
-                        delete ucach[existingId];
-                        wclose(existingId);
+                        removePresenceUserById(existingId);
                     });
 
                     users = dedupUsers;
+                    rebuildUsersByLidIndex();
                     var meSnapshot = null;
                     $.each(users, function (i, row) {
                         if (row && String(row.id || "") === String(myid || "")) {
@@ -1151,18 +1147,7 @@ function ondata(cmd, data) {
                 if (myid) {
                     var removedUser = getuser(data);
                     var removedRoomId = removedUser ? removedUser.roomid : null;
-                    if (ux[data]) {
-                        ux[data].remove();
-                    }
-                    delete ucach[data];
-                    delete ux[data];
-                    for (var i = 0; i < users.length; i++) {
-                        if (users[i].id == data) {
-                            users.splice(i, 1);
-                            break;
-                        }
-                    }
-                    wclose(data);
+                    removePresenceUserById(data);
                     $(".busers").text($.grep(users, function (e) {
                         return e.s == null;
                     }).length);
