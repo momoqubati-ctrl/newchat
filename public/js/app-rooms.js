@@ -1,14 +1,65 @@
 (function () {
 var roomCardCache = {};
+var roomCardPartsCache = {};
 var roomListStateCache = {};
 var lastRenderedRoomsCount = -1;
+var roomsRootCache = null;
+var roomCardTemplateSource = "";
+var roomCardTemplateNode = null;
+function getRoomsRoot() {
+    if (roomsRootCache && roomsRootCache.length) {
+        return roomsRootCache;
+    }
+    roomsRootCache = $("#rooms");
+    return roomsRootCache;
+}
+function getRoomCardTemplateNode() {
+    var templateHtml = String(rhtml || "");
+    if (!templateHtml || templateHtml === "*") {
+        return null;
+    }
+    if (roomCardTemplateNode && roomCardTemplateSource === templateHtml) {
+        return roomCardTemplateNode;
+    }
+    var shell = document.createElement("div");
+    shell.innerHTML = templateHtml.trim();
+    roomCardTemplateSource = templateHtml;
+    roomCardTemplateNode = shell.firstElementChild || null;
+    return roomCardTemplateNode;
+}
+function createRoomCardElement() {
+    var templateNode = getRoomCardTemplateNode();
+    if (templateNode) {
+        return $(templateNode.cloneNode(true));
+    }
+    return $(rhtml);
+}
+function buildRoomCardParts(roomId, card) {
+    return {
+        roomId: String(roomId || ""),
+        card: card,
+        pic: card.find(".u-pic"),
+        topic: card.find(".u-topic"),
+        about: card.find(".u-msg"),
+        count: card.find(".uc")
+    };
+}
+function clearRoomCardCache(roomId) {
+    var roomIdKey = String(roomId || "");
+    if (!roomIdKey) {
+        return;
+    }
+    delete roomCardCache[roomIdKey];
+    delete roomCardPartsCache[roomIdKey];
+    delete roomListStateCache[roomIdKey];
+}
 function getRoomCardElement(roomId) {
     var roomIdKey = String(roomId || "");
     if (!roomIdKey) {
         return $();
     }
     var cached = roomCardCache[roomIdKey];
-    if (cached && cached.length) {
+    if (cached && cached.length && document.body.contains(cached[0])) {
         return cached;
     }
     cached = $(".r" + roomIdKey);
@@ -16,8 +67,31 @@ function getRoomCardElement(roomId) {
         roomCardCache[roomIdKey] = cached;
         return cached;
     }
-    delete roomCardCache[roomIdKey];
+    clearRoomCardCache(roomIdKey);
     return $();
+}
+function getRoomCardParts(roomId) {
+    var roomIdKey = String(roomId || "");
+    if (!roomIdKey) {
+        return {
+            card: $()
+        };
+    }
+    var cached = roomCardPartsCache[roomIdKey];
+    if (cached && cached.card && cached.card.length && document.body.contains(cached.card[0])) {
+        return cached;
+    }
+    var card = getRoomCardElement(roomIdKey);
+    if (!card.length) {
+        clearRoomCardCache(roomIdKey);
+        return {
+            card: $()
+        };
+    }
+    cached = buildRoomCardParts(roomIdKey, card);
+    roomCardCache[roomIdKey] = card;
+    roomCardPartsCache[roomIdKey] = cached;
+    return cached;
 }
 function buildRoomListState(room, viewer) {
     var count = parseInt(roomCountsCache[room.id], 10) || 0;
@@ -32,7 +106,8 @@ function applyRoomListState(room, viewer) {
         return;
     }
     var roomIdKey = String(room.id);
-    var ht = getRoomCardElement(roomIdKey);
+    var parts = getRoomCardParts(roomIdKey);
+    var ht = parts.card;
     if (!ht.length) {
         return;
     }
@@ -44,7 +119,7 @@ function applyRoomListState(room, viewer) {
     if (!prevState || prevState.ownerMatch !== nextState.ownerMatch) {
         ht.css("background-color", nextState.ownerMatch ? "snow" : "");
     }
-    var countEl = ht.find(".uc");
+    var countEl = parts.count;
     if (!prevState || prevState.label !== nextState.label) {
         countEl.text(nextState.label);
     }
@@ -121,14 +196,15 @@ function updaterooms() {
     updateRoomHeader();
 }
 function updater(r) {
-    var ht = getRoomCardElement(r.id);
+    var parts = getRoomCardParts(r.id);
+    var ht = parts.card;
     if (!ht.length) {
         return;
     }
-    var picEl = ht.find(".u-pic");
-    var topicEl = ht.find(".u-topic");
-    var aboutEl = ht.find(".u-msg");
-    var countEl = ht.find(".uc");
+    var picEl = parts.pic;
+    var topicEl = parts.topic;
+    var aboutEl = parts.about;
+    var countEl = parts.count;
     picEl.attr("src", r.pic + "?1");
     topicEl.text(r.topic).css("color", r.color);
     aboutEl.text(r.about);
@@ -160,14 +236,16 @@ function updater(r) {
     }
 }
 function addroom(r) {
-    var ht = $(rhtml);
+    var ht = createRoomCardElement();
     ht.addClass("r" + r.id);
     ht.attr("onclick", "rjoin('" + r.id + "');");
     var count = parseInt(roomCountsCache[r.id], 10) || 0;
-    ht.find(".uc").text(count + "/" + r.max).attr("v", count);
+    var parts = buildRoomCardParts(r.id, ht);
+    parts.count.text(count + "/" + r.max).attr("v", count);
     ht.attr("v", count);
-    $("#rooms").append(ht);
+    getRoomsRoot().append(ht);
     roomCardCache[String(r.id)] = ht;
+    roomCardPartsCache[String(r.id)] = parts;
     roomListStateCache[String(r.id)] = null;
     lastRenderedRoomsCount = -1;
     updater(r);
@@ -181,5 +259,6 @@ window.__appRealUpdateRooms = updaterooms;
 window.__appRealUpdateRoom = updater;
 window.__appRealAddRoom = addroom;
 window.__appRealGetRoom = getroom;
+window.__appClearRoomCardCache = clearRoomCardCache;
 window.__appRoomsReady = true;
 })();

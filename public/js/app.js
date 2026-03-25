@@ -58,6 +58,10 @@
 var lastPresenceMarkedRoomId = null;
 var lastPresenceMarkedUsers = {};
 var lastUsersSortSignature = "";
+var usersRootCache = null;
+var presenceUserCardTemplateSource = "";
+var presenceUserCardTemplateNode = null;
+var presenceUserCardPartsCache = Object.create(null);
 var queuedUserUiUpdates = Object.create(null);
 var queuedUserUiUpdateFlags = Object.create(null);
 var queuedUserUiOrder = [];
@@ -4936,8 +4940,93 @@ function loadprofile() {
     ensureAppUsersLoaded().catch(function () {});
     return null;
 }
+function getUsersRoot() {
+    if (usersRootCache && usersRootCache.length) {
+        return usersRootCache;
+    }
+    usersRootCache = $("#users");
+    return usersRootCache;
+}
+function getPresenceUserCardTemplateNode() {
+    var templateHtml = String(uhtml || "");
+    if (!templateHtml || templateHtml === "*") {
+        return null;
+    }
+    if (presenceUserCardTemplateNode && presenceUserCardTemplateSource === templateHtml) {
+        return presenceUserCardTemplateNode;
+    }
+    var shell = document.createElement("div");
+    shell.innerHTML = templateHtml.trim();
+    presenceUserCardTemplateSource = templateHtml;
+    presenceUserCardTemplateNode = shell.firstElementChild || null;
+    return presenceUserCardTemplateNode;
+}
+function createPresenceUserCardElement() {
+    var templateNode = getPresenceUserCardTemplateNode();
+    if (templateNode) {
+        return $(templateNode.cloneNode(true));
+    }
+    return $(uhtml);
+}
+function buildPresenceCardParts(card) {
+    if (!card || !card.length) {
+        return {
+            card: card || $()
+        };
+    }
+    var topicEl = card.find(".u-topic");
+    return {
+        card: card,
+        theme: card.find(".u-them"),
+        cover: card.find(".u-cover"),
+        pic: card.find(".u-pic"),
+        status: card.find(".ustat"),
+        body: card.find(".nek"),
+        topic: topicEl,
+        topicWrap: topicEl.parent(),
+        msg: card.find(".u-msg"),
+        icon: card.find(".u-ico"),
+        meta: card.find(".u-card-meta"),
+        flag: card.find(".co"),
+        youtube: card.find(".u-yt"),
+        bottomTools: card.find(".u-bottom-tools"),
+        muted: card.find(".muted"),
+        muteds: card.find(".muteds"),
+        hash: card.find(".uhash")
+    };
+}
+function getPresenceCardParts(cardOrId) {
+    var safeId = "";
+    var card = null;
+    if (cardOrId && cardOrId.jquery) {
+        card = cardOrId;
+        safeId = String(card.attr("data-presence-card-id") || "");
+    } else {
+        safeId = String(cardOrId || "");
+    }
+    if (safeId) {
+        var cached = presenceUserCardPartsCache[safeId];
+        if (cached && cached.card && cached.card.length && document.body.contains(cached.card[0])) {
+            return cached;
+        }
+        delete presenceUserCardPartsCache[safeId];
+        if (!card && ux[safeId] && ux[safeId].length) {
+            card = ux[safeId];
+        }
+    }
+    if (!card || !card.length) {
+        return buildPresenceCardParts(card || $());
+    }
+    var parts = buildPresenceCardParts(card);
+    if (safeId) {
+        card.attr("data-presence-card-id", safeId);
+        presenceUserCardPartsCache[safeId] = parts;
+    }
+    return parts;
+}
 function AddUser(id, user) {
-    var u = $(uhtml);
+    var safeId = String(id || "");
+    var u = createPresenceUserCardElement();
     if ($(".uid" + id).length) {
         return;
     }
@@ -4956,10 +5045,14 @@ function AddUser(id, user) {
     }
     u.addClass("uid" + id);
     u.addClass("hid");
+    u.attr("data-presence-card-id", safeId);
     u.attr("onclick", `upro('${user.id}');`);
-    $("#users").append(u);
-    ux[id] = $(".uid" + id);
-    applyPresenceCardMeta(ux[id], user);
+    getUsersRoot().append(u);
+    ux[id] = u;
+    if (safeId) {
+        presenceUserCardPartsCache[safeId] = buildPresenceCardParts(u);
+    }
+    applyPresenceCardMeta(u, user);
     if (lastus) {
         applyUserSearchVisibilityForUser(user);
     }
@@ -5211,9 +5304,11 @@ function syncPresenceCardSidebarHeight(card, hasCover) {
     if (!card || !card.length) {
         return;
     }
-    var picEl = card.find(".u-pic");
-    var statusEl = card.find(".ustat");
-    var bodyEl = card.find(".nek");
+    var parts = getPresenceCardParts(card);
+    card = parts.card;
+    var picEl = parts.pic;
+    var statusEl = parts.status;
+    var bodyEl = parts.body;
     if (!picEl.length || !statusEl.length) {
         return;
     }
@@ -5260,18 +5355,21 @@ function applyPresenceCardVisualLayout(card, hasCover) {
     if (!card || !card.length) {
         return;
     }
+    var parts = getPresenceCardParts(card);
+    card = parts.card;
     var coverSize = 70;
     var coverInset = 14;
     var picSizeWithinCover = 56;
     var picInset = coverInset + Math.round((coverSize - picSizeWithinCover) / 2);
-    var coverEl = card.find(".u-cover");
-    var picEl = card.find(".u-pic");
-    var statusEl = card.find(".ustat");
-    var bodyEl = card.find(".nek");
-    var topicEl = card.find(".u-topic");
-    var msgEl = card.find(".u-msg");
-    var iconEl = card.find(".u-ico");
-    var themEl = card.find(".u-them");
+    var coverEl = parts.cover;
+    var picEl = parts.pic;
+    var statusEl = parts.status;
+    var bodyEl = parts.body;
+    var topicEl = parts.topic;
+    var msgEl = parts.msg;
+    var iconEl = parts.icon;
+    var themEl = parts.theme;
+    var metaEl = parts.meta;
     if (hasCover) {
         card.addClass("has-avatar-cover");
         themEl.addClass("has-avatar-cover");
@@ -5344,7 +5442,7 @@ function applyPresenceCardVisualLayout(card, hasCover) {
             "padding-top": "0"
         });
         setImportantStyles(iconEl, { "margin-top": "2px" });
-        setImportantStyles(card.find(".u-card-meta"), { "margin-top": "0" });
+        setImportantStyles(metaEl, { "margin-top": "0" });
     } else {
         card.removeClass("has-avatar-cover");
         themEl.removeClass("has-avatar-cover");
@@ -5425,7 +5523,7 @@ function applyPresenceCardVisualLayout(card, hasCover) {
             "padding-top": "0"
         });
         setImportantStyles(iconEl, { "margin-top": "0" });
-        setImportantStyles(card.find(".u-card-meta"), { "margin-top": "0" });
+        setImportantStyles(metaEl, { "margin-top": "0" });
     }
     syncPresenceCardSidebarHeight(card, hasCover);
 }
@@ -5433,7 +5531,8 @@ function applyPresenceBannerTopicVisibility(card, hasBanner) {
     if (!card || !card.length) {
         return;
     }
-    var topicEl = card.find(".u-topic");
+    var parts = getPresenceCardParts(card);
+    var topicEl = parts.topic;
     var badgeEls = card.find(".site-topic-badge, .room-owner-badge");
     if (hasBanner) {
         setImportantStyles(topicEl, {
@@ -5455,8 +5554,9 @@ function applyPresenceCardMeta(card, user) {
     if (!card || !card.length || !user) {
         return;
     }
-    var flagEl = card.find(".co");
-    var metaWrapEl = card.find(".u-card-meta");
+    var parts = getPresenceCardParts(card);
+    var flagEl = parts.flag;
+    var metaWrapEl = parts.meta;
     var countryCode = (user.co || "").toString().toLowerCase();
     if (!countryCode || countryCode === "--" || countryCode === "a1" || countryCode === "a2" || countryCode === "eu") {
         flagEl.hide().removeAttr("src");
@@ -5477,7 +5577,7 @@ function applyPresenceCardMeta(card, user) {
             overflow: "visible"
         });
     }
-    var youtubeEl = card.find(".u-yt");
+    var youtubeEl = parts.youtube;
     var hasSong = !!getUserProfileSongEmbedUrl(user.yp || "");
     if (hasSong) {
         youtubeEl.attr("title", "تشغيل أغنية البروفايل").css("display", "inline-flex");
@@ -5486,7 +5586,7 @@ function applyPresenceCardMeta(card, user) {
             float: "none",
             margin: "0"
         });
-        setImportantStyles(card.find(".u-bottom-tools"), {
+        setImportantStyles(parts.bottomTools, {
             display: "flex",
             "align-items": "center",
             "justify-content": "flex-end",
@@ -5605,6 +5705,7 @@ function renderUserUiNow(id, uuu) {
         presenceSelfSignatureCache = selfSignature;
     }
     var uh = ux[id];
+    var mainCardParts = null;
     var shouldUpdateCard = !!(uh && uh.length) && presenceUserCardSignatureCache[id] !== cardSignature;
     if (shouldUpdateCard) {
         presenceUserCardSignatureCache[id] = cardSignature;
@@ -5625,72 +5726,74 @@ function renderUserUiNow(id, uuu) {
     }
 
     if (shouldUpdateCard) {
+        mainCardParts = getPresenceCardParts(id);
+        uh = mainCardParts.card;
         if(them != ""){
             if (them == "them/undefined") {
-                uh.find(".u-them").css( "height", '0px');
-                uh.find(".u-them").css("background-image", '');
+                mainCardParts.theme.css("height", '0px');
+                mainCardParts.theme.css("background-image", '');
             }
             else {
-                uh.find(".u-them").css("background-image", 'url("' + them + '")');
-                uh.find(".u-them").css( "width", '100%');
-                uh.find(".u-them").css( "height", '100px');
-                uh.find(".u-them").css(  "background-size", 'cover');
-                uh.find(".u-them").css( "background-position", 'center center');
+                mainCardParts.theme.css("background-image", 'url("' + them + '")');
+                mainCardParts.theme.css("width", '100%');
+                mainCardParts.theme.css("height", '100px');
+                mainCardParts.theme.css("background-size", 'cover');
+                mainCardParts.theme.css("background-position", 'center center');
             }
         }else{
-            uh.find(".u-them").css( "height", '0px');
-            uh.find(".u-them").css("background-image", '');
+            mainCardParts.theme.css("height", '0px');
+            mainCardParts.theme.css("background-image", '');
         }
         var hasValidCover = !!cover && cover !== "cover/undefined";
         var hasValidBanner = !!them && them !== "them/undefined";
         if (hasValidCover) {
-            uh.find(".u-cover").attr("src", cover);
+            mainCardParts.cover.attr("src", cover);
         } else {
-            uh.find(".u-cover").removeAttr("src");
+            mainCardParts.cover.removeAttr("src");
         }
         applyPresenceCardVisualLayout(uh, hasValidCover);
         applyPresenceBannerTopicVisibility(uh, hasValidBanner);
-        uh.find(".ustat").attr("src", stat);
+        mainCardParts.status.attr("src", stat);
         applyPresenceCardMeta(uh, u);
         if (ismuted(u)) {
-            uh.find(".muted").toggleClass("fa-ban", true);
+            mainCardParts.muted.toggleClass("fa-ban", true);
         } else {
-            uh.find(".muted").toggleClass("fa-ban", false);
+            mainCardParts.muted.toggleClass("fa-ban", false);
         }
         if (u.meiut) {
-            uh.find(".muteds").toggleClass("fa-ban", true);
+            mainCardParts.muteds.toggleClass("fa-ban", true);
         } else {
-            uh.find(".muteds").toggleClass("fa-ban", false);
+            mainCardParts.muteds.toggleClass("fa-ban", false);
         }
         uh.attr("v", getpower(u.power).rank);
         if (ico != "") {
-            uh.find(".u-ico").attr("src", ico);
-            setImportantStyles(uh.find(".u-ico"), {
+            mainCardParts.icon.attr("src", ico);
+            setImportantStyles(mainCardParts.icon, {
                 display: "",
                 width: "auto",
                 margin: "0 2px 0 0"
             });
         } else {
-            uh.find(".u-ico").removeAttr("src");
-            setImportantStyles(uh.find(".u-ico"), {
+            mainCardParts.icon.removeAttr("src");
+            setImportantStyles(mainCardParts.icon, {
                 display: "none",
                 width: "0px",
                 margin: "0"
             });
         }
-        uh.find(".uhash").text(u.idreg);
-        uh.find(".u-topic").html(u.topic).css({
+        mainCardParts.hash.text(u.idreg);
+        mainCardParts.topic.html(u.topic).css({
             "background-color": u.bg,
             color: u.ucol
         });
-        setImportantStyles(uh.find(".u-topic").parent(), {
+        setImportantStyles(mainCardParts.topicWrap, {
             width: "auto",
             "max-width": "100%",
             margin: "0",
             padding: "0",
             float: "left"
         });
-        setImportantStyles(uh.find(".u-topic"), {
+        setImportantStyles(mainCardParts.topic, {
             display: "inline-block",
             margin: "0",
             "margin-left": "0",
@@ -5698,8 +5801,8 @@ function renderUserUiNow(id, uuu) {
             "text-align": "left"
         });
         applySiteBadgeToTopicWrap(uh, u);
-        uh.find(".u-msg").html(emo(u.msg));
-        uh.find(".u-pic").css("background-image", 'url("' + removegifpic(u.pic) + '")');
+        mainCardParts.msg.html(emo(u.msg));
+        mainCardParts.pic.css("background-image", 'url("' + removegifpic(u.pic) + '")');
     }
     if (shouldUpdateChat && chatCard.length) {
         uh = chatCard;
@@ -7154,6 +7257,7 @@ function removePresenceUserById(userId) {
     delete queuedUserUiUpdateFlags[safeId];
     delete presenceUserCardSignatureCache[safeId];
     delete presenceUserChatSignatureCache[safeId];
+    delete presenceUserCardPartsCache[safeId];
     if (ux[safeId]) {
         ux[safeId].remove();
     }
@@ -7788,7 +7892,7 @@ function ensureAppRoomsLoaded() {
             return;
         }
         var script = document.createElement("script");
-        script.src = "/js/app-rooms.js?z2-room-list-cache";
+        script.src = "/js/app-rooms.js?z3-presence-room-card-cache-1";
         script.async = true;
         script.defer = true;
         script.setAttribute("data-app-rooms", "1");
@@ -8179,7 +8283,7 @@ function ensureAppMessageEventsLoaded() {
                 return;
             }
             var script = document.createElement("script");
-            script.src = buildVersionedBundleSrc("/js/app-message-events.js", "20260323-room-msg-delete-fix-1");
+            script.src = buildVersionedBundleSrc("/js/app-message-events.js", "20260325-presence-room-tab-cache-1");
             script.async = true;
             script.defer = true;
             script.setAttribute("data-app-message-events", "1");

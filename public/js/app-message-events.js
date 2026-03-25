@@ -1469,6 +1469,9 @@ function ondata(cmd, data) {
             case "r-":
                 if (myid) {
                     delete rcach[data];
+                    if (typeof window.__appClearRoomCardCache === "function") {
+                        window.__appClearRoomCardCache(data);
+                    }
                     $(".r" + data).remove();
                     rooms = $.grep(rooms, function (value) {
                         return value.id != data;
