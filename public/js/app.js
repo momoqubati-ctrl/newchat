@@ -103,6 +103,87 @@ function applyVirtualListCardHint(card, kind) {
     return card;
 }
 window.__appApplyVirtualListCardHint = applyVirtualListCardHint;
+function getPresenceElementRenderCache(node) {
+    var el = node && node.jquery ? node[0] : node;
+    if (!el || el.nodeType !== 1) {
+        return null;
+    }
+    if (!el.__presenceRenderCache) {
+        el.__presenceRenderCache = Object.create(null);
+    }
+    return el.__presenceRenderCache;
+}
+function setCachedNodeText(node, cacheKey, sourceValue, textValue) {
+    if (!node || !node.length) {
+        return false;
+    }
+    var cache = getPresenceElementRenderCache(node);
+    var safeSource = String(sourceValue == null ? "" : sourceValue);
+    if (cache && cache[cacheKey] === safeSource) {
+        return false;
+    }
+    if (cache) {
+        cache[cacheKey] = safeSource;
+    }
+    node.text(textValue);
+    return true;
+}
+function setCachedNodeHtml(node, cacheKey, sourceValue, htmlValue) {
+    if (!node || !node.length) {
+        return false;
+    }
+    var cache = getPresenceElementRenderCache(node);
+    var safeSource = String(sourceValue == null ? "" : sourceValue);
+    if (cache && cache[cacheKey] === safeSource) {
+        return false;
+    }
+    if (cache) {
+        cache[cacheKey] = safeSource;
+    }
+    node.html(htmlValue);
+    return true;
+}
+function setCachedNodeHtmlLazy(node, cacheKey, sourceValue, htmlFactory) {
+    if (!node || !node.length) {
+        return false;
+    }
+    var cache = getPresenceElementRenderCache(node);
+    var safeSource = String(sourceValue == null ? "" : sourceValue);
+    if (cache && cache[cacheKey] === safeSource) {
+        return false;
+    }
+    if (cache) {
+        cache[cacheKey] = safeSource;
+    }
+    node.html(typeof htmlFactory === "function" ? htmlFactory(safeSource) : htmlFactory);
+    return true;
+}
+function setCachedTopicDisplay(node, htmlValue, bgColor, textColor) {
+    return setCachedNodeHtml(
+        node,
+        "topicDisplay",
+        [String(htmlValue || ""), String(bgColor || ""), String(textColor || "")].join("\u001f"),
+        htmlValue
+    ) && node.css({
+        "background-color": bgColor,
+        color: textColor
+    });
+}
+function setCachedBackgroundImage(node, cacheKey, imagePath) {
+    if (!node || !node.length) {
+        return false;
+    }
+    var cache = getPresenceElementRenderCache(node);
+    var safePath = String(imagePath || "");
+    if (cache && cache[cacheKey] === safePath) {
+        return false;
+    }
+    if (cache) {
+        cache[cacheKey] = safePath;
+    }
+    node.css("background-image", safePath ? ('url("' + safePath + '")') : "");
+    return true;
+}
 var queuedUserUiUpdates = Object.create(null);
 var queuedUserUiUpdateFlags = Object.create(null);
 var queuedUserUiOrder = [];
@@ -5923,6 +6004,9 @@ function renderUserUiNow(id, uuu) {
     if (u.msg == "") {
         u.msg = "..";
     }
+    var displayMsg = String(u.msg || "..");
+    var userPicPath = removegifpic(u.pic);
+    var userThemePath = removegifpic(u.them);
     var selfSignature = buildPresenceSelfSignature(u);
     var cardSignature = buildPresenceUserCardSignature(u, {
         stat: stat,
@@ -6016,11 +6100,8 @@ function renderUserUiNow(id, uuu) {
                 margin: "0"
             });
         }
-        mainCardParts.hash.text(u.idreg);
-        mainCardParts.topic.html(u.topic).css({
-            "background-color": u.bg,
-            color: u.ucol
-        });
+        setCachedNodeText(mainCardParts.hash, "hashText", u.idreg, u.idreg);
+        setCachedTopicDisplay(mainCardParts.topic, u.topic, u.bg, u.ucol);
         setImportantStyles(mainCardParts.topicWrap, {
             width: "auto",
             "max-width": "100%",
@@ -6036,8 +6117,10 @@ function renderUserUiNow(id, uuu) {
             "text-align": "left"
         });
         applySiteBadgeToTopicWrap(uh, u);
-        mainCardParts.msg.html(emo(u.msg));
-        mainCardParts.pic.css("background-image", 'url("' + removegifpic(u.pic) + '")');
+        setCachedNodeHtmlLazy(mainCardParts.msg, "messageHtml", displayMsg, function (nextMsg) {
+            return emo(nextMsg);
+        });
+        setCachedBackgroundImage(mainCardParts.pic, "profilePic", userPicPath);
     }
     if (shouldUpdateChat && chatCard.length) {
         uh = chatCard;
@@ -6058,18 +6141,16 @@ function renderUserUiNow(id, uuu) {
         }
       
         uh.find(".ustat").attr("src", stat);
-        uh.find(".u-topic").html(u.topic).css({
-            "background-color": u.bg,
-            color: u.ucol
-        });
-        setImportantStyles(uh.find(".u-topic").parent(), {
+        var chatTopicEl = uh.find(".u-topic");
+        setCachedTopicDisplay(chatTopicEl, u.topic, u.bg, u.ucol);
+        setImportantStyles(chatTopicEl.parent(), {
             width: "auto",
             "max-width": "100%",
             margin: "0",
             padding: "0",
             float: "left"
         });
-        setImportantStyles(uh.find(".u-topic"), {
+        setImportantStyles(chatTopicEl, {
             display: "inline-block",
             margin: "0",
             "margin-left": "0",
@@ -6078,8 +6159,8 @@ function renderUserUiNow(id, uuu) {
         });
         applySiteBadgeToTopicWrap(uh, u);
         applyPresenceBannerTopicVisibility(uh, !!u.them && u.them !== "them/undefined");
-        uh.find(".u-pic").css("background-image", 'url("' + removegifpic(u.pic) + '")');
-        uh.find(".u-them").css("background-image", 'url("' + removegifpic(u.them) + '")');
+        setCachedBackgroundImage(uh.find(".u-pic"), "profilePic", userPicPath);
+        setCachedBackgroundImage(uh.find(".u-them"), "profileTheme", userThemePath);
         uh = $(".w" + id).find(".head .uzr");
         uh.find(".ustat").attr("src", stat);
         if (ico != "") {
