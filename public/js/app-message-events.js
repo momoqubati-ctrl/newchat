@@ -1004,6 +1004,12 @@ function ondata(cmd, data) {
                             }
                         }
                     };
+                    var typingSensitiveRender =
+                        typeof window.__appShouldDeferRoomEnhancementsForTyping === "function" &&
+                        window.__appShouldDeferRoomEnhancementsForTyping();
+                    var roomRenderOptions = {
+                        deferEnhancements: !!typingSensitiveRender
+                    };
                     var shouldFastRenderConfirmedOwnRoomMsg =
                         String(data.uid || "") === String(myid || "") &&
                         !pendingRoomEchoRemovalCid &&
@@ -1011,14 +1017,14 @@ function ondata(cmd, data) {
                         typeof canFastRenderMessage === "function" &&
                         canFastRenderMessage("#d2");
                     if (shouldFastRenderConfirmedOwnRoomMsg && typeof renderMessageNow === "function") {
-                        var fastRenderedRoomMsg = renderMessageNow("#d2", data, finalizeRoomMessageRender, {
+                        var fastRenderedRoomMsg = renderMessageNow("#d2", data, finalizeRoomMessageRender, Object.assign({
                             syncViewportUpdate: true
-                        });
+                        }, roomRenderOptions));
                         if (fastRenderedRoomMsg) {
                             break;
                         }
                     }
-                    queueMessageRender("#d2", data, finalizeRoomMessageRender);
+                    queueMessageRender("#d2", data, finalizeRoomMessageRender, roomRenderOptions);
                     break;
                 }
             case "likemsg":

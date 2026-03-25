@@ -427,6 +427,22 @@ function load() {
             rememberLegacyPmTypingContext(this);
             scheduleLegacyPmTypingSync(40, true);
         });
+    $(document).off("focus.roomInputPerf input.roomInputPerf keydown.roomInputPerf", "#tbox")
+        .on("focus.roomInputPerf", "#tbox", function () {
+            if (typeof window.__appNoteRoomInputActivity === "function") {
+                window.__appNoteRoomInputActivity();
+            }
+        })
+        .on("input.roomInputPerf", "#tbox", function () {
+            if (typeof window.__appNoteRoomInputActivity === "function") {
+                window.__appNoteRoomInputActivity();
+            }
+        })
+        .on("keydown.roomInputPerf", "#tbox", function () {
+            if (typeof window.__appNoteRoomInputActivity === "function") {
+                window.__appNoteRoomInputActivity();
+            }
+        });
     $(document).off("keydown.roomSend", "#tbox").on("keydown.roomSend", "#tbox", function (e) {
         if (e.isComposing || e.keyCode === 229) {
             return;

@@ -228,6 +228,7 @@ var cachedMessageTemplateHtml = "";
 var cachedMessageTemplateNode = null;
 var cachedMessageContainers = {};
 var ROOM_MESSAGE_USER_META_CACHE_LIMIT = 300;
+var DEFERRED_ROOM_MESSAGE_ENHANCEMENT_DELAY_MS = 120;
 var roomMessageUserMetaCache = new Map();
 var cachedMessageActionTemplateNodes = {};
 
@@ -372,6 +373,24 @@ function buildRenderedMessageHtml(wid, data) {
     }
     return renderedMsg;
 }
+function shouldDeferMessageEnhancements(wid, data, options) {
+    if (!options || !options.deferEnhancements) {
+        return false;
+    }
+    if (String(wid || "") !== "#d2") {
+        return false;
+    }
+    if (!data || data.bid != null) {
+        return false;
+    }
+    return true;
+}
+function buildInitialMessageHtml(wid, data, options) {
+    if (shouldDeferMessageEnhancements(wid, data, options) && !data.brbWinner) {
+        return String(data && data.msg != null ? data.msg : "");
+    }
+    return buildRenderedMessageHtml(wid, data);
+}
 
 function resolveMessageTimestamp(data) {
     var rawTs = data && data.t != null ? data.t : (data && data._sts != null ? data._sts : null);
@@ -382,7 +401,7 @@ function resolveMessageTimestamp(data) {
     return parsedTs;
 }
 
-function applyBaseMessageContent(ctx, wid, data) {
+function applyBaseMessageContent(ctx, wid, data, options) {
     if (ctx.msgPicEl) {
         ctx.msgPicEl.style.backgroundImage = 'url("' + removegifpic(data.pic) + '")';
         ctx.msgPicEl.setAttribute("onclick", "upro('" + data.uid + "');");
@@ -408,7 +427,7 @@ function applyBaseMessageContent(ctx, wid, data) {
             "</div>" +
             '<hr style="margin:0;"></div>';
     }
-    data.msg = buildRenderedMessageHtml(wid, data);
+    data.msg = buildInitialMessageHtml(wid, data, options);
     if (ctx.msgBodyEl) {
         ctx.msgBodyEl.innerHTML = data.msg;
         ctx.msgBodyEl.style.color = data.mcol || "";
@@ -517,11 +536,50 @@ function applyRoomMessageFeatures(ctx, data) {
         }
     }
 }
+function applyDeferredMessageEnhancements(ctx, wid, data, options) {
+    if (!shouldDeferMessageEnhancements(wid, data, options)) {
+        return;
+    }
+    if (!ctx.msgEl || !document.documentElement.contains(ctx.msgEl)) {
+        return;
+    }
+    data.msg = buildRenderedMessageHtml(wid, data);
+    if (ctx.msgBodyEl) {
+        ctx.msgBodyEl.innerHTML = data.msg;
+        ctx.msgBodyEl.style.color = data.mcol || "";
+    }
+    applyMessageDecorations(ctx, wid, data);
+    if (typeof data.msg === "string" && data.msg.indexOf("uplink") !== -1) {
+        enhanceMessageMediaLinks(ctx.msg);
+    }
+    ctx.msg.removeAttr("data-room-enhance-pending");
+}
+function scheduleDeferredMessageEnhancements(ctx, wid, data, options) {
+    if (!shouldDeferMessageEnhancements(wid, data, options)) {
+        return;
+    }
+    ctx.msg.attr("data-room-enhance-pending", "1");
+    var scheduleFn;
+    if (typeof window.requestIdleCallback === "function") {
+        scheduleFn = function (cb) {
+            return window.requestIdleCallback(cb, {
+                timeout: DEFERRED_ROOM_MESSAGE_ENHANCEMENT_DELAY_MS
+            });
+        };
+    } else {
+        scheduleFn = function (cb) {
+            return setTimeout(cb, DEFERRED_ROOM_MESSAGE_ENHANCEMENT_DELAY_MS);
+        };
+    }
+    scheduleFn(function () {
+        applyDeferredMessageEnhancements(ctx, wid, data, options);
+    });
+}
 
 function appendMessageToContainer(ctx, wid, data, options) {
     var isBroadcast = wid == ".d2bc";
     var container = resolveMessageContainer(wid);
-    if (typeof data.msg === "string" && data.msg.indexOf("uplink") !== -1) {
+    if (!shouldDeferMessageEnhancements(wid, data, options) && typeof data.msg === "string" && data.msg.indexOf("uplink") !== -1) {
         enhanceMessageMediaLinks(ctx.msg);
     }
     if (isBroadcast) {
@@ -555,15 +613,19 @@ function AddMsg(wid, data, options) {
         return
     }
     var context = createMessageRenderContext(data);
-    applyBaseMessageContent(context, wid, data);
+    applyBaseMessageContent(context, wid, data, options);
     applyMessageUserIdentity(context, data);
-    applyMessageDecorations(context, wid, data);
+    if (!shouldDeferMessageEnhancements(wid, data, options)) {
+        applyMessageDecorations(context, wid, data);
+    }
     if (data.bid != null) {
         applyWallMessageFeatures(context, data);
     } else {
         applyRoomMessageFeatures(context, data);
     }
-    return appendMessageToContainer(context, wid, data, options);
+    var renderedMessage = appendMessageToContainer(context, wid, data, options);
+    scheduleDeferredMessageEnhancements(context, wid, data, options);
+    return renderedMessage;
 }
 var isclose = false;
 window.__appRealAddMsg = AddMsg;

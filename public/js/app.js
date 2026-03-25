@@ -62,6 +62,8 @@
 var lastPresenceMarkedRoomId = null;
 var lastPresenceMarkedUsers = {};
 var lastUsersSortSignature = "";
+var lastRoomInputActivityAt = 0;
+var ROOM_TYPING_RENDER_COOLDOWN_MS = 700;
 var usersRootCache = null;
 var usersByLid = Object.create(null);
 var blockedByLid = Object.create(null);
@@ -104,6 +106,21 @@ function applyVirtualListCardHint(card, kind) {
     return card;
 }
 window.__appApplyVirtualListCardHint = applyVirtualListCardHint;
+function noteRoomInputActivity() {
+    lastRoomInputActivityAt = Date.now();
+}
+function isRoomInputFocused() {
+    var active = document.activeElement;
+    return !!(active && active.id === "tbox");
+}
+function shouldDeferRoomEnhancementsForTyping() {
+    if (!isRoomInputFocused()) {
+        return false;
+    }
+    return (Date.now() - lastRoomInputActivityAt) < ROOM_TYPING_RENDER_COOLDOWN_MS;
+}
+window.__appNoteRoomInputActivity = noteRoomInputActivity;
+window.__appShouldDeferRoomEnhancementsForTyping = shouldDeferRoomEnhancementsForTyping;
 function getPresenceElementRenderCache(node) {
     var el = node && node.jquery ? node[0] : node;
     if (!el || el.nodeType !== 1) {
@@ -7228,7 +7245,7 @@ function resolveWallHeartCount(data, likesList) {
 var pendingMessageRenderQueues = {};
 var pendingMessageRenderScheduled = false;
 
-function queueMessageRender(target, data, afterRender) {
+function queueMessageRender(target, data, afterRender, options) {
     if (!target || !data) {
         return;
     }
@@ -7237,7 +7254,8 @@ function queueMessageRender(target, data, afterRender) {
     }
     pendingMessageRenderQueues[target].push({
         data: data,
-        afterRender: afterRender
+        afterRender: afterRender,
+        options: options || null
     });
     schedulePendingMessageRender();
 }
@@ -7289,8 +7307,14 @@ function flushPendingMessageRenderQueues() {
         }
         for (var i = 0; i < items.length; i++) {
             var entry = items[i];
+            var renderOptions = entry.options ? Object.assign({}, entry.options) : {};
+            if (i !== items.length - 1) {
+                renderOptions.skipViewportUpdate = true;
+            }
             var rendered = AddMsg(target, entry.data, {
-                skipViewportUpdate: i !== items.length - 1
+                skipViewportUpdate: !!renderOptions.skipViewportUpdate,
+                deferEnhancements: !!renderOptions.deferEnhancements,
+                syncViewportUpdate: !!renderOptions.syncViewportUpdate
             });
             if (typeof entry.afterRender === "function") {
                 try {
