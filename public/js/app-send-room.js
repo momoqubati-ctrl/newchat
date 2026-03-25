@@ -317,7 +317,7 @@ function markPendingRoomLocalEchoFailed(cid) {
     pending.el.css({
         border: "1px solid #d9534f"
     });
-    pending.el.find(".u-msg").append('<div class="room-local-failed" style="margin-top:4px;color:#b94a48;font-size:11px;">طھط¹ط°ط± طھط£ظƒظٹط¯ ط§ظ„ط¥ط±ط³ط§ظ„ ظ…ظ† ط§ظ„ط³ظٹط±ظپط±</div>');
+    pending.el.find(".u-msg").append('<div class="room-local-failed" style="margin-top:4px;color:#b94a48;font-size:11px;">تعذر تأكيد الإرسال من السيرفر</div>');
 }
 
 function decoratePendingRoomLocalEcho(rendered, cid) {
@@ -325,9 +325,9 @@ function decoratePendingRoomLocalEcho(rendered, cid) {
         return;
     }
     rendered.addClass("room-local-pending").attr("data-cid", cid);
-    rendered.find(".u-msg").prepend('<span class="room-local-pending-note" style="display:none;margin-left:6px;color:rgba(49,112,143,.42);font-size:12px;vertical-align:middle;"><i class="fa fa-clock-o" title="ط¨ط§ظ†طھط¸ط§ط± طھط£ظƒظٹط¯ ط§ظ„ط³ظٹط±ظپط±"></i></span>');
+    rendered.find(".u-msg").prepend('<span class="room-local-pending-note" style="display:none;margin-left:6px;color:rgba(49,112,143,.42);font-size:12px;vertical-align:middle;"><i class="fa fa-clock-o" title="بانتظار تأكيد السيرفر"></i></span>');
     if (power.delmsg && !rendered.find(".room-local-delete-placeholder").length) {
-        rendered.append('<div title="ط¨ط§ظ†طھط¸ط§ط± طھط£ظƒظٹط¯ ط§ظ„ط¥ط±ط³ط§ظ„" style="display:inline-flex;margin-top:-40px;padding:4px;top:0px;right:-34px;opacity:.38;pointer-events:none;" class="btn minix btn-primary fa fa-times fr room-local-delete-placeholder">&nbsp;</div>');
+        rendered.append('<div title="بانتظار تأكيد الإرسال" style="display:inline-flex;margin-top:5px;padding:4px;top:0px;right:-34px;opacity:.38;pointer-events:none;" class="btn minix btn-primary fa fa-times fr room-local-delete-placeholder">&nbsp;</div>');
     }
 }
 

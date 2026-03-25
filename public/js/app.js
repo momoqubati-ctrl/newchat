@@ -8868,7 +8868,7 @@ function ensureAppSendRoomLoaded() {
             return;
         }
         var script = document.createElement("script");
-        script.src = "/js/app-send-room.js?z10-room-html-cache-1";
+        script.src = "/js/app-send-room.js?z11-room-text-fix-1";
         script.async = true;
         script.defer = true;
         script.setAttribute("data-app-send-room", "1");
