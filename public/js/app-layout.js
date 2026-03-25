@@ -34,10 +34,16 @@ function getLoginOnlineTemplateNode() {
 }
 function createLoginOnlineCardElement() {
     var templateNode = getLoginOnlineTemplateNode();
+    var card = null;
     if (templateNode) {
-        return $(templateNode.cloneNode(true));
+        card = $(templateNode.cloneNode(true));
+    } else {
+        card = $($("#uhtml").html());
     }
-    return $($("#uhtml").html());
+    if (typeof window.__appApplyVirtualListCardHint === "function") {
+        window.__appApplyVirtualListCardHint(card, "presence-login");
+    }
+    return card;
 }
 function getLoginOnlineCardParts(card) {
     var topicEl = card.find(".u-topic");

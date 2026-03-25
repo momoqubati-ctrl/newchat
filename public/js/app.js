@@ -75,6 +75,34 @@ var siteBadgeRenderCache = Object.create(null);
 var presenceUserCardTemplateSource = "";
 var presenceUserCardTemplateNode = null;
 var presenceUserCardPartsCache = Object.create(null);
+var supportsVirtualListContainment = !!(window.CSS && typeof window.CSS.supports === "function" && window.CSS.supports("content-visibility", "auto"));
+function applyVirtualListCardHint(card, kind) {
+    if (!card || !card.length || !supportsVirtualListContainment) {
+        return card;
+    }
+    var el = card[0];
+    if (!el || el.nodeType !== 1) {
+        return card;
+    }
+    var hintKind = String(kind || "list");
+    if (el.getAttribute("data-virtual-list-kind") === hintKind) {
+        return card;
+    }
+    el.setAttribute("data-virtual-list-kind", hintKind);
+    el.style.contentVisibility = "auto";
+    el.style.contain = "layout style paint";
+    if (hintKind === "presence-login") {
+        el.style.containIntrinsicSize = "118px";
+    } else if (hintKind === "presence-user") {
+        el.style.containIntrinsicSize = "92px";
+    } else if (hintKind === "room-card") {
+        el.style.containIntrinsicSize = "64px";
+    } else {
+        el.style.containIntrinsicSize = "80px";
+    }
+    return card;
+}
+window.__appApplyVirtualListCardHint = applyVirtualListCardHint;
 var queuedUserUiUpdates = Object.create(null);
 var queuedUserUiUpdateFlags = Object.create(null);
 var queuedUserUiOrder = [];
@@ -5171,9 +5199,9 @@ function getPresenceUserCardTemplateNode() {
 function createPresenceUserCardElement() {
     var templateNode = getPresenceUserCardTemplateNode();
     if (templateNode) {
-        return $(templateNode.cloneNode(true));
+        return applyVirtualListCardHint($(templateNode.cloneNode(true)), "presence-user");
     }
-    return $(uhtml);
+    return applyVirtualListCardHint($(uhtml), "presence-user");
 }
 function buildPresenceCardParts(card) {
     if (!card || !card.length) {
@@ -8195,7 +8223,7 @@ function ensureAppRoomsLoaded() {
             return;
         }
         var script = document.createElement("script");
-        script.src = "/js/app-rooms.js?z3-presence-room-card-cache-1";
+        script.src = buildVersionedBundleSrc("/js/app-rooms.js", "20260326-list-containment-1");
         script.async = true;
         script.defer = true;
         script.setAttribute("data-app-rooms", "1");

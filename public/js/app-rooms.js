@@ -29,10 +29,16 @@ function getRoomCardTemplateNode() {
 }
 function createRoomCardElement() {
     var templateNode = getRoomCardTemplateNode();
+    var card = null;
     if (templateNode) {
-        return $(templateNode.cloneNode(true));
+        card = $(templateNode.cloneNode(true));
+    } else {
+        card = $(rhtml);
     }
-    return $(rhtml);
+    if (typeof window.__appApplyVirtualListCardHint === "function") {
+        window.__appApplyVirtualListCardHint(card, "room-card");
+    }
+    return card;
 }
 function buildRoomCardParts(roomId, card) {
     return {
