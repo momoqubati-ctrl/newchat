@@ -2,6 +2,7 @@
     users = [],
     rooms = [],
     roomCountsCache = {},
+    roomCountsInitialized = false,
     roomMoveEventTs = {},
     lastPresenceSyncTs = 0,
     lastPresenceSyncVer = 0,
@@ -4423,27 +4424,120 @@ function applySiteBadgeToTopicWrap(wrapEl, userObj) {
     wrapEl.find(".u-topic").after(badgeEl);
 }
 
-function syncRoomCountLocal(roomId) {
-    if (!roomId) {
+function getPresenceCountedRoomId(user) {
+    if (!user || user.s != null) {
+        return null;
+    }
+    return normalizeRoomId(user.roomid);
+}
+
+function getRoomCountLocalValue(roomId) {
+    var safeRoomId = normalizeRoomId(roomId);
+    if (!safeRoomId) {
+        return 0;
+    }
+    var count = parseInt(roomCountsCache[safeRoomId], 10);
+    if (isNaN(count) || count < 0) {
+        return 0;
+    }
+    return count;
+}
+
+function applyRoomCountLocalValue(roomId) {
+    var safeRoomId = normalizeRoomId(roomId);
+    if (!safeRoomId) {
         return;
+    }
+    var room = getroom(safeRoomId);
+    var ht = $("#rooms .r" + safeRoomId);
+    if (!ht.length) {
+        return;
+    }
+    var count = getRoomCountLocalValue(safeRoomId);
+    var max = room ? room.max : "";
+    ht.find(".uc").text(count + "/" + max).attr("v", count);
+    ht.attr("v", count);
+}
+
+function setRoomCountLocalValue(roomId, count) {
+    var safeRoomId = normalizeRoomId(roomId);
+    if (!safeRoomId) {
+        return 0;
+    }
+    var nextCount = parseInt(count, 10);
+    if (isNaN(nextCount) || nextCount < 0) {
+        nextCount = 0;
+    }
+    roomCountsCache[safeRoomId] = nextCount;
+    roomCountsInitialized = true;
+    applyRoomCountLocalValue(safeRoomId);
+    return nextCount;
+}
+
+function adjustRoomCountLocalValue(roomId, delta) {
+    var safeRoomId = normalizeRoomId(roomId);
+    if (!safeRoomId) {
+        return 0;
+    }
+    var deltaInt = parseInt(delta, 10);
+    if (isNaN(deltaInt) || deltaInt === 0) {
+        return getRoomCountLocalValue(safeRoomId);
+    }
+    if (roomCountsInitialized !== true && !Object.prototype.hasOwnProperty.call(roomCountsCache, safeRoomId)) {
+        return syncRoomCountLocal(safeRoomId);
+    }
+    return setRoomCountLocalValue(safeRoomId, getRoomCountLocalValue(safeRoomId) + deltaInt);
+}
+
+function rebuildRoomCountsLocalFromUsers(sourceUsers) {
+    var rows = $.isArray(sourceUsers) ? sourceUsers : (users || []);
+    var nextCounts = Object.create(null);
+    $.each(rows, function (i, row) {
+        var countedRoomId = getPresenceCountedRoomId(row);
+        if (!countedRoomId) {
+            return;
+        }
+        nextCounts[countedRoomId] = (parseInt(nextCounts[countedRoomId], 10) || 0) + 1;
+    });
+    roomCountsCache = nextCounts;
+    roomCountsInitialized = true;
+    $.each(rooms || [], function (i, room) {
+        if (!room || !room.id) {
+            return;
+        }
+        if (!Object.prototype.hasOwnProperty.call(roomCountsCache, room.id)) {
+            roomCountsCache[room.id] = 0;
+        }
+        applyRoomCountLocalValue(room.id);
+    });
+}
+
+function syncRoomCountsForPresenceTransition(previousUser, nextUser) {
+    var previousRoomId = getPresenceCountedRoomId(previousUser);
+    var nextRoomId = getPresenceCountedRoomId(nextUser);
+    if (previousRoomId === nextRoomId) {
+        return;
+    }
+    if (previousRoomId) {
+        adjustRoomCountLocalValue(previousRoomId, -1);
+    }
+    if (nextRoomId) {
+        adjustRoomCountLocalValue(nextRoomId, 1);
+    }
+}
+
+function syncRoomCountLocal(roomId) {
+    var safeRoomId = normalizeRoomId(roomId);
+    if (!safeRoomId) {
+        return 0;
     }
     var count = 0;
     $.each(users || [], function (i, e) {
-        if (!e || e.s != null) {
-            return;
-        }
-        if (String(e.roomid || "") === String(roomId)) {
+        if (getPresenceCountedRoomId(e) === safeRoomId) {
             count++;
         }
     });
-    roomCountsCache[roomId] = count;
-    var room = getroom(roomId);
-    var ht = $("#rooms .r" + roomId);
-    if (ht.length) {
-        var max = room ? room.max : "";
-        ht.find(".uc").text(count + "/" + max).attr("v", count);
-        ht.attr("v", count);
-    }
+    return setRoomCountLocalValue(safeRoomId, count);
 }
 
 function normalizeRoomId(roomId) {
@@ -4620,12 +4714,13 @@ function applyPresenceSync(payload) {
         if (nextOffline !== null) {
             u.offline = nextOffline;
         }
-        if (roomChanged && prevRoom) {
-            syncRoomCountLocal(prevRoom);
-        }
-        if (roomChanged && nextRoom) {
-            syncRoomCountLocal(nextRoom);
-        }
+        syncRoomCountsForPresenceTransition({
+            roomid: prevRoom,
+            s: u.s
+        }, {
+            roomid: nextRoom,
+            s: u.s
+        });
         if (uid === String(myid || "")) {
             myroom = nextRoom;
             currentMyRoom = normalizeRoomId(myroom);
@@ -7435,11 +7530,11 @@ function comparePresencePriorityClient(a, b) {
     }
     return score(a) - score(b);
 }
-function removePresenceUserById(userId) {
+function removePresenceUserById(userId, options) {
     var safeId = String(userId || "");
     var removedUser = null;
     if (!safeId) {
-        return;
+        return null;
     }
     delete queuedUserUiUpdates[safeId];
     delete queuedUserUiUpdateFlags[safeId];
@@ -7464,6 +7559,10 @@ function removePresenceUserById(userId) {
     }
     removePresenceUserByLidIndex(removedUser);
     wclose(safeId);
+    if (options && options.syncRoomCounts === true && removedUser) {
+        syncRoomCountsForPresenceTransition(removedUser, null);
+    }
+    return removedUser;
 }
 function removeDuplicatePresenceUsers(targetUser, preserveId) {
     var identityKey = getPresenceIdentityKeyClient(targetUser);
@@ -7482,7 +7581,9 @@ function removeDuplicatePresenceUsers(targetUser, preserveId) {
         if (getPresenceIdentityKeyClient(existingUser) !== identityKey) {
             return;
         }
-        removePresenceUserById(existingId);
+        removePresenceUserById(existingId, {
+            syncRoomCounts: true
+        });
     });
 }
 function upsertPresenceUser(user) {
@@ -7508,6 +7609,7 @@ function upsertPresenceUser(user) {
     if (previousUser && normalizePresenceLidKey(previousUser.lid) !== normalizePresenceLidKey(user.lid)) {
         removePresenceUserByLidIndex(previousUser);
     }
+    syncRoomCountsForPresenceTransition(previousUser, user);
     cachePresenceUserByLid(user);
     appTrace("presence:upsert", {
         id: safeId,

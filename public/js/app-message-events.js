@@ -1098,11 +1098,16 @@ function ondata(cmd, data) {
                         if (incomingById[existingId]) {
                             return;
                         }
-                        removePresenceUserById(existingId);
+                        removePresenceUserById(existingId, {
+                            syncRoomCounts: true
+                        });
                     });
 
                     users = dedupUsers;
                     rebuildUsersByLidIndex();
+                    if (typeof rebuildRoomCountsLocalFromUsers === "function") {
+                        rebuildRoomCountsLocalFromUsers(users);
+                    }
                     var meSnapshot = null;
                     $.each(users, function (i, row) {
                         if (row && String(row.id || "") === String(myid || "")) {
@@ -1151,13 +1156,12 @@ function ondata(cmd, data) {
                 break;
             case "u-":
                 if (myid) {
-                    var removedUser = getuser(data);
-                    var removedRoomId = removedUser ? removedUser.roomid : null;
-                    removePresenceUserById(data);
+                    removePresenceUserById(data, {
+                        syncRoomCounts: true
+                    });
                     $(".busers").text($.grep(users, function (e) {
                         return e.s == null;
                     }).length);
-                    syncRoomCountLocal(removedRoomId);
                     updateRoomHeader();
                     schedulePresencePanelsRefresh(true);
                     if (typeof window.__appRealRefreshStageAudience === "function") {
@@ -1184,7 +1188,6 @@ function ondata(cmd, data) {
                     $(".busers").text($.grep(users, function (e) {
                         return e.s == null;
                     }).length);
-                    syncRoomCountLocal(data.roomid);
                     updateRoomHeader();
                     schedulePresencePanelsRefresh(true);
                     if (typeof window.__appRealRefreshStageAudience === "function") {
@@ -1234,10 +1237,10 @@ function ondata(cmd, data) {
                         }
                         u.roomid = roomid;
                         refreshOpenProfileRoomInfo(uid);
-                        if (orid && String(orid) !== String(roomid)) {
-                            syncRoomCountLocal(orid);
-                        }
-                        syncRoomCountLocal(roomid);
+                        syncRoomCountsForPresenceTransition({
+                            roomid: orid,
+                            s: u.s
+                        }, u);
                         if (uid == myid) {
                             needUpdate = true;
                             setTimeout(function () {
@@ -1331,7 +1334,8 @@ function ondata(cmd, data) {
                 break;
             case "rooms_counts":
                 if (myid && data && typeof data === "object") {
-                    roomCountsCache = data || {};
+                    roomCountsCache = Object.assign(Object.create(null), data || {});
+                    roomCountsInitialized = true;
                     var roomCounts = roomCountsCache;
                     $.each(rooms, function (i, room) {
                         if (!room || !room.id) {
@@ -1372,6 +1376,10 @@ function ondata(cmd, data) {
                     var previousTopic = existingUserState.topic;
                     var previousPower = existingUserState.power;
                     var previousRoomId = normalizeRoomId(existingUserState.roomid);
+                    var previousRoomCountSnapshot = {
+                        roomid: existingUserState.roomid,
+                        s: existingUserState.s
+                    };
                     var existingUserMetaTs = parseInt(ucach[data.id].meta_ts, 10) || 0;
                     var incomingUserMetaTs = parseInt(data.meta_ts, 10) || 0;
                     if (incomingUserMetaTs && existingUserMetaTs && incomingUserMetaTs < existingUserMetaTs) {
@@ -1388,6 +1396,7 @@ function ondata(cmd, data) {
                         return;
                     }
                     var ou = existingUserState;
+                    syncRoomCountsForPresenceTransition(previousRoomCountSnapshot, ou);
                     updateu(data.id, ou);
                     if (typeof window.__appRealRefreshStageAudience === "function") {
                         window.__appRealRefreshStageAudience();
