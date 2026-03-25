@@ -8,6 +8,9 @@ var loginOnlineRootCache = null;
 var loginOnlineTemplateSource = "";
 var loginOnlineTemplateNode = null;
 var lastLoginOnlinePayloadSignature = "";
+var loginOnlineCardCache = Object.create(null);
+var loginOnlineCardPartsCache = Object.create(null);
+var loginOnlineUserSignatureCache = Object.create(null);
 function getLoginOnlineRoot() {
     if (loginOnlineRootCache && loginOnlineRootCache.length) {
         return loginOnlineRootCache;
@@ -52,6 +55,44 @@ function getLoginOnlineCardParts(card) {
         hash: card.find(".uhash"),
         topic: topicEl
     };
+}
+function getLoginOnlineCard(userId) {
+    var safeId = String(userId || "").trim();
+    if (!safeId) {
+        return null;
+    }
+    var cachedCard = loginOnlineCardCache[safeId];
+    if (cachedCard && cachedCard.length && cachedCard[0]) {
+        return cachedCard;
+    }
+    delete loginOnlineCardCache[safeId];
+    delete loginOnlineCardPartsCache[safeId];
+    delete loginOnlineUserSignatureCache[safeId];
+    return null;
+}
+function setLoginOnlineCard(userId, card, parts, signature) {
+    var safeId = String(userId || "").trim();
+    if (!safeId || !card || !card.length) {
+        return;
+    }
+    loginOnlineCardCache[safeId] = card;
+    loginOnlineCardPartsCache[safeId] = parts || null;
+    loginOnlineUserSignatureCache[safeId] = String(signature || "");
+}
+function clearLoginOnlineCardCache(userId, removeNode) {
+    var safeId = String(userId || "").trim();
+    if (!safeId) {
+        return;
+    }
+    if (removeNode !== false) {
+        var cachedCard = loginOnlineCardCache[safeId];
+        if (cachedCard && cachedCard.length) {
+            cachedCard.remove();
+        }
+    }
+    delete loginOnlineCardCache[safeId];
+    delete loginOnlineCardPartsCache[safeId];
+    delete loginOnlineUserSignatureCache[safeId];
 }
 function getBlockedRevisionToken() {
     return parseInt(window.__blockedRevision, 10) || 0;
@@ -146,12 +187,32 @@ function renderOnlinePayload(d, requestId) {
         return;
     }
     lastLoginOnlinePayloadSignature = nextPayloadSignature;
-    lonline.children().remove();
     loginOnlineRenderToken += 1;
     var renderToken = loginOnlineRenderToken;
+    var visibleOnlineList = [];
+    var nextCardIds = Object.create(null);
+    for (var listIndex = 0; listIndex < onlineList.length; listIndex++) {
+        var onlineUser = onlineList[listIndex];
+        if (!onlineUser || onlineUser.s == true || !onlineUser.id) {
+            continue;
+        }
+        visibleOnlineList.push(onlineUser);
+        nextCardIds[String(onlineUser.id)] = true;
+    }
+    Object.keys(loginOnlineCardCache).forEach(function (cachedId) {
+        if (!Object.prototype.hasOwnProperty.call(nextCardIds, cachedId)) {
+            clearLoginOnlineCardCache(cachedId, true);
+        }
+    });
     function renderLoginOnlineUser(e) {
-        if (!e || e.s == true) {
+        if (!e || e.s == true || !e.id) {
             return null;
+        }
+        var safeId = String(e.id);
+        var nextUserSignature = buildLoginOnlineUserSignature(e);
+        var cachedCard = getLoginOnlineCard(safeId);
+        if (cachedCard && loginOnlineUserSignatureCache[safeId] === nextUserSignature) {
+            return cachedCard;
         }
         var uh = createLoginOnlineCardElement();
         var parts = getLoginOnlineCardParts(uh);
@@ -229,9 +290,9 @@ function renderOnlinePayload(d, requestId) {
         }
         parts.status.attr("src", stat);
         if (e.co == "--" || e.co == null || e.co == "A1" || e.co == "A2" || e.co == "EU") {
-            parts.flag.remove();
+            parts.flag.removeAttr("src").hide();
         } else {
-            parts.flag.attr("src", "flag/" + (e.co.toLowerCase().replace("il", "ps") || "tn") + ".png");
+            parts.flag.attr("src", "flag/" + (e.co.toLowerCase().replace("il", "ps") || "tn") + ".png").show();
         }
         parts.muted.toggleClass("fa-ban", !!ismuted(e));
         parts.muteds.toggleClass("fa-ban", !!e.meiut);
@@ -249,22 +310,28 @@ function renderOnlinePayload(d, requestId) {
         parts.msg.html(emo(e.msg));
         parts.pic.css("background-image", 'url("' + removegifpic(e.pic) + '")');
         uh.attr("onclick", "upro('" + e.id + "');");
+        if (cachedCard && cachedCard.length) {
+            cachedCard.replaceWith(uh);
+        }
+        setLoginOnlineCard(safeId, uh, parts, nextUserSignature);
         return uh;
     }
     function appendBatch(startIndex) {
         if (renderToken !== loginOnlineRenderToken) {
             return;
         }
-        var frag = $(document.createDocumentFragment());
-        var endIndex = Math.min(startIndex + LOGIN_ONLINE_RENDER_BATCH, onlineList.length);
+        var frag = document.createDocumentFragment();
+        var endIndex = Math.min(startIndex + LOGIN_ONLINE_RENDER_BATCH, visibleOnlineList.length);
         for (var i = startIndex; i < endIndex; i++) {
-            var card = renderLoginOnlineUser(onlineList[i]);
-            if (card) {
-                frag.append(card);
+            var card = renderLoginOnlineUser(visibleOnlineList[i]);
+            if (card && card.length && card[0]) {
+                frag.appendChild(card[0]);
             }
         }
-        lonline.append(frag);
-        if (endIndex < onlineList.length) {
+        if (lonline.length && lonline[0]) {
+            lonline[0].appendChild(frag);
+        }
+        if (endIndex < visibleOnlineList.length) {
             setTimeout(function () {
                 appendBatch(endIndex);
             }, 16);
