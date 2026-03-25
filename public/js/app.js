@@ -75,6 +75,7 @@ var siteBadgeRenderCache = Object.create(null);
 var presenceUserCardTemplateSource = "";
 var presenceUserCardTemplateNode = null;
 var presenceUserCardPartsCache = Object.create(null);
+var deferredPresenceUserCardUpdates = Object.create(null);
 var supportsVirtualListContainment = !!(window.CSS && typeof window.CSS.supports === "function" && window.CSS.supports("content-visibility", "auto"));
 function applyVirtualListCardHint(card, kind) {
     if (!card || !card.length || !supportsVirtualListContainment) {
@@ -5340,6 +5341,28 @@ function getPresenceCardParts(cardOrId) {
     }
     return parts;
 }
+function isUsersPanelVisiblyActive() {
+    var usersPanel = getUsersRoot();
+    if (!usersPanel || !usersPanel.length) {
+        return false;
+    }
+    return usersPanel.hasClass("active") && usersPanel.is(":visible");
+}
+function flushDeferredPresenceUserCardUpdates() {
+    if (!isUsersPanelVisiblyActive()) {
+        return;
+    }
+    var pendingIds = Object.keys(deferredPresenceUserCardUpdates);
+    if (!pendingIds.length) {
+        return;
+    }
+    for (var i = 0; i < pendingIds.length; i++) {
+        var safeId = pendingIds[i];
+        var pendingUser = deferredPresenceUserCardUpdates[safeId];
+        delete deferredPresenceUserCardUpdates[safeId];
+        renderUserUiNow(safeId, pendingUser || getuser(safeId));
+    }
+}
 function AddUser(id, user) {
     var safeId = String(id || "");
     var u = createPresenceUserCardElement();
@@ -6025,8 +6048,13 @@ function renderUserUiNow(id, uuu) {
     }
     var uh = ux[id];
     var mainCardParts = null;
+    var usersPanelVisible = isUsersPanelVisiblyActive();
     var shouldUpdateCard = !!(uh && uh.length) && presenceUserCardSignatureCache[id] !== cardSignature;
-    if (shouldUpdateCard) {
+    if (shouldUpdateCard && !usersPanelVisible) {
+        deferredPresenceUserCardUpdates[String(id || "")] = u;
+        shouldUpdateCard = false;
+    } else if (shouldUpdateCard) {
+        delete deferredPresenceUserCardUpdates[String(id || "")];
         presenceUserCardSignatureCache[id] = cardSignature;
     }
     var chatCard = $("#c" + id);
@@ -6405,6 +6433,7 @@ function updateusers() {
     if (needUpdate == false && needSort !== true) {
         return;
     }
+    flushDeferredPresenceUserCardUpdates();
     refreshInRoomMarkers();
     sortUsersListIfNeeded(needSort === true);
     $.each($.grep(users, function (e) {
@@ -7650,6 +7679,7 @@ function removePresenceUserById(userId, options) {
     delete presenceUserCardSignatureCache[safeId];
     delete presenceUserChatSignatureCache[safeId];
     delete presenceUserCardPartsCache[safeId];
+    delete deferredPresenceUserCardUpdates[safeId];
     if (ucach[safeId]) {
         removedUser = ucach[safeId];
     }
