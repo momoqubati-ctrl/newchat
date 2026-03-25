@@ -37,6 +37,9 @@
     cover = [],
     roomBadgesCatalog = [],
     siteBadgesCatalog = [],
+    roomBadgesByIdCache = Object.create(null),
+    roomBadgesByNameCache = Object.create(null),
+    siteBadgesByIdCache = Object.create(null),
     roomSavePending = false,
     roomSavePendingMode = "",
     roomSavePendingRoomId = "",
@@ -62,6 +65,12 @@ var usersRootCache = null;
 var usersByLid = Object.create(null);
 var blockedByLid = Object.create(null);
 var blockedRevision = 0;
+var roomBadgeCatalogIndexSource = null;
+var siteBadgeCatalogIndexSource = null;
+var roomOwnerMetaParseCache = Object.create(null);
+var roomOwnerMetaResolvedCache = Object.create(null);
+var roomOwnerBadgeRenderCache = Object.create(null);
+var siteBadgeRenderCache = Object.create(null);
 var presenceUserCardTemplateSource = "";
 var presenceUserCardTemplateNode = null;
 var presenceUserCardPartsCache = Object.create(null);
@@ -3928,33 +3937,84 @@ function getMicTemplateHtml() {
 function normalizeOwnerIdValue(value) {
     return String(value || "").trim().replace(/^#/, "");
 }
+function serializeDecorCacheValue(value) {
+    if (value == null) {
+        return "";
+    }
+    if (typeof value === "string") {
+        return value;
+    }
+    try {
+        return JSON.stringify(value);
+    } catch (e) {
+        return String(value);
+    }
+}
+function resetRoomOwnerBadgeCaches() {
+    roomOwnerMetaParseCache = Object.create(null);
+    roomOwnerMetaResolvedCache = Object.create(null);
+    roomOwnerBadgeRenderCache = Object.create(null);
+}
+function resetSiteBadgeRenderCache() {
+    siteBadgeRenderCache = Object.create(null);
+}
+function rebuildRoomBadgeCatalogIndex() {
+    roomBadgesByIdCache = Object.create(null);
+    roomBadgesByNameCache = Object.create(null);
+    var list = $.isArray(roomBadgesCatalog) ? roomBadgesCatalog : [];
+    for (var i = 0; i < list.length; i++) {
+        var item = list[i] || {};
+        var itemId = String(item.id || "").trim();
+        var itemName = String(item.name || "").trim();
+        if (itemId) {
+            roomBadgesByIdCache[itemId] = item;
+        }
+        if (itemName) {
+            roomBadgesByNameCache[itemName] = item;
+        }
+    }
+    roomBadgeCatalogIndexSource = roomBadgesCatalog;
+    resetRoomOwnerBadgeCaches();
+}
+function ensureRoomBadgeCatalogIndex() {
+    if (roomBadgeCatalogIndexSource !== roomBadgesCatalog) {
+        rebuildRoomBadgeCatalogIndex();
+    }
+}
+function rebuildSiteBadgeCatalogIndex() {
+    siteBadgesByIdCache = Object.create(null);
+    var list = $.isArray(siteBadgesCatalog) ? siteBadgesCatalog : [];
+    for (var i = 0; i < list.length; i++) {
+        var item = list[i] || {};
+        var itemId = String(item.id || "").trim();
+        if (!itemId) {
+            continue;
+        }
+        siteBadgesByIdCache[itemId] = item;
+    }
+    siteBadgeCatalogIndexSource = siteBadgesCatalog;
+    resetSiteBadgeRenderCache();
+}
+function ensureSiteBadgeCatalogIndex() {
+    if (siteBadgeCatalogIndexSource !== siteBadgesCatalog) {
+        rebuildSiteBadgeCatalogIndex();
+    }
+}
 function getRoomBadgeByIdFromCatalog(badgeId) {
     var id = String(badgeId || "").trim();
     if (!id) {
         return null;
     }
-    var list = roomBadgesCatalog || [];
-    for (var i = 0; i < list.length; i++) {
-        var item = list[i] || {};
-        if (String(item.id || "").trim() === id) {
-            return item;
-        }
-    }
-    return null;
+    ensureRoomBadgeCatalogIndex();
+    return roomBadgesByIdCache[id] || null;
 }
 function getRoomBadgeByNameFromCatalog(badgeName) {
     var name = String(badgeName || "").trim();
     if (!name) {
         return null;
     }
-    var list = roomBadgesCatalog || [];
-    for (var i = 0; i < list.length; i++) {
-        var item = list[i] || {};
-        if (String(item.name || "").trim() === name) {
-            return item;
-        }
-    }
-    return null;
+    ensureRoomBadgeCatalogIndex();
+    return roomBadgesByNameCache[name] || null;
 }
 function parseRoomOwnerMetaForForm(value) {
     if (!value) {
@@ -3964,9 +4024,15 @@ function parseRoomOwnerMetaForForm(value) {
         return value;
     }
     if (typeof value === "string") {
+        var cacheKey = String(value || "");
+        if (Object.prototype.hasOwnProperty.call(roomOwnerMetaParseCache, cacheKey)) {
+            return roomOwnerMetaParseCache[cacheKey];
+        }
         try {
-            return JSON.parse(value);
+            roomOwnerMetaParseCache[cacheKey] = JSON.parse(value);
+            return roomOwnerMetaParseCache[cacheKey];
         } catch (e) {
+            roomOwnerMetaParseCache[cacheKey] = null;
             return null;
         }
     }
@@ -3987,11 +4053,13 @@ function loadRoomBadgesCatalog(done) {
             list = parsed.data;
         }
         roomBadgesCatalog = list;
+        rebuildRoomBadgeCatalogIndex();
         if (typeof done === "function") {
             done(list);
         }
     }).fail(function () {
         roomBadgesCatalog = [];
+        rebuildRoomBadgeCatalogIndex();
         if (typeof done === "function") {
             done([]);
         }
@@ -4012,11 +4080,13 @@ function loadSiteBadgesCatalog(done) {
             list = parsed.data;
         }
         siteBadgesCatalog = list;
+        rebuildSiteBadgeCatalogIndex();
         if (typeof done === "function") {
             done(list);
         }
     }).fail(function () {
         siteBadgesCatalog = [];
+        rebuildSiteBadgeCatalogIndex();
         if (typeof done === "function") {
             done([]);
         }
@@ -4033,21 +4103,36 @@ function getRoomOwnerBadgeForUser(userObj) {
     if (!room) {
         return null;
     }
+    ensureRoomBadgeCatalogIndex();
     var uidNorm = normalizeOwnerIdValue(userObj.idreg || "");
     var lidNorm = normalizeOwnerIdValue(userObj.lid || "");
-    var ownerMeta = parseRoomOwnerMetaForForm(room.room_owner_meta) || {};
-    var assignments = $.isArray(ownerMeta.assignments) ? ownerMeta.assignments : [];
-    var matchedAssignment = null;
-    for (var i = 0; i < assignments.length; i++) {
-        var row = assignments[i] || {};
-        var rowNorm = normalizeOwnerIdValue(row.userId || row.ownerId || "");
-        if (!rowNorm) {
-            continue;
+    var roomId = String(room.id || myroom || "").trim();
+    var ownerMetaRaw = serializeDecorCacheValue(room.room_owner_meta || {});
+    var resolvedCacheKey = [roomId, ownerMetaRaw].join("\u001f");
+    var resolvedOwnerMeta = roomOwnerMetaResolvedCache[resolvedCacheKey];
+    if (!resolvedOwnerMeta) {
+        var ownerMeta = parseRoomOwnerMetaForForm(room.room_owner_meta) || {};
+        var assignments = $.isArray(ownerMeta.assignments) ? ownerMeta.assignments : [];
+        var assignmentsByUser = Object.create(null);
+        for (var i = 0; i < assignments.length; i++) {
+            var row = assignments[i] || {};
+            var rowNorm = normalizeOwnerIdValue(row.userId || row.ownerId || "");
+            if (!rowNorm || assignmentsByUser[rowNorm]) {
+                continue;
+            }
+            assignmentsByUser[rowNorm] = row;
         }
-        if ((uidNorm && rowNorm === uidNorm) || (lidNorm && rowNorm === lidNorm)) {
-            matchedAssignment = row;
-            break;
-        }
+        resolvedOwnerMeta = {
+            ownerMeta: ownerMeta,
+            assignmentsByUser: assignmentsByUser
+        };
+        roomOwnerMetaResolvedCache[resolvedCacheKey] = resolvedOwnerMeta;
+    }
+    var matchedAssignment = resolvedOwnerMeta.assignmentsByUser[uidNorm] || resolvedOwnerMeta.assignmentsByUser[lidNorm] || null;
+    var ownerMeta = resolvedOwnerMeta.ownerMeta || {};
+    var roomOwnerBadgeCacheKey = [resolvedCacheKey, uidNorm, lidNorm].join("\u001f");
+    if (Object.prototype.hasOwnProperty.call(roomOwnerBadgeRenderCache, roomOwnerBadgeCacheKey)) {
+        return roomOwnerBadgeRenderCache[roomOwnerBadgeCacheKey];
     }
     var badgeId = "";
     var badge = null;
@@ -4068,6 +4153,7 @@ function getRoomOwnerBadgeForUser(userObj) {
             isOwner = true;
         }
         if (!isOwner) {
+            roomOwnerBadgeRenderCache[roomOwnerBadgeCacheKey] = null;
             return null;
         }
         badgeId = String(ownerMeta.badge_id || "").trim();
@@ -4082,14 +4168,16 @@ function getRoomOwnerBadgeForUser(userObj) {
     var icon = (badge.icon || "").toString().trim();
     var bgType = (badge.bg_type || badge.bgType || "").toString().trim().toLowerCase();
     if (!name && !icon) {
+        roomOwnerBadgeRenderCache[roomOwnerBadgeCacheKey] = null;
         return null;
     }
-    return {
+    roomOwnerBadgeRenderCache[roomOwnerBadgeCacheKey] = {
         name: name || "Badge",
         bg: bg || "#2f4f7f",
         icon: icon,
         bg_type: bgType === "animated" ? "animated" : "static"
     };
+    return roomOwnerBadgeRenderCache[roomOwnerBadgeCacheKey];
 }
 function ensureRoomBadgeAnimationKeyframes() {
     if (document.getElementById("room-owner-badge-anim-style")) {
@@ -4149,26 +4237,55 @@ function applyRoomOwnerBadgeBackground(nameEl, rawBg, bgType) {
         }
     }
 }
+function buildInlineBadgeSignature(badge) {
+    if (!badge) {
+        return "";
+    }
+    return [
+        String(badge.name || ""),
+        String(badge.bg || ""),
+        String(badge.icon || ""),
+        String(badge.bg_type || "")
+    ].join("\u001f");
+}
+function createInlineBadgeElement(baseClass, badge) {
+    if (!badge) {
+        return $();
+    }
+    var badgeEl = $(document.createElement("span"));
+    badgeEl.addClass(baseClass);
+    if (badge.icon) {
+        var iconWrap = $(document.createElement("span"));
+        iconWrap.addClass(baseClass + "-icon");
+        var iconImg = document.createElement("img");
+        iconImg.alt = "badge";
+        iconImg.src = badge.icon;
+        iconWrap.append(iconImg);
+        badgeEl.append(iconWrap);
+    }
+    var nameEl = $(document.createElement("span"));
+    nameEl.addClass(baseClass + "-name");
+    applyRoomOwnerBadgeBackground(nameEl, badge.bg, badge.bg_type);
+    nameEl.text(badge.name);
+    badgeEl.append(nameEl);
+    return badgeEl;
+}
 function applyOwnerBadgeInline(msgEl, userObj) {
     if (!msgEl || !msgEl.length) {
         return;
     }
-    msgEl.find(".room-owner-badge-inline").remove();
     applyGiftIconToTopicWrap(msgEl, userObj);
     var badge = getRoomOwnerBadgeForUser(userObj);
+    var badgeSignature = buildInlineBadgeSignature(badge);
+    if (msgEl.attr("data-owner-badge-signature") === badgeSignature) {
+        return;
+    }
+    msgEl.attr("data-owner-badge-signature", badgeSignature);
+    msgEl.find(".room-owner-badge-inline").remove();
     if (!badge) {
         return;
     }
-    var badgeEl = $("<span class='room-owner-badge-inline'></span>");
-    if (badge.icon) {
-        var iconWrap = $("<span class='room-owner-badge-inline-icon'></span>");
-        iconWrap.append($("<img alt='badge' />").attr("src", badge.icon));
-        badgeEl.append(iconWrap);
-    }
-    var nameEl = $("<span class='room-owner-badge-inline-name'></span>");
-    applyRoomOwnerBadgeBackground(nameEl, badge.bg, badge.bg_type);
-    nameEl.text(badge.name);
-    badgeEl.append(nameEl);
+    var badgeEl = createInlineBadgeElement("room-owner-badge-inline", badge);
     msgEl.find(".u-topic").after(badgeEl);
 }
 function getSiteBadgeByIdFromCatalog(badgeId) {
@@ -4176,14 +4293,8 @@ function getSiteBadgeByIdFromCatalog(badgeId) {
     if (!id) {
         return null;
     }
-    var list = siteBadgesCatalog || [];
-    for (var i = 0; i < list.length; i++) {
-        var item = list[i] || {};
-        if (String(item.id || "").trim() === id) {
-            return item;
-        }
-    }
-    return null;
+    ensureSiteBadgeCatalogIndex();
+    return siteBadgesByIdCache[id] || null;
 }
 function parseSiteBadgeValue(rawValue) {
     if (!rawValue) {
@@ -4219,36 +4330,44 @@ function getSiteBadgeForUser(userObj) {
     if (!userObj) {
         return null;
     }
+    ensureSiteBadgeCatalogIndex();
     var badgeId = String(userObj.site_badge_id || userObj.siteBadgeId || "").trim();
     if (badgeId) {
+        var badgeIdCacheKey = "id:" + badgeId;
+        if (Object.prototype.hasOwnProperty.call(siteBadgeRenderCache, badgeIdCacheKey)) {
+            return siteBadgeRenderCache[badgeIdCacheKey];
+        }
         var fromCatalog = getSiteBadgeByIdFromCatalog(badgeId);
         if (fromCatalog) {
-            return normalizeSiteBadgeForRender(fromCatalog);
+            siteBadgeRenderCache[badgeIdCacheKey] = normalizeSiteBadgeForRender(fromCatalog);
+            return siteBadgeRenderCache[badgeIdCacheKey];
         }
     }
-    var parsed = parseSiteBadgeValue(userObj.site_badge || userObj.siteBadge || {});
-    return normalizeSiteBadgeForRender(parsed);
+    var rawBadgeValue = userObj.site_badge || userObj.siteBadge || {};
+    var rawBadgeKey = "raw:" + serializeDecorCacheValue(rawBadgeValue || {});
+    if (Object.prototype.hasOwnProperty.call(siteBadgeRenderCache, rawBadgeKey)) {
+        return siteBadgeRenderCache[rawBadgeKey];
+    }
+    var parsed = parseSiteBadgeValue(rawBadgeValue);
+    siteBadgeRenderCache[rawBadgeKey] = normalizeSiteBadgeForRender(parsed);
+    return siteBadgeRenderCache[rawBadgeKey];
 }
 function applySiteBadgeInline(msgEl, userObj) {
     if (!msgEl || !msgEl.length) {
         return;
     }
-    msgEl.find(".site-badge-inline").remove();
     applyGiftIconToTopicWrap(msgEl, userObj);
     var badge = getSiteBadgeForUser(userObj);
+    var badgeSignature = buildInlineBadgeSignature(badge);
+    if (msgEl.attr("data-site-badge-signature") === badgeSignature) {
+        return;
+    }
+    msgEl.attr("data-site-badge-signature", badgeSignature);
+    msgEl.find(".site-badge-inline").remove();
     if (!badge) {
         return;
     }
-    var badgeEl = $("<span class='site-badge-inline'></span>");
-    if (badge.icon) {
-        var iconWrap = $("<span class='site-badge-inline-icon'></span>");
-        iconWrap.append($("<img alt='badge' />").attr("src", badge.icon));
-        badgeEl.append(iconWrap);
-    }
-    var nameEl = $("<span class='site-badge-inline-name'></span>");
-    applyRoomOwnerBadgeBackground(nameEl, badge.bg, badge.bg_type);
-    nameEl.text(badge.name);
-    badgeEl.append(nameEl);
+    var badgeEl = createInlineBadgeElement("site-badge-inline", badge);
     msgEl.find(".u-topic").after(badgeEl);
 }
 function applySiteBadgeToTopicWrap(wrapEl, userObj) {
@@ -4258,14 +4377,13 @@ function applySiteBadgeToTopicWrap(wrapEl, userObj) {
     var bottomToolsEl = wrapEl.find(".u-bottom-tools").first();
     var badge = getSiteBadgeForUser(userObj);
     var gi = getGiftIco(userObj);
-    var decorSignature = JSON.stringify({
-        gift: gi || "",
-        badge_name: badge ? badge.name : "",
-        badge_bg: badge ? badge.bg : "",
-        badge_icon: badge ? badge.icon : "",
-        badge_type: badge ? badge.bg_type : "",
-        bottom_tools: bottomToolsEl.length ? 1 : 0
-    });
+    var youtubeEl = wrapEl.find(".u-yt").first();
+    var decorSignature = [
+        gi || "",
+        buildInlineBadgeSignature(badge),
+        bottomToolsEl.length ? "1" : "0",
+        youtubeEl.length ? "1" : "0"
+    ].join("\u001f");
     if (wrapEl.attr("data-topic-decor-signature") === decorSignature) {
         return;
     }
@@ -4275,17 +4393,7 @@ function applySiteBadgeToTopicWrap(wrapEl, userObj) {
     if (!badge) {
         return;
     }
-    var badgeEl = $("<span class='site-badge-inline'></span>");
-    if (badge.icon) {
-        var iconWrap = $("<span class='site-badge-inline-icon'></span>");
-        iconWrap.append($("<img alt='badge' />").attr("src", badge.icon));
-        badgeEl.append(iconWrap);
-    }
-    var nameEl = $("<span class='site-badge-inline-name'></span>");
-    applyRoomOwnerBadgeBackground(nameEl, badge.bg, badge.bg_type);
-    nameEl.text(badge.name);
-    badgeEl.append(nameEl);
-    var youtubeEl = wrapEl.find(".u-yt").first();
+    var badgeEl = createInlineBadgeElement("site-badge-inline", badge);
     if (bottomToolsEl.length) {
         setImportantStyles(bottomToolsEl, {
             display: "flex",

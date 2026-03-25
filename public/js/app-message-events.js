@@ -191,11 +191,17 @@ function ondata(cmd, data) {
             case "room_badges":
                 if ($.isArray(data)) {
                     roomBadgesCatalog = data;
+                    if (typeof rebuildRoomBadgeCatalogIndex === "function") {
+                        rebuildRoomBadgeCatalogIndex();
+                    }
                 }
                 break;
             case "site_badges":
                 if ($.isArray(data)) {
                     siteBadgesCatalog = data;
+                    if (typeof rebuildSiteBadgeCatalogIndex === "function") {
+                        rebuildSiteBadgeCatalogIndex();
+                    }
                     $.each(users || [], function (i, e) {
                         updateu(e.id, e);
                     });
