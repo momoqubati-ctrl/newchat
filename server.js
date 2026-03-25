@@ -2366,6 +2366,9 @@ function getSharedStateKey(scope, id) {
 }
 
 const VIRTUAL_PRESENCE_SHARED_ID = "__all__";
+const DISTRIBUTED_PRESENCE_SHARED_ID = "__live__";
+const DISTRIBUTED_PRESENCE_ROW_STALE_MS = Math.max(15000, parseInt(process.env.DISTRIBUTED_PRESENCE_ROW_STALE_MS || "90000", 10) || 90000);
+const DISTRIBUTED_PRESENCE_HEARTBEAT_MS = Math.max(10000, parseInt(process.env.DISTRIBUTED_PRESENCE_HEARTBEAT_MS || "30000", 10) || 30000);
 
 async function sharedStateGet(scope, id) {
     if (!SharedStateRedisClient) {
@@ -2432,6 +2435,196 @@ async function getDistributedVirtualPresenceMap() {
 async function getDistributedPinnedPresenceMap() {
     const shared = await sharedStateGet("pinned_presence", VIRTUAL_PRESENCE_SHARED_ID);
     return normalizeVirtualPresenceMap(shared);
+}
+
+function getDistributedPresenceRowsRedisKey() {
+    return getSharedStateKey("presence_live_rows", DISTRIBUTED_PRESENCE_SHARED_ID);
+}
+
+function normalizeDistributedPresenceRow(input, fallbackId) {
+    if (!input || typeof input !== "object") {
+        return null;
+    }
+    const row = Object.assign({}, input);
+    const safeId = String(row.id || fallbackId || "").trim();
+    if (!safeId) {
+        return null;
+    }
+    row.id = safeId;
+    row.roomid = row.roomid == null || row.roomid === ""
+        ? (row.idroom == null || row.idroom === "" ? null : String(row.idroom))
+        : String(row.roomid);
+    const aliveTs = Math.max(0, parseInt(row._alive_ts, 10) || 0);
+    if (aliveTs && (Date.now() - aliveTs) > DISTRIBUTED_PRESENCE_ROW_STALE_MS) {
+        return null;
+    }
+    delete row._alive_ts;
+    return row;
+}
+
+async function getDistributedPresenceRowsMap() {
+    if (!SharedStateRedisClient) {
+        return Object.create(null);
+    }
+    const out = Object.create(null);
+    const staleIds = [];
+    try {
+        if (typeof SharedStateRedisClient.hGetAll === "function") {
+            const rawMap = await SharedStateRedisClient.hGetAll(getDistributedPresenceRowsRedisKey());
+            Object.keys(rawMap || {}).forEach(function (id) {
+                let parsed = null;
+                try {
+                    parsed = JSON.parse(rawMap[id]);
+                } catch (error) {}
+                const normalized = normalizeDistributedPresenceRow(parsed, id);
+                if (!normalized) {
+                    staleIds.push(String(id || "").trim());
+                    return;
+                }
+                out[String(normalized.id)] = normalized;
+            });
+            if (staleIds.length && typeof SharedStateRedisClient.hDel === "function") {
+                SharedStateRedisClient.hDel(getDistributedPresenceRowsRedisKey(), staleIds.filter(Boolean)).catch(() => {});
+            }
+            return out;
+        }
+    } catch (error) {
+        console.log("[PRESENCE] distributed rows hash read failed:", error && error.message ? error.message : error);
+    }
+    const fallbackMap = await sharedStateGet("presence_live_rows", DISTRIBUTED_PRESENCE_SHARED_ID);
+    const source = fallbackMap && typeof fallbackMap === "object" ? fallbackMap : {};
+    let changed = false;
+    Object.keys(source).forEach(function (id) {
+        const normalized = normalizeDistributedPresenceRow(source[id], id);
+        if (!normalized) {
+            changed = true;
+            return;
+        }
+        out[String(normalized.id)] = normalized;
+    });
+    if (changed) {
+        sharedStateSet("presence_live_rows", DISTRIBUTED_PRESENCE_SHARED_ID, out).catch(() => {});
+    }
+    return out;
+}
+
+async function upsertDistributedPresenceRow(userRow) {
+    const meta = buildPresenceMetaFromUserRow(userRow);
+    if (!meta || !meta.id || !SharedStateRedisClient) {
+        return false;
+    }
+    const safeId = String(meta.id || "").trim();
+    const storageRow = Object.assign({}, meta, {
+        id: safeId,
+        _alive_ts: Date.now()
+    });
+    try {
+        if (typeof SharedStateRedisClient.hSet === "function") {
+            await SharedStateRedisClient.hSet(getDistributedPresenceRowsRedisKey(), safeId, JSON.stringify(storageRow));
+            return true;
+        }
+    } catch (error) {
+        console.log("[PRESENCE] distributed row upsert failed:", error && error.message ? error.message : error);
+    }
+    const current = await sharedStateGet("presence_live_rows", DISTRIBUTED_PRESENCE_SHARED_ID) || Object.create(null);
+    current[safeId] = storageRow;
+    return sharedStateSet("presence_live_rows", DISTRIBUTED_PRESENCE_SHARED_ID, current);
+}
+
+async function deleteDistributedPresenceRow(userId) {
+    const safeId = String(userId || "").trim();
+    if (!safeId || !SharedStateRedisClient) {
+        return false;
+    }
+    try {
+        if (typeof SharedStateRedisClient.hDel === "function") {
+            await SharedStateRedisClient.hDel(getDistributedPresenceRowsRedisKey(), safeId);
+            return true;
+        }
+    } catch (error) {
+        console.log("[PRESENCE] distributed row delete failed:", error && error.message ? error.message : error);
+    }
+    const current = await sharedStateGet("presence_live_rows", DISTRIBUTED_PRESENCE_SHARED_ID) || Object.create(null);
+    if (!current[safeId]) {
+        return true;
+    }
+    delete current[safeId];
+    return sharedStateSet("presence_live_rows", DISTRIBUTED_PRESENCE_SHARED_ID, current);
+}
+
+async function getDistributedPresenceMeta(socketId) {
+    const safeId = String(socketId || "").trim();
+    if (!safeId) {
+        return null;
+    }
+    const localUser = getSocketUserSnapshot(safeId);
+    if (localUser && localUser.offline !== true) {
+        return buildPresenceMetaFromUserRow(localUser);
+    }
+    const current = await getDistributedPresenceRowsMap();
+    return current[safeId] || null;
+}
+
+const DISTRIBUTED_PRESENCE_PATCH_FIELDS = Object.freeze({
+    bg: true,
+    co: true,
+    evaluation: true,
+    ico: true,
+    gift_ico: true,
+    idreg: true,
+    lid: true,
+    uid: true,
+    meiut: true,
+    mcol: true,
+    msg: true,
+    istolk: true,
+    username: true,
+    rank: true,
+    power: true,
+    rep: true,
+    coin: true,
+    islogin: true,
+    pic: true,
+    pich: true,
+    roomid: true,
+    time: true,
+    stat: true,
+    offline: true,
+    s: true,
+    yp: true,
+    them: true,
+    cover: true,
+    site_badge_id: true,
+    site_badge: true,
+    topic: true,
+    ucol: true,
+    busy: true,
+    alerts: true,
+    nopmcall: true,
+    nopmvideocall: true
+});
+
+async function patchDistributedPresenceMeta(socketId, patch) {
+    const safeId = String(socketId || "").trim();
+    if (!safeId || !patch || typeof patch !== "object") {
+        return null;
+    }
+    const current = await getDistributedPresenceMeta(safeId);
+    if (!current) {
+        return null;
+    }
+    const presencePatch = {};
+    Object.keys(patch).forEach(function (key) {
+        if (DISTRIBUTED_PRESENCE_PATCH_FIELDS[key]) {
+            presencePatch[key] = patch[key];
+        }
+    });
+    const next = Object.assign({}, current, presencePatch, {
+        id: safeId,
+        meta_ts: Date.now()
+    });
+    await upsertDistributedPresenceRow(next);
+    return next;
 }
 
 async function upsertDistributedVirtualPresence(userRow) {
@@ -4382,7 +4575,9 @@ function buildPresenceMetaFromUserRow(userRow) {
         coin: Math.max(0, parseInt(userRow.coin, 10) || 0),
         islogin: userRow.islogin,
         pic: userRow.pic,
-        roomid: userRow.roomid == null || userRow.roomid === "" ? null : String(userRow.roomid),
+        roomid: userRow.roomid == null || userRow.roomid === ""
+            ? (userRow.idroom == null || userRow.idroom === "" ? null : String(userRow.idroom))
+            : String(userRow.roomid),
         time: userRow.time || null,
         stat: userRow.stat,
         offline: !!userRow.offline,
@@ -4498,9 +4693,11 @@ function setSocketPresenceMeta(socket, userRow) {
     const meta = buildPresenceMetaFromUserRow(userRow);
     if (!meta) {
         delete socket.data.presenceMeta;
+        deleteDistributedPresenceRow(socket.id || (userRow && userRow.id)).catch(() => {});
         return;
     }
     socket.data.presenceMeta = meta;
+    upsertDistributedPresenceRow(meta).catch(() => {});
 }
 
 async function setSocketUserSessionMeta(socket, userRow) {
@@ -4517,6 +4714,11 @@ async function setSocketUserSessionMeta(socket, userRow) {
     }
     socket.data.userSessionMeta = meta;
     await sharedStateSet("user_session", meta.id, meta);
+    const presenceMeta = buildPresenceMetaFromUserRow(userRow);
+    if (presenceMeta) {
+        socket.data.presenceMeta = presenceMeta;
+        await upsertDistributedPresenceRow(presenceMeta).catch(() => {});
+    }
 }
 
 async function clearSocketUserSessionMeta(socketId) {
@@ -4524,6 +4726,7 @@ async function clearSocketUserSessionMeta(socketId) {
     if (!safeId) {
         return;
     }
+    await deleteDistributedPresenceRow(safeId).catch(() => {});
     await sharedStateDel("user_session", safeId);
 }
 
@@ -4584,6 +4787,7 @@ async function patchDistributedUserSessionMeta(socketId, patch) {
         meta_ts: Date.now()
     });
     await sharedStateSet("user_session", safeId, next);
+    await patchDistributedPresenceMeta(safeId, patch).catch(() => {});
     return next;
 }
 
@@ -4648,53 +4852,67 @@ function scheduleAuthoritativePresenceBootstrap(socket) {
 }
 
 async function getPresenceRowsSnapshot() {
+    const rowsById = Object.create(null);
+    function preferPresenceRow(row) {
+        const normalized = normalizeDistributedPresenceRow(row, row && row.id);
+        if (!normalized || !normalized.id) {
+            return;
+        }
+        const safeId = String(normalized.id);
+        const previous = rowsById[safeId];
+        if (!previous || comparePresencePriorityServer(normalized, previous) >= 0) {
+            rowsById[safeId] = normalized;
+        }
+    }
+    try {
+        if (SharedStateRedisClient) {
+            const distributedRows = await getDistributedPresenceRowsMap();
+            Object.keys(distributedRows).forEach(function (id) {
+                preferPresenceRow(distributedRows[id]);
+            });
+        }
+        const localLiveRows = Array.isArray(online) ? online.filter(function (row) {
+            return row && row.id && row.islogin !== "بوت";
+        }) : [];
+        for (let i = 0; i < localLiveRows.length; i += 1) {
+            preferPresenceRow(buildPresenceMetaFromUserRow(localLiveRows[i]));
+        }
+        const virtualPresenceMap = await getDistributedVirtualPresenceMap();
+        Object.keys(virtualPresenceMap).forEach(function (id) {
+            preferPresenceRow(virtualPresenceMap[id]);
+        });
+        const localVirtualRows = Array.isArray(online) ? online.filter(function (row) {
+            return row && row.islogin === "بوت" && row.id;
+        }) : [];
+        for (let i = 0; i < localVirtualRows.length; i += 1) {
+            preferPresenceRow(buildPresenceMetaFromUserRow(localVirtualRows[i]));
+        }
+        const pinnedPresenceMap = await getDistributedPinnedPresenceMap();
+        Object.keys(pinnedPresenceMap).forEach(function (id) {
+            preferPresenceRow(pinnedPresenceMap[id]);
+        });
+        const distributedRowsList = Object.keys(rowsById).map(function (id) {
+            return rowsById[id];
+        });
+        if (distributedRowsList.length) {
+            return distributedRowsList;
+        }
+    } catch (error) {
+        console.log("[PRESENCE] distributed snapshot failed:", error && error.message ? error.message : error);
+    }
     if (!SOCKET_REDIS_ENABLED || !io || typeof io.fetchSockets !== "function") {
         return Array.isArray(online) ? online.slice() : [];
     }
     try {
         const sockets = await io.fetchSockets();
         const rows = [];
-        const seenIds = new Set();
         for (let i = 0; i < sockets.length; i += 1) {
             const sock = sockets[i];
             if (!sock || !sock.data || !sock.data.presenceMeta) {
                 continue;
             }
-            const row = Object.assign({}, sock.data.presenceMeta);
-            const rowId = String(row.id || "").trim();
-            if (rowId) {
-                seenIds.add(rowId);
-            }
-            rows.push(row);
+            rows.push(Object.assign({}, sock.data.presenceMeta));
         }
-        const virtualPresenceMap = await getDistributedVirtualPresenceMap();
-        Object.keys(virtualPresenceMap).forEach(function (id) {
-            if (seenIds.has(id)) {
-                return;
-            }
-            rows.push(Object.assign({}, virtualPresenceMap[id]));
-            seenIds.add(id);
-        });
-        const localVirtualRows = Array.isArray(online) ? online.filter(function (row) {
-            return row && row.islogin === "بوت" && row.id;
-        }) : [];
-        for (let i = 0; i < localVirtualRows.length; i += 1) {
-            const localRow = localVirtualRows[i];
-            const localId = String(localRow.id || "").trim();
-            if (!localId || seenIds.has(localId)) {
-                continue;
-            }
-            rows.push(Object.assign({}, localRow));
-            seenIds.add(localId);
-        }
-        const pinnedPresenceMap = await getDistributedPinnedPresenceMap();
-        Object.keys(pinnedPresenceMap).forEach(function (id) {
-            if (seenIds.has(id)) {
-                return;
-            }
-            rows.push(Object.assign({}, pinnedPresenceMap[id]));
-            seenIds.add(id);
-        });
         if (rows.length) {
             return rows;
         }
@@ -5087,11 +5305,43 @@ function markPresenceDirty() {
     queuePresenceSyncBroadcast();
 }
 
+async function refreshLocalDistributedPresenceRows() {
+    if (!SharedStateRedisClient) {
+        return false;
+    }
+    const localIds = Object.keys(UserInfo || {});
+    if (!localIds.length) {
+        return true;
+    }
+    await Promise.allSettled(localIds.map(async function (socketId) {
+        const row = getSocketUserSnapshot(socketId);
+        if (!row || row.offline === true || row.islogin === "بوت") {
+            await deleteDistributedPresenceRow(socketId).catch(() => {});
+            return;
+        }
+        await upsertDistributedPresenceRow(row).catch(() => {});
+    }));
+    return true;
+}
+
+if (SHARED_STATE_ENABLED && DISTRIBUTED_PRESENCE_HEARTBEAT_MS > 0) {
+    const distributedPresenceHeartbeatTimer = setInterval(function () {
+        refreshLocalDistributedPresenceRows().catch(() => {});
+    }, DISTRIBUTED_PRESENCE_HEARTBEAT_MS);
+    if (distributedPresenceHeartbeatTimer && typeof distributedPresenceHeartbeatTimer.unref === "function") {
+        distributedPresenceHeartbeatTimer.unref();
+    }
+}
+
 function emitUserRoomUpdate(userId, roomId) {
     io.emit("msg", { cmd: "ur", data: [userId, roomId, Date.now()] });
     if (UserInfo[userId]) {
         UserInfo[userId].idroom = roomId;
+        UserInfo[userId].roomid = roomId;
         sharedStateSet("user_session", userId, buildUserSessionMeta(UserInfo[userId])).catch(() => {});
+        patchDistributedPresenceMeta(userId, {
+            roomid: roomId == null || roomId === "" ? null : String(roomId)
+        }).catch(() => {});
     }
     markPresenceDirty();
 }
