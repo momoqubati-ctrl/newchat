@@ -375,8 +375,10 @@ function refreshonline() {
     });
 }
 hydrateInitialOnlinePayload();
+var pendingRoomFeedScrollStateAfterFixSize = null;
 function fixSize(again) {
     var viewportHeight = (window.visualViewport && window.visualViewport.height) ? window.visualViewport.height : $(window).height();
+    var roomFeed = $("#d2");
     $(document.documentElement).css("height", viewportHeight - 2 + "px");
     docss();
     startcss();
@@ -386,11 +388,30 @@ function fixSize(again) {
     }
     $("#dpnl").css("left", $(".dad").width() - ($("#dpnl").width() + 2) + "px").css("height", $("#room").height() - ($("#d0").height() + 2) + "px").css("top", "0px");
     if (again != 1) {
+        if (roomFeed.length && typeof window.__appCaptureRoomFeedScrollState === "function") {
+            pendingRoomFeedScrollStateAfterFixSize = window.__appCaptureRoomFeedScrollState(roomFeed);
+        } else {
+            pendingRoomFeedScrollStateAfterFixSize = null;
+        }
         setTimeout(function () {
             fixSize(1);
         }, 10);
     } else {
-        $("#d2").scrollTop($("#d2")[0].scrollHeight);
+        var scrollState = pendingRoomFeedScrollStateAfterFixSize;
+        pendingRoomFeedScrollStateAfterFixSize = null;
+        if (!scrollState && roomFeed.length && typeof window.__appCaptureRoomFeedScrollState === "function") {
+            scrollState = window.__appCaptureRoomFeedScrollState(roomFeed);
+        }
+        if (roomFeed.length && roomFeed[0] && scrollState && scrollState.shouldAutoScroll) {
+            if (typeof window.__appScrollRoomFeedToLatest === "function") {
+                window.__appScrollRoomFeedToLatest(roomFeed, {
+                    immediate: true,
+                    force: true
+                });
+            } else {
+                roomFeed[0].scrollTop = roomFeed[0].scrollHeight;
+            }
+        }
     }
 }
 function startcss() {

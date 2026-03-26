@@ -638,6 +638,9 @@ function scheduleDeferredMessageEnhancements(ctx, wid, data, options) {
 function appendMessageToContainer(ctx, wid, data, options) {
     var isBroadcast = wid == ".d2bc";
     var container = resolveMessageContainer(wid);
+    var preCapturedScrollState = !isBroadcast && typeof captureRoomFeedScrollState === "function"
+        ? captureRoomFeedScrollState(container, options)
+        : null;
     if (!shouldDeferMessageEnhancements(wid, data, options) && typeof data.msg === "string" && data.msg.indexOf("uplink") !== -1) {
         enhanceMessageMediaLinks(ctx.msg);
     }
@@ -658,7 +661,9 @@ function appendMessageToContainer(ctx, wid, data, options) {
     }
     trimMessageList(container, isBroadcast);
     if (!options.skipViewportUpdate) {
-        keepMessageViewportStable(container, ctx.msg, isBroadcast, options);
+        keepMessageViewportStable(container, ctx.msg, isBroadcast, Object.assign({}, options, {
+            preCapturedScrollState: preCapturedScrollState
+        }));
     }
     return ctx.msg;
 }

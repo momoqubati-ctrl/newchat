@@ -65,6 +65,8 @@ var lastUsersSortSignature = "";
 var lastRoomInputActivityAt = 0;
 var ROOM_TYPING_RENDER_COOLDOWN_MS = 700;
 var ROOM_MOBILE_LIGHT_RENDER_MAX_WIDTH = 768;
+var ROOM_FEED_AUTOSCROLL_THRESHOLD_PX = 120;
+var ROOM_FEED_AUTOSCROLL_MOBILE_THRESHOLD_PX = 220;
 var usersRootCache = null;
 var usersByLid = Object.create(null);
 var blockedByLid = Object.create(null);
@@ -6790,25 +6792,58 @@ function ytVidId(url) {
         info.matchedText
     ];
 }
+function getRoomFeedAutoscrollThresholdPx(options) {
+    var customThreshold = parseInt(options && options.thresholdPx, 10);
+    if (customThreshold >= 0) {
+        return customThreshold;
+    }
+    return shouldUseMobileLightRoomRender()
+        ? ROOM_FEED_AUTOSCROLL_MOBILE_THRESHOLD_PX
+        : ROOM_FEED_AUTOSCROLL_THRESHOLD_PX;
+}
+function captureRoomFeedScrollState(feed, options) {
+    if (!feed || !feed.length || !feed[0]) {
+        return {
+            shouldAutoScroll: true,
+            distanceToLatest: 0,
+            thresholdPx: getRoomFeedAutoscrollThresholdPx(options)
+        };
+    }
+    var el = feed[0];
+    var thresholdPx = getRoomFeedAutoscrollThresholdPx(options);
+    var distanceToLatest = Math.max(0, el.scrollHeight - el.clientHeight - el.scrollTop);
+    return {
+        shouldAutoScroll: !!(options && options.force) || distanceToLatest <= thresholdPx || el.scrollHeight <= el.clientHeight + thresholdPx,
+        distanceToLatest: distanceToLatest,
+        thresholdPx: thresholdPx
+    };
+}
 function scrollRoomFeedToLatest(feed, options) {
     options = options || {};
     if (!feed || !feed.length || !feed[0]) {
-        return;
+        return false;
     }
     var el = feed[0];
+    var scrollState = options.preCapturedScrollState || captureRoomFeedScrollState(feed, options);
+    if (!options.force && (!scrollState || scrollState.shouldAutoScroll !== true)) {
+        return false;
+    }
     var apply = function () {
         el.scrollTop = el.scrollHeight;
     };
     if (options.immediate) {
         apply();
-        return;
+        return true;
     }
     if (window.requestAnimationFrame) {
         window.requestAnimationFrame(apply);
     } else {
         apply();
     }
+    return true;
 }
+window.__appCaptureRoomFeedScrollState = captureRoomFeedScrollState;
+window.__appScrollRoomFeedToLatest = scrollRoomFeedToLatest;
 function ytube(lnk, e) {
     $('<iframe width="95%" style="max-width:240px;" height="200" src="' + lnk + '" frameborder="0" allowfullscreen></iframe>').insertAfter($(e));
     $(e).remove();
@@ -7047,7 +7082,9 @@ function keepMessageViewportStable(container, msg, isBroadcast, options) {
         return;
     }
     scrollRoomFeedToLatest(container, {
-        immediate: !!options.syncViewportUpdate
+        immediate: !!options.syncViewportUpdate,
+        force: !!options.forceViewportUpdate,
+        preCapturedScrollState: options.preCapturedScrollState || null
     });
 }
 
