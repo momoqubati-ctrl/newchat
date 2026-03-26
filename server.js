@@ -978,6 +978,21 @@ function buildCompetitionHint(gameKey) {
     });
 }
 
+function peekCompetitionHint(gameKey) {
+    const safeKey = String(gameKey || "").trim();
+    if (!safeKey) {
+        return normalizeCompetitionHint({});
+    }
+    if (CompetitionHints[safeKey]) {
+        return CompetitionHints[safeKey];
+    }
+    return {
+        activeBrb: !!(BrbGames[safeKey] && BrbGames[safeKey].enabled),
+        activeCapitals: !!(CapitalsGames[safeKey] && CapitalsGames[safeKey].enabled),
+        updatedAt: 0
+    };
+}
+
 async function publishCompetitionHint(gameKey) {
     const safeKey = String(gameKey || "").trim();
     if (!safeKey) {
@@ -17364,7 +17379,11 @@ io.on("connection", function (socket) {
                                 : incomingDisplayRoomMsg;
                             const idmsg = stringGen(10);
                             const roomGameKey = getBrbGameKey("room", UserInfo[socket.id].idroom);
-                            const competitionHint = await getCompetitionHint(roomGameKey);
+                            const hasCachedCompetitionHint = !!CompetitionHints[roomGameKey];
+                            const hasLocalCompetitionGame = !!(BrbGames[roomGameKey] || CapitalsGames[roomGameKey]);
+                            const competitionHint = (hasCachedCompetitionHint || hasLocalCompetitionGame)
+                                ? peekCompetitionHint(roomGameKey)
+                                : await getCompetitionHint(roomGameKey);
                             const shouldCheckCompetitions = !!(competitionHint && (competitionHint.activeBrb || competitionHint.activeCapitals));
                             const competitionGames = shouldCheckCompetitions
                                 ? await Promise.all([
