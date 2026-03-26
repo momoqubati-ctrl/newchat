@@ -1,11 +1,9 @@
-
 .fr {
     float: right;
 }
 .fl {
     float: left;
 }
-
 
 .is_speaking {
     -webkit-animation: ripple 0.7s linear infinite;
@@ -76,8 +74,6 @@ div {
     overflow-y: auto;
     white-space: pre-wrap;
 }
-
-
 
 .item3 {
     font-size: 16px !important;
@@ -279,10 +275,6 @@ div {
     }
 }
 
-.hid {
-    display: none;
-}
-
 .hand {
     cursor: hand;
 }
@@ -334,9 +326,6 @@ body {
 }
 .unread {
     background-color: #ffc89d !important;
-}
-div {
-    line-height: 20px;
 }
 .b {
     border: 1px solid grey;
