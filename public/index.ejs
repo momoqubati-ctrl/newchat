@@ -134,7 +134,7 @@
     </script>
     <script type="text/javascript" src="/js/zuck-runtime.js?z1" defer></script>
     <script type="text/javascript" src="/js/app.js?v=20260327-mobile-viewport-throttle-1" defer></script>
-    <link rel="stylesheet" href="/css/app-inline-extracted.css?z6" />
+    <link rel="stylesheet" href="/css/app-inline-extracted.css?z7" />
     <link rel="stylesheet" href="/css/customize.css?z4" />
     <style>
         .room-msg-theme-bubble {
@@ -1347,60 +1347,34 @@ background: linear-gradient(180deg, #FAFAFA, #9E9E9E) !important;
                 <span class="room-new-messages-text">يوجد رسائل جديدة</span>
             </button>
             <div class="isreply" class="fl hid" style="background: aliceblue;"></div>
-            <div onclick="$('.dpnl').hide();" class="tablebox footer fl light"
-                style="border-bottom-right-radius: 1em; width: 100%; padding: 1px; background-color: #e8e8e8 !important;     height: 40px;">
-                <i class="fa fa-sign-out" onclick="leaveCurrentRoomWithAudioCleanup();" style="margin-left: 2px;
-                font-size: 24px !important;
-                margin-top: 6px;
-                /* padding: 8px 5px; */
-                color: darkred;color: #777;
-    margin-left: 9px;
-                float: left;"></i>
+            <div onclick="$('.dpnl').hide();" class="tablebox footer fl light room-footer"
+                style="border-bottom-right-radius: 1em; width: 100%; background-color: #e8e8e8 !important;">
+                <div class="room-footer-tools room-footer-tools-left">
+                <i class="fa fa-sign-out room-footer-icon-btn room-footer-leave-btn" onclick="leaveCurrentRoomWithAudioCleanup();"></i>
                 <!-- <button onclick="send('rleave',{});" style="margin-left: 2px; margin-top: 2px;     padding: 8px 5px;"
                     class="fa fa-sign-out fl btn btn-primary">
                     &nbsp;
                 </button> -->
                 <!-- <img tabindex="0" role="button" data-toggle="popover" data-trigger="focus" class="fl chroo emobox"
                     style="padding: 5px; width: 34px;" src="imgs/emoii.gif" /> -->
-                    <i class="fa fa-smile-o fl chroo emobox" tabindex="0" role="button"  data-toggle="popover" data-trigger="focus" style="
-           margin-left: 15px;
-    font-size: 24px !important;
-    margin-top: 6px;
-    /* padding: 8px 5px; */
-    float: left;    color: #a86300;
-    margin-right: 10px;
-    color: #777;    position: absolute;
-    margin-left: 9px;    left: 57px;    z-index: 0;
-                "></i>
-                <i class="fa fa-gift fl chroo giftbox" tabindex="0" role="button" data-toggle="popover" data-trigger="focus" style="
-           font-size: 24px !important;
-           margin-top: 6px;
-           float: left;
-           color: #777;
-           position: absolute;
-           left: 92px;
-           z-index: 0;
-                "></i>
+                    <i class="fa fa-smile-o fl chroo emobox room-footer-icon-btn" tabindex="0" role="button" data-toggle="popover" data-trigger="focus"></i>
+                <i class="fa fa-gift fl chroo giftbox room-footer-icon-btn" tabindex="0" role="button" data-toggle="popover" data-trigger="focus"></i>
+                </div>
                 <textarea id="tbox"
                     onclick="$('.pop').pop('hide');setTimeout(function(){$('#d2').scrollTop($('#d2')[0].scrollHeight);},600);"
-                    placeholder="اكتب رسالتك هنا" class="fl corner tbox filw"
-                    style="direction: rtl; text-align: left;     padding: 0.5rem 3.5rem;
-                    font-size: .875rem;
-                    border-radius: 0.4rem;   min-height: calc(1.1em + 1rem + 6px); background-color: rgb(170, 170, 175);"></textarea>
-                <button onclick="Tsend();" style="margin-left: 2px;     width: 41px;
-                height: 35px; margin-top: 2px;       background-color: #4eac6d !important;
-    border-color: #4eac6d;border-radius: 10px;"
-                    class="fl btn btn-primary"><i class="fa fa-send" style="
-                    font-size: 24px !important;
-                "></i></button>
-                <button id="brb-bot-btn" class="fl btn btn-primary brb-bot-trigger" onclick="openBrbBotPrompt();" style="display:none;margin-left:2px;width:41px;height:35px;margin-top:2px;background-color:#f0ad4e !important;border-color:#f0ad4e;border-radius:10px;"
+                    placeholder="اكتب رسالتك هنا" class="fl corner tbox filw room-footer-input"
+                    style="direction: rtl; text-align: left; background-color: rgb(170, 170, 175);"></textarea>
+                <div class="room-footer-tools room-footer-tools-right">
+                <button onclick="Tsend();" class="fl btn btn-primary room-footer-action-btn room-footer-send-btn"><i class="fa fa-send"></i></button>
+                <button id="brb-bot-btn" class="fl btn btn-primary brb-bot-trigger room-footer-action-btn room-footer-brb-btn" onclick="openBrbBotPrompt();" style="display:none;"
                     title="بوت برب">
-                    <i class="fa fa-android" style="font-size: 22px !important;"></i>
+                    <i class="fa fa-android"></i>
                 </button>
-                <button id="carrom-btn" class="fl btn btn-primary carrom-trigger-btn" onclick="openCarromModal();" style="margin-left:2px;width:41px;height:35px;margin-top:2px;border-radius:10px;"
+                <button id="carrom-btn" class="fl btn btn-primary carrom-trigger-btn room-footer-action-btn" onclick="openCarromModal();"
                     title="لعبة الكيرم">
-                    <i class="fa fa-circle-o" style="font-size: 20px !important;"></i>
+                    <i class="fa fa-circle-o"></i>
                 </button>
+                </div>
             </div>
             <div id="d0" onclick=" " class="chroo fl bg" style="padding-left: 1px; margin-top: 1px; width: 100%;">
               

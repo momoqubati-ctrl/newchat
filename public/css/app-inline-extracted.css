@@ -88,9 +88,12 @@
 #room > .tablebox.footer {
     display: flex !important;
     align-items: center;
-    gap: 6px;
+    gap: 8px;
     direction: ltr;
-    padding: 2px 4px !important;
+    padding: 4px 8px !important;
+    min-height: 48px;
+    height: auto !important;
+    flex-wrap: nowrap;
 }
 
 #room > .tablebox.footer > #tbox,
@@ -104,6 +107,71 @@
 #room > .tablebox.footer > .btn,
 #room > .tablebox.footer > .fa-sign-out {
     flex: 0 0 auto;
+}
+
+#room > .tablebox.footer .room-footer-tools {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    flex: 0 0 auto;
+}
+
+#room > .tablebox.footer .room-footer-input,
+#room > .tablebox.footer #tbox,
+#room > .tablebox.footer .tbox.filw {
+    padding: 0.55rem 0.85rem !important;
+    min-height: 38px !important;
+    height: 38px !important;
+    max-height: 76px;
+    border-radius: 10px !important;
+    line-height: 1.4;
+}
+
+#room > .tablebox.footer .room-footer-icon-btn {
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    margin: 0 !important;
+    position: static !important;
+    left: auto !important;
+    right: auto !important;
+    z-index: auto !important;
+    float: none !important;
+    font-size: 22px !important;
+    color: #777 !important;
+    cursor: pointer;
+}
+
+#room > .tablebox.footer .room-footer-leave-btn {
+    color: darkred !important;
+}
+
+#room > .tablebox.footer .room-footer-action-btn {
+    width: 41px;
+    height: 35px;
+    margin: 0 !important;
+    padding: 0 !important;
+    border-radius: 10px !important;
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+}
+
+#room > .tablebox.footer .room-footer-action-btn .fa {
+    font-size: 21px !important;
+}
+
+#room > .tablebox.footer .room-footer-send-btn {
+    background-color: #4eac6d !important;
+    border-color: #4eac6d !important;
+}
+
+#room > .tablebox.footer .room-footer-brb-btn {
+    background-color: #f0ad4e !important;
+    border-color: #f0ad4e !important;
 }
 
 #room > #d0 {
@@ -7618,10 +7686,24 @@ body > div.center-block.bg.dad > div > div.break.fl > img {
         top: 0;
     }
 
-    /* Keep text away from emoji/gift icons in main room footer input */
-    #room > .tablebox.footer #tbox,
-    #room > .tablebox.footer .tbox.filw {
-        padding-left: 86px !important;
+    #room > .tablebox.footer {
+        gap: 6px;
+        padding: 4px 6px !important;
+    }
+
+    #room > .tablebox.footer .room-footer-tools {
+        gap: 6px;
+    }
+
+    #room > .tablebox.footer .room-footer-icon-btn {
+        width: 30px;
+        height: 30px;
+        font-size: 20px !important;
+    }
+
+    #room > .tablebox.footer .room-footer-action-btn {
+        width: 38px;
+        height: 34px;
     }
 
     /* Room header uses the same footer color */
