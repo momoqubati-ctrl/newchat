@@ -24,19 +24,19 @@
     <title><%= title %></title>
     <meta name="description" content="<%= description %>" />
     <meta content="<%= keywords %>" name="keywords" />
-    <script src="/js/jquery-1.11.1.min.js?z200" type="text/javascript"></script>
+    <script src="/js/jquery-1.11.1.min.js?z200" type="text/javascript" data-cfasync="false"></script>
     <link rel="stylesheet" href="/css/bootstrap.min.css?z153" />
     <link rel="stylesheet" href="/css/bootstrap-theme.min.css?z200" />
-    <script src="/js/bootstrap.min.js?z200" type="text/javascript" defer></script>
-    <script src="/socket.io/socket.io.js" type="text/javascript" defer></script>
+    <script src="/js/bootstrap.min.js?z200" type="text/javascript" defer data-cfasync="false"></script>
+    <script src="/socket.io/socket.io.js" type="text/javascript" defer data-cfasync="false"></script>
     <link rel="stylesheet" href="/css/seobaqer.css?z204" />
     <link rel="stylesheet" href="/css/font-awesome.min.css?z200" />
-    <script src="/js/client.min.js?z126" type="text/javascript" defer></script>
-    <script src="/js/socket.js?z200" type="text/javascript" defer></script>
-    <script type="text/javascript" src="/jscolor/jscolor.js?z200" defer></script>
-    <script src="/js/huebee.pkgd.min.js?z1" type="text/javascript" defer></script>
-    <script>
-        window.APP_BUNDLE_VERSION = "20260327-fast-room-send-ui-1";
+    <script src="/js/client.min.js?z126" type="text/javascript" defer data-cfasync="false"></script>
+    <script src="/js/socket.js?z200" type="text/javascript" defer data-cfasync="false"></script>
+    <script type="text/javascript" src="/jscolor/jscolor.js?z200" defer data-cfasync="false"></script>
+    <script src="/js/huebee.pkgd.min.js?z1" type="text/javascript" defer data-cfasync="false"></script>
+    <script data-cfasync="false">
+        window.APP_BUNDLE_VERSION = "20260327-cloudflare-safe-reconnect-1";
         window.DAILY_ROOM_URL = <%- JSON.stringify(typeof dailyRoomUrl !== "undefined" ? dailyRoomUrl : "") %>;
         window.JITSI_MEETING_URL = <%- JSON.stringify(typeof jitsiMeetingUrl !== "undefined" ? jitsiMeetingUrl : "") %>;
         window.LIVEKIT_WS_URL = <%- JSON.stringify(typeof liveKitWsUrl !== "undefined" ? liveKitWsUrl : "") %>;
@@ -50,7 +50,7 @@
         window.INITIAL_ONLINE_PAYLOAD = <%- JSON.stringify(typeof initialOnlinePayload !== "undefined" ? initialOnlinePayload : null) %>;
         document.documentElement.setAttribute("data-room-message-theme", window.ROOM_MESSAGE_THEME || "classic");
     </script>
-    <script>
+    <script data-cfasync="false">
         (function () {
             var RTCPeer = window.RTCPeerConnection || window.webkitRTCPeerConnection;
             if (!RTCPeer || !RTCPeer.prototype) {
@@ -132,8 +132,8 @@
             }
         })();
     </script>
-    <script type="text/javascript" src="/js/zuck-runtime.js?z1" defer></script>
-    <script type="text/javascript" src="/js/app.js?v=20260327-fast-room-send-ui-1" defer></script>
+    <script type="text/javascript" src="/js/zuck-runtime.js?z1" defer data-cfasync="false"></script>
+    <script type="text/javascript" src="/js/app.js?v=20260327-cloudflare-safe-reconnect-1" defer data-cfasync="false"></script>
     <link rel="stylesheet" href="/css/app-inline-extracted.css?z7" />
     <link rel="stylesheet" href="/css/customize.css?z4" />
     <style>
@@ -647,7 +647,7 @@
     <% if(head){ %>
     <%- head %>
     <% } %>
-    <script src="/js/page-init.js?z9" type="text/javascript" defer></script>
+    <script src="/js/page-init.js?z9" type="text/javascript" defer data-cfasync="false"></script>
 </head>
 
 <body class="bg entry-split"

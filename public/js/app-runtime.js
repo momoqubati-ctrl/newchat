@@ -3,6 +3,8 @@ var responsiveViewportBound = false;
 var responsiveViewportFixSizeTimer = null;
 var responsiveViewportLastWidth = 0;
 var responsiveViewportLastHeight = 0;
+var socketRecoverySignalsBound = false;
+var socketRecoverySignalTimer = 0;
 var RESPONSIVE_VIEWPORT_FIXSIZE_DELAY_MS = 90;
 var RESPONSIVE_VIEWPORT_MIN_DELTA_PX = 24;
 const updateTyping = function (id) {
@@ -73,6 +75,66 @@ function bindResponsiveViewportLayoutSync() {
             scheduleResponsiveViewportFixSize(false);
         }, { passive: true });
     }
+}
+function shouldAttemptSocketRecovery() {
+    if (window.__skipSocketReconnectOnce === true) {
+        return false;
+    }
+    if (socket && socket.connected) {
+        return false;
+    }
+    if (typeof navigator !== "undefined" && typeof navigator.onLine === "boolean" && navigator.onLine === false) {
+        return false;
+    }
+    return true;
+}
+function runSocketRecoveryCheck(reason) {
+    if (!shouldAttemptSocketRecovery()) {
+        return;
+    }
+    if (typeof appTrace === "function") {
+        appTrace("socket:recovery:signal", reason || "");
+    }
+    if (myid != null) {
+        retry();
+        return;
+    }
+    if (socket && typeof socket.connect === "function" && socket.disconnected) {
+        try {
+            socket.connect();
+            return;
+        } catch (e) {}
+    }
+    newsock();
+}
+function scheduleSocketRecoveryCheck(reason, delayMs) {
+    if (socketRecoverySignalTimer) {
+        clearTimeout(socketRecoverySignalTimer);
+    }
+    socketRecoverySignalTimer = setTimeout(function () {
+        socketRecoverySignalTimer = 0;
+        runSocketRecoveryCheck(reason);
+    }, Math.max(0, parseInt(delayMs, 10) || 0));
+}
+function bindSocketRecoverySignals() {
+    if (socketRecoverySignalsBound) {
+        return;
+    }
+    socketRecoverySignalsBound = true;
+    window.addEventListener("online", function () {
+        scheduleSocketRecoveryCheck("online", 80);
+    });
+    window.addEventListener("pageshow", function () {
+        scheduleSocketRecoveryCheck("pageshow", 120);
+    });
+    window.addEventListener("focus", function () {
+        scheduleSocketRecoveryCheck("focus", 150);
+    });
+    document.addEventListener("visibilitychange", function () {
+        if (document.visibilityState === "visible") {
+            scheduleSocketRecoveryCheck("visible", 140);
+        }
+    });
 }
 function logout() {
     var finishLogout = function () {
@@ -414,6 +476,7 @@ function load() {
     if (typeof appTrace === "function") {
         appTrace("runtime:load:newsock", "About to create socket connection");
     }
+    bindSocketRecoverySignals();
     newsock();
     checkupdate();
     puys();
