@@ -7408,6 +7408,14 @@ function hasPendingMessageRenderTarget(target) {
     return !!(items && items.length);
 }
 
+function getPendingMessageRenderTargetCount(target) {
+    if (!target) {
+        return 0;
+    }
+    var items = pendingMessageRenderQueues[target];
+    return items && items.length ? items.length : 0;
+}
+
 function canFastRenderMessage(target) {
     return typeof window.__appRealAddMsg === "function" && !hasPendingMessageRenderTarget(target);
 }
@@ -7468,6 +7476,44 @@ function flushPendingMessageRenderQueues() {
         }
     }
 }
+
+function flushPendingMessageRenderTargetNow(target, maxItems) {
+    if (!target) {
+        return false;
+    }
+    var items = pendingMessageRenderQueues[target];
+    if (!items || !items.length) {
+        return false;
+    }
+    if (typeof maxItems === "number" && maxItems > 0 && items.length > maxItems) {
+        return false;
+    }
+    delete pendingMessageRenderQueues[target];
+    for (var i = 0; i < items.length; i++) {
+        var entry = items[i];
+        var renderOptions = entry.options ? Object.assign({}, entry.options) : {};
+        if (i !== items.length - 1) {
+            renderOptions.skipViewportUpdate = true;
+        } else if (target === "#d2") {
+            renderOptions.newRoomMessagesCount = items.length;
+        }
+        var rendered = AddMsg(target, entry.data, {
+            skipViewportUpdate: !!renderOptions.skipViewportUpdate,
+            deferEnhancements: !!renderOptions.deferEnhancements,
+            syncViewportUpdate: !!renderOptions.syncViewportUpdate,
+            forceViewportUpdate: !!renderOptions.forceViewportUpdate,
+            newRoomMessagesCount: renderOptions.newRoomMessagesCount || 0
+        });
+        if (typeof entry.afterRender === "function") {
+            try {
+                entry.afterRender(rendered, entry.data);
+            } catch (e) {}
+        }
+    }
+    return true;
+}
+window.__appFlushPendingMessageRenderTargetNow = flushPendingMessageRenderTargetNow;
+window.__appGetPendingMessageRenderTargetCount = getPendingMessageRenderTargetCount;
 bindRoomNewMessagesUi();
 
 function summarizePmMessageForChatList(data) {

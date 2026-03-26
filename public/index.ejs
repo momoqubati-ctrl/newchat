@@ -36,7 +36,7 @@
     <script type="text/javascript" src="/jscolor/jscolor.js?z200" defer></script>
     <script src="/js/huebee.pkgd.min.js?z1" type="text/javascript" defer></script>
     <script>
-        window.APP_BUNDLE_VERSION = "20260327-message-render-batch-1";
+        window.APP_BUNDLE_VERSION = "20260327-fast-room-send-ui-1";
         window.DAILY_ROOM_URL = <%- JSON.stringify(typeof dailyRoomUrl !== "undefined" ? dailyRoomUrl : "") %>;
         window.JITSI_MEETING_URL = <%- JSON.stringify(typeof jitsiMeetingUrl !== "undefined" ? jitsiMeetingUrl : "") %>;
         window.LIVEKIT_WS_URL = <%- JSON.stringify(typeof liveKitWsUrl !== "undefined" ? liveKitWsUrl : "") %>;
@@ -133,7 +133,7 @@
         })();
     </script>
     <script type="text/javascript" src="/js/zuck-runtime.js?z1" defer></script>
-    <script type="text/javascript" src="/js/app.js?v=20260327-message-render-batch-1" defer></script>
+    <script type="text/javascript" src="/js/app.js?v=20260327-fast-room-send-ui-1" defer></script>
     <link rel="stylesheet" href="/css/app-inline-extracted.css?z7" />
     <link rel="stylesheet" href="/css/customize.css?z4" />
     <style>
@@ -1365,7 +1365,7 @@ background: linear-gradient(180deg, #FAFAFA, #9E9E9E) !important;
                     placeholder="اكتب رسالتك هنا" class="fl corner tbox filw room-footer-input"
                     style="direction: rtl; text-align: left; background-color: rgb(170, 170, 175);"></textarea>
                 <div class="room-footer-tools room-footer-tools-right">
-                <button onclick="Tsend();" class="fl btn btn-primary room-footer-action-btn room-footer-send-btn"><i class="fa fa-send"></i></button>
+                <button id="room-send-btn" onclick="return triggerRoomSendFromUi(event,'click');" onpointerdown="return triggerRoomSendFromUi(event,'pointer');" class="fl btn btn-primary room-footer-action-btn room-footer-send-btn"><i class="fa fa-send"></i></button>
                 <button id="carrom-btn" class="fl btn btn-primary carrom-trigger-btn room-footer-action-btn" onclick="openCarromModal();"
                     title="لعبة الكيرم">
                     <i class="fa fa-circle-o"></i>

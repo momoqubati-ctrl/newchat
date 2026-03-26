@@ -9,6 +9,7 @@ var compiledRoomShortcutRules = [];
 var roomShortcutExpansionCache = new Map();
 var cachedRoomMessageInputBox = null;
 var cachedRoomMessageInputEl = null;
+var roomSendTouchGuardUntil = 0;
 window.__roomMsgLatencyDebugEnabled = window.__roomMsgLatencyDebugEnabled === true;
 
 function getRoomShortcutRules() {
@@ -179,6 +180,51 @@ function scheduleRoomMessageSend(callback) {
         return;
     }
     setTimeout(callback, 15);
+}
+
+function isTouchLikeRoomSendEvent(event) {
+    if (!event) {
+        return false;
+    }
+    var pointerType = String(event.pointerType || "").toLowerCase();
+    if (pointerType === "touch" || pointerType === "pen") {
+        return true;
+    }
+    var eventType = String(event.type || "").toLowerCase();
+    return eventType.indexOf("touch") === 0;
+}
+
+function stopRoomSendUiEvent(event) {
+    if (!event) {
+        return false;
+    }
+    try {
+        event.preventDefault();
+    } catch (e) {}
+    try {
+        event.stopPropagation();
+    } catch (e2) {}
+    return false;
+}
+
+function triggerRoomSendFromUi(event, source) {
+    var safeSource = String(source || "click").toLowerCase();
+    var now = Date.now();
+    if (safeSource === "pointer") {
+        if (!isTouchLikeRoomSendEvent(event)) {
+            return true;
+        }
+        roomSendTouchGuardUntil = now + 450;
+        stopRoomSendUiEvent(event);
+        Tsend();
+        return false;
+    }
+    if (now < roomSendTouchGuardUntil) {
+        return stopRoomSendUiEvent(event);
+    }
+    stopRoomSendUiEvent(event);
+    Tsend();
+    return false;
 }
 
 function buildRoomLatencyBreakdown(sentAt, data) {
@@ -476,4 +522,5 @@ window.finalizePendingRoomLocalEcho = finalizePendingRoomLocalEcho;
 window.hasRenderedPendingRoomLocalEcho = hasRenderedPendingRoomLocalEcho;
 window.__noteRoomMessageAckDeferredLoader = noteRoomMessageAck;
 window.__TsendDeferredLoader = Tsend;
+window.triggerRoomSendFromUi = triggerRoomSendFromUi;
 window.__appSendRoomReady = true;

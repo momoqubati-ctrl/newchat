@@ -1013,6 +1013,18 @@ function ondata(cmd, data) {
                     var roomRenderOptions = {
                         deferEnhancements: !!(typingSensitiveRender || mobileLightRender)
                     };
+                    if (
+                        String(data.uid || "") === String(myid || "") &&
+                        !pendingRoomEchoRemovalCid &&
+                        (typeof shouldUseOptimisticRoomEcho !== "function" || !shouldUseOptimisticRoomEcho(myroom)) &&
+                        typeof window.__appGetPendingMessageRenderTargetCount === "function" &&
+                        typeof window.__appFlushPendingMessageRenderTargetNow === "function"
+                    ) {
+                        var pendingRoomRenderQueueCount = window.__appGetPendingMessageRenderTargetCount("#d2");
+                        if (pendingRoomRenderQueueCount > 0 && pendingRoomRenderQueueCount <= 2) {
+                            window.__appFlushPendingMessageRenderTargetNow("#d2", 2);
+                        }
+                    }
                     var shouldFastRenderConfirmedOwnRoomMsg =
                         String(data.uid || "") === String(myid || "") &&
                         !pendingRoomEchoRemovalCid &&
