@@ -230,9 +230,12 @@ var cachedMessageContainers = {};
 var ROOM_MESSAGE_USER_META_CACHE_LIMIT = 300;
 var ROOM_MESSAGE_HTML_RENDER_CACHE_LIMIT = 500;
 var DEFERRED_ROOM_MESSAGE_ENHANCEMENT_DELAY_MS = 120;
+var ROOM_DEFERRED_MESSAGE_ENHANCEMENT_BATCH_SIZE = 4;
 var roomMessageUserMetaCache = new Map();
 var roomMessageHtmlRenderCache = new Map();
 var cachedMessageActionTemplateNodes = {};
+var deferredRoomMessageEnhancementQueue = [];
+var deferredRoomMessageEnhancementScheduled = false;
 
 function setCachedRoomMessageHtml(cacheKey, value) {
     if (!cacheKey) {
@@ -613,26 +616,70 @@ function applyDeferredMessageEnhancements(ctx, wid, data, options) {
     }
     ctx.msg.removeAttr("data-room-enhance-pending");
 }
-function scheduleDeferredMessageEnhancements(ctx, wid, data, options) {
-    if (!shouldDeferMessageEnhancements(wid, data, options)) {
+function flushDeferredMessageEnhancements(deadline) {
+    deferredRoomMessageEnhancementScheduled = false;
+    var processed = 0;
+    while (deferredRoomMessageEnhancementQueue.length) {
+        var hasBudget = true;
+        if (deadline && typeof deadline.timeRemaining === "function" && !deadline.didTimeout) {
+            hasBudget = deadline.timeRemaining() > 3 || processed === 0;
+        }
+        if (!hasBudget) {
+            break;
+        }
+        var entry = deferredRoomMessageEnhancementQueue.shift();
+        if (!entry || !entry.ctx || !entry.ctx.msgEl) {
+            continue;
+        }
+        if (entry.ctx.msgEl.__roomEnhancementQueued) {
+            entry.ctx.msgEl.__roomEnhancementQueued = false;
+        }
+        applyDeferredMessageEnhancements(entry.ctx, entry.wid, entry.data, entry.options);
+        processed += 1;
+        if (processed >= ROOM_DEFERRED_MESSAGE_ENHANCEMENT_BATCH_SIZE) {
+            break;
+        }
+    }
+    if (deferredRoomMessageEnhancementQueue.length) {
+        scheduleDeferredMessageEnhancementsFlush();
+    }
+}
+function scheduleDeferredMessageEnhancementsFlush() {
+    if (deferredRoomMessageEnhancementScheduled) {
         return;
     }
-    ctx.msg.attr("data-room-enhance-pending", "1");
-    var scheduleFn;
+    deferredRoomMessageEnhancementScheduled = true;
     if (typeof window.requestIdleCallback === "function") {
-        scheduleFn = function (cb) {
-            return window.requestIdleCallback(cb, {
-                timeout: DEFERRED_ROOM_MESSAGE_ENHANCEMENT_DELAY_MS
-            });
-        };
-    } else {
-        scheduleFn = function (cb) {
-            return setTimeout(cb, DEFERRED_ROOM_MESSAGE_ENHANCEMENT_DELAY_MS);
-        };
+        window.requestIdleCallback(flushDeferredMessageEnhancements, {
+            timeout: DEFERRED_ROOM_MESSAGE_ENHANCEMENT_DELAY_MS
+        });
+        return;
     }
-    scheduleFn(function () {
-        applyDeferredMessageEnhancements(ctx, wid, data, options);
+    var scheduleFn = window.requestAnimationFrame || function (cb) {
+        return cb();
+    };
+    setTimeout(function () {
+        scheduleFn(function () {
+            flushDeferredMessageEnhancements(null);
+        });
+    }, DEFERRED_ROOM_MESSAGE_ENHANCEMENT_DELAY_MS);
+}
+function scheduleDeferredMessageEnhancements(ctx, wid, data, options) {
+    if (!shouldDeferMessageEnhancements(wid, data, options) || !ctx || !ctx.msgEl) {
+        return;
+    }
+    if (ctx.msgEl.__roomEnhancementQueued) {
+        return;
+    }
+    ctx.msgEl.__roomEnhancementQueued = true;
+    ctx.msg.attr("data-room-enhance-pending", "1");
+    deferredRoomMessageEnhancementQueue.push({
+        ctx: ctx,
+        wid: wid,
+        data: data,
+        options: options ? Object.assign({}, options) : {}
     });
+    scheduleDeferredMessageEnhancementsFlush();
 }
 
 function appendMessageToContainer(ctx, wid, data, options) {
