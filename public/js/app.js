@@ -67,6 +67,9 @@ var ROOM_TYPING_RENDER_COOLDOWN_MS = 700;
 var ROOM_MOBILE_LIGHT_RENDER_MAX_WIDTH = 768;
 var ROOM_FEED_AUTOSCROLL_THRESHOLD_PX = 120;
 var ROOM_FEED_AUTOSCROLL_MOBILE_THRESHOLD_PX = 220;
+var cachedRoomNewMessagesIndicator = null;
+var roomNewMessagesPendingCount = 0;
+var roomNewMessagesUiBound = false;
 var usersRootCache = null;
 var usersByLid = Object.create(null);
 var blockedByLid = Object.create(null);
@@ -4943,6 +4946,7 @@ function applyGiftIconToTopicWrap(wrapEl, userObj) {
 }
 function roomChanged(isme) {
     refreshInRoomMarkers();
+    resetRoomNewMessagesIndicator();
     var currentRoomId = normalizeRoomId(myroom);
     var r = getroom(currentRoomId);
     var stageAlreadyPreparedForRoom = false;
@@ -6842,6 +6846,68 @@ function scrollRoomFeedToLatest(feed, options) {
     }
     return true;
 }
+function getRoomNewMessagesIndicator() {
+    if (cachedRoomNewMessagesIndicator && cachedRoomNewMessagesIndicator.length && document.documentElement.contains(cachedRoomNewMessagesIndicator[0])) {
+        return cachedRoomNewMessagesIndicator;
+    }
+    cachedRoomNewMessagesIndicator = $("#roomNewMessagesIndicator");
+    return cachedRoomNewMessagesIndicator;
+}
+function formatRoomNewMessagesIndicatorText(count) {
+    var safeCount = Math.max(0, parseInt(count, 10) || 0);
+    if (safeCount <= 1) {
+        return "يوجد رسالة جديدة";
+    }
+    if (safeCount > 99) {
+        return "يوجد 99+ رسالة جديدة";
+    }
+    return "يوجد " + safeCount + " رسائل جديدة";
+}
+function renderRoomNewMessagesIndicator() {
+    var indicator = getRoomNewMessagesIndicator();
+    if (!indicator.length) {
+        return;
+    }
+    if (roomNewMessagesPendingCount <= 0) {
+        indicator.hide();
+        return;
+    }
+    indicator.find(".room-new-messages-text").text(formatRoomNewMessagesIndicatorText(roomNewMessagesPendingCount));
+    indicator.css("display", "inline-flex");
+}
+function resetRoomNewMessagesIndicator() {
+    roomNewMessagesPendingCount = 0;
+    renderRoomNewMessagesIndicator();
+}
+function noteRoomNewMessagesWhileAway(delta) {
+    var step = Math.max(1, parseInt(delta, 10) || 1);
+    roomNewMessagesPendingCount = Math.min(999, roomNewMessagesPendingCount + step);
+    renderRoomNewMessagesIndicator();
+}
+function bindRoomNewMessagesUi() {
+    if (roomNewMessagesUiBound) {
+        return;
+    }
+    var indicator = getRoomNewMessagesIndicator();
+    var feed = $("#d2");
+    if (!indicator.length || !feed.length) {
+        return;
+    }
+    roomNewMessagesUiBound = true;
+    indicator.off("click.roomNewMessages").on("click.roomNewMessages", function () {
+        scrollRoomFeedToLatest(feed, {
+            immediate: true,
+            force: true
+        });
+        resetRoomNewMessagesIndicator();
+    });
+    feed.off("scroll.roomNewMessages").on("scroll.roomNewMessages", function () {
+        var scrollState = captureRoomFeedScrollState(feed);
+        if (scrollState && scrollState.shouldAutoScroll) {
+            resetRoomNewMessagesIndicator();
+        }
+    });
+}
 window.__appCaptureRoomFeedScrollState = captureRoomFeedScrollState;
 window.__appScrollRoomFeedToLatest = scrollRoomFeedToLatest;
 function ytube(lnk, e) {
@@ -7081,11 +7147,18 @@ function keepMessageViewportStable(container, msg, isBroadcast, options) {
         container[0].scrollTop = 0;
         return;
     }
-    scrollRoomFeedToLatest(container, {
+    var didScroll = scrollRoomFeedToLatest(container, {
         immediate: !!options.syncViewportUpdate,
         force: !!options.forceViewportUpdate,
         preCapturedScrollState: options.preCapturedScrollState || null
     });
+    if (container && container.length && container[0] && container[0].id === "d2") {
+        if (didScroll) {
+            resetRoomNewMessagesIndicator();
+        } else {
+            noteRoomNewMessagesWhileAway(options.newRoomMessagesCount || 1);
+        }
+    }
 }
 
 function applyOptimisticProfileLike(targetId) {
@@ -7377,11 +7450,15 @@ function flushPendingMessageRenderQueues() {
             var renderOptions = entry.options ? Object.assign({}, entry.options) : {};
             if (i !== items.length - 1) {
                 renderOptions.skipViewportUpdate = true;
+            } else if (target === "#d2") {
+                renderOptions.newRoomMessagesCount = items.length;
             }
             var rendered = AddMsg(target, entry.data, {
                 skipViewportUpdate: !!renderOptions.skipViewportUpdate,
                 deferEnhancements: !!renderOptions.deferEnhancements,
-                syncViewportUpdate: !!renderOptions.syncViewportUpdate
+                syncViewportUpdate: !!renderOptions.syncViewportUpdate,
+                forceViewportUpdate: !!renderOptions.forceViewportUpdate,
+                newRoomMessagesCount: renderOptions.newRoomMessagesCount || 0
             });
             if (typeof entry.afterRender === "function") {
                 try {
@@ -7391,6 +7468,7 @@ function flushPendingMessageRenderQueues() {
         }
     }
 }
+bindRoomNewMessagesUi();
 
 function summarizePmMessageForChatList(data) {
     if (!data || typeof data.msg !== "string") {

@@ -1022,7 +1022,8 @@ function ondata(cmd, data) {
                     if (shouldFastRenderConfirmedOwnRoomMsg && typeof renderMessageNow === "function") {
                         var fastRenderedRoomMsg = renderMessageNow("#d2", data, finalizeRoomMessageRender, Object.assign({
                             syncViewportUpdate: true,
-                            forceViewportUpdate: true
+                            forceViewportUpdate: true,
+                            newRoomMessagesCount: 1
                         }, roomRenderOptions));
                         if (fastRenderedRoomMsg) {
                             break;
