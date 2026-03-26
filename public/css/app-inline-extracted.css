@@ -2459,9 +2459,12 @@ span#name {
 
 #d2 > div.uzr.d-flex.pmsgcx2 > div.fitimg.u-pic {
     border-radius: 50% !important;
-    width: 67px !important;
-    max-width: 67px !important;
-    min-width: 67px !important;
+    width: 46px !important;
+    height: 46px !important;
+    max-width: 46px !important;
+    min-width: 46px !important;
+    min-height: 46px !important;
+    max-height: 46px !important;
     margin-top: 9px;
 }
 
@@ -3341,20 +3344,22 @@ div.uzr.d-flex.Welcome_user .u-ico {
 
 #d2 > .uzr.mm > .u-pic,
 #d2bc > .uzr.mm > .u-pic {
-    width: 58px !important;
-    height: 58px !important;
-    min-width: 58px !important;
-    max-width: 58px !important;
-    min-height: 58px !important;
-    max-height: 58px !important;
+    width: 46px !important;
+    height: 46px !important;
+    min-width: 46px !important;
+    max-width: 46px !important;
+    min-height: 46px !important;
+    max-height: 46px !important;
     object-fit: cover;
 }
 
 #d2 > .uzr.d-flex.pmsgcxx.mm > .u-pic, #d2 > .uzr.d-flex.pmsgcx2.mm > .u-pic {
-    width: 52px !important;
-    height: 52px !important;
-    min-width: 52px !important;
-    max-height: 52px !important;
+    width: 46px !important;
+    height: 46px !important;
+    min-width: 46px !important;
+    max-width: 46px !important;
+    min-height: 46px !important;
+    max-height: 46px !important;
     border-radius: 50% !important;
     object-fit: cover;
     outline: 2px solid #fff2 !important;

@@ -8464,7 +8464,7 @@ function ensureAppMessageRenderLoaded() {
             return;
         }
         var script = document.createElement("script");
-        script.src = "/js/app-message-render.js?v=20260327-room-render-cache-mobile-1";
+        script.src = "/js/app-message-render.js?v=20260327-chat-avatar-46-1";
         script.async = true;
         script.defer = true;
         script.setAttribute("data-app-message-render", "1");
