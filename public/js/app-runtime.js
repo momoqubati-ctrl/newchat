@@ -1,5 +1,10 @@
 (function () {
 var responsiveViewportBound = false;
+var responsiveViewportFixSizeTimer = null;
+var responsiveViewportLastWidth = 0;
+var responsiveViewportLastHeight = 0;
+var RESPONSIVE_VIEWPORT_FIXSIZE_DELAY_MS = 90;
+var RESPONSIVE_VIEWPORT_MIN_DELTA_PX = 24;
 const updateTyping = function (id) {
     if (!typing) {
         typing = true;
@@ -22,20 +27,51 @@ function applyResponsiveViewportMeta() {
     }
     viewportMeta.setAttribute("content", "width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content");
 }
+function getResponsiveViewportSnapshot() {
+    var source = window.visualViewport || window;
+    return {
+        width: Math.round(source && source.width ? source.width : (window.innerWidth || 0)),
+        height: Math.round(source && source.height ? source.height : (window.innerHeight || 0))
+    };
+}
+function scheduleResponsiveViewportFixSize(force) {
+    var snapshot = getResponsiveViewportSnapshot();
+    var widthDelta = Math.abs(snapshot.width - responsiveViewportLastWidth);
+    var heightDelta = Math.abs(snapshot.height - responsiveViewportLastHeight);
+    var hasMeaningfulViewportChange =
+        !responsiveViewportLastWidth ||
+        !responsiveViewportLastHeight ||
+        widthDelta >= RESPONSIVE_VIEWPORT_MIN_DELTA_PX ||
+        heightDelta >= RESPONSIVE_VIEWPORT_MIN_DELTA_PX;
+    if (!force && !hasMeaningfulViewportChange) {
+        return;
+    }
+    responsiveViewportLastWidth = snapshot.width;
+    responsiveViewportLastHeight = snapshot.height;
+    if (responsiveViewportFixSizeTimer) {
+        clearTimeout(responsiveViewportFixSizeTimer);
+    }
+    responsiveViewportFixSizeTimer = setTimeout(function () {
+        responsiveViewportFixSizeTimer = null;
+        fixSize();
+    }, force ? 30 : RESPONSIVE_VIEWPORT_FIXSIZE_DELAY_MS);
+}
 function bindResponsiveViewportLayoutSync() {
     if (responsiveViewportBound) {
         return;
     }
     responsiveViewportBound = true;
+    var initialViewport = getResponsiveViewportSnapshot();
+    responsiveViewportLastWidth = initialViewport.width;
+    responsiveViewportLastHeight = initialViewport.height;
     $(window).off("orientationchange.appResponsiveViewport").on("orientationchange.appResponsiveViewport", function () {
         applyResponsiveViewportMeta();
-        setTimeout(function () {
-            fixSize();
-        }, 30);
+        scheduleResponsiveViewportFixSize(true);
     });
     if (window.visualViewport && typeof window.visualViewport.addEventListener === "function") {
-        window.visualViewport.addEventListener("resize", fixSize, { passive: true });
-        window.visualViewport.addEventListener("scroll", fixSize, { passive: true });
+        window.visualViewport.addEventListener("resize", function () {
+            scheduleResponsiveViewportFixSize(false);
+        }, { passive: true });
     }
 }
 function logout() {
