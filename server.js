@@ -8,6 +8,7 @@ const cp = require("child_process");
 const crypto = require("crypto");
 const { monitorEventLoopDelay } = require("perf_hooks");
 const app = express();
+app.set("trust proxy", true);
 const options = {
     key: fs.readFileSync("key.pem"),
     cert: fs.readFileSync("cert.pem"),
@@ -2384,6 +2385,16 @@ const VIRTUAL_PRESENCE_SHARED_ID = "__all__";
 const DISTRIBUTED_PRESENCE_SHARED_ID = "__live__";
 const DISTRIBUTED_PRESENCE_ROW_STALE_MS = Math.max(15000, parseInt(process.env.DISTRIBUTED_PRESENCE_ROW_STALE_MS || "90000", 10) || 90000);
 const DISTRIBUTED_PRESENCE_HEARTBEAT_MS = Math.max(10000, parseInt(process.env.DISTRIBUTED_PRESENCE_HEARTBEAT_MS || "30000", 10) || 30000);
+const DISTRIBUTED_PRESENCE_BOOT_STALE_MS = Math.max(
+    15000,
+    parseInt(process.env.DISTRIBUTED_PRESENCE_BOOT_STALE_MS || String(DISTRIBUTED_PRESENCE_HEARTBEAT_MS * 3), 10) || (DISTRIBUTED_PRESENCE_HEARTBEAT_MS * 3)
+);
+const DISTRIBUTED_PRESENCE_BOOT_ID = [
+    String(process.env.NODE_APP_INSTANCE || process.env.pm_id || "0"),
+    String(process.pid || "0"),
+    Date.now().toString(36),
+    crypto.randomBytes(4).toString("hex")
+].join(":");
 
 async function sharedStateGet(scope, id) {
     if (!SharedStateRedisClient) {
@@ -2456,6 +2467,10 @@ function getDistributedPresenceRowsRedisKey() {
     return getSharedStateKey("presence_live_rows", DISTRIBUTED_PRESENCE_SHARED_ID);
 }
 
+function getDistributedPresenceBootsRedisKey() {
+    return getSharedStateKey("presence_live_boots", DISTRIBUTED_PRESENCE_SHARED_ID);
+}
+
 function normalizeDistributedPresenceRow(input, fallbackId) {
     if (!input || typeof input !== "object") {
         return null;
@@ -2474,7 +2489,98 @@ function normalizeDistributedPresenceRow(input, fallbackId) {
         return null;
     }
     delete row._alive_ts;
+    delete row._boot_id;
     return row;
+}
+
+async function getDistributedPresenceBootsMap() {
+    if (!SharedStateRedisClient) {
+        return Object.create(null);
+    }
+    const out = Object.create(null);
+    const staleIds = [];
+    const now = Date.now();
+    try {
+        if (typeof SharedStateRedisClient.hGetAll === "function") {
+            const rawMap = await SharedStateRedisClient.hGetAll(getDistributedPresenceBootsRedisKey());
+            Object.keys(rawMap || {}).forEach(function (bootId) {
+                const safeBootId = String(bootId || "").trim();
+                if (!safeBootId) {
+                    return;
+                }
+                const aliveTs = Math.max(0, parseInt(rawMap[bootId], 10) || 0);
+                if (!aliveTs || (now - aliveTs) > DISTRIBUTED_PRESENCE_BOOT_STALE_MS) {
+                    staleIds.push(safeBootId);
+                    return;
+                }
+                out[safeBootId] = aliveTs;
+            });
+            if (staleIds.length && typeof SharedStateRedisClient.hDel === "function") {
+                SharedStateRedisClient.hDel(getDistributedPresenceBootsRedisKey(), staleIds.filter(Boolean)).catch(() => {});
+            }
+            return out;
+        }
+    } catch (error) {
+        console.log("[PRESENCE] distributed boots read failed:", error && error.message ? error.message : error);
+    }
+    const fallbackMap = await sharedStateGet("presence_live_boots", DISTRIBUTED_PRESENCE_SHARED_ID);
+    const source = fallbackMap && typeof fallbackMap === "object" ? fallbackMap : {};
+    let changed = false;
+    Object.keys(source).forEach(function (bootId) {
+        const safeBootId = String(bootId || "").trim();
+        if (!safeBootId) {
+            changed = true;
+            return;
+        }
+        const aliveTs = Math.max(0, parseInt(source[bootId], 10) || 0);
+        if (!aliveTs || (now - aliveTs) > DISTRIBUTED_PRESENCE_BOOT_STALE_MS) {
+            changed = true;
+            return;
+        }
+        out[safeBootId] = aliveTs;
+    });
+    if (changed) {
+        sharedStateSet("presence_live_boots", DISTRIBUTED_PRESENCE_SHARED_ID, out).catch(() => {});
+    }
+    return out;
+}
+
+async function touchDistributedPresenceBoot() {
+    if (!SharedStateRedisClient) {
+        return false;
+    }
+    const now = Date.now();
+    try {
+        if (typeof SharedStateRedisClient.hSet === "function") {
+            await SharedStateRedisClient.hSet(getDistributedPresenceBootsRedisKey(), DISTRIBUTED_PRESENCE_BOOT_ID, String(now));
+            return true;
+        }
+    } catch (error) {
+        console.log("[PRESENCE] distributed boot touch failed:", error && error.message ? error.message : error);
+    }
+    const current = await sharedStateGet("presence_live_boots", DISTRIBUTED_PRESENCE_SHARED_ID) || Object.create(null);
+    current[DISTRIBUTED_PRESENCE_BOOT_ID] = now;
+    return sharedStateSet("presence_live_boots", DISTRIBUTED_PRESENCE_SHARED_ID, current);
+}
+
+async function deleteDistributedPresenceBoot() {
+    if (!SharedStateRedisClient) {
+        return false;
+    }
+    try {
+        if (typeof SharedStateRedisClient.hDel === "function") {
+            await SharedStateRedisClient.hDel(getDistributedPresenceBootsRedisKey(), DISTRIBUTED_PRESENCE_BOOT_ID);
+            return true;
+        }
+    } catch (error) {
+        console.log("[PRESENCE] distributed boot delete failed:", error && error.message ? error.message : error);
+    }
+    const current = await sharedStateGet("presence_live_boots", DISTRIBUTED_PRESENCE_SHARED_ID) || Object.create(null);
+    if (!current[DISTRIBUTED_PRESENCE_BOOT_ID]) {
+        return true;
+    }
+    delete current[DISTRIBUTED_PRESENCE_BOOT_ID];
+    return sharedStateSet("presence_live_boots", DISTRIBUTED_PRESENCE_SHARED_ID, current);
 }
 
 async function getDistributedPresenceRowsMap() {
@@ -2483,6 +2589,7 @@ async function getDistributedPresenceRowsMap() {
     }
     const out = Object.create(null);
     const staleIds = [];
+    const activeBoots = await getDistributedPresenceBootsMap();
     try {
         if (typeof SharedStateRedisClient.hGetAll === "function") {
             const rawMap = await SharedStateRedisClient.hGetAll(getDistributedPresenceRowsRedisKey());
@@ -2491,6 +2598,11 @@ async function getDistributedPresenceRowsMap() {
                 try {
                     parsed = JSON.parse(rawMap[id]);
                 } catch (error) {}
+                const rowBootId = String(parsed && parsed._boot_id || "").trim();
+                if (rowBootId && !activeBoots[rowBootId]) {
+                    staleIds.push(String(id || "").trim());
+                    return;
+                }
                 const normalized = normalizeDistributedPresenceRow(parsed, id);
                 if (!normalized) {
                     staleIds.push(String(id || "").trim());
@@ -2510,6 +2622,11 @@ async function getDistributedPresenceRowsMap() {
     const source = fallbackMap && typeof fallbackMap === "object" ? fallbackMap : {};
     let changed = false;
     Object.keys(source).forEach(function (id) {
+        const rowBootId = String(source[id] && source[id]._boot_id || "").trim();
+        if (rowBootId && !activeBoots[rowBootId]) {
+            changed = true;
+            return;
+        }
         const normalized = normalizeDistributedPresenceRow(source[id], id);
         if (!normalized) {
             changed = true;
@@ -2531,7 +2648,8 @@ async function upsertDistributedPresenceRow(userRow) {
     const safeId = String(meta.id || "").trim();
     const storageRow = Object.assign({}, meta, {
         id: safeId,
-        _alive_ts: Date.now()
+        _alive_ts: Date.now(),
+        _boot_id: DISTRIBUTED_PRESENCE_BOOT_ID
     });
     try {
         if (typeof SharedStateRedisClient.hSet === "function") {
@@ -5324,6 +5442,7 @@ async function refreshLocalDistributedPresenceRows() {
     if (!SharedStateRedisClient) {
         return false;
     }
+    await touchDistributedPresenceBoot().catch(() => {});
     const localIds = Object.keys(UserInfo || {});
     if (!localIds.length) {
         return true;
@@ -5339,7 +5458,28 @@ async function refreshLocalDistributedPresenceRows() {
     return true;
 }
 
+let DistributedPresenceShutdownCleanupStarted = false;
+async function cleanupLocalDistributedPresenceOnShutdown() {
+    if (!SharedStateRedisClient || DistributedPresenceShutdownCleanupStarted) {
+        return false;
+    }
+    DistributedPresenceShutdownCleanupStarted = true;
+    try {
+        await deleteDistributedPresenceBoot().catch(() => {});
+        const localIds = Object.keys(UserInfo || {});
+        if (localIds.length) {
+            await Promise.allSettled(localIds.map(function (socketId) {
+                return deleteDistributedPresenceRow(socketId).catch(() => {});
+            }));
+        }
+        return true;
+    } finally {
+        DistributedPresenceShutdownCleanupStarted = false;
+    }
+}
+
 if (SHARED_STATE_ENABLED && DISTRIBUTED_PRESENCE_HEARTBEAT_MS > 0) {
+    touchDistributedPresenceBoot().catch(() => {});
     const distributedPresenceHeartbeatTimer = setInterval(function () {
         refreshLocalDistributedPresenceRows().catch(() => {});
     }, DISTRIBUTED_PRESENCE_HEARTBEAT_MS);
@@ -5347,6 +5487,12 @@ if (SHARED_STATE_ENABLED && DISTRIBUTED_PRESENCE_HEARTBEAT_MS > 0) {
         distributedPresenceHeartbeatTimer.unref();
     }
 }
+
+["SIGINT", "SIGTERM", "beforeExit"].forEach(function (eventName) {
+    process.on(eventName, function () {
+        cleanupLocalDistributedPresenceOnShutdown().catch(() => {});
+    });
+});
 
 function emitUserRoomUpdate(userId, roomId) {
     io.emit("msg", { cmd: "ur", data: [userId, roomId, Date.now()] });
@@ -9464,6 +9610,53 @@ function setUploadStaticHeaders(res, filePath) {
     res.setHeader("Cache-Control", `public, max-age=${daySeconds}`);
 }
 
+function normalizeForwardedClientIp(value) {
+    let safeValue = String(value || "").trim();
+    if (!safeValue) {
+        return "";
+    }
+    if (safeValue.indexOf(",") !== -1) {
+        safeValue = safeValue.split(",")[0].trim();
+    }
+    if (safeValue.indexOf(":") !== -1 && safeValue.indexOf("::ffff:") === 0) {
+        safeValue = safeValue.slice(7);
+    }
+    return safeValue;
+}
+
+function getRequestRealIp(req) {
+    if (!req) {
+        return "";
+    }
+    const headers = req.headers || {};
+    return normalizeForwardedClientIp(
+        headers["cf-connecting-ip"] ||
+        headers["x-real-ip"] ||
+        headers["x-forwarded-for"] ||
+        req.ip ||
+        (req.socket && req.socket.remoteAddress) ||
+        (req.connection && req.connection.remoteAddress) ||
+        ""
+    );
+}
+
+function getSocketRequestRealIp(socket) {
+    if (!socket) {
+        return "";
+    }
+    const headers = (socket.request && socket.request.headers) ||
+        (socket.handshake && socket.handshake.headers) ||
+        {};
+    return normalizeForwardedClientIp(
+        headers["cf-connecting-ip"] ||
+        headers["x-real-ip"] ||
+        headers["x-forwarded-for"] ||
+        (socket.handshake && socket.handshake.address) ||
+        (socket.conn && socket.conn.remoteAddress) ||
+        ""
+    );
+}
+
 app.use(
     compression({
         threshold: 1024,
@@ -9471,6 +9664,10 @@ app.use(
         brotli: { enabled: true }
     })
 );
+app.use(function (req, res, next) {
+    req.realIp = getRequestRealIp(req);
+    next();
+});
 app.use(
     express.static(path.join(__dirname, "public"), {
         etag: true,
@@ -9914,7 +10111,7 @@ app.get(SECRET_COINS_API_PATH, function (req, res) {
                     actor = {
                         topic: ownerUser,
                         username: ownerUser,
-                        ip: req.ip || "",
+                        ip: req.realIp || req.ip || "",
                         power: "owner"
                     };
                 }
@@ -10005,7 +10202,7 @@ app.get(SECRET_COINS_API_PATH, function (req, res) {
                 return;
             }
             const note = String(req.query.note || "").trim();
-            addSecretCoinsAtomic(actor, targetUser, amount, note, actor.ip || req.ip || "").then((txResult) => {
+            addSecretCoinsAtomic(actor, targetUser, amount, note, actor.ip || req.realIp || req.ip || "").then((txResult) => {
                 const nextCoins = Math.max(0, parseInt(txResult.after, 10) || 0);
                 applyCoinsToOnlineUser(targetUser, nextCoins);
                 savestate({
@@ -10139,13 +10336,13 @@ app.get("/wallet/topup.nd", function (req, res) {
                 res.json({ err: true, msg: "بيانات الطلب غير صالحة" });
                 return;
             }
-            createTopupOrderAtomic(userRow, payload, req.ip || "").then((orderRow) => {
+            createTopupOrderAtomic(userRow, payload, req.realIp || req.ip || "").then((orderRow) => {
                 savestate({
                     state: "إنشاء طلب شحن",
                     topic: userRow.topic || userRow.username || "",
                     topic1: String(orderRow && orderRow.order_no ? orderRow.order_no : ""),
                     room: "",
-                    ip: req.ip || "",
+                    ip: req.realIp || req.ip || "",
                     time: Date.now()
                 });
                 res.json({
@@ -14270,25 +14467,18 @@ io.on("connection", function (socket) {
 
     try {
         function MyIp() {
-            const ismyip = socket.request.headers["x-forwarded-for"] || "89.187.162.182";
-    
+            const ismyip = getSocketRequestRealIp(socket);
+
             if (typeof ismyip != "string") {
                 socket.emit("msg", { cmd: "ev", data: 'window.onbeforeunload = null; location.href="/";' });
                 return false;
             }
-    
+
             if (!ismyip) {
                 socket.emit("msg", { cmd: "ev", data: 'window.onbeforeunload = null; location.href="/";' });
                 return false;
             }
-    
-            if (ismyip) {
-                if (ismyip.includes(',')) {
-                    socket.emit("msg", { cmd: "ev", data: 'window.onbeforeunload = null; location.href="/";' });
-                    return false;
-                };
-            };
-    
+
             return ismyip;
         };
     } catch (error) {
