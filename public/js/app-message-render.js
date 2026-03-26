@@ -228,9 +228,63 @@ var cachedMessageTemplateHtml = "";
 var cachedMessageTemplateNode = null;
 var cachedMessageContainers = {};
 var ROOM_MESSAGE_USER_META_CACHE_LIMIT = 300;
+var ROOM_MESSAGE_HTML_RENDER_CACHE_LIMIT = 500;
 var DEFERRED_ROOM_MESSAGE_ENHANCEMENT_DELAY_MS = 120;
 var roomMessageUserMetaCache = new Map();
+var roomMessageHtmlRenderCache = new Map();
 var cachedMessageActionTemplateNodes = {};
+
+function setCachedRoomMessageHtml(cacheKey, value) {
+    if (!cacheKey) {
+        return value;
+    }
+    if (roomMessageHtmlRenderCache.has(cacheKey)) {
+        roomMessageHtmlRenderCache.delete(cacheKey);
+    }
+    roomMessageHtmlRenderCache.set(cacheKey, value);
+    if (roomMessageHtmlRenderCache.size > ROOM_MESSAGE_HTML_RENDER_CACHE_LIMIT) {
+        var oldestKey = roomMessageHtmlRenderCache.keys().next();
+        if (!oldestKey.done) {
+            roomMessageHtmlRenderCache.delete(oldestKey.value);
+        }
+    }
+    return value;
+}
+
+function getCachedRoomMessageHtml(cacheKey) {
+    if (!cacheKey || !roomMessageHtmlRenderCache.has(cacheKey)) {
+        return null;
+    }
+    var cached = roomMessageHtmlRenderCache.get(cacheKey);
+    roomMessageHtmlRenderCache.delete(cacheKey);
+    roomMessageHtmlRenderCache.set(cacheKey, cached);
+    return cached;
+}
+
+function getRoomMessageHtmlRenderCacheKey(wid, data) {
+    var msgText = String(data && data.msg != null ? data.msg : "");
+    if (!msgText || msgText.length > 600) {
+        return "";
+    }
+    var emoVersion = (typeof buildEmoRenderCacheVersionToken === "function")
+        ? String(buildEmoRenderCacheVersionToken() || "")
+        : "";
+    var winnerKey = "";
+    if (data && data.brbWinner) {
+        try {
+            winnerKey = JSON.stringify(data.brbWinner);
+        } catch (e) {
+            winnerKey = String(data.brbWinner && data.brbWinner.name || "winner");
+        }
+    }
+    return [
+        String(wid || ""),
+        emoVersion,
+        String(data && data.bid != null ? data.bid : ""),
+        winnerKey,
+        msgText
+    ].join("\u001f");
+}
 
 function createMessageTemplateInstance() {
     var templateHtml = String(umsg || "").trim();
@@ -354,6 +408,11 @@ function createMessageRenderContext(data) {
 }
 
 function buildRenderedMessageHtml(wid, data) {
+    var cacheKey = getRoomMessageHtmlRenderCacheKey(wid, data);
+    var cachedHtml = getCachedRoomMessageHtml(cacheKey);
+    if (cachedHtml != null) {
+        return cachedHtml;
+    }
     var renderedMsg = emo(data.msg);
     var normalizedMsg = "";
     var yt = [];
@@ -371,7 +430,7 @@ function buildRenderedMessageHtml(wid, data) {
     if (data.brbWinner) {
         renderedMsg = renderBrbWinnerMarkup(data.brbWinner, renderedMsg || "فائز بوت برب");
     }
-    return renderedMsg;
+    return setCachedRoomMessageHtml(cacheKey, renderedMsg);
 }
 function shouldDeferMessageEnhancements(wid, data, options) {
     if (!options || !options.deferEnhancements) {

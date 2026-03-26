@@ -1007,8 +1007,11 @@ function ondata(cmd, data) {
                     var typingSensitiveRender =
                         typeof window.__appShouldDeferRoomEnhancementsForTyping === "function" &&
                         window.__appShouldDeferRoomEnhancementsForTyping();
+                    var mobileLightRender =
+                        typeof window.__appShouldUseMobileLightRoomRender === "function" &&
+                        window.__appShouldUseMobileLightRoomRender();
                     var roomRenderOptions = {
-                        deferEnhancements: !!typingSensitiveRender
+                        deferEnhancements: !!(typingSensitiveRender || mobileLightRender)
                     };
                     var shouldFastRenderConfirmedOwnRoomMsg =
                         String(data.uid || "") === String(myid || "") &&

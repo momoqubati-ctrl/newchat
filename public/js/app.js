@@ -64,6 +64,7 @@ var lastPresenceMarkedUsers = {};
 var lastUsersSortSignature = "";
 var lastRoomInputActivityAt = 0;
 var ROOM_TYPING_RENDER_COOLDOWN_MS = 700;
+var ROOM_MOBILE_LIGHT_RENDER_MAX_WIDTH = 768;
 var usersRootCache = null;
 var usersByLid = Object.create(null);
 var blockedByLid = Object.create(null);
@@ -74,6 +75,8 @@ var roomOwnerMetaParseCache = Object.create(null);
 var roomOwnerMetaResolvedCache = Object.create(null);
 var roomOwnerBadgeRenderCache = Object.create(null);
 var siteBadgeRenderCache = Object.create(null);
+var inlineBadgeElementTemplateCache = Object.create(null);
+var giftIconElementTemplateCache = Object.create(null);
 var presenceUserCardTemplateSource = "";
 var presenceUserCardTemplateNode = null;
 var presenceUserCardPartsCache = Object.create(null);
@@ -109,6 +112,12 @@ window.__appApplyVirtualListCardHint = applyVirtualListCardHint;
 function noteRoomInputActivity() {
     lastRoomInputActivityAt = Date.now();
 }
+function getRoomRenderViewportWidth() {
+    if (window.visualViewport && window.visualViewport.width) {
+        return Math.round(window.visualViewport.width);
+    }
+    return Math.round(window.innerWidth || $(window).width() || 0);
+}
 function isRoomInputFocused() {
     var active = document.activeElement;
     return !!(active && active.id === "tbox");
@@ -119,8 +128,13 @@ function shouldDeferRoomEnhancementsForTyping() {
     }
     return (Date.now() - lastRoomInputActivityAt) < ROOM_TYPING_RENDER_COOLDOWN_MS;
 }
+function shouldUseMobileLightRoomRender() {
+    var width = getRoomRenderViewportWidth();
+    return !!(width && width <= ROOM_MOBILE_LIGHT_RENDER_MAX_WIDTH);
+}
 window.__appNoteRoomInputActivity = noteRoomInputActivity;
 window.__appShouldDeferRoomEnhancementsForTyping = shouldDeferRoomEnhancementsForTyping;
+window.__appShouldUseMobileLightRoomRender = shouldUseMobileLightRoomRender;
 function getPresenceElementRenderCache(node) {
     var el = node && node.jquery ? node[0] : node;
     if (!el || el.nodeType !== 1) {
@@ -4380,23 +4394,29 @@ function createInlineBadgeElement(baseClass, badge) {
     if (!badge) {
         return $();
     }
-    var badgeEl = $(document.createElement("span"));
-    badgeEl.addClass(baseClass);
-    if (badge.icon) {
-        var iconWrap = $(document.createElement("span"));
-        iconWrap.addClass(baseClass + "-icon");
-        var iconImg = document.createElement("img");
-        iconImg.alt = "badge";
-        iconImg.src = badge.icon;
-        iconWrap.append(iconImg);
-        badgeEl.append(iconWrap);
+    var cacheKey = String(baseClass || "") + "|" + buildInlineBadgeSignature(badge);
+    var templateNode = inlineBadgeElementTemplateCache[cacheKey];
+    if (!templateNode) {
+        var badgeNode = document.createElement("span");
+        badgeNode.className = baseClass;
+        if (badge.icon) {
+            var iconWrapNode = document.createElement("span");
+            iconWrapNode.className = baseClass + "-icon";
+            var iconImgNode = document.createElement("img");
+            iconImgNode.alt = "badge";
+            iconImgNode.src = badge.icon;
+            iconWrapNode.appendChild(iconImgNode);
+            badgeNode.appendChild(iconWrapNode);
+        }
+        var nameNode = document.createElement("span");
+        nameNode.className = baseClass + "-name";
+        applyRoomOwnerBadgeBackground($(nameNode), badge.bg, badge.bg_type);
+        nameNode.textContent = badge.name;
+        badgeNode.appendChild(nameNode);
+        inlineBadgeElementTemplateCache[cacheKey] = badgeNode;
+        templateNode = badgeNode;
     }
-    var nameEl = $(document.createElement("span"));
-    nameEl.addClass(baseClass + "-name");
-    applyRoomOwnerBadgeBackground(nameEl, badge.bg, badge.bg_type);
-    nameEl.text(badge.name);
-    badgeEl.append(nameEl);
-    return badgeEl;
+    return $(templateNode.cloneNode(true));
 }
 function applyOwnerBadgeInline(msgEl, userObj) {
     if (!msgEl || !msgEl.length) {
@@ -4897,8 +4917,18 @@ function applyGiftIconToTopicWrap(wrapEl, userObj) {
     if (!gi) {
         return;
     }
-    var gEl = $("<img class='u-gico fl' style='max-height:18px;margin:0 2px 0 0;object-fit:contain;' alt='' />");
-    gEl.attr("src", gi);
+    var templateNode = giftIconElementTemplateCache[gi];
+    if (!templateNode) {
+        templateNode = document.createElement("img");
+        templateNode.className = "u-gico fl";
+        templateNode.style.maxHeight = "18px";
+        templateNode.style.margin = "0 2px 0 0";
+        templateNode.style.objectFit = "contain";
+        templateNode.alt = "";
+        templateNode.src = gi;
+        giftIconElementTemplateCache[gi] = templateNode;
+    }
+    var gEl = $(templateNode.cloneNode(true));
     var anchor = wrapEl.find(".u-ico").first();
     if (anchor.length) {
         anchor.before(gEl);
@@ -8319,7 +8349,7 @@ function ensureAppMessageRenderLoaded() {
             return;
         }
         var script = document.createElement("script");
-        script.src = "/js/app-message-render.js?v=20260325-message-time-fix-1";
+        script.src = "/js/app-message-render.js?v=20260327-room-render-cache-mobile-1";
         script.async = true;
         script.defer = true;
         script.setAttribute("data-app-message-render", "1");
