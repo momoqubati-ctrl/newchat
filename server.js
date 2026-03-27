@@ -153,6 +153,32 @@ const AccountUserName = String(process.env.SYSTEM_ACCOUNT_USERNAME || Config.Sys
 const AccountPassword = String(process.env.SYSTEM_ACCOUNT_PASSWORD || Config.SystemAccountPassword || "").trim();
 const AccountUserName1 = String(process.env.SYSTEM_ACCOUNT2_USERNAME || Config.SystemAccountUserName1 || "").trim();
 const AccountPassword1 = String(process.env.SYSTEM_ACCOUNT2_PASSWORD || Config.SystemAccountPassword1 || "").trim();
+const ROOM_MESSAGE_LATENCY_LOG_FILE = path.join(__dirname, "tmp", "room-message-latency.log");
+let roomMessageLatencyLogInitError = false;
+let roomMessageLatencyLogWriteError = false;
+try {
+    fs.mkdirSync(path.dirname(ROOM_MESSAGE_LATENCY_LOG_FILE), {
+        recursive: true
+    });
+} catch (error) {
+    roomMessageLatencyLogInitError = true;
+    console.error("[room-message-latency] failed to prepare log directory", error);
+}
+
+function appendRoomMessageLatencyLog(entry) {
+    if (roomMessageLatencyLogInitError || !entry || !entry.cid) {
+        return;
+    }
+    const line = JSON.stringify(Object.assign({
+        loggedAtIso: new Date().toISOString()
+    }, entry)) + "\n";
+    fs.appendFile(ROOM_MESSAGE_LATENCY_LOG_FILE, line, "utf8", function (error) {
+        if (error && !roomMessageLatencyLogWriteError) {
+            roomMessageLatencyLogWriteError = true;
+            console.error("[room-message-latency] failed to append log", error);
+        }
+    });
+}
 var isVPN = false;
 var istime;
 var islaod;
@@ -398,7 +424,7 @@ function compactMessageData(data) {
         if ((key === "_cid" || key === "reply" || key === "class") && value === "") {
             return;
         }
-        if ((key === "_cts" || key === "_sts") && !value) {
+        if ((key === "_cts" || key === "_srt" || key === "_sts") && !value) {
             return;
         }
         if ((key === "bg" || key === "mcol" || key === "ucol") && value === "") {
@@ -12357,16 +12383,31 @@ app.get("/cp/cp.nd", function (req, res) {
                         res.end(JSON.stringify({ err: true, msg: "لا تملك صلاحية" }));
                         return;
                     }
-                    BandRepo.getById(req.query["id"]).then((getbn) => {
-                        if (getbn) {
-                            savestate({ state: "فك حظر", topic: data.username, topic1: getbn.name_band, room: getbn.device_band || getbn.ip_band || getbn.country_band, ip: data.ip, time: new Date().getTime() });
-                            BandRepo.delete(req.query["id"]).then((delband) => {
-                                if (delband) {
-                                    res.end(req.query["id"]);
-                                    RefreshBand();
-                                }
-                            });
+                    const unbanId = String(req.query["id"] || "").trim();
+                    if (!unbanId) {
+                        res.end(JSON.stringify({ err: true, msg: "معرف السجل غير صالح" }));
+                        return;
+                    }
+                    BandRepo.getById(unbanId).then((getbn) => {
+                        if (!getbn) {
+                            res.end(JSON.stringify({ err: true, msg: "سجل الحظر غير موجود" }));
+                            return;
                         }
+                        savestate({ state: "فك حظر", topic: data.username, topic1: getbn.name_band, room: getbn.device_band || getbn.ip_band || getbn.country_band, ip: data.ip, time: new Date().getTime() });
+                        BandRepo.delete(unbanId).then((delband) => {
+                            if (!delband || !Number(delband.affectedRows || 0)) {
+                                res.end(JSON.stringify({ err: true, msg: "تعذر حذف سجل الحظر" }));
+                                return;
+                            }
+                            res.end(JSON.stringify({ err: false, msg: "تم فك الحظر بنجاح", id: unbanId }));
+                            RefreshBand();
+                        }).catch((deleteErr) => {
+                            console.log(deleteErr);
+                            res.end(JSON.stringify({ err: true, msg: "حدث خطأ أثناء حذف سجل الحظر" }));
+                        });
+                    }).catch((getBandErr) => {
+                        console.log(getBandErr);
+                        res.end(JSON.stringify({ err: true, msg: "حدث خطأ أثناء جلب سجل الحظر" }));
                     });
                 } else if (req.query.cmd == "delloginDay") {
                     if (data.power == "Hide" || data.power == "chatmaster" || data.power == "ispower") {
@@ -17891,15 +17932,19 @@ io.on("connection", function (socket) {
                             const senderRoomId = senderUser.idroom;
                             const senderBase = buildSenderMessageBase(senderUser, senderUser.id);
                             const roomRawMsg = incomingRoomMsg.slice(0, msgRoomLimit);
+                            const roomServerReceivedAt = Date.now();
                             const roomExpandedMsg = ektisara(roomRawMsg);
                             const roomFinalMsg = roomExpandedMsg || roomRawMsg.split("<").join("&#x3C;");
+                            const roomClientSentAt = data.data._cts || 0;
+                            const roomServerBroadcastAt = Date.now();
                             const roomPayload = {
                                 bg: senderBase.bg,
                                 mi: idmsg,
                                 _cid: data.data._cid || "",
-                                _cts: data.data._cts || 0,
-                                _sts: Date.now(),
-                                t: Date.now(),
+                                _cts: roomClientSentAt,
+                                _srt: roomServerReceivedAt,
+                                _sts: roomServerBroadcastAt,
+                                t: roomServerBroadcastAt,
                                 reply: Config.Reply ? data.data.reply : null,
                                 mcol: senderBase.mcol,
                                 uid: senderBase.uid,
@@ -17910,6 +17955,19 @@ io.on("connection", function (socket) {
                             };
                             emitSocketMessage(io.to(senderRoomId), "msg", roomPayload);
                             queueRecentChatMessageCache("room", senderRoomId, roomPayload);
+                            appendRoomMessageLatencyLog({
+                                cid: roomPayload._cid,
+                                roomId: senderRoomId,
+                                uid: senderBase.uid,
+                                topic: String(senderBase.topic || ""),
+                                clientSentAt: roomClientSentAt || null,
+                                serverReceivedAt: roomServerReceivedAt,
+                                serverBroadcastAt: roomServerBroadcastAt,
+                                clientToServerMs: roomClientSentAt ? roomServerReceivedAt - roomClientSentAt : null,
+                                serverProcessingMs: roomServerBroadcastAt - roomServerReceivedAt,
+                                msgLength: roomRawMsg.length,
+                                msgPreview: String(roomRawMsg || "").replace(/\s+/g, " ").trim().slice(0, 140)
+                            });
                             const mentionTargetIdreg = incomingRoomMsg.includes("@")
                                 ? String((incomingRoomMsg.split("@")[1] || "").split(" ")[0] || "").trim()
                                 : "";

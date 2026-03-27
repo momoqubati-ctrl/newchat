@@ -6702,6 +6702,14 @@ function noteRoomMessageAck(data) {
     }).catch(function () {});
 }
 window.__noteRoomMessageAckDeferredLoader = noteRoomMessageAck;
+function noteRoomMessageRenderComplete(cid, meta) {
+    ensureAppSendRoomLoaded().then(function () {
+        if (noteRoomMessageRenderComplete !== window.__noteRoomMessageRenderCompleteDeferredLoader) {
+            noteRoomMessageRenderComplete(cid, meta);
+        }
+    }).catch(function () {});
+}
+window.__noteRoomMessageRenderCompleteDeferredLoader = noteRoomMessageRenderComplete;
 function Tsend() {
     ensureAppSendRoomLoaded().then(function () {
         if (Tsend !== window.__TsendDeferredLoader) {

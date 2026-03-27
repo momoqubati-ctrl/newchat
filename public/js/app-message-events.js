@@ -997,6 +997,13 @@ function ondata(cmd, data) {
                                 removePendingRoomLocalEcho(pendingRoomEchoRemovalCid);
                             }
                         }
+                        if (roomAck && typeof noteRoomMessageRenderComplete === "function") {
+                            noteRoomMessageRenderComplete(roomAck.cid, {
+                                renderedAt: Date.now(),
+                                renderStartedAt: roomMsgRenderStartedAt,
+                                hadPendingLocalEcho: !!pendingRoomEchoRemovalCid
+                            });
+                        }
                         if (window.__roomMsgLatencyDebugEnabled) {
                             var renderCost = Date.now() - roomMsgRenderStartedAt;
                             if (renderCost > 40) {
