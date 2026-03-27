@@ -258,6 +258,13 @@ function formatRoomLatencyCompactValue(value) {
     return numeric + "ms";
 }
 
+function formatRoomLatencyPlainValue(value) {
+    if (value == null || value === "" || isNaN(Number(value))) {
+        return "--";
+    }
+    return Math.max(0, Math.round(Number(value))) + "ms";
+}
+
 function getActiveRoomLatencySocket() {
     if (typeof socket !== "undefined" && socket) {
         return socket;
@@ -420,6 +427,147 @@ function startRoomLatencySocketProbeLoop() {
     }, 900);
 }
 
+function buildRoomLatencySummarySnapshot() {
+    var total = 0;
+    var totalCount = 0;
+    var max = 0;
+    for (var i = 0; i < roomLatencyEntries.length; i++) {
+        var summaryValue = computeRoomLatencySummaryValue(roomLatencyEntries[i]);
+        if (summaryValue == null) {
+            continue;
+        }
+        total += Number(summaryValue);
+        totalCount += 1;
+        if (summaryValue > max) {
+            max = Number(summaryValue);
+        }
+    }
+    return {
+        lastRttMs: roomLatencyEntries.length ? computeRoomLatencySummaryValue(roomLatencyEntries[0]) : null,
+        avgRttMs: totalCount ? Math.round(total / totalCount) : null,
+        maxRttMs: totalCount ? max : null,
+        entriesCount: roomLatencyEntries.length
+    };
+}
+
+function buildRoomLatencyCopyText() {
+    var summary = buildRoomLatencySummarySnapshot();
+    var activeSocket = getActiveRoomLatencySocket();
+    var lines = [
+        "Room Msg Trace Export",
+        "copied_at=" + new Date().toISOString(),
+        "page_time=" + formatRoomLatencyClock(Date.now()),
+        "socket_connected=" + (!!(activeSocket && activeSocket.connected)),
+        "room_id=" + String(typeof myroom === "undefined" || myroom == null ? "" : myroom),
+        "user_id=" + String(typeof myid === "undefined" || myid == null ? "" : myid),
+        "server_log=" + String(window.__roomMsgLatencyServerLogPath || ""),
+        "entries_count=" + String(summary.entriesCount || 0),
+        "last_rtt=" + formatRoomLatencyPlainValue(summary.lastRttMs),
+        "avg_rtt=" + formatRoomLatencyPlainValue(summary.avgRttMs),
+        "max_rtt=" + formatRoomLatencyPlainValue(summary.maxRttMs),
+        "",
+        "Probe",
+        "socket_pong_last=" + formatRoomLatencyPlainValue(roomLatencySocketProbeState.lastSocketPongMs),
+        "socket_pong_avg=" + formatRoomLatencyPlainValue(roomLatencySocketProbeState.avgSocketPongMs),
+        "socket_pong_max=" + formatRoomLatencyPlainValue(roomLatencySocketProbeState.maxSocketPongMs),
+        "probe_rtt_last=" + formatRoomLatencyPlainValue(roomLatencySocketProbeState.lastProbeRttMs),
+        "probe_rtt_avg=" + formatRoomLatencyPlainValue(roomLatencySocketProbeState.avgProbeRttMs),
+        "probe_rtt_max=" + formatRoomLatencyPlainValue(roomLatencySocketProbeState.maxProbeRttMs),
+        "loop_lag_last=" + formatRoomLatencyPlainValue(roomLatencySocketProbeState.lastLoopLagMs),
+        "loop_lag_p95=" + formatRoomLatencyPlainValue(roomLatencySocketProbeState.lastLoopP95Ms),
+        "loop_lag_max=" + formatRoomLatencyPlainValue(roomLatencySocketProbeState.lastLoopMaxMs),
+        "probe_server_last=" + formatRoomLatencyPlainValue(roomLatencySocketProbeState.lastProbeServerMs),
+        "probe_pending=" + String(!!roomLatencySocketProbeState.pending),
+        "probe_last_at=" + String(roomLatencySocketProbeState.lastProbeAt ? new Date(roomLatencySocketProbeState.lastProbeAt).toISOString() : ""),
+        "probe_last_timeout_at=" + String(roomLatencySocketProbeState.lastProbeTimedOutAt ? new Date(roomLatencySocketProbeState.lastProbeTimedOutAt).toISOString() : "")
+    ];
+    if (roomLatencyEntries.length) {
+        lines.push("", "Messages");
+    }
+    roomLatencyEntries.forEach(function (entry, index) {
+        lines.push(
+            [
+                "#" + (index + 1),
+                "time=" + formatRoomLatencyClock(entry.clientSentAt || entry.receivedAt || entry.createdAt),
+                "status=" + String(getRoomLatencyEntryStatus(entry).label),
+                "msg=" + String(entry.msg || ""),
+                "rtt=" + formatRoomLatencyPlainValue(entry.totalToRenderMs != null ? entry.totalToRenderMs : entry.totalMs),
+                "upload=" + formatRoomLatencyPlainValue(entry.clientToServerMs),
+                "server=" + formatRoomLatencyPlainValue(entry.serverProcessingMs),
+                "download=" + formatRoomLatencyPlainValue(entry.serverToClientMs),
+                "render=" + formatRoomLatencyPlainValue(entry.renderMs),
+                "loop=" + formatRoomLatencyPlainValue(entry.eventLoopLagMs),
+                "loop_p95=" + formatRoomLatencyPlainValue(entry.eventLoopP95LagMs),
+                "loop_max=" + formatRoomLatencyPlainValue(entry.eventLoopMaxLagMs),
+                "offset=" + formatRoomLatencyOffsetValue(entry.clockOffsetMs),
+                "adjusted=" + String(!!entry.clockAdjusted),
+                "clock_skew=" + String(!!entry.clockSkewDetected),
+                "received_at=" + String(entry.receivedAt ? new Date(entry.receivedAt).toISOString() : ""),
+                "rendered_at=" + String(entry.renderedAt ? new Date(entry.renderedAt).toISOString() : "")
+            ].join(" | ")
+        );
+    });
+    return lines.join("\n");
+}
+
+function setRoomLatencyCopyButtonState(label, resetDelayMs) {
+    var button = $("#room-latency-copy");
+    if (!button.length) {
+        return;
+    }
+    button.text(label);
+    if (button.data("resetTimerId")) {
+        clearTimeout(button.data("resetTimerId"));
+    }
+    if (!resetDelayMs) {
+        return;
+    }
+    var timerId = setTimeout(function () {
+        button.text("Copy");
+        button.removeData("resetTimerId");
+    }, resetDelayMs);
+    button.data("resetTimerId", timerId);
+}
+
+function copyRoomLatencyText(text) {
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+        return navigator.clipboard.writeText(text);
+    }
+    return new Promise(function (resolve, reject) {
+        try {
+            var textArea = document.createElement("textarea");
+            textArea.value = text;
+            textArea.setAttribute("readonly", "readonly");
+            textArea.style.position = "fixed";
+            textArea.style.top = "-1000px";
+            textArea.style.left = "-1000px";
+            document.body.appendChild(textArea);
+            textArea.focus();
+            textArea.select();
+            var copied = document.execCommand("copy");
+            document.body.removeChild(textArea);
+            if (copied) {
+                resolve(true);
+                return;
+            }
+        } catch (error) {
+            reject(error);
+            return;
+        }
+        reject(new Error("Copy command failed"));
+    });
+}
+
+function copyRoomLatencyPanelData() {
+    var text = buildRoomLatencyCopyText();
+    setRoomLatencyCopyButtonState("Copying...");
+    copyRoomLatencyText(text).then(function () {
+        setRoomLatencyCopyButtonState("Copied", 2200);
+    }).catch(function () {
+        setRoomLatencyCopyButtonState("Failed", 2600);
+    });
+}
+
 function getRoomLatencyPanelCollapsed() {
     try {
         return window.localStorage && localStorage.getItem(ROOM_LATENCY_PANEL_COLLAPSED_STORAGE_KEY) === "1";
@@ -456,6 +604,7 @@ function ensureRoomLatencyPanel() {
             '.room-latency-head-sub{font-size:11px;opacity:.72;margin-top:2px;}' +
             '.room-latency-head-actions{display:flex;gap:6px;}' +
             '.room-latency-head-actions button{border:none;border-radius:999px;padding:6px 10px;font-size:11px;font-weight:700;cursor:pointer;}' +
+            '#room-latency-copy{background:#0d6efd;color:#fff;}' +
             '#room-latency-clear{background:#20324f;color:#fff;}' +
             '#room-latency-hide{background:#5e6b82;color:#fff;}' +
             '#room-latency-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:12px 14px 8px;}' +
@@ -493,6 +642,7 @@ function ensureRoomLatencyPanel() {
             '<div class="room-latency-head">' +
             '<div><div class="room-latency-head-title">Room Msg Trace</div><div class="room-latency-head-sub">client -> server -> ui render + socket probe</div></div>' +
             '<div class="room-latency-head-actions">' +
+            '<button id="room-latency-copy" type="button">Copy</button>' +
             '<button id="room-latency-clear" type="button">Clear</button>' +
             '<button id="room-latency-hide" type="button">Hide</button>' +
             '</div>' +
@@ -506,6 +656,9 @@ function ensureRoomLatencyPanel() {
     }
     $("#room-latency-launcher").off("click").on("click", function () {
         setRoomLatencyPanelCollapsed(false);
+    });
+    $("#room-latency-copy").off("click").on("click", function () {
+        copyRoomLatencyPanelData();
     });
     $("#room-latency-hide").off("click").on("click", function () {
         setRoomLatencyPanelCollapsed(true);
