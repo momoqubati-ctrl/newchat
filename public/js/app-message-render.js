@@ -391,6 +391,35 @@ function createCachedMessageActionNode(templateKey, templateHtml) {
         ? cachedMessageActionTemplateNodes[templateKey].cloneNode(true)
         : null;
 }
+function decorateBubbleMessageAction(actionNode, actionType) {
+    if (!actionNode) {
+        return null;
+    }
+    var type = String(actionType || "delete");
+    var iconClass = type === "reply" ? "fa-reply" : "fa-times";
+    var title = type === "reply" ? "رد على الرسالة" : "حذف الرسالة";
+    actionNode.removeAttribute("style");
+    actionNode.className = "room-msg-inline-action room-msg-inline-action-" + type + " btn minix fa " + iconClass;
+    actionNode.setAttribute("title", title);
+    actionNode.setAttribute("aria-label", title);
+    actionNode.innerHTML = "";
+    return actionNode;
+}
+function appendRoomMessageActionNode(ctx, actionNode, actionType) {
+    if (!actionNode) {
+        return;
+    }
+    var bubbleMain = ctx && ctx.msgEl ? ctx.msgEl.querySelector(".room-msg-theme-bubble-main") : null;
+    if (bubbleMain && ctx.msg && ctx.msg.hasClass("room-msg-theme-bubble")) {
+        bubbleMain.appendChild(decorateBubbleMessageAction(actionNode, actionType));
+        return;
+    }
+    if (ctx.msgEl) {
+        ctx.msgEl.appendChild(actionNode);
+    } else if (ctx.msg) {
+        ctx.msg.append(actionNode);
+    }
+}
 
 function createMessageRenderContext(data) {
     var msg = createMessageTemplateInstance();
@@ -576,11 +605,7 @@ function applyRoomMessageFeatures(ctx, data) {
         );
         if (deleteAction) {
             deleteAction.setAttribute("onclick", "send('delmsg',{mi:'" + data.mi + "',topic:$(this).parent().find('.u-topic').text()})");
-            if (ctx.msgEl) {
-                ctx.msgEl.appendChild(deleteAction);
-            } else {
-                ctx.msg.append(deleteAction);
-            }
+            appendRoomMessageActionNode(ctx, deleteAction, "delete");
         }
     }
     if (!data.reply && isrepl) {
@@ -590,11 +615,7 @@ function applyRoomMessageFeatures(ctx, data) {
         );
         if (replyAction) {
             replyAction.setAttribute("onclick", "replaymsg({id:'" + data.mi + "',msg:$(this).parent().find('.u-msg').text(),topic:$(this).parent().find('.u-topic').text()})");
-            if (ctx.msgEl) {
-                ctx.msgEl.appendChild(replyAction);
-            } else {
-                ctx.msg.append(replyAction);
-            }
+            appendRoomMessageActionNode(ctx, replyAction, "reply");
         }
     }
 }

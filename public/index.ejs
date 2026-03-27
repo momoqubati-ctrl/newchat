@@ -133,7 +133,7 @@
         })();
     </script>
     <script type="text/javascript" src="/js/zuck-runtime.js?z1" defer data-cfasync="false"></script>
-    <script type="text/javascript" src="/js/app.js?v=20260328-presence-rank-order-1" defer data-cfasync="false"></script>
+    <script type="text/javascript" src="/js/app.js?v=20260328-bubble-delete-inline-1" defer data-cfasync="false"></script>
     <link rel="stylesheet" href="/css/app-inline-extracted.css?z10" />
     <link rel="stylesheet" href="/css/customize.css?z7" />
     <style>
@@ -190,6 +190,41 @@
             gap: 4px !important;
             margin: 0 4px 0 0 !important;
             vertical-align: middle !important;
+        }
+
+        .room-msg-theme-bubble .room-msg-inline-action {
+            display: inline-flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            width: 22px !important;
+            height: 22px !important;
+            min-width: 22px !important;
+            padding: 0 !important;
+            margin: 0 0 8px 6px !important;
+            align-self: flex-end !important;
+            float: none !important;
+            border-radius: 999px !important;
+            border: 1px solid rgba(240, 68, 82, 0.16) !important;
+            background: rgba(255, 255, 255, 0.96) !important;
+            color: #e23b48 !important;
+            box-shadow: 0 6px 14px rgba(15, 23, 42, 0.12) !important;
+            cursor: pointer !important;
+            text-decoration: none !important;
+        }
+
+        .room-msg-theme-bubble .room-msg-inline-action::before {
+            font-size: 11px !important;
+            line-height: 1 !important;
+        }
+
+        .room-msg-theme-bubble .room-msg-inline-action-room-reply,
+        .room-msg-theme-bubble .room-msg-inline-action-reply {
+            border-color: rgba(59, 130, 246, 0.16) !important;
+            color: #2563eb !important;
+        }
+
+        .room-msg-theme-bubble .room-msg-inline-action:hover {
+            transform: translateY(-1px);
         }
 
         :root {
