@@ -1559,45 +1559,237 @@ function createCarromGame(roomId, starterTopic) {
     };
 }
 
-function getCarromSpectatorsCount(game) {
+const CARROM_ROOM_LOCK_TTL_MS = Math.max(800, parseInt(process.env.CARROM_ROOM_LOCK_TTL_MS || "4000", 10) || 4000);
+const CARROM_ROOM_LOCK_WAIT_MS = Math.max(300, parseInt(process.env.CARROM_ROOM_LOCK_WAIT_MS || "2200", 10) || 2200);
+const CARROM_ROOM_LOCK_POLL_MS = Math.max(20, parseInt(process.env.CARROM_ROOM_LOCK_POLL_MS || "60", 10) || 60);
+const LocalCarromRoomLocks = new Map();
+
+function getCarromRoomLockKey(roomId) {
+    return getSharedStateKey("carrom_lock", String(roomId || "").trim());
+}
+
+function waitForCarromLock(ms) {
+    return new Promise((resolve) => setTimeout(resolve, Math.max(10, parseInt(ms, 10) || 10)));
+}
+
+async function acquireCarromRoomLock(roomId) {
+    const safeRoomId = String(roomId || "").trim();
+    if (!safeRoomId) {
+        return null;
+    }
+    const token = [
+        process.pid,
+        DISTRIBUTED_PRESENCE_BOOT_ID || "local",
+        Date.now(),
+        Math.random().toString(36).slice(2)
+    ].join(":");
+    const deadline = Date.now() + CARROM_ROOM_LOCK_WAIT_MS;
+    while (Date.now() <= deadline) {
+        if (SharedStateRedisClient) {
+            try {
+                const locked = await SharedStateRedisClient.set(
+                    getCarromRoomLockKey(safeRoomId),
+                    token,
+                    { NX: true, PX: CARROM_ROOM_LOCK_TTL_MS }
+                );
+                if (locked === "OK" || locked === true) {
+                    return {
+                        roomId: safeRoomId,
+                        token: token,
+                        shared: true
+                    };
+                }
+            } catch (error) {}
+        } else {
+            const current = LocalCarromRoomLocks.get(safeRoomId);
+            if (!current || current.expiresAt <= Date.now()) {
+                LocalCarromRoomLocks.set(safeRoomId, {
+                    token: token,
+                    expiresAt: Date.now() + CARROM_ROOM_LOCK_TTL_MS
+                });
+                return {
+                    roomId: safeRoomId,
+                    token: token,
+                    shared: false
+                };
+            }
+        }
+        await waitForCarromLock(CARROM_ROOM_LOCK_POLL_MS + Math.floor(Math.random() * 18));
+    }
+    throw new Error("carrom_room_lock_timeout:" + safeRoomId);
+}
+
+async function releaseCarromRoomLock(lockHandle) {
+    if (!lockHandle || !lockHandle.roomId) {
+        return false;
+    }
+    if (lockHandle.shared && SharedStateRedisClient) {
+        try {
+            const key = getCarromRoomLockKey(lockHandle.roomId);
+            const currentValue = await SharedStateRedisClient.get(key);
+            if (String(currentValue || "") === String(lockHandle.token || "")) {
+                await SharedStateRedisClient.del(key);
+                return true;
+            }
+        } catch (error) {}
+        return false;
+    }
+    const currentLocal = LocalCarromRoomLocks.get(lockHandle.roomId);
+    if (currentLocal && String(currentLocal.token || "") === String(lockHandle.token || "")) {
+        LocalCarromRoomLocks.delete(lockHandle.roomId);
+        return true;
+    }
+    return false;
+}
+
+async function withCarromRoomLock(roomId, handler) {
+    const lockHandle = await acquireCarromRoomLock(roomId);
+    try {
+        return await handler();
+    } finally {
+        await releaseCarromRoomLock(lockHandle).catch(() => {});
+    }
+}
+
+async function getCarromPlayerRuntimeMeta(player) {
+    if (!player) {
+        return null;
+    }
+    const safeSocketId = String(player.socketId || player.userId || "").trim();
+    if (!safeSocketId) {
+        return null;
+    }
+    const liveUser = getSocketUserSnapshot(safeSocketId);
+    if (liveUser && liveUser.offline !== true) {
+        return buildUserSessionMeta(liveUser);
+    }
+    const presenceMeta = await getDistributedPresenceMeta(safeSocketId);
+    if (!presenceMeta || presenceMeta.offline === true || (parseInt(presenceMeta.stat, 10) || 0) === 3) {
+        return null;
+    }
+    const sessionMeta = await getDistributedUserSessionMeta(safeSocketId);
+    if (sessionMeta && sessionMeta.offline !== true) {
+        return Object.assign({}, sessionMeta, {
+            id: safeSocketId,
+            roomid: presenceMeta.roomid == null ? sessionMeta.roomid : presenceMeta.roomid,
+            topic: sessionMeta.topic || presenceMeta.topic || "",
+            pic: sessionMeta.pic || presenceMeta.pic || "pic.png"
+        });
+    }
+    return {
+        id: safeSocketId,
+        roomid: presenceMeta.roomid == null ? null : String(presenceMeta.roomid),
+        topic: String(presenceMeta.topic || ""),
+        pic: String(presenceMeta.pic || "pic.png"),
+        offline: false
+    };
+}
+
+async function getCarromSpectatorsCount(game) {
     if (!game || !game.roomId) {
         return 0;
     }
-    const roomMembers = io.sockets.adapter.rooms.get(game.roomId);
-    const roomCount = roomMembers ? roomMembers.size : 0;
+    let roomCount = 0;
+    try {
+        const rows = await getPresenceRowsSnapshot();
+        if (Array.isArray(rows)) {
+            roomCount = rows.reduce((count, row) => {
+                if (!row || !row.id) {
+                    return count;
+                }
+                const rowRoomId = row.roomid == null || row.roomid === ""
+                    ? (row.idroom == null || row.idroom === "" ? "" : String(row.idroom))
+                    : String(row.roomid);
+                if (rowRoomId !== String(game.roomId || "")) {
+                    return count;
+                }
+                if (row.offline === true || (parseInt(row.stat, 10) || 0) === 3) {
+                    return count;
+                }
+                if (String(row.islogin || "") === "بوت") {
+                    return count;
+                }
+                return count + 1;
+            }, 0);
+        }
+    } catch (error) {}
+    if (!roomCount) {
+        const roomMembers = io.sockets.adapter.rooms.get(game.roomId);
+        roomCount = roomMembers ? roomMembers.size : 0;
+    }
     const seated = Array.isArray(game.players) ? game.players.length : 0;
     return Math.max(0, roomCount - seated);
 }
 
-function pruneCarromPlayers(game) {
+async function pruneCarromPlayers(game) {
     if (!game || !Array.isArray(game.players)) {
-        return;
+        return false;
     }
-    game.players = game.players.filter((player) => {
-        if (!player || !player.socketId) {
-            return false;
+    const previousSignature = JSON.stringify((game.players || []).map((player) => ({
+        seat: parseInt(player && player.seat, 10) || 0,
+        socketId: String(player && player.socketId || ""),
+        userId: String(player && player.userId || ""),
+        topic: String(player && player.topic || ""),
+        pic: String(player && player.pic || "pic.png")
+    })));
+    const roomId = String(game.roomId || "").trim();
+    const nextPlayers = [];
+    for (let i = 0; i < game.players.length; i += 1) {
+        const player = game.players[i];
+        const runtimeMeta = await getCarromPlayerRuntimeMeta(player);
+        if (!runtimeMeta) {
+            continue;
         }
-        const liveUser = UserInfo[player.socketId];
-        if (!liveUser) {
-            return false;
+        const currentRoomId = String(runtimeMeta.roomid || "").trim();
+        if (!roomId || currentRoomId !== roomId) {
+            continue;
         }
-        if (String(liveUser.idroom || "") !== String(game.roomId || "")) {
-            return false;
+        nextPlayers.push({
+            seat: parseInt(player && player.seat, 10) || 0,
+            socketId: String(runtimeMeta.id || player.socketId || player.userId || ""),
+            userId: String(runtimeMeta.id || player.userId || player.socketId || ""),
+            topic: String(runtimeMeta.topic || player.topic || ""),
+            pic: String(runtimeMeta.pic || player.pic || "pic.png")
+        });
+    }
+    nextPlayers.sort((a, b) => (parseInt(a.seat, 10) || 0) - (parseInt(b.seat, 10) || 0));
+    const dedupedPlayers = [];
+    const usedSeats = new Set();
+    const usedSockets = new Set();
+    for (let i = 0; i < nextPlayers.length; i += 1) {
+        const player = nextPlayers[i];
+        const seatNum = parseInt(player.seat, 10) || 0;
+        const socketKey = String(player.socketId || "");
+        if (usedSeats.has(seatNum) || (socketKey && usedSockets.has(socketKey))) {
+            continue;
         }
-        player.topic = String(liveUser.topic || player.topic || "");
-        player.pic = String(liveUser.pic || player.pic || "pic.png");
-        player.userId = String(liveUser.id || player.userId || player.socketId);
-        return true;
-    });
-    game.players.sort((a, b) => (parseInt(a.seat, 10) || 0) - (parseInt(b.seat, 10) || 0));
+        usedSeats.add(seatNum);
+        if (socketKey) {
+            usedSockets.add(socketKey);
+        }
+        dedupedPlayers.push(player);
+    }
+    game.players = dedupedPlayers;
     if (game.players.length < 2 && game.status === "active") {
         game.status = "waiting";
         game.shotInProgress = false;
         game.lastActionText = "تم إيقاف الدور مؤقتًا حتى يكتمل اللاعبان من جديد.";
     }
     if (getCarromSeatPlayer(game, game.turnSeat) == null) {
-        game.turnSeat = getCarromSeatPlayer(game, 0) ? 0 : 1;
+        game.turnSeat = getCarromSeatPlayer(game, 0) ? 0 : (getCarromSeatPlayer(game, 1) ? 1 : 0);
     }
+    const nextSignature = JSON.stringify((game.players || []).map((player) => ({
+        seat: parseInt(player && player.seat, 10) || 0,
+        socketId: String(player && player.socketId || ""),
+        userId: String(player && player.userId || ""),
+        topic: String(player && player.topic || ""),
+        pic: String(player && player.pic || "pic.png")
+    })));
+    const changed = previousSignature !== nextSignature;
+    if (changed) {
+        game.updatedAt = Date.now();
+    }
+    return changed;
 }
 
 function getCarromSeatPlayer(game, seat) {
@@ -1614,11 +1806,11 @@ function getCarromSeatPlayer(game, seat) {
     return null;
 }
 
-function buildCarromPublicState(game) {
+async function buildCarromPublicState(game) {
     if (!game) {
         return null;
     }
-    pruneCarromPlayers(game);
+    await pruneCarromPlayers(game);
     return {
         roomId: game.roomId,
         status: game.status,
@@ -1632,7 +1824,7 @@ function buildCarromPublicState(game) {
             topic: String(player.topic || ""),
             pic: String(player.pic || "pic.png")
         })),
-        spectators: getCarromSpectatorsCount(game),
+        spectators: await getCarromSpectatorsCount(game),
         shotInProgress: !!game.shotInProgress,
         winnerSeat: game.winnerSeat === null ? null : (parseInt(game.winnerSeat, 10) || 0),
         winnerTopic: String(game.winnerTopic || ""),
@@ -1719,8 +1911,8 @@ async function deleteCarromGame(roomId) {
     return sharedStateDel("carrom", safeRoomId);
 }
 
-function emitCarromState(game, targetSocket) {
-    const payload = buildCarromPublicState(game);
+async function emitCarromState(game, targetSocket) {
+    const payload = await buildCarromPublicState(game);
     if (!payload) {
         return;
     }
@@ -1757,33 +1949,38 @@ function emitCarromPreview(roomId, payload, exceptSocketId) {
 }
 
 async function startOrResetCarromGame(roomId, starterTopic, isReset) {
-    const key = getCarromGameKey(roomId);
-    const game = (await loadCarromGame(roomId)) || CarromGames[key] || createCarromGame(roomId, starterTopic);
-    game.pieces = createCarromInitialPieces();
-    game.scores = [0, 0];
-    game.turnSeat = 0;
-    game.shotInProgress = false;
-    game.winnerSeat = null;
-    game.winnerTopic = "";
-    game.status = game.players.length >= 2 ? "active" : "waiting";
-    game.lastActionText = (isReset ? "تمت إعادة" : "تم بدء") + " لعبة الكيرم بواسطة " + String(starterTopic || "");
-    game.updatedAt = Date.now();
-    CarromGames[key] = game;
-    await saveCarromGame(game);
-    emitCarromNotice(roomId, game.lastActionText);
-    emitCarromState(game);
-    return game;
+    return withCarromRoomLock(roomId, async function () {
+        const key = getCarromGameKey(roomId);
+        const game = (await loadCarromGame(roomId)) || CarromGames[key] || createCarromGame(roomId, starterTopic);
+        await pruneCarromPlayers(game);
+        game.pieces = createCarromInitialPieces();
+        game.scores = [0, 0];
+        game.turnSeat = 0;
+        game.shotInProgress = false;
+        game.winnerSeat = null;
+        game.winnerTopic = "";
+        game.status = game.players.length >= 2 ? "active" : "waiting";
+        game.lastActionText = (isReset ? "تمت إعادة" : "تم بدء") + " لعبة الكيرم بواسطة " + String(starterTopic || "");
+        game.updatedAt = Date.now();
+        CarromGames[key] = game;
+        await saveCarromGame(game);
+        emitCarromNotice(roomId, game.lastActionText);
+        await emitCarromState(game);
+        return game;
+    });
 }
 
 async function stopCarromGame(roomId, stopMessage) {
-    const game = await loadCarromGame(roomId);
-    if (!game) {
-        return;
-    }
-    await deleteCarromGame(roomId);
-    emitCarromPreview(roomId, { active: false });
-    io.to(roomId).emit("msg", { cmd: "carrom_state", data: { roomId: roomId, status: "stopped", players: [], scores: [0, 0], spectators: 0, pieces: [], lastActionText: stopMessage || "تم إيقاف لعبة الكيرم", updatedAt: Date.now() } });
-    emitCarromNotice(roomId, stopMessage || "تم إيقاف لعبة الكيرم");
+    return withCarromRoomLock(roomId, async function () {
+        const game = await loadCarromGame(roomId);
+        if (!game) {
+            return;
+        }
+        await deleteCarromGame(roomId);
+        emitCarromPreview(roomId, { active: false });
+        io.to(roomId).emit("msg", { cmd: "carrom_state", data: { roomId: roomId, status: "stopped", players: [], scores: [0, 0], spectators: 0, pieces: [], lastActionText: stopMessage || "تم إيقاف لعبة الكيرم", updatedAt: Date.now() } });
+        emitCarromNotice(roomId, stopMessage || "تم إيقاف لعبة الكيرم");
+    });
 }
 
 function carromClamp(value, min, max) {
@@ -1841,16 +2038,18 @@ async function removeUserFromCarromGames(userId, roomId) {
         candidateRoomIds.add(String((CarromGames[key] || {}).roomId || key.replace(/^room:/, "")));
     }
     for (const roomKey of candidateRoomIds) {
-        const game = await loadCarromGame(roomKey);
-        if (!game) {
-            continue;
-        }
-        emitCarromPreview(game.roomId, { active: false, userId: String(userId || "") }, userId);
-        if (leaveCarromSeatByUser(game, userId)) {
-            game.lastActionText = "غادر أحد اللاعبين الطاولة.";
-            await saveCarromGame(game);
-            emitCarromState(game);
-        }
+        await withCarromRoomLock(roomKey, async function () {
+            const game = await loadCarromGame(roomKey);
+            if (!game) {
+                return;
+            }
+            emitCarromPreview(game.roomId, { active: false, userId: String(userId || "") }, userId);
+            if (leaveCarromSeatByUser(game, userId)) {
+                game.lastActionText = "غادر أحد اللاعبين الطاولة.";
+                await saveCarromGame(game);
+                await emitCarromState(game);
+            }
+        }).catch(() => {});
     }
 }
 
@@ -17273,55 +17472,65 @@ io.on("connection", function (socket) {
                 socket.emit("msg", { cmd: "carrom_notice", data: { roomId: roomId, message: "لا توجد لعبة كيرم مفعلة في هذه الغرفة بعد." } });
                 return;
             }
-            emitCarromState(game, socket);
+            await emitCarromState(game, socket);
         } else if (data.cmd == "carrom_join") {
             if (!UserInfo[socket.id]) {
                 return;
             }
             const roomId = String((data.data && data.data.roomId) || UserInfo[socket.id].idroom || "").trim();
-            const game = await loadCarromGame(roomId);
-            if (!game) {
-                socket.emit("msg", { cmd: "carrom_notice", data: { roomId: roomId, message: "ابدأ اللعبة أولاً ثم انضم إلى أحد المقعدين." } });
-                return;
-            }
             if (String(UserInfo[socket.id].idroom || "") !== roomId) {
                 socket.emit("msg", { cmd: "carrom_notice", data: { roomId: roomId, message: "يجب أن تكون داخل نفس الغرفة للانضمام." } });
                 return;
             }
-            const seat = Math.max(0, Math.min(1, parseInt(data.data && data.data.seat, 10) || 0));
-            pruneCarromPlayers(game);
-            const currentSeatPlayer = getCarromSeatPlayer(game, seat);
-            const requesterId = String(UserInfo[socket.id].id || socket.id);
-            if (currentSeatPlayer && String(currentSeatPlayer.userId || "") !== requesterId) {
-                socket.emit("msg", { cmd: "carrom_notice", data: { roomId: roomId, message: "هذا المقعد مشغول حاليًا ولا يمكن استبدال صاحبه." } });
-                emitCarromState(game, socket);
-                return;
-            }
-            const myCurrentSeat = (game.players || []).find((entry) => String(entry.userId || "") === requesterId);
-            if (myCurrentSeat && (parseInt(myCurrentSeat.seat, 10) || 0) === seat) {
-                socket.emit("msg", { cmd: "carrom_notice", data: { roomId: roomId, message: "أنت جالس بالفعل على هذا المقعد." } });
-                emitCarromState(game, socket);
-                return;
-            }
-            addOrReplaceCarromPlayer(game, seat, socket.id, UserInfo[socket.id]);
-            game.lastActionText = UserInfo[socket.id].topic + " جلس على المقعد " + (seat + 1) + ".";
-            await saveCarromGame(game);
-            emitCarromState(game);
+            await withCarromRoomLock(roomId, async function () {
+                const game = await loadCarromGame(roomId);
+                if (!game) {
+                    socket.emit("msg", { cmd: "carrom_notice", data: { roomId: roomId, message: "ابدأ اللعبة أولاً ثم انضم إلى أحد المقعدين." } });
+                    return;
+                }
+                const seat = Math.max(0, Math.min(1, parseInt(data.data && data.data.seat, 10) || 0));
+                const pruned = await pruneCarromPlayers(game);
+                if (pruned) {
+                    await saveCarromGame(game);
+                }
+                const currentSeatPlayer = getCarromSeatPlayer(game, seat);
+                const requesterId = String(UserInfo[socket.id].id || socket.id);
+                if (currentSeatPlayer && String(currentSeatPlayer.userId || "") !== requesterId) {
+                    socket.emit("msg", { cmd: "carrom_notice", data: { roomId: roomId, message: "هذا المقعد مشغول حاليًا ولا يمكن استبدال صاحبه." } });
+                    await emitCarromState(game, socket);
+                    return;
+                }
+                const myCurrentSeat = (game.players || []).find((entry) => String(entry.userId || "") === requesterId);
+                if (myCurrentSeat && (parseInt(myCurrentSeat.seat, 10) || 0) === seat) {
+                    socket.emit("msg", { cmd: "carrom_notice", data: { roomId: roomId, message: "أنت جالس بالفعل على هذا المقعد." } });
+                    await emitCarromState(game, socket);
+                    return;
+                }
+                addOrReplaceCarromPlayer(game, seat, socket.id, UserInfo[socket.id]);
+                game.lastActionText = UserInfo[socket.id].topic + " جلس على المقعد " + (seat + 1) + ".";
+                await saveCarromGame(game);
+                await emitCarromState(game);
+            });
         } else if (data.cmd == "carrom_leave") {
             if (!UserInfo[socket.id]) {
                 return;
             }
             const roomId = String((data.data && data.data.roomId) || UserInfo[socket.id].idroom || "").trim();
-            const game = await loadCarromGame(roomId);
-            if (!game) {
-                return;
-            }
-            emitCarromPreview(roomId, { active: false, userId: String(UserInfo[socket.id].id || socket.id) }, socket.id);
-            if (leaveCarromSeatByUser(game, UserInfo[socket.id].id)) {
-                game.lastActionText = UserInfo[socket.id].topic + " غادر مقعد لعبة الكيرم.";
-                await saveCarromGame(game);
-                emitCarromState(game);
-            }
+            await withCarromRoomLock(roomId, async function () {
+                const game = await loadCarromGame(roomId);
+                if (!game) {
+                    return;
+                }
+                emitCarromPreview(roomId, { active: false, userId: String(UserInfo[socket.id].id || socket.id) }, socket.id);
+                if (await pruneCarromPlayers(game)) {
+                    await saveCarromGame(game);
+                }
+                if (leaveCarromSeatByUser(game, UserInfo[socket.id].id)) {
+                    game.lastActionText = UserInfo[socket.id].topic + " غادر مقعد لعبة الكيرم.";
+                    await saveCarromGame(game);
+                    await emitCarromState(game);
+                }
+            });
         } else if (data.cmd == "carrom_preview") {
             if (!UserInfo[socket.id]) {
                 return;
@@ -17331,7 +17540,7 @@ io.on("connection", function (socket) {
             if (!game) {
                 return;
             }
-            pruneCarromPlayers(game);
+            await pruneCarromPlayers(game);
             if (game.status !== "active" || game.shotInProgress) {
                 emitCarromPreview(roomId, { active: false, userId: String(UserInfo[socket.id].id || socket.id) }, socket.id);
                 return;
@@ -17372,41 +17581,45 @@ io.on("connection", function (socket) {
                 return;
             }
             const roomId = String((data.data && data.data.roomId) || UserInfo[socket.id].idroom || "").trim();
-            const game = await loadCarromGame(roomId);
-            if (!game) {
-                socket.emit("msg", { cmd: "carrom_notice", data: { roomId: roomId, message: "لا توجد لعبة كيرم نشطة في هذه الغرفة." } });
-                return;
-            }
-            pruneCarromPlayers(game);
-            if (game.status !== "active") {
-                socket.emit("msg", { cmd: "carrom_notice", data: { roomId: roomId, message: "اللعبة ليست في وضع اللعب الآن." } });
-                emitCarromState(game, socket);
-                return;
-            }
-            const player = (game.players || []).find((entry) => String(entry.userId || "") === String(UserInfo[socket.id].id || socket.id));
-            if (!player) {
-                socket.emit("msg", { cmd: "carrom_notice", data: { roomId: roomId, message: "انضم إلى أحد المقعدين أولاً." } });
-                return;
-            }
-            const seat = parseInt(player.seat, 10) || 0;
-            if (seat !== (parseInt(game.turnSeat, 10) || 0)) {
-                socket.emit("msg", { cmd: "carrom_notice", data: { roomId: roomId, message: "ليس دورك الآن." } });
-                return;
-            }
-            if (game.shotInProgress) {
-                socket.emit("msg", { cmd: "carrom_notice", data: { roomId: roomId, message: "انتظر حتى تنتهي الضربة الحالية." } });
-                return;
-            }
-            emitCarromPreview(roomId, { active: false, userId: String(UserInfo[socket.id].id || socket.id) }, socket.id);
-            game.shotInProgress = true;
-            simulateCarromShot(
-                game,
-                seat,
-                data.data || {},
-                UserInfo[socket.id].topic
-            );
-            await saveCarromGame(game);
-            emitCarromState(game);
+            await withCarromRoomLock(roomId, async function () {
+                const game = await loadCarromGame(roomId);
+                if (!game) {
+                    socket.emit("msg", { cmd: "carrom_notice", data: { roomId: roomId, message: "لا توجد لعبة كيرم نشطة في هذه الغرفة." } });
+                    return;
+                }
+                if (await pruneCarromPlayers(game)) {
+                    await saveCarromGame(game);
+                }
+                if (game.status !== "active") {
+                    socket.emit("msg", { cmd: "carrom_notice", data: { roomId: roomId, message: "اللعبة ليست في وضع اللعب الآن." } });
+                    await emitCarromState(game, socket);
+                    return;
+                }
+                const player = (game.players || []).find((entry) => String(entry.userId || "") === String(UserInfo[socket.id].id || socket.id));
+                if (!player) {
+                    socket.emit("msg", { cmd: "carrom_notice", data: { roomId: roomId, message: "انضم إلى أحد المقعدين أولاً." } });
+                    return;
+                }
+                const seat = parseInt(player.seat, 10) || 0;
+                if (seat !== (parseInt(game.turnSeat, 10) || 0)) {
+                    socket.emit("msg", { cmd: "carrom_notice", data: { roomId: roomId, message: "ليس دورك الآن." } });
+                    return;
+                }
+                if (game.shotInProgress) {
+                    socket.emit("msg", { cmd: "carrom_notice", data: { roomId: roomId, message: "انتظر حتى تنتهي الضربة الحالية." } });
+                    return;
+                }
+                emitCarromPreview(roomId, { active: false, userId: String(UserInfo[socket.id].id || socket.id) }, socket.id);
+                game.shotInProgress = true;
+                simulateCarromShot(
+                    game,
+                    seat,
+                    data.data || {},
+                    UserInfo[socket.id].topic
+                );
+                await saveCarromGame(game);
+                await emitCarromState(game);
+            });
         } else if (data.cmd == "botbrb") {
             if (!UserInfo[socket.id]) {
                 return;
