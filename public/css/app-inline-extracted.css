@@ -376,11 +376,11 @@
 }
 
 .room-card-v2__pic {
-    width: 38px !important;
-    height: 38px !important;
-    min-width: 38px;
-    flex: 0 0 38px;
-    border-radius: 6px;
+    width: 58px !important;
+    height: 58px !important;
+    min-width: 58px;
+    flex: 0 0 58px;
+    border-radius: 0px;
     object-fit: cover;
     background-size: cover;
     background-position: center center;
@@ -441,7 +441,7 @@
 
 .room-card-v2 .uc {
     margin-top: 0 !important;
-    min-width: 60px;
+    min-width: 40px;
     max-width: 76px;
     flex: 0 0 auto;
     float: none !important;
@@ -451,7 +451,7 @@
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-    font-size: 11px !important;
+    font-size: 12px !important;
 }
 
 .room-card-v2 .room-lock-icon {
@@ -7006,9 +7006,9 @@ body > div.center-block.bg.dad > div > div.break.fl > img {
 
     @media (max-width: 640px) {
         .room-card-v2 .uc {
-            min-width: 66px;
+            min-width: 40px;
             max-width: 88px;
-            font-size: 11px !important;
+            font-size: 12px !important;
         }
 
         .room-message-mode-label {
