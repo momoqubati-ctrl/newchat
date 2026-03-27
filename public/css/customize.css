@@ -135,10 +135,13 @@ body.entry-split #Hchat .entry-login-tabs {
 }
 
 body.entry-split #Hchat .entry-login-pane {
+    padding: 2px 4px 6px !important;
+}
+
+body.entry-split #Hchat .entry-login-pane.active {
     display: flex !important;
     flex-direction: column !important;
     gap: 10px !important;
-    padding: 2px 4px 6px !important;
 }
 
 body.entry-split #Hchat #u1,
