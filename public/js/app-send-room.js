@@ -41,9 +41,13 @@ var roomLatencySocketProbeState = window.__roomLatencySocketProbeState || {
 };
 window.__roomMsgLatencyEntries = roomLatencyEntries;
 window.__roomLatencySocketProbeState = roomLatencySocketProbeState;
+window.__roomMessageTraceEnabled =
+    window.__roomMessageTraceEnabled === true ||
+    (typeof getUrlParameter === "function" && getUrlParameter("roomtrace") == "1");
 window.__roomMsgLatencyDebugEnabled =
-    window.__roomMsgLatencyDebugEnabled === true ||
-    (typeof getUrlParameter === "function" && getUrlParameter("debug") == "1");
+    !!window.__roomMessageTraceEnabled &&
+    (window.__roomMsgLatencyDebugEnabled === true ||
+    (typeof getUrlParameter === "function" && getUrlParameter("debug") == "1"));
 window.__roomMsgLatencyServerLogPath = window.__roomMsgLatencyServerLogPath || "tmp/room-message-latency.log";
 
 function getRoomShortcutRules() {
@@ -410,6 +414,9 @@ function attachRoomLatencySocketHooks() {
 }
 
 function startRoomLatencySocketProbeLoop() {
+    if (!window.__roomMessageTraceEnabled) {
+        return;
+    }
     if (!roomLatencySocketProbeState.watcherTimerId) {
         roomLatencySocketProbeState.watcherTimerId = setInterval(function () {
             attachRoomLatencySocketHooks();
@@ -587,6 +594,9 @@ function setRoomLatencyPanelCollapsed(collapsed) {
 }
 
 function ensureRoomLatencyPanel() {
+    if (!window.__roomMessageTraceEnabled) {
+        return false;
+    }
     if (roomLatencyPanelInitialized && $("#room-latency-panel").length) {
         return true;
     }
@@ -744,6 +754,9 @@ function getRoomLatencyMetricLabels(entry) {
 }
 
 function renderRoomLatencyPanel() {
+    if (!window.__roomMessageTraceEnabled) {
+        return false;
+    }
     if (!ensureRoomLatencyPanel()) {
         return;
     }
@@ -828,7 +841,9 @@ function clearRoomLatencyEntries() {
     roomLatencyEntries.length = 0;
     roomLatencyEntryByCid = Object.create(null);
     window.__roomMsgLatencyEntries = roomLatencyEntries;
-    renderRoomLatencyPanel();
+    if (window.__roomMessageTraceEnabled) {
+        renderRoomLatencyPanel();
+    }
 }
 
 function recordRoomMessageLatencyReceived(cid, result, item, data) {
@@ -859,6 +874,9 @@ function recordRoomMessageLatencyReceived(cid, result, item, data) {
 }
 
 function noteRoomMessageRenderComplete(cid, meta) {
+    if (!window.__roomMessageTraceEnabled) {
+        return null;
+    }
     var entry = ensureRoomLatencyEntry(cid);
     if (!entry) {
         return null;
@@ -1015,6 +1033,11 @@ function createRoomMessageTraceMeta(msg, displayMsg) {
         displayMsg: normalizeLatencyTrackedMessage(typeof displayMsg === "string" ? displayMsg : msg)
     };
     pendingRoomMsgAckOrder.push(cid);
+    if (!window.__roomMessageTraceEnabled) {
+        return {
+            _cid: cid
+        };
+    }
     return {
         _cid: cid,
         _cts: cts
@@ -1205,6 +1228,13 @@ function noteRoomMessageAck(data) {
     pendingRoomMsgAckOrder = pendingRoomMsgAckOrder.filter(function (cid) {
         return cid !== resolved.cid;
     });
+    if (!window.__roomMessageTraceEnabled) {
+        return {
+            cid: resolved.cid,
+            latency: null,
+            entry: null
+        };
+    }
     var result = buildRoomLatencyBreakdown(sentAt, data);
     window.__lastRoomMsgLatency = result;
     window.__roomMsgClockSkewDetected = !!result.clockSkewDetected;
@@ -1236,14 +1266,21 @@ function Tsend() {
     }
     var rawOutgoingMsg = toEnglishDigits(m);
     var displayOutgoingMsg = expandRoomShortcutMessageForClient(rawOutgoingMsg);
-    var traceMeta = createRoomMessageTraceMeta(rawOutgoingMsg, displayOutgoingMsg);
     var outgoingPayload = {
         msg: rawOutgoingMsg,
-        reply: isreplydone,
-        _cid: traceMeta._cid,
-        _cts: traceMeta._cts
+        reply: isreplydone
     };
-    if (shouldUseOptimisticRoomEcho(myroom)) {
+    var shouldOptimisticEcho = shouldUseOptimisticRoomEcho(myroom);
+    var traceMeta = (window.__roomMessageTraceEnabled || shouldOptimisticEcho)
+        ? createRoomMessageTraceMeta(rawOutgoingMsg, displayOutgoingMsg)
+        : null;
+    if (traceMeta && traceMeta._cid) {
+        outgoingPayload._cid = traceMeta._cid;
+    }
+    if (traceMeta && traceMeta._cts) {
+        outgoingPayload._cts = traceMeta._cts;
+    }
+    if (shouldOptimisticEcho && traceMeta) {
         renderPendingRoomLocalEcho(displayOutgoingMsg, traceMeta);
         scheduleRoomMessageSend(function () {
             send("msg", outgoingPayload);
@@ -1264,6 +1301,10 @@ window.__TsendDeferredLoader = Tsend;
 window.triggerRoomSendFromUi = triggerRoomSendFromUi;
 window.__appSendRoomReady = true;
 $(function () {
+    if (!window.__roomMessageTraceEnabled) {
+        $("#room-latency-panel").remove();
+        return;
+    }
     ensureRoomLatencyPanel();
     renderRoomLatencyPanel();
     startRoomLatencySocketProbeLoop();

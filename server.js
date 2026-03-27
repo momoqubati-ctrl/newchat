@@ -157,6 +157,7 @@ const AccountPassword1 = String(process.env.SYSTEM_ACCOUNT2_PASSWORD || Config.S
 const EVENT_LOOP_BLOCK_LOG_FILE = path.join(__dirname, "tmp", "event-loop-blocks.log");
 const EVENT_LOOP_BLOCK_LOG_THRESHOLD_MS = Math.max(100, parseInt(process.env.EVENT_LOOP_BLOCK_LOG_THRESHOLD_MS || "100", 10) || 100);
 const EVENT_LOOP_BLOCK_SCOPE_SNAPSHOT_LIMIT = Math.max(1, parseInt(process.env.EVENT_LOOP_BLOCK_SCOPE_SNAPSHOT_LIMIT || "6", 10) || 6);
+const ROOM_MESSAGE_TRACE_ENABLED = /^(1|true|yes)$/i.test(String(process.env.ROOM_MESSAGE_TRACE_ENABLED || "0"));
 const ROOM_MESSAGE_LATENCY_LOG_FILE = path.join(__dirname, "tmp", "room-message-latency.log");
 const ROOM_LATENCY_EVENT_LOOP_SAMPLE_INTERVAL_MS = 250;
 const ROOM_LATENCY_EVENT_LOOP_RESOLUTION_MS = 20;
@@ -257,7 +258,7 @@ function trackEventLoopBlockScope(label, meta, runner) {
 }
 
 function appendRoomMessageLatencyLog(entry) {
-    if (roomMessageLatencyLogInitError || !entry || !entry.cid) {
+    if (!ROOM_MESSAGE_TRACE_ENABLED || roomMessageLatencyLogInitError || !entry || !entry.cid) {
         return;
     }
     const line = JSON.stringify(Object.assign({
@@ -334,6 +335,14 @@ function startRoomLatencyEventLoopTracking() {
 }
 
 function getRoomLatencyEventLoopSnapshot() {
+    if (!ROOM_MESSAGE_TRACE_ENABLED) {
+        return {
+            lastLagMs: 0,
+            avgLagMs: 0,
+            maxLagMs: 0,
+            p95LagMs: 0
+        };
+    }
     const histogram = RoomLatencyEventLoopState.histogram;
     const histogramP95Ms = histogram ? (histogram.percentile(95) / 1000000) : null;
     const histogramMaxMs = histogram ? (histogram.max / 1000000) : null;
@@ -349,7 +358,7 @@ function getRoomLatencyEventLoopSnapshot() {
     };
 }
 
-if (!roomLatencyEventLoopInitError) {
+if (ROOM_MESSAGE_TRACE_ENABLED && !roomLatencyEventLoopInitError) {
     startRoomLatencyEventLoopTracking();
 }
 app.use(function trackEventLoopBlockHttpScope(req, res, next) {
@@ -15010,22 +15019,24 @@ io.on("connection", function (socket) {
         socket.on("gh", function (data) {
             socket.emit("msg", { k: stringGen(5), cmd: "ev", data: "if(typeof gh=='string'){gh='" + data + "';prs();}" });
         });
-        socket.on("latency_probe", function (data, callback) {
-            if (typeof callback !== "function") {
-                return;
-            }
-            const probeReceivedAt = Date.now();
-            const loopSnapshot = getRoomLatencyEventLoopSnapshot();
-            callback({
-                serverNow: Date.now(),
-                receivedAt: probeReceivedAt,
-                processedAt: Date.now(),
-                loopLagMs: loopSnapshot.lastLagMs,
-                loopAvgLagMs: loopSnapshot.avgLagMs,
-                loopMaxLagMs: loopSnapshot.maxLagMs,
-                loopP95LagMs: loopSnapshot.p95LagMs
+        if (ROOM_MESSAGE_TRACE_ENABLED) {
+            socket.on("latency_probe", function (data, callback) {
+                if (typeof callback !== "function") {
+                    return;
+                }
+                const probeReceivedAt = Date.now();
+                const loopSnapshot = getRoomLatencyEventLoopSnapshot();
+                callback({
+                    serverNow: Date.now(),
+                    receivedAt: probeReceivedAt,
+                    processedAt: Date.now(),
+                    loopLagMs: loopSnapshot.lastLagMs,
+                    loopAvgLagMs: loopSnapshot.avgLagMs,
+                    loopMaxLagMs: loopSnapshot.maxLagMs,
+                    loopP95LagMs: loopSnapshot.p95LagMs
+                });
             });
-        });
+        }
     } catch (error) {
        console.log(error) ;
     }
@@ -18179,9 +18190,8 @@ io.on("connection", function (socket) {
                             const roomServerReceivedAt = Date.now();
                             const roomExpandedMsg = ektisara(roomRawMsg);
                             const roomFinalMsg = roomExpandedMsg || roomRawMsg.split("<").join("&#x3C;");
-                            const roomClientSentAt = data.data._cts || 0;
+                            const roomClientSentAt = ROOM_MESSAGE_TRACE_ENABLED ? (data.data._cts || 0) : 0;
                             const roomServerBroadcastAt = Date.now();
-                            const roomLoopSnapshot = getRoomLatencyEventLoopSnapshot();
                             const roomPayload = {
                                 bg: senderBase.bg,
                                 mi: idmsg,
@@ -18194,34 +18204,42 @@ io.on("connection", function (socket) {
                                 topic: senderBase.topic,
                                 ucol: senderBase.ucol
                             };
-                            const roomSenderPayload = Object.assign({}, roomPayload, {
-                                _cid: data.data._cid || "",
-                                _cts: roomClientSentAt,
-                                _srt: roomServerReceivedAt,
-                                _sts: roomServerBroadcastAt,
-                                _ell: roomLoopSnapshot.lastLagMs,
-                                _elp: roomLoopSnapshot.p95LagMs || 0
-                            });
-                            emitSocketMessage(socket, "msg", roomSenderPayload);
-                            emitSocketMessage(socket.to(senderRoomId), "msg", roomPayload);
+                            const senderCid = String(data.data._cid || "");
+                            if (ROOM_MESSAGE_TRACE_ENABLED || senderCid) {
+                                const roomSenderPayload = Object.assign({}, roomPayload, senderCid ? {
+                                    _cid: senderCid
+                                } : {});
+                                if (ROOM_MESSAGE_TRACE_ENABLED) {
+                                    const roomLoopSnapshot = getRoomLatencyEventLoopSnapshot();
+                                    roomSenderPayload._cts = roomClientSentAt;
+                                    roomSenderPayload._srt = roomServerReceivedAt;
+                                    roomSenderPayload._sts = roomServerBroadcastAt;
+                                    roomSenderPayload._ell = roomLoopSnapshot.lastLagMs;
+                                    roomSenderPayload._elp = roomLoopSnapshot.p95LagMs || 0;
+                                    appendRoomMessageLatencyLog({
+                                        cid: roomSenderPayload._cid,
+                                        roomId: senderRoomId,
+                                        uid: senderBase.uid,
+                                        topic: String(senderBase.topic || ""),
+                                        clientSentAt: roomClientSentAt || null,
+                                        serverReceivedAt: roomServerReceivedAt,
+                                        serverBroadcastAt: roomServerBroadcastAt,
+                                        clientToServerMs: roomClientSentAt ? roomServerReceivedAt - roomClientSentAt : null,
+                                        serverProcessingMs: roomServerBroadcastAt - roomServerReceivedAt,
+                                        eventLoopLagMs: roomLoopSnapshot.lastLagMs,
+                                        eventLoopAvgLagMs: roomLoopSnapshot.avgLagMs,
+                                        eventLoopMaxLagMs: roomLoopSnapshot.maxLagMs,
+                                        eventLoopP95LagMs: roomLoopSnapshot.p95LagMs,
+                                        msgLength: roomRawMsg.length,
+                                        msgPreview: String(roomRawMsg || "").replace(/\s+/g, " ").trim().slice(0, 140)
+                                    });
+                                }
+                                emitSocketMessage(socket, "msg", roomSenderPayload);
+                                emitSocketMessage(socket.to(senderRoomId), "msg", roomPayload);
+                            } else {
+                                emitSocketMessage(io.to(senderRoomId), "msg", roomPayload);
+                            }
                             queueRecentChatMessageCache("room", senderRoomId, roomPayload);
-                            appendRoomMessageLatencyLog({
-                                cid: roomSenderPayload._cid,
-                                roomId: senderRoomId,
-                                uid: senderBase.uid,
-                                topic: String(senderBase.topic || ""),
-                                clientSentAt: roomClientSentAt || null,
-                                serverReceivedAt: roomServerReceivedAt,
-                                serverBroadcastAt: roomServerBroadcastAt,
-                                clientToServerMs: roomClientSentAt ? roomServerReceivedAt - roomClientSentAt : null,
-                                serverProcessingMs: roomServerBroadcastAt - roomServerReceivedAt,
-                                eventLoopLagMs: roomLoopSnapshot.lastLagMs,
-                                eventLoopAvgLagMs: roomLoopSnapshot.avgLagMs,
-                                eventLoopMaxLagMs: roomLoopSnapshot.maxLagMs,
-                                eventLoopP95LagMs: roomLoopSnapshot.p95LagMs,
-                                msgLength: roomRawMsg.length,
-                                msgPreview: String(roomRawMsg || "").replace(/\s+/g, " ").trim().slice(0, 140)
-                            });
                             const mentionTargetIdreg = incomingRoomMsg.includes("@")
                                 ? String((incomingRoomMsg.split("@")[1] || "").split(" ")[0] || "").trim()
                                 : "";
