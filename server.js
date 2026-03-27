@@ -154,8 +154,11 @@ const AccountPassword = String(process.env.SYSTEM_ACCOUNT_PASSWORD || Config.Sys
 const AccountUserName1 = String(process.env.SYSTEM_ACCOUNT2_USERNAME || Config.SystemAccountUserName1 || "").trim();
 const AccountPassword1 = String(process.env.SYSTEM_ACCOUNT2_PASSWORD || Config.SystemAccountPassword1 || "").trim();
 const ROOM_MESSAGE_LATENCY_LOG_FILE = path.join(__dirname, "tmp", "room-message-latency.log");
+const ROOM_LATENCY_EVENT_LOOP_SAMPLE_INTERVAL_MS = 250;
+const ROOM_LATENCY_EVENT_LOOP_RESOLUTION_MS = 20;
 let roomMessageLatencyLogInitError = false;
 let roomMessageLatencyLogWriteError = false;
+let roomLatencyEventLoopInitError = false;
 try {
     fs.mkdirSync(path.dirname(ROOM_MESSAGE_LATENCY_LOG_FILE), {
         recursive: true
@@ -178,6 +181,68 @@ function appendRoomMessageLatencyLog(entry) {
             console.error("[room-message-latency] failed to append log", error);
         }
     });
+}
+
+const RoomLatencyEventLoopState = {
+    histogram: null,
+    timer: null,
+    lastLagMs: 0,
+    avgLagMs: 0,
+    maxLagMs: 0,
+    sampleCount: 0
+};
+
+function startRoomLatencyEventLoopTracking() {
+    try {
+        RoomLatencyEventLoopState.histogram = monitorEventLoopDelay({
+            resolution: ROOM_LATENCY_EVENT_LOOP_RESOLUTION_MS
+        });
+        RoomLatencyEventLoopState.histogram.enable();
+    } catch (error) {
+        roomLatencyEventLoopInitError = true;
+        console.error("[room-message-latency] failed to enable event loop histogram", error);
+    }
+    let expectedAt = Date.now() + ROOM_LATENCY_EVENT_LOOP_SAMPLE_INTERVAL_MS;
+    RoomLatencyEventLoopState.timer = setInterval(function () {
+        const now = Date.now();
+        let lagMs = Math.max(0, now - expectedAt);
+        if (lagMs > ROOM_LATENCY_EVENT_LOOP_SAMPLE_INTERVAL_MS * 8) {
+            lagMs = ROOM_LATENCY_EVENT_LOOP_SAMPLE_INTERVAL_MS * 8;
+        }
+        RoomLatencyEventLoopState.lastLagMs = lagMs;
+        RoomLatencyEventLoopState.sampleCount += 1;
+        RoomLatencyEventLoopState.avgLagMs += (lagMs - RoomLatencyEventLoopState.avgLagMs) / RoomLatencyEventLoopState.sampleCount;
+        if (lagMs > RoomLatencyEventLoopState.maxLagMs) {
+            RoomLatencyEventLoopState.maxLagMs = lagMs;
+        }
+        expectedAt += ROOM_LATENCY_EVENT_LOOP_SAMPLE_INTERVAL_MS;
+        if (now - expectedAt > ROOM_LATENCY_EVENT_LOOP_SAMPLE_INTERVAL_MS * 4) {
+            expectedAt = now + ROOM_LATENCY_EVENT_LOOP_SAMPLE_INTERVAL_MS;
+        }
+    }, ROOM_LATENCY_EVENT_LOOP_SAMPLE_INTERVAL_MS);
+    if (RoomLatencyEventLoopState.timer && RoomLatencyEventLoopState.timer.unref) {
+        RoomLatencyEventLoopState.timer.unref();
+    }
+}
+
+function getRoomLatencyEventLoopSnapshot() {
+    const histogram = RoomLatencyEventLoopState.histogram;
+    const histogramP95Ms = histogram ? (histogram.percentile(95) / 1000000) : null;
+    const histogramMaxMs = histogram ? (histogram.max / 1000000) : null;
+    const maxLagMs = Math.max(
+        Number(RoomLatencyEventLoopState.maxLagMs || 0),
+        Number(histogramMaxMs || 0)
+    );
+    return {
+        lastLagMs: Math.max(0, Math.round(RoomLatencyEventLoopState.lastLagMs || 0)),
+        avgLagMs: Math.max(0, Math.round(RoomLatencyEventLoopState.avgLagMs || 0)),
+        maxLagMs: Math.max(0, Math.round(maxLagMs || 0)),
+        p95LagMs: histogramP95Ms == null ? null : Math.max(0, Math.round(histogramP95Ms))
+    };
+}
+
+if (!roomLatencyEventLoopInitError) {
+    startRoomLatencyEventLoopTracking();
 }
 var isVPN = false;
 var istime;
@@ -14782,6 +14847,22 @@ io.on("connection", function (socket) {
         socket.on("gh", function (data) {
             socket.emit("msg", { k: stringGen(5), cmd: "ev", data: "if(typeof gh=='string'){gh='" + data + "';prs();}" });
         });
+        socket.on("latency_probe", function (data, callback) {
+            if (typeof callback !== "function") {
+                return;
+            }
+            const probeReceivedAt = Date.now();
+            const loopSnapshot = getRoomLatencyEventLoopSnapshot();
+            callback({
+                serverNow: Date.now(),
+                receivedAt: probeReceivedAt,
+                processedAt: Date.now(),
+                loopLagMs: loopSnapshot.lastLagMs,
+                loopAvgLagMs: loopSnapshot.avgLagMs,
+                loopMaxLagMs: loopSnapshot.maxLagMs,
+                loopP95LagMs: loopSnapshot.p95LagMs
+            });
+        });
     } catch (error) {
        console.log(error) ;
     }
@@ -17937,6 +18018,7 @@ io.on("connection", function (socket) {
                             const roomFinalMsg = roomExpandedMsg || roomRawMsg.split("<").join("&#x3C;");
                             const roomClientSentAt = data.data._cts || 0;
                             const roomServerBroadcastAt = Date.now();
+                            const roomLoopSnapshot = getRoomLatencyEventLoopSnapshot();
                             const roomPayload = {
                                 bg: senderBase.bg,
                                 mi: idmsg,
@@ -17944,6 +18026,10 @@ io.on("connection", function (socket) {
                                 _cts: roomClientSentAt,
                                 _srt: roomServerReceivedAt,
                                 _sts: roomServerBroadcastAt,
+                                _ell: roomLoopSnapshot.lastLagMs,
+                                _ela: roomLoopSnapshot.avgLagMs,
+                                _elx: roomLoopSnapshot.maxLagMs,
+                                _elp: roomLoopSnapshot.p95LagMs || 0,
                                 t: roomServerBroadcastAt,
                                 reply: Config.Reply ? data.data.reply : null,
                                 mcol: senderBase.mcol,
@@ -17965,6 +18051,10 @@ io.on("connection", function (socket) {
                                 serverBroadcastAt: roomServerBroadcastAt,
                                 clientToServerMs: roomClientSentAt ? roomServerReceivedAt - roomClientSentAt : null,
                                 serverProcessingMs: roomServerBroadcastAt - roomServerReceivedAt,
+                                eventLoopLagMs: roomLoopSnapshot.lastLagMs,
+                                eventLoopAvgLagMs: roomLoopSnapshot.avgLagMs,
+                                eventLoopMaxLagMs: roomLoopSnapshot.maxLagMs,
+                                eventLoopP95LagMs: roomLoopSnapshot.p95LagMs,
                                 msgLength: roomRawMsg.length,
                                 msgPreview: String(roomRawMsg || "").replace(/\s+/g, " ").trim().slice(0, 140)
                             });

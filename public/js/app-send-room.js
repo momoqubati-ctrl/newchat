@@ -5,6 +5,8 @@ var ROOM_LATENCY_COMPONENT_TOLERANCE_MS = 50;
 var ROOM_LATENCY_HISTORY_LIMIT = 60;
 var ROOM_LATENCY_PANEL_MAX_ROWS = 12;
 var ROOM_LATENCY_PANEL_COLLAPSED_STORAGE_KEY = "room-msg-latency-panel-collapsed";
+var ROOM_LATENCY_SOCKET_PROBE_INTERVAL_MS = 5000;
+var ROOM_LATENCY_SOCKET_PROBE_TIMEOUT_MS = 8000;
 var ROOM_LOCAL_PENDING_NOTE_DELAY_MS = 3000;
 var ROOM_SHORTCUT_EXPANSION_CACHE_MAX = 200;
 var roomShortcutRulesSource = null;
@@ -16,7 +18,29 @@ var roomSendTouchGuardUntil = 0;
 var roomLatencyEntries = window.__roomMsgLatencyEntries || [];
 var roomLatencyEntryByCid = Object.create(null);
 var roomLatencyPanelInitialized = false;
+var roomLatencySocketProbeState = window.__roomLatencySocketProbeState || {
+    socketRef: null,
+    watcherTimerId: 0,
+    intervalTimerId: 0,
+    timeoutTimerId: 0,
+    pending: false,
+    lastSocketPongMs: null,
+    avgSocketPongMs: null,
+    maxSocketPongMs: null,
+    socketPongCount: 0,
+    lastProbeRttMs: null,
+    avgProbeRttMs: null,
+    maxProbeRttMs: null,
+    probeCount: 0,
+    lastLoopLagMs: null,
+    lastLoopP95Ms: null,
+    lastLoopMaxMs: null,
+    lastProbeServerMs: null,
+    lastProbeAt: 0,
+    lastProbeTimedOutAt: 0
+};
 window.__roomMsgLatencyEntries = roomLatencyEntries;
+window.__roomLatencySocketProbeState = roomLatencySocketProbeState;
 window.__roomMsgLatencyDebugEnabled =
     window.__roomMsgLatencyDebugEnabled === true ||
     (typeof getUrlParameter === "function" && getUrlParameter("debug") == "1");
@@ -181,6 +205,9 @@ function logRoomMessageLatency(result) {
     if (result.serverToClientMs != null) {
         parts.push("server->client=" + result.serverToClientMs + "ms");
     }
+    if (result.eventLoopLagMs != null) {
+        parts.push("loop=" + result.eventLoopLagMs + "ms");
+    }
     console.log(parts.join(" | "), result);
 }
 
@@ -218,6 +245,179 @@ function formatRoomLatencyOffsetValue(value) {
     }
     var numeric = Math.round(Number(value));
     return (numeric > 0 ? "+" : "") + numeric + "ms";
+}
+
+function formatRoomLatencyCompactValue(value) {
+    if (value == null || value === "" || isNaN(Number(value))) {
+        return "--";
+    }
+    var numeric = Math.round(Number(value));
+    if (numeric <= 0) {
+        return "<1ms";
+    }
+    return numeric + "ms";
+}
+
+function getActiveRoomLatencySocket() {
+    if (typeof socket !== "undefined" && socket) {
+        return socket;
+    }
+    if (window.socket) {
+        return window.socket;
+    }
+    return null;
+}
+
+function updateRoomLatencyAverage(currentAvg, count, nextValue) {
+    var numeric = Number(nextValue);
+    if (!isFinite(numeric)) {
+        return currentAvg;
+    }
+    if (!count) {
+        return numeric;
+    }
+    return currentAvg + (numeric - currentAvg) / count;
+}
+
+function recordRoomLatencySocketPong(latencyMs) {
+    var numeric = Number(latencyMs);
+    if (!isFinite(numeric)) {
+        return;
+    }
+    roomLatencySocketProbeState.socketPongCount += 1;
+    roomLatencySocketProbeState.lastSocketPongMs = numeric;
+    roomLatencySocketProbeState.avgSocketPongMs = updateRoomLatencyAverage(
+        roomLatencySocketProbeState.avgSocketPongMs == null ? numeric : roomLatencySocketProbeState.avgSocketPongMs,
+        roomLatencySocketProbeState.socketPongCount,
+        numeric
+    );
+    if (roomLatencySocketProbeState.maxSocketPongMs == null || numeric > roomLatencySocketProbeState.maxSocketPongMs) {
+        roomLatencySocketProbeState.maxSocketPongMs = numeric;
+    }
+    renderRoomLatencyPanel();
+}
+
+function finalizeRoomLatencySocketProbe(result) {
+    var safeResult = result || {};
+    var rttMs = safeResult.rttMs;
+    if (rttMs != null && isFinite(Number(rttMs))) {
+        var numericRtt = Number(rttMs);
+        roomLatencySocketProbeState.probeCount += 1;
+        roomLatencySocketProbeState.lastProbeRttMs = numericRtt;
+        roomLatencySocketProbeState.avgProbeRttMs = updateRoomLatencyAverage(
+            roomLatencySocketProbeState.avgProbeRttMs == null ? numericRtt : roomLatencySocketProbeState.avgProbeRttMs,
+            roomLatencySocketProbeState.probeCount,
+            numericRtt
+        );
+        if (roomLatencySocketProbeState.maxProbeRttMs == null || numericRtt > roomLatencySocketProbeState.maxProbeRttMs) {
+            roomLatencySocketProbeState.maxProbeRttMs = numericRtt;
+        }
+    }
+    roomLatencySocketProbeState.lastLoopLagMs = safeResult.loopLagMs != null ? Number(safeResult.loopLagMs) : roomLatencySocketProbeState.lastLoopLagMs;
+    roomLatencySocketProbeState.lastLoopP95Ms = safeResult.loopP95LagMs != null ? Number(safeResult.loopP95LagMs) : roomLatencySocketProbeState.lastLoopP95Ms;
+    roomLatencySocketProbeState.lastLoopMaxMs = safeResult.loopMaxLagMs != null ? Number(safeResult.loopMaxLagMs) : roomLatencySocketProbeState.lastLoopMaxMs;
+    roomLatencySocketProbeState.lastProbeServerMs = safeResult.serverProcessingMs != null ? Number(safeResult.serverProcessingMs) : roomLatencySocketProbeState.lastProbeServerMs;
+    roomLatencySocketProbeState.lastProbeAt = Date.now();
+    roomLatencySocketProbeState.pending = false;
+    if (roomLatencySocketProbeState.timeoutTimerId) {
+        clearTimeout(roomLatencySocketProbeState.timeoutTimerId);
+        roomLatencySocketProbeState.timeoutTimerId = 0;
+    }
+    renderRoomLatencyPanel();
+}
+
+function runRoomLatencySocketProbe(force) {
+    var activeSocket = getActiveRoomLatencySocket();
+    if (!activeSocket || !activeSocket.connected) {
+        return false;
+    }
+    if (roomLatencySocketProbeState.pending && !force) {
+        return false;
+    }
+    if (roomLatencySocketProbeState.timeoutTimerId) {
+        clearTimeout(roomLatencySocketProbeState.timeoutTimerId);
+        roomLatencySocketProbeState.timeoutTimerId = 0;
+    }
+    roomLatencySocketProbeState.pending = true;
+    var startedAt = Date.now();
+    roomLatencySocketProbeState.timeoutTimerId = setTimeout(function () {
+        roomLatencySocketProbeState.pending = false;
+        roomLatencySocketProbeState.lastProbeTimedOutAt = Date.now();
+        renderRoomLatencyPanel();
+    }, ROOM_LATENCY_SOCKET_PROBE_TIMEOUT_MS);
+    try {
+        activeSocket.emit("latency_probe", {
+            cts: startedAt
+        }, function (response) {
+            var finishedAt = Date.now();
+            var serverReceivedAt = response && response.receivedAt ? Number(response.receivedAt) : null;
+            var serverProcessedAt = response && response.processedAt ? Number(response.processedAt) : serverReceivedAt;
+            finalizeRoomLatencySocketProbe({
+                rttMs: Math.max(0, finishedAt - startedAt),
+                loopLagMs: response && response.loopLagMs,
+                loopP95LagMs: response && response.loopP95LagMs,
+                loopMaxLagMs: response && response.loopMaxLagMs,
+                serverProcessingMs:
+                    serverReceivedAt != null && serverProcessedAt != null
+                        ? Math.max(0, serverProcessedAt - serverReceivedAt)
+                        : null
+            });
+        });
+    } catch (error) {
+        if (roomLatencySocketProbeState.timeoutTimerId) {
+            clearTimeout(roomLatencySocketProbeState.timeoutTimerId);
+            roomLatencySocketProbeState.timeoutTimerId = 0;
+        }
+        roomLatencySocketProbeState.pending = false;
+        renderRoomLatencyPanel();
+        return false;
+    }
+    renderRoomLatencyPanel();
+    return true;
+}
+
+function attachRoomLatencySocketHooks() {
+    var activeSocket = getActiveRoomLatencySocket();
+    if (!activeSocket || roomLatencySocketProbeState.socketRef === activeSocket) {
+        return false;
+    }
+    roomLatencySocketProbeState.socketRef = activeSocket;
+    if (activeSocket.__roomLatencyProbeHooksAttached) {
+        return true;
+    }
+    activeSocket.__roomLatencyProbeHooksAttached = true;
+    activeSocket.on("pong", function (latencyMs) {
+        recordRoomLatencySocketPong(latencyMs);
+    });
+    activeSocket.on("connect", function () {
+        setTimeout(function () {
+            runRoomLatencySocketProbe(true);
+        }, 250);
+        renderRoomLatencyPanel();
+    });
+    activeSocket.on("disconnect", function () {
+        roomLatencySocketProbeState.pending = false;
+        renderRoomLatencyPanel();
+    });
+    return true;
+}
+
+function startRoomLatencySocketProbeLoop() {
+    if (!roomLatencySocketProbeState.watcherTimerId) {
+        roomLatencySocketProbeState.watcherTimerId = setInterval(function () {
+            attachRoomLatencySocketHooks();
+        }, 1200);
+    }
+    if (!roomLatencySocketProbeState.intervalTimerId) {
+        roomLatencySocketProbeState.intervalTimerId = setInterval(function () {
+            attachRoomLatencySocketHooks();
+            runRoomLatencySocketProbe(false);
+        }, ROOM_LATENCY_SOCKET_PROBE_INTERVAL_MS);
+    }
+    attachRoomLatencySocketHooks();
+    setTimeout(function () {
+        runRoomLatencySocketProbe(true);
+    }, 900);
 }
 
 function getRoomLatencyPanelCollapsed() {
@@ -262,7 +462,10 @@ function ensureRoomLatencyPanel() {
             '.room-latency-chip{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.06);border-radius:12px;padding:8px 10px;}' +
             '.room-latency-chip-label{font-size:10px;opacity:.64;text-transform:uppercase;letter-spacing:.04em;}' +
             '.room-latency-chip-value{font-size:15px;font-weight:700;margin-top:4px;}' +
-            '#room-latency-list{padding:0 14px 12px;overflow:auto;max-height:calc(56vh - 150px);}' +
+            '#room-latency-probe{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:0 14px 10px;}' +
+            '.room-latency-probe-chip{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.06);border-radius:12px;padding:8px 10px;min-height:62px;}' +
+            '.room-latency-probe-chip.pending{border-color:rgba(255,193,7,.3);}' +
+            '#room-latency-list{padding:0 14px 12px;overflow:auto;max-height:calc(56vh - 235px);}' +
             '.room-latency-empty{padding:12px 0;color:rgba(243,247,255,.7);font-size:12px;}' +
             '.room-latency-row{padding:10px 0;border-top:1px solid rgba(255,255,255,.06);}' +
             '.room-latency-row:first-child{border-top:none;}' +
@@ -288,13 +491,14 @@ function ensureRoomLatencyPanel() {
         $("body").append(
             '<div id="room-latency-panel">' +
             '<div class="room-latency-head">' +
-            '<div><div class="room-latency-head-title">Room Msg Trace</div><div class="room-latency-head-sub">client -> server -> ui render</div></div>' +
+            '<div><div class="room-latency-head-title">Room Msg Trace</div><div class="room-latency-head-sub">client -> server -> ui render + socket probe</div></div>' +
             '<div class="room-latency-head-actions">' +
             '<button id="room-latency-clear" type="button">Clear</button>' +
             '<button id="room-latency-hide" type="button">Hide</button>' +
             '</div>' +
             '</div>' +
             '<div id="room-latency-summary"></div>' +
+            '<div id="room-latency-probe"></div>' +
             '<div id="room-latency-list"></div>' +
             '<div class="room-latency-foot">server log: ' + escapeRoomLatencyHtml(window.__roomMsgLatencyServerLogPath || "") + '</div>' +
             '</div>'
@@ -381,7 +585,8 @@ function getRoomLatencyMetricLabels(entry) {
         server: "Server",
         download: adjusted ? "Down Est." : "Download",
         render: "Render",
-        offset: "Offset"
+        offset: "Offset",
+        loop: "Loop"
     };
 }
 
@@ -411,6 +616,28 @@ function renderRoomLatencyPanel() {
         '<div class="room-latency-chip"><div class="room-latency-chip-label">Avg RTT</div><div class="room-latency-chip-value">' + escapeRoomLatencyHtml(formatRoomLatencyValue(avg)) + '</div></div>' +
         '<div class="room-latency-chip"><div class="room-latency-chip-label">Max RTT</div><div class="room-latency-chip-value">' + escapeRoomLatencyHtml(formatRoomLatencyValue(max || null)) + '</div></div>'
     );
+    $("#room-latency-probe").html(
+        '<div class="room-latency-probe-chip ' + (roomLatencySocketProbeState.pending ? 'pending' : '') + '">' +
+        '<div class="room-latency-chip-label">Socket Pong</div>' +
+        '<div class="room-latency-chip-value">' + escapeRoomLatencyHtml(formatRoomLatencyCompactValue(roomLatencySocketProbeState.lastSocketPongMs)) + '</div>' +
+        '<div class="room-latency-note">avg ' + escapeRoomLatencyHtml(formatRoomLatencyCompactValue(roomLatencySocketProbeState.avgSocketPongMs)) + '</div>' +
+        '</div>' +
+        '<div class="room-latency-probe-chip ' + (roomLatencySocketProbeState.pending ? 'pending' : '') + '">' +
+        '<div class="room-latency-chip-label">Probe RTT</div>' +
+        '<div class="room-latency-chip-value">' + escapeRoomLatencyHtml(formatRoomLatencyCompactValue(roomLatencySocketProbeState.lastProbeRttMs)) + '</div>' +
+        '<div class="room-latency-note">' + (roomLatencySocketProbeState.pending ? 'probing...' : 'avg ' + escapeRoomLatencyHtml(formatRoomLatencyCompactValue(roomLatencySocketProbeState.avgProbeRttMs))) + '</div>' +
+        '</div>' +
+        '<div class="room-latency-probe-chip">' +
+        '<div class="room-latency-chip-label">Loop Lag</div>' +
+        '<div class="room-latency-chip-value">' + escapeRoomLatencyHtml(formatRoomLatencyCompactValue(roomLatencySocketProbeState.lastLoopLagMs)) + '</div>' +
+        '<div class="room-latency-note">p95 ' + escapeRoomLatencyHtml(formatRoomLatencyCompactValue(roomLatencySocketProbeState.lastLoopP95Ms)) + '</div>' +
+        '</div>' +
+        '<div class="room-latency-probe-chip">' +
+        '<div class="room-latency-chip-label">Loop Max</div>' +
+        '<div class="room-latency-chip-value">' + escapeRoomLatencyHtml(formatRoomLatencyCompactValue(roomLatencySocketProbeState.lastLoopMaxMs)) + '</div>' +
+        '<div class="room-latency-note">server ' + escapeRoomLatencyHtml(formatRoomLatencyCompactValue(roomLatencySocketProbeState.lastProbeServerMs)) + '</div>' +
+        '</div>'
+    );
     if (!entries.length) {
         $("#room-latency-list").html('<div class="room-latency-empty">No measurements yet.</div>');
         return;
@@ -436,6 +663,7 @@ function renderRoomLatencyPanel() {
             '<div class="room-latency-metric"><div class="room-latency-metric-label">' + escapeRoomLatencyHtml(labels.server) + '</div><div class="room-latency-metric-value">' + escapeRoomLatencyHtml(formatRoomLatencyValue(entry.serverProcessingMs)) + '</div></div>' +
             '<div class="room-latency-metric"><div class="room-latency-metric-label">' + escapeRoomLatencyHtml(labels.download) + '</div><div class="room-latency-metric-value">' + escapeRoomLatencyHtml(formatRoomLatencyValue(entry.serverToClientMs)) + '</div></div>' +
             '<div class="room-latency-metric"><div class="room-latency-metric-label">' + escapeRoomLatencyHtml(labels.render) + '</div><div class="room-latency-metric-value">' + escapeRoomLatencyHtml(formatRoomLatencyValue(entry.renderMs)) + '</div></div>' +
+            '<div class="room-latency-metric"><div class="room-latency-metric-label">' + escapeRoomLatencyHtml(labels.loop) + '</div><div class="room-latency-metric-value">' + escapeRoomLatencyHtml(formatRoomLatencyCompactValue(entry.eventLoopLagMs)) + '</div></div>' +
             '<div class="room-latency-metric"><div class="room-latency-metric-label">' + escapeRoomLatencyHtml(labels.offset) + '</div><div class="room-latency-metric-value">' + escapeRoomLatencyHtml(formatRoomLatencyOffsetValue(entry.clockOffsetMs)) + '</div></div>' +
             '</div>' +
             '</div>'
@@ -464,6 +692,10 @@ function recordRoomMessageLatencyReceived(cid, result, item, data) {
     entry.clientToServerMs = result && result.clientToServerMs != null ? Number(result.clientToServerMs) : entry.clientToServerMs;
     entry.serverProcessingMs = result && result.serverProcessingMs != null ? Number(result.serverProcessingMs) : entry.serverProcessingMs;
     entry.serverToClientMs = result && result.serverToClientMs != null ? Number(result.serverToClientMs) : entry.serverToClientMs;
+    entry.eventLoopLagMs = data && data._ell != null ? Number(data._ell) : entry.eventLoopLagMs;
+    entry.eventLoopAvgLagMs = data && data._ela != null ? Number(data._ela) : entry.eventLoopAvgLagMs;
+    entry.eventLoopMaxLagMs = data && data._elx != null ? Number(data._elx) : entry.eventLoopMaxLagMs;
+    entry.eventLoopP95LagMs = data && data._elp != null ? Number(data._elp) : entry.eventLoopP95LagMs;
     entry.clockAdjusted = !!(result && result.clockAdjusted);
     entry.clockOffsetMs = result && result.clockOffsetMs != null ? Number(result.clockOffsetMs) : entry.clockOffsetMs;
     entry.clockSkewDetected = !!(result && result.clockSkewDetected);
@@ -567,6 +799,8 @@ function buildRoomLatencyBreakdown(sentAt, data) {
         clientStamp: clientStamp,
         clientSentAt: sentAt,
         receivedAt: now,
+        eventLoopLagMs: data && data._ell != null ? Number(data._ell) : null,
+        eventLoopP95LagMs: data && data._elp != null ? Number(data._elp) : null,
         clockAdjusted: false,
         clockOffsetMs: null,
         clockSkewDetected: false
@@ -880,4 +1114,5 @@ window.__appSendRoomReady = true;
 $(function () {
     ensureRoomLatencyPanel();
     renderRoomLatencyPanel();
+    startRoomLatencySocketProbeLoop();
 });
