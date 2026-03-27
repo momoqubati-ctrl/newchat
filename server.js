@@ -153,9 +153,14 @@ const AccountUserName = String(process.env.SYSTEM_ACCOUNT_USERNAME || Config.Sys
 const AccountPassword = String(process.env.SYSTEM_ACCOUNT_PASSWORD || Config.SystemAccountPassword || "").trim();
 const AccountUserName1 = String(process.env.SYSTEM_ACCOUNT2_USERNAME || Config.SystemAccountUserName1 || "").trim();
 const AccountPassword1 = String(process.env.SYSTEM_ACCOUNT2_PASSWORD || Config.SystemAccountPassword1 || "").trim();
+const EVENT_LOOP_BLOCK_LOG_FILE = path.join(__dirname, "tmp", "event-loop-blocks.log");
+const EVENT_LOOP_BLOCK_LOG_THRESHOLD_MS = Math.max(100, parseInt(process.env.EVENT_LOOP_BLOCK_LOG_THRESHOLD_MS || "200", 10) || 200);
+const EVENT_LOOP_BLOCK_SCOPE_SNAPSHOT_LIMIT = Math.max(1, parseInt(process.env.EVENT_LOOP_BLOCK_SCOPE_SNAPSHOT_LIMIT || "6", 10) || 6);
 const ROOM_MESSAGE_LATENCY_LOG_FILE = path.join(__dirname, "tmp", "room-message-latency.log");
 const ROOM_LATENCY_EVENT_LOOP_SAMPLE_INTERVAL_MS = 250;
 const ROOM_LATENCY_EVENT_LOOP_RESOLUTION_MS = 20;
+let eventLoopBlockLogInitError = false;
+let eventLoopBlockLogWriteError = false;
 let roomMessageLatencyLogInitError = false;
 let roomMessageLatencyLogWriteError = false;
 let roomLatencyEventLoopInitError = false;
@@ -166,6 +171,88 @@ try {
 } catch (error) {
     roomMessageLatencyLogInitError = true;
     console.error("[room-message-latency] failed to prepare log directory", error);
+    eventLoopBlockLogInitError = true;
+    console.error("[event-loop-blocks] failed to prepare log directory", error);
+}
+
+const EventLoopBlockScopes = new Map();
+let eventLoopBlockScopeSeq = 0;
+
+function normalizeEventLoopBlockMeta(meta) {
+    if (!meta || typeof meta !== "object") {
+        return {};
+    }
+    const normalized = {};
+    Object.keys(meta).forEach((key) => {
+        const value = meta[key];
+        if (value === undefined || value === null || value === "") {
+            return;
+        }
+        normalized[key] = String(value);
+    });
+    return normalized;
+}
+
+function beginEventLoopBlockScope(label, meta) {
+    const scopeId = "evtloop:" + (++eventLoopBlockScopeSeq);
+    EventLoopBlockScopes.set(scopeId, {
+        id: scopeId,
+        label: String(label || "unknown"),
+        meta: normalizeEventLoopBlockMeta(meta),
+        startedAt: Date.now()
+    });
+    return scopeId;
+}
+
+function endEventLoopBlockScope(scopeId) {
+    if (!scopeId) {
+        return;
+    }
+    EventLoopBlockScopes.delete(scopeId);
+}
+
+function snapshotEventLoopBlockScopes(now) {
+    return Array.from(EventLoopBlockScopes.values())
+        .sort((a, b) => a.startedAt - b.startedAt)
+        .slice(0, EVENT_LOOP_BLOCK_SCOPE_SNAPSHOT_LIMIT)
+        .map((scope) => ({
+            label: scope.label,
+            durationMs: Math.max(0, Number(now || Date.now()) - Number(scope.startedAt || 0)),
+            meta: scope.meta || {}
+        }));
+}
+
+function appendEventLoopBlockLog(entry) {
+    if (eventLoopBlockLogInitError || !entry || entry.lagMs == null) {
+        return;
+    }
+    const line = JSON.stringify(Object.assign({
+        loggedAtIso: new Date().toISOString()
+    }, entry)) + "\n";
+    fs.appendFile(EVENT_LOOP_BLOCK_LOG_FILE, line, "utf8", function (error) {
+        if (error && !eventLoopBlockLogWriteError) {
+            eventLoopBlockLogWriteError = true;
+            console.error("[event-loop-blocks] failed to append log", error);
+        }
+    });
+}
+
+function trackEventLoopBlockScope(label, meta, runner) {
+    const scopeId = beginEventLoopBlockScope(label, meta);
+    let result;
+    try {
+        result = runner();
+    } catch (error) {
+        endEventLoopBlockScope(scopeId);
+        throw error;
+    }
+    if (result && typeof result.then === "function") {
+        return Promise.resolve(result).finally(function () {
+            endEventLoopBlockScope(scopeId);
+        });
+    }
+    endEventLoopBlockScope(scopeId);
+    return result;
 }
 
 function appendRoomMessageLatencyLog(entry) {
@@ -189,7 +276,8 @@ const RoomLatencyEventLoopState = {
     lastLagMs: 0,
     avgLagMs: 0,
     maxLagMs: 0,
-    sampleCount: 0
+    sampleCount: 0,
+    lastLoggedAt: 0
 };
 
 function startRoomLatencyEventLoopTracking() {
@@ -214,6 +302,27 @@ function startRoomLatencyEventLoopTracking() {
         RoomLatencyEventLoopState.avgLagMs += (lagMs - RoomLatencyEventLoopState.avgLagMs) / RoomLatencyEventLoopState.sampleCount;
         if (lagMs > RoomLatencyEventLoopState.maxLagMs) {
             RoomLatencyEventLoopState.maxLagMs = lagMs;
+        }
+        if (lagMs >= EVENT_LOOP_BLOCK_LOG_THRESHOLD_MS) {
+            const scopeSnapshot = snapshotEventLoopBlockScopes(now);
+            const loopSnapshot = getRoomLatencyEventLoopSnapshot();
+            appendEventLoopBlockLog({
+                lagMs: Math.max(0, Math.round(lagMs)),
+                thresholdMs: EVENT_LOOP_BLOCK_LOG_THRESHOLD_MS,
+                activeScopeCount: EventLoopBlockScopes.size,
+                activeScopes: scopeSnapshot,
+                loopLastLagMs: loopSnapshot.lastLagMs,
+                loopAvgLagMs: loopSnapshot.avgLagMs,
+                loopMaxLagMs: loopSnapshot.maxLagMs,
+                loopP95LagMs: loopSnapshot.p95LagMs
+            });
+            if (now - RoomLatencyEventLoopState.lastLoggedAt > 800) {
+                const leadScope = scopeSnapshot.length ? scopeSnapshot[0].label : "none";
+                console.warn(
+                    "[event-loop-block] lag=" + Math.round(lagMs) + "ms scopes=" + EventLoopBlockScopes.size + " lead=" + leadScope
+                );
+                RoomLatencyEventLoopState.lastLoggedAt = now;
+            }
         }
         expectedAt += ROOM_LATENCY_EVENT_LOOP_SAMPLE_INTERVAL_MS;
         if (now - expectedAt > ROOM_LATENCY_EVENT_LOOP_SAMPLE_INTERVAL_MS * 4) {
@@ -244,6 +353,20 @@ function getRoomLatencyEventLoopSnapshot() {
 if (!roomLatencyEventLoopInitError) {
     startRoomLatencyEventLoopTracking();
 }
+app.use(function trackEventLoopBlockHttpScope(req, res, next) {
+    const requestLabel = "http:" + String(req.method || "GET") + " " + String(req.path || req.originalUrl || "/");
+    const scopeId = beginEventLoopBlockScope(requestLabel, {
+        method: req.method || "GET",
+        path: req.path || req.originalUrl || "/",
+        ip: req.ip || req.headers["x-forwarded-for"] || req.connection && req.connection.remoteAddress || ""
+    });
+    const clearScope = function () {
+        endEventLoopBlockScope(scopeId);
+    };
+    res.on("finish", clearScope);
+    res.on("close", clearScope);
+    next();
+});
 var isVPN = false;
 var istime;
 var islaod;
@@ -5844,6 +5967,33 @@ function attachSocketDiagnostics(socket) {
             const elapsedMs = Number(process.hrtime.bigint() - startedAt) / 1000000;
             socketDiagRecord(eventName, elapsedMs);
         }
+    };
+}
+
+function attachEventLoopBlockContext(socket) {
+    if (!socket || socket.__eventLoopBlockContextWrapped) {
+        return;
+    }
+    socket.__eventLoopBlockContextWrapped = true;
+    const originalOn = socket.on;
+    socket.on = function wrappedSocketOn(eventName, handler) {
+        if (typeof handler !== "function") {
+            return originalOn.apply(this, arguments);
+        }
+        const socketRef = this;
+        const wrappedHandler = function wrappedEventLoopBlockHandler() {
+            const userMeta = UserInfo[socketRef.id] || {};
+            const handlerArgs = arguments;
+            const handlerThis = this;
+            return trackEventLoopBlockScope("socket:" + String(eventName || "unknown"), {
+                socketId: socketRef.id || "",
+                userId: userMeta.id || "",
+                roomId: userMeta.idroom || ""
+            }, function () {
+                return handler.apply(handlerThis, handlerArgs);
+            });
+        };
+        return originalOn.call(this, eventName, wrappedHandler);
     };
 }
 
@@ -14768,6 +14918,7 @@ function EnterBoot(data) {
 
 io.on("connection", function (socket) {
     attachSocketDiagnostics(socket);
+    attachEventLoopBlockContext(socket);
     try {
         // Socket.IO v4 compatibility for legacy code paths using socket.request._query.
         if (!socket.request) {
