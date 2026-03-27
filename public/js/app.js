@@ -4743,14 +4743,20 @@ function rebuildRoomCountsLocalFromUsers(sourceUsers) {
 function syncRoomCountsForPresenceTransition(previousUser, nextUser) {
     var previousRoomId = getPresenceCountedRoomId(previousUser);
     var nextRoomId = getPresenceCountedRoomId(nextUser);
+    // Rebuild affected room counts from the authoritative local presence list
+    // instead of applying +/- deltas, because a single room move can arrive
+    // through more than one event path (for example ur + u^ + presence_sync).
     if (previousRoomId === nextRoomId) {
+        if (nextRoomId) {
+            syncRoomCountLocal(nextRoomId);
+        }
         return;
     }
     if (previousRoomId) {
-        adjustRoomCountLocalValue(previousRoomId, -1);
+        syncRoomCountLocal(previousRoomId);
     }
     if (nextRoomId) {
-        adjustRoomCountLocalValue(nextRoomId, 1);
+        syncRoomCountLocal(nextRoomId);
     }
 }
 
