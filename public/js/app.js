@@ -8750,7 +8750,7 @@ function ensureAppMessageRenderLoaded() {
             return;
         }
         var script = document.createElement("script");
-        script.src = "/js/app-message-render.js?v=20260328-bubble-delete-fix-1";
+        script.src = "/js/app-message-render.js?v=20260328-bubble-immediate-tone-1";
         script.async = true;
         script.defer = true;
         script.setAttribute("data-app-message-render", "1");

@@ -783,9 +783,10 @@ function AddMsg(wid, data, options) {
     }
     var context = createMessageRenderContext(data);
     context.useBubbleMessageTheme = shouldUseBubbleMessageTheme(wid, data);
+    var shouldDeferEnhancementsNow = shouldDeferMessageEnhancements(wid, data, options);
     applyBaseMessageContent(context, wid, data, options);
     applyMessageUserIdentity(context, data);
-    if (!shouldDeferMessageEnhancements(wid, data, options)) {
+    if (!shouldDeferEnhancementsNow || context.useBubbleMessageTheme) {
         applyMessageDecorations(context, wid, data);
     }
     if (data.bid != null) {
