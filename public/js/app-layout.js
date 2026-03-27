@@ -563,5 +563,35 @@ window.__appLayoutSetRoomMicsVisibility = setRoomMicsVisibility;
 window.__appLayoutEnsureRoomMicsToggleReady = ensureRoomMicsToggleReady;
 window.__appLayoutToggleRoomMics = toggleRoomMics;
 window.__appLayoutUpdateTimes = updateTimes;
+function pickedemoPatched(e) {
+    e = $(e);
+    var ei = e.attr("title");
+    var par = $(e.attr("eid"));
+    var targetBox = $();
+    var targetCandidates = [
+        par.closest(".room-footer").find(".room-footer-input:visible").first(),
+        par.closest(".room-footer").find(".tbox:visible").first(),
+        par.closest(".tablebox,.footer,#room,.pn2").find(".tboxbc:visible").first(),
+        par.closest(".tablebox,.footer,#room,.pn2").find(".tbox:visible").first(),
+        par.parent().siblings(".tbox:visible,.tboxbc:visible").first(),
+        $("#tbox:visible").first(),
+        $(".tboxbc:visible").first(),
+        $(".tbox:visible").first()
+    ];
+    $.each(targetCandidates, function (_, candidate) {
+        if (candidate && candidate.length) {
+            targetBox = candidate;
+            return false;
+        }
+    });
+    if (targetBox.length) {
+        var currentValue = String(targetBox.val() || "");
+        var spacer = currentValue && !/\s$/.test(currentValue) ? " " : "";
+        targetBox.val(currentValue + spacer + "ف" + ei).trigger("input").focus();
+    }
+    par.popover("hide").blur();
+}
+pickedemo = pickedemoPatched;
+window.__appLayoutPickedemo = pickedemoPatched;
 window.__appLayoutReady = true;
 })();
