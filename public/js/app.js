@@ -6583,6 +6583,13 @@ function getPresenceSortRoomTopic(roomId) {
     }
     return safeRoomId;
 }
+function isPresenceRegisteredUser(user) {
+    var idreg = String(user && user.idreg || "").trim();
+    return idreg !== "" && idreg !== "0" && idreg !== "#0";
+}
+function getPresenceUserRank(user) {
+    return parseInt((user && getpower(user.power).rank) || 0, 10) || 0;
+}
 function buildPresenceUserSortSnapshot(user, explicitId) {
     var safeId = String(explicitId || user && user.id || "");
     var stat = parseInt(user && user.stat, 10) || 0;
@@ -6602,7 +6609,8 @@ function buildPresenceUserSortSnapshot(user, explicitId) {
     return {
         id: safeId,
         group: group,
-        rank: parseInt((user && getpower(user.power).rank) || 0, 10) || 0,
+        rank: getPresenceUserRank(user),
+        registered: isPresenceRegisteredUser(user) ? 1 : 0,
         self: safeId && String(myid || "") === safeId ? 1 : 0,
         roomTopic: group === 20 ? getPresenceSortRoomTopic(roomId) : "",
         topic: String(user && user.topic || ""),
@@ -6618,6 +6626,7 @@ function getPresenceNodeSortSnapshot(node) {
             id: "ninr",
             group: 25,
             rank: 0,
+            registered: 0,
             self: 0,
             roomTopic: "",
             topic: getUserSortTopic(node),
@@ -6633,6 +6642,7 @@ function getPresenceNodeSortSnapshot(node) {
         id: getUserSortIdentity(node),
         group: 0,
         rank: parseInt(node.getAttribute("v") || 0, 10) || 0,
+        registered: 0,
         self: 0,
         roomTopic: "",
         topic: getUserSortTopic(node),
@@ -6646,6 +6656,7 @@ function buildPresenceNodeSortSignature(snapshot) {
         String(sortSnapshot.group || 0),
         String(sortSnapshot.self || 0),
         String(sortSnapshot.rank || 0),
+        String(sortSnapshot.registered || 0),
         String(sortSnapshot.roomTopic || ""),
         String(sortSnapshot.topic || ""),
         String(sortSnapshot.metaTs || 0)
@@ -6662,6 +6673,9 @@ function comparePresenceUserNodes(a, b) {
     }
     if (as.rank !== bs.rank) {
         return bs.rank - as.rank;
+    }
+    if (as.registered !== bs.registered) {
+        return bs.registered - as.registered;
     }
     if (as.roomTopic !== bs.roomTopic) {
         return String(as.roomTopic || "").localeCompare(String(bs.roomTopic || ""), "ar");
@@ -8099,11 +8113,13 @@ function comparePresencePriorityClient(a, b) {
         var offline = user.offline === true || stat === 3;
         var live = offline ? 0 : 1;
         var inRoom = roomid ? 1 : 0;
+        var registered = isPresenceRegisteredUser(user) ? 1 : 0;
+        var rank = getPresenceUserRank(user);
         var metaTs = parseInt(user.meta_ts, 10);
         if (isNaN(metaTs)) {
             metaTs = 0;
         }
-        return (live * 1000000000) + (inRoom * 1000000) + metaTs;
+        return (live * 1000000000000) + (registered * 100000000000) + (rank * 100000000) + (inRoom * 1000000) + metaTs;
     }
     return score(a) - score(b);
 }
