@@ -1132,7 +1132,13 @@ function decoratePendingRoomLocalEcho(rendered, cid) {
     rendered.addClass("room-local-pending").attr("data-cid", cid);
     rendered.find(".u-msg").prepend('<span class="room-local-pending-note" style="display:none;margin-left:6px;color:rgba(49,112,143,.42);font-size:12px;vertical-align:middle;"><i class="fa fa-clock-o" title="بانتظار تأكيد السيرفر"></i></span>');
     if (power.delmsg && !rendered.find(".room-local-delete-placeholder").length) {
-        rendered.append('<div title="بانتظار تأكيد الإرسال" style="display:inline-flex;margin-top:5px;padding:4px;top:0px;right:-34px;opacity:.38;pointer-events:none;" class="btn minix btn-primary fa fa-times fr room-local-delete-placeholder">&nbsp;</div>');
+        var bubbleMain = rendered.find(".room-msg-theme-bubble-main").first();
+        var placeholderHtml = '<span title="بانتظار تأكيد الإرسال" aria-label="بانتظار تأكيد الإرسال" style="opacity:.38;pointer-events:none;" class="room-msg-inline-action room-msg-inline-action-delete room-local-delete-placeholder fa fa-times"></span>';
+        if (bubbleMain.length) {
+            bubbleMain.append(placeholderHtml);
+        } else {
+            rendered.append(placeholderHtml);
+        }
     }
 }
 

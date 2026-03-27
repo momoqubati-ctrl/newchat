@@ -9299,7 +9299,7 @@ function ensureAppSendRoomLoaded() {
             return;
         }
         var script = document.createElement("script");
-        script.src = "/js/app-send-room.js?z17-room-trace-off-1";
+        script.src = "/js/app-send-room.js?z18-local-echo-delete-inline-1";
         script.async = true;
         script.defer = true;
         script.setAttribute("data-app-send-room", "1");
