@@ -166,8 +166,11 @@ function logRoomMessageLatency(result) {
         return;
     }
     var parts = ["[ROOM-MSG-LATENCY] total=" + result.totalMs + "ms"];
+    if (result.clockAdjusted) {
+        parts.push("clock-adjusted=" + result.clockOffsetMs + "ms");
+    }
     if (result.clockSkewDetected) {
-        parts.push("clock-skew-detected");
+        parts.push("clock-skew-unresolved");
     }
     if (result.clientToServerMs != null) {
         parts.push("client->server=" + result.clientToServerMs + "ms");
@@ -318,12 +321,12 @@ function getRoomLatencyEntryStatus(entry) {
     if (entry.status === "rendered") {
         return {
             className: "done",
-            label: "rendered"
+            label: entry.clockAdjusted ? "adjusted" : "rendered"
         };
     }
     return {
         className: "pending",
-        label: "received"
+        label: entry.clockAdjusted ? "adjusting" : "received"
     };
 }
 
@@ -434,6 +437,8 @@ function recordRoomMessageLatencyReceived(cid, result, item, data) {
     entry.clientToServerMs = result && result.clientToServerMs != null ? Number(result.clientToServerMs) : entry.clientToServerMs;
     entry.serverProcessingMs = result && result.serverProcessingMs != null ? Number(result.serverProcessingMs) : entry.serverProcessingMs;
     entry.serverToClientMs = result && result.serverToClientMs != null ? Number(result.serverToClientMs) : entry.serverToClientMs;
+    entry.clockAdjusted = !!(result && result.clockAdjusted);
+    entry.clockOffsetMs = result && result.clockOffsetMs != null ? Number(result.clockOffsetMs) : entry.clockOffsetMs;
     entry.clockSkewDetected = !!(result && result.clockSkewDetected);
     entry.status = "received";
     window.__lastRoomMsgLatencyEntry = entry;
@@ -535,6 +540,8 @@ function buildRoomLatencyBreakdown(sentAt, data) {
         clientStamp: clientStamp,
         clientSentAt: sentAt,
         receivedAt: now,
+        clockAdjusted: false,
+        clockOffsetMs: null,
         clockSkewDetected: false
     };
 
@@ -542,24 +549,45 @@ function buildRoomLatencyBreakdown(sentAt, data) {
         return result;
     }
 
-    var serverTransit = now - serverStamp;
-    var clientToServer = serverReceiveStamp ? (serverReceiveStamp - clientStamp) : (serverStamp - clientStamp);
-    var serverProcessing = serverReceiveStamp ? (serverStamp - serverReceiveStamp) : (total - clientToServer - serverTransit);
-    var invalidBreakdown =
-        clientToServer < -ROOM_LATENCY_COMPONENT_TOLERANCE_MS ||
-        serverTransit < -ROOM_LATENCY_COMPONENT_TOLERANCE_MS ||
-        clientToServer > total + ROOM_LATENCY_COMPONENT_TOLERANCE_MS ||
-        serverTransit > total + ROOM_LATENCY_COMPONENT_TOLERANCE_MS ||
-        serverProcessing < -ROOM_LATENCY_COMPONENT_TOLERANCE_MS;
+    if (serverReceiveStamp) {
+        var serverProcessing = serverStamp - serverReceiveStamp;
+        var estimatedOffset = ((serverReceiveStamp - clientStamp) + (serverStamp - now)) / 2;
+        var clientToServer = serverReceiveStamp - clientStamp - estimatedOffset;
+        var serverTransit = now - serverStamp + estimatedOffset;
+        var invalidNtpBreakdown =
+            serverProcessing < -ROOM_LATENCY_COMPONENT_TOLERANCE_MS ||
+            clientToServer < -ROOM_LATENCY_COMPONENT_TOLERANCE_MS ||
+            serverTransit < -ROOM_LATENCY_COMPONENT_TOLERANCE_MS ||
+            clientToServer + serverProcessing + serverTransit > total + ROOM_LATENCY_COMPONENT_TOLERANCE_MS;
 
-    if (invalidBreakdown) {
-        result.clockSkewDetected = true;
+        result.clockOffsetMs = Math.round(estimatedOffset);
+        result.clockAdjusted = Math.abs(estimatedOffset) > ROOM_LATENCY_COMPONENT_TOLERANCE_MS;
+        if (invalidNtpBreakdown) {
+            result.clockSkewDetected = true;
+            return result;
+        }
+        result.clientToServerMs = Math.max(0, Math.round(clientToServer));
+        result.serverToClientMs = Math.max(0, Math.round(serverTransit));
+        result.serverProcessingMs = Math.max(0, Math.round(serverProcessing));
         return result;
     }
 
-    result.clientToServerMs = Math.max(0, Math.round(clientToServer));
-    result.serverToClientMs = Math.max(0, Math.round(serverTransit));
-    result.serverProcessingMs = Math.max(0, Math.round(serverProcessing));
+    var fallbackOffset = serverStamp - (clientStamp + total / 2);
+    var adjustedServerStamp = serverStamp - fallbackOffset;
+    var serverTransitFallback = now - adjustedServerStamp;
+    var clientToServerFallback = total - serverTransitFallback;
+    result.clockOffsetMs = Math.round(fallbackOffset);
+    result.clockAdjusted = Math.abs(fallbackOffset) > ROOM_LATENCY_COMPONENT_TOLERANCE_MS;
+    if (
+        clientToServerFallback < -ROOM_LATENCY_COMPONENT_TOLERANCE_MS ||
+        serverTransitFallback < -ROOM_LATENCY_COMPONENT_TOLERANCE_MS
+    ) {
+        result.clockSkewDetected = true;
+        return result;
+    }
+    result.clientToServerMs = Math.max(0, Math.round(clientToServerFallback));
+    result.serverToClientMs = Math.max(0, Math.round(serverTransitFallback));
+    result.serverProcessingMs = 0;
     return result;
 }
 
