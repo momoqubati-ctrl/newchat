@@ -40,6 +40,41 @@ function createRoomCardElement() {
     }
     return card;
 }
+function getRoomMessageModeMeta(mode) {
+    if (typeof window.__appGetRoomMessageModeMeta === "function") {
+        return window.__appGetRoomMessageModeMeta(mode);
+    }
+    var normalizedMode = String(mode || "").toLowerCase() === "local" ? "local" : "real";
+    if (normalizedMode === "local") {
+        return {
+            mode: normalizedMode,
+            shortLabel: "سريع",
+            title: "إرسال محلي سريع ثم تأكيد من السيرفر",
+            iconClass: "fa fa-bolt",
+            stateClass: "is-local"
+        };
+    }
+    return {
+        mode: normalizedMode,
+        shortLabel: "سيرفر",
+        title: "إرسال حقيقي من السيرفر",
+        iconClass: "fa fa-server",
+        stateClass: "is-real"
+    };
+}
+function applyRoomCardMessageMode(parts, mode) {
+    if (!parts || !parts.mode || !parts.mode.length) {
+        return;
+    }
+    var meta = getRoomMessageModeMeta(mode);
+    parts.mode.removeClass("is-local is-real").addClass(meta.stateClass).attr("title", meta.title).attr("aria-label", meta.title);
+    if (parts.modeIcon && parts.modeIcon.length) {
+        parts.modeIcon.attr("class", meta.iconClass + " room-message-mode-icon");
+    }
+    if (parts.modeLabel && parts.modeLabel.length) {
+        parts.modeLabel.text(meta.shortLabel);
+    }
+}
 function buildRoomCardParts(roomId, card) {
     return {
         roomId: String(roomId || ""),
@@ -47,7 +82,10 @@ function buildRoomCardParts(roomId, card) {
         pic: card.find(".u-pic"),
         topic: card.find(".u-topic"),
         about: card.find(".u-msg"),
-        count: card.find(".uc")
+        count: card.find(".uc"),
+        mode: card.find(".room-message-mode-badge"),
+        modeIcon: card.find(".room-message-mode-icon"),
+        modeLabel: card.find(".room-message-mode-label")
     };
 }
 function clearRoomCardCache(roomId) {
@@ -221,6 +259,7 @@ function updater(r) {
     picEl.attr("src", r.pic + "?1");
     topicEl.text(r.topic).css("color", r.color);
     aboutEl.text(r.about);
+    applyRoomCardMessageMode(parts, r.message_mode);
     if (r.broadcast) {
         if (ht.find(".istoa").length == 0) {
             countEl.removeClass("fa-user");
@@ -246,6 +285,9 @@ function updater(r) {
     var currentUser = getuser(myid);
     if (currentUser != null) {
         applyRoomListState(r, currentUser);
+    }
+    if (String(normalizeRoomId(myroom) || "") === String(normalizeRoomId(r.id) || "") && typeof updateRoomHeader === "function") {
+        updateRoomHeader();
     }
 }
 function addroom(r) {

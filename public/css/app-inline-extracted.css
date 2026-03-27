@@ -218,7 +218,42 @@
     flex: 1;
 }
 
+.xqv-rh-t2 {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+
+.xqv-rh-m9 {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin-top: 4px;
+    min-width: 0;
+}
+
 .xqv-rh-a8 {
+    flex: 0 0 auto;
+}
+
+.xqv-rh-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    max-width: 100%;
+    padding: 4px 9px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    background: rgba(255, 255, 255, 0.12);
+    box-shadow: 0 6px 18px rgba(15, 23, 42, 0.12);
+}
+
+.xqv-rh-chip-icon {
+    font-size: 12px !important;
+    line-height: 1 !important;
     flex: 0 0 auto;
 }
 
@@ -254,12 +289,18 @@
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+    flex: 1 1 auto;
+    min-width: 0;
 }
 
 .xqv-rh-c6 {
     font-size: 12px !important;
     color: #666;
-    margin: 1px 0;
+    margin: 0;
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .xqv-rh-b5 {
@@ -268,6 +309,7 @@
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+    margin-top: 6px;
 }
 
 .xqv-rh-o1 {
@@ -306,6 +348,150 @@
     line-height: 1.2 !important;
     overflow: hidden;
     text-overflow: ellipsis;
+}
+
+.xqv-rh-mm {
+    flex: 0 0 auto;
+    font-size: 11px !important;
+    font-weight: 700;
+}
+
+.xqv-rh-mm.is-real {
+    background: rgba(74, 222, 255, 0.14);
+    border-color: rgba(125, 240, 255, 0.28);
+    color: #d8fbff;
+}
+
+.xqv-rh-mm.is-local {
+    background: rgba(255, 193, 7, 0.18);
+    border-color: rgba(255, 223, 128, 0.32);
+    color: #fff2c6;
+}
+
+.room-card-v2 {
+    display: flex !important;
+    align-items: center;
+    gap: 8px;
+    overflow: hidden;
+}
+
+.room-card-v2__pic {
+    width: 42px !important;
+    height: 42px !important;
+    min-width: 42px;
+    flex: 0 0 42px;
+    border-radius: 12px;
+    object-fit: cover;
+    background-size: cover;
+    background-position: center center;
+    margin: 0 !important;
+}
+
+.room-card-v2__body {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+    width: auto !important;
+    float: none !important;
+}
+
+.room-card-v2__top {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    min-width: 0;
+}
+
+.room-card-v2__titlebox {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.room-card-v2 .u-topic {
+    width: auto !important;
+    max-width: none !important;
+    min-width: 0;
+    flex: 1 1 auto;
+    float: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: transparent !important;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.room-card-v2 .u-msg,
+.room-card-v2__about {
+    width: auto !important;
+    min-width: 0;
+    float: none !important;
+    margin: 0 !important;
+    line-height: 1.25;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.room-card-v2 .uc {
+    margin-top: 0 !important;
+    min-width: 74px;
+    max-width: 102px;
+    flex: 0 0 auto;
+    float: none !important;
+    text-align: center;
+    line-height: 1.15;
+    direction: ltr;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.room-card-v2 .room-lock-icon {
+    float: none !important;
+    display: inline-block;
+    vertical-align: middle;
+    margin: 0 0 0 4px !important;
+}
+
+.room-message-mode-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    min-width: 24px;
+    height: 22px;
+    padding: 0 8px;
+    border-radius: 999px;
+    color: #fff;
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 1;
+    white-space: nowrap;
+    box-shadow: 0 6px 14px rgba(15, 23, 42, 0.14);
+}
+
+.room-message-mode-badge.is-real {
+    background: linear-gradient(135deg, #0f766e, #0284c7);
+}
+
+.room-message-mode-badge.is-local {
+    background: linear-gradient(135deg, #f59e0b, #ea580c);
+}
+
+.room-message-mode-icon {
+    font-size: 11px !important;
+    line-height: 1 !important;
+}
+
+.room-message-mode-label {
+    line-height: 1;
 }
 
 .room-owner-badge-inline {
@@ -6816,6 +7002,18 @@ body > div.center-block.bg.dad > div > div.break.fl > img {
         margin-top: 11px !important;
     }
 
+    @media (max-width: 640px) {
+        .room-card-v2 .uc {
+            min-width: 66px;
+            max-width: 88px;
+            font-size: 11px !important;
+        }
+
+        .room-message-mode-label {
+            display: none;
+        }
+    }
+
     .room.borderg.hand.chroo.fl.r2dw850scal .uc {
         padding: 5px;
         margin-right: -1px;
@@ -7718,6 +7916,29 @@ body > div.center-block.bg.dad > div > div.break.fl > img {
     #roomHeader .xqv-rh-o1,
     #roomHeader #roomHeaderOwnerText {
         color: #fff !important;
+    }
+
+    #roomHeader .xqv-rh-chip {
+        border-color: rgba(255, 255, 255, 0.16);
+        background: rgba(255, 255, 255, 0.12);
+    }
+
+    #roomHeader .xqv-rh-mm.is-local {
+        background: rgba(255, 193, 7, 0.2);
+        border-color: rgba(255, 221, 128, 0.35);
+    }
+
+    #roomHeader .xqv-rh-mm.is-real {
+        background: rgba(125, 240, 255, 0.16);
+        border-color: rgba(125, 240, 255, 0.3);
+    }
+
+    #roomHeader .xqv-rh-t2 {
+        align-items: flex-start;
+    }
+
+    #roomHeader .xqv-rh-m9 {
+        margin-top: 6px;
     }
 
 

@@ -133,8 +133,8 @@
         })();
     </script>
     <script type="text/javascript" src="/js/zuck-runtime.js?z1" defer data-cfasync="false"></script>
-    <script type="text/javascript" src="/js/app.js?v=20260327-cloudflare-safe-reconnect-1" defer data-cfasync="false"></script>
-    <link rel="stylesheet" href="/css/app-inline-extracted.css?z7" />
+    <script type="text/javascript" src="/js/app.js?v=20260328-room-card-mode-ui-1" defer data-cfasync="false"></script>
+    <link rel="stylesheet" href="/css/app-inline-extracted.css?z8" />
     <link rel="stylesheet" href="/css/customize.css?z7" />
     <style>
         .room-msg-theme-bubble {
@@ -820,9 +820,23 @@
             <div id="roomHeader" class="xqv-rh-a93">
                     <img id="roomHeaderPic" width="84" height="84" class="xqv-rh-p2" src="room.png" alt="room">
                 <div class="xqv-rh-m7">
-                    <div id="roomHeaderName" class="xqv-rh-n3">اسم الغرفة</div>
-                    <div id="roomHeaderCount" class="xqv-rh-c6">0 عضو</div>
-                    <div id="roomHeaderMicProvider" class="xqv-rh-c6">مزود الخدمة الصوتية: غير معروف</div>
+                    <div class="xqv-rh-t2">
+                        <div id="roomHeaderName" class="xqv-rh-n3">اسم الغرفة</div>
+                        <span id="roomHeaderMessageModeWrap" class="xqv-rh-chip xqv-rh-mm is-real" title="إرسال حقيقي من السيرفر">
+                            <i id="roomHeaderMessageModeIcon" class="fa fa-server xqv-rh-chip-icon"></i>
+                            <span id="roomHeaderMessageModeText">من السيرفر</span>
+                        </span>
+                    </div>
+                    <div class="xqv-rh-m9">
+                        <span class="xqv-rh-chip xqv-rh-chip-count" title="عدد أعضاء الغرفة">
+                            <i class="fa fa-users xqv-rh-chip-icon"></i>
+                            <span id="roomHeaderCount" class="xqv-rh-c6">0 عضو</span>
+                        </span>
+                        <span id="roomHeaderMicProviderWrap" class="xqv-rh-chip xqv-rh-chip-provider" title="مزود الخدمة الصوتية: غير معروف">
+                            <i class="fa fa-microphone xqv-rh-chip-icon"></i>
+                            <span id="roomHeaderMicProvider" class="xqv-rh-c6">مزود الخدمة الصوتية: غير معروف</span>
+                        </span>
+                    </div>
                     <div id="roomHeaderAbout" class="xqv-rh-b5">لا يوجد تعريف للغرفة</div>
                     <div id="roomHeaderOwnerWrap" class="xqv-rh-o1" style="display:none;">
                         <span id="roomHeaderOwnerText">مالك الغرفة: system</span>
@@ -2441,16 +2455,22 @@ data-toggle="tab" data-target="#topWall3" class="border btn fl" aria-expanded="t
     </x>
 
     <x id="rhtml" style="display: none;">
-        <div class="room borderg hand chroo fl"
-            style="border-radius: 0px !important; background-color: white; width: 100%; padding: 3px; margin: 0px; margin-left: 2px;">
-            <img style="width: 36px; height: 36px; margin-right: 4px;" class="fl u-pic" />
-            <span class="corner fa fa-user label label-primary fr uc"
-                style="padding: 4px; margin-right: -1px; border-radius: 3px;"></span>
-            <div style="width: 64%;" class="fl">
-                <div style="width: 100%; margin-top: -1px;" class="fl">
-                    <div style="width: 78%;" class="u-topic ui-corner-all dots">{1}</div>
+        <div class="room borderg hand chroo fl room-card-v2"
+            style="border-radius: 0px !important; background-color: white; width: 100%; padding: 6px 8px; margin: 0px; margin-left: 2px;">
+            <img style="width: 42px; height: 42px; margin-right: 0px;" class="fl u-pic room-card-v2__pic" />
+            <div class="fl room-card-v2__body">
+                <div class="room-card-v2__top">
+                    <div class="room-card-v2__titlebox">
+                        <div class="u-topic ui-corner-all dots">{1}</div>
+                        <span class="room-message-mode-badge is-real" title="إرسال حقيقي من السيرفر">
+                            <i class="fa fa-server room-message-mode-icon"></i>
+                            <span class="room-message-mode-label">سيرفر</span>
+                        </span>
+                    </div>
+                    <span class="corner fa fa-user label label-primary fr uc"
+                        style="padding: 5px 8px; margin-right: 0px; border-radius: 999px;"></span>
                 </div>
-                <div style="width:100%;color:#888;margin-top:-8px;" class="fl mini u-msg"></div>
+                <div style="width:100%;color:#888;" class="fl mini u-msg room-card-v2__about"></div>
             </div>
         </div>
     </x>

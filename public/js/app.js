@@ -3671,6 +3671,41 @@ function ensureRoomMicBarBootstrapped() {
         fp();
     } catch (e) {}
 }
+function normalizeRoomMessageModeUi(mode) {
+    return String(mode || "").toLowerCase() === "local" ? "local" : "real";
+}
+function getRoomMessageModeMeta(mode) {
+    var normalizedMode = normalizeRoomMessageModeUi(mode);
+    if (normalizedMode === "local") {
+        return {
+            mode: normalizedMode,
+            label: "محلي سريع",
+            shortLabel: "سريع",
+            title: "إرسال محلي سريع ثم تأكيد من السيرفر",
+            iconClass: "fa fa-bolt",
+            stateClass: "is-local"
+        };
+    }
+    return {
+        mode: normalizedMode,
+        label: "من السيرفر",
+        shortLabel: "سيرفر",
+        title: "إرسال حقيقي من السيرفر",
+        iconClass: "fa fa-server",
+        stateClass: "is-real"
+    };
+}
+window.__appGetRoomMessageModeMeta = getRoomMessageModeMeta;
+function updateRoomHeaderMessageMode(room) {
+    var wrap = $("#roomHeaderMessageModeWrap");
+    if (!wrap.length) {
+        return;
+    }
+    var meta = getRoomMessageModeMeta(room && room.message_mode);
+    wrap.removeClass("is-local is-real").addClass(meta.stateClass).attr("title", meta.title).attr("aria-label", meta.title);
+    $("#roomHeaderMessageModeIcon").attr("class", meta.iconClass + " xqv-rh-chip-icon");
+    $("#roomHeaderMessageModeText").text(meta.label);
+}
 function updateRoomHeader() {
     var header = $("#roomHeader");
     if (!header.length) {
@@ -3706,6 +3741,7 @@ function updateRoomHeader() {
     $("#roomHeaderPic").attr("src", pic);
     $("#roomHeaderName").text(r.topic || "بدون اسم");
     $("#roomHeaderCount").text(countText);
+    updateRoomHeaderMessageMode(r);
     updateMicProviderLabel();
     $("#roomHeaderAbout").text(about);
     $("#roomHeaderOwnerWrap").hide();
@@ -3782,6 +3818,7 @@ function getConfiguredMicProviderLabel() {
 }
 function updateMicProviderLabel() {
     var el = $("#roomHeaderMicProvider");
+    var wrap = $("#roomHeaderMicProviderWrap");
     if (!el.length) {
         return;
     }
@@ -3790,8 +3827,14 @@ function updateMicProviderLabel() {
     el.text("مزود الخدمة الصوتية: " + configuredLabel);
     if (configuredLabel === "غير مفعل") {
         el.attr("title", "المايكات غير مفعلة في هذه الغرفة");
+        if (wrap.length) {
+            wrap.attr("title", "المايكات غير مفعلة في هذه الغرفة");
+        }
     } else {
         el.attr("title", "مزود الخدمة الصوتية: " + configuredLabel + " | حالة الاتصال: " + currentLabel);
+        if (wrap.length) {
+            wrap.attr("title", "مزود الخدمة الصوتية: " + configuredLabel + " | حالة الاتصال: " + currentLabel);
+        }
     }
 }
 function cleanupLiveKitAudioElements() {
@@ -8730,7 +8773,7 @@ function ensureAppRoomsLoaded() {
             return;
         }
         var script = document.createElement("script");
-        script.src = buildVersionedBundleSrc("/js/app-rooms.js", "20260326-list-containment-1");
+        script.src = buildVersionedBundleSrc("/js/app-rooms.js", "20260328-room-card-mode-ui-1");
         script.async = true;
         script.defer = true;
         script.setAttribute("data-app-rooms", "1");
