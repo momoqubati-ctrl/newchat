@@ -212,6 +212,14 @@ function formatRoomLatencyValue(value) {
     return Math.max(0, Math.round(Number(value))) + "ms";
 }
 
+function formatRoomLatencyOffsetValue(value) {
+    if (value == null || value === "" || isNaN(Number(value))) {
+        return "--";
+    }
+    var numeric = Math.round(Number(value));
+    return (numeric > 0 ? "+" : "") + numeric + "ms";
+}
+
 function getRoomLatencyPanelCollapsed() {
     try {
         return window.localStorage && localStorage.getItem(ROOM_LATENCY_PANEL_COLLAPSED_STORAGE_KEY) === "1";
@@ -264,7 +272,8 @@ function ensureRoomLatencyPanel() {
             '.room-latency-state.done{background:rgba(25,135,84,.16);color:#71f1b2;}' +
             '.room-latency-state.skew{background:rgba(220,53,69,.16);color:#ff9cad;}' +
             '.room-latency-msg{margin-top:7px;font-size:12px;line-height:1.6;color:#fff;word-break:break-word;}' +
-            '.room-latency-metrics{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:8px;}' +
+            '.room-latency-note{margin-top:7px;font-size:11px;color:rgba(243,247,255,.7);line-height:1.5;}' +
+            '.room-latency-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:8px;}' +
             '.room-latency-metric{background:rgba(255,255,255,.04);border-radius:10px;padding:7px 6px;min-height:54px;}' +
             '.room-latency-metric-label{font-size:9px;opacity:.62;text-transform:uppercase;}' +
             '.room-latency-metric-value{font-size:12px;font-weight:700;margin-top:5px;}' +
@@ -321,12 +330,12 @@ function getRoomLatencyEntryStatus(entry) {
     if (entry.status === "rendered") {
         return {
             className: "done",
-            label: entry.clockAdjusted ? "adjusted" : "rendered"
+            label: entry.clockAdjusted ? "estimated" : "rendered"
         };
     }
     return {
         className: "pending",
-        label: entry.clockAdjusted ? "adjusting" : "received"
+        label: entry.clockAdjusted ? "estimating" : "received"
     };
 }
 
@@ -364,6 +373,18 @@ function computeRoomLatencySummaryValue(entry) {
     return entry.totalMs;
 }
 
+function getRoomLatencyMetricLabels(entry) {
+    var adjusted = !!(entry && entry.clockAdjusted);
+    return {
+        total: "RTT",
+        upload: adjusted ? "Up Est." : "Upload",
+        server: "Server",
+        download: adjusted ? "Down Est." : "Download",
+        render: "Render",
+        offset: "Offset"
+    };
+}
+
 function renderRoomLatencyPanel() {
     if (!ensureRoomLatencyPanel()) {
         return;
@@ -386,9 +407,9 @@ function renderRoomLatencyPanel() {
     var avg = totalCount ? Math.round(total / totalCount) : null;
     var last = entries.length ? computeRoomLatencySummaryValue(entries[0]) : null;
     $("#room-latency-summary").html(
-        '<div class="room-latency-chip"><div class="room-latency-chip-label">Last</div><div class="room-latency-chip-value">' + escapeRoomLatencyHtml(formatRoomLatencyValue(last)) + '</div></div>' +
-        '<div class="room-latency-chip"><div class="room-latency-chip-label">Avg</div><div class="room-latency-chip-value">' + escapeRoomLatencyHtml(formatRoomLatencyValue(avg)) + '</div></div>' +
-        '<div class="room-latency-chip"><div class="room-latency-chip-label">Max</div><div class="room-latency-chip-value">' + escapeRoomLatencyHtml(formatRoomLatencyValue(max || null)) + '</div></div>'
+        '<div class="room-latency-chip"><div class="room-latency-chip-label">Last RTT</div><div class="room-latency-chip-value">' + escapeRoomLatencyHtml(formatRoomLatencyValue(last)) + '</div></div>' +
+        '<div class="room-latency-chip"><div class="room-latency-chip-label">Avg RTT</div><div class="room-latency-chip-value">' + escapeRoomLatencyHtml(formatRoomLatencyValue(avg)) + '</div></div>' +
+        '<div class="room-latency-chip"><div class="room-latency-chip-label">Max RTT</div><div class="room-latency-chip-value">' + escapeRoomLatencyHtml(formatRoomLatencyValue(max || null)) + '</div></div>'
     );
     if (!entries.length) {
         $("#room-latency-list").html('<div class="room-latency-empty">No measurements yet.</div>');
@@ -396,7 +417,11 @@ function renderRoomLatencyPanel() {
     }
     $("#room-latency-list").html(entries.map(function (entry) {
         var status = getRoomLatencyEntryStatus(entry);
+        var labels = getRoomLatencyMetricLabels(entry);
         var totalValue = entry.totalToRenderMs != null ? entry.totalToRenderMs : entry.totalMs;
+        var note = entry.clockAdjusted && !entry.clockSkewDetected
+            ? '<div class="room-latency-note">Upload/Download are estimated after clock offset correction.</div>'
+            : '';
         return (
             '<div class="room-latency-row">' +
             '<div class="room-latency-row-head">' +
@@ -404,12 +429,14 @@ function renderRoomLatencyPanel() {
             '<span class="room-latency-state ' + escapeRoomLatencyHtml(status.className) + '">' + escapeRoomLatencyHtml(status.label) + '</span>' +
             '</div>' +
             '<div class="room-latency-msg">' + escapeRoomLatencyHtml(entry.msg || "(empty)") + '</div>' +
+            note +
             '<div class="room-latency-metrics">' +
-            '<div class="room-latency-metric"><div class="room-latency-metric-label">Total</div><div class="room-latency-metric-value">' + escapeRoomLatencyHtml(formatRoomLatencyValue(totalValue)) + '</div></div>' +
-            '<div class="room-latency-metric"><div class="room-latency-metric-label">C&gt;S</div><div class="room-latency-metric-value">' + escapeRoomLatencyHtml(formatRoomLatencyValue(entry.clientToServerMs)) + '</div></div>' +
-            '<div class="room-latency-metric"><div class="room-latency-metric-label">Srv</div><div class="room-latency-metric-value">' + escapeRoomLatencyHtml(formatRoomLatencyValue(entry.serverProcessingMs)) + '</div></div>' +
-            '<div class="room-latency-metric"><div class="room-latency-metric-label">S&gt;C</div><div class="room-latency-metric-value">' + escapeRoomLatencyHtml(formatRoomLatencyValue(entry.serverToClientMs)) + '</div></div>' +
-            '<div class="room-latency-metric"><div class="room-latency-metric-label">Render</div><div class="room-latency-metric-value">' + escapeRoomLatencyHtml(formatRoomLatencyValue(entry.renderMs)) + '</div></div>' +
+            '<div class="room-latency-metric"><div class="room-latency-metric-label">' + escapeRoomLatencyHtml(labels.total) + '</div><div class="room-latency-metric-value">' + escapeRoomLatencyHtml(formatRoomLatencyValue(totalValue)) + '</div></div>' +
+            '<div class="room-latency-metric"><div class="room-latency-metric-label">' + escapeRoomLatencyHtml(labels.upload) + '</div><div class="room-latency-metric-value">' + escapeRoomLatencyHtml(formatRoomLatencyValue(entry.clientToServerMs)) + '</div></div>' +
+            '<div class="room-latency-metric"><div class="room-latency-metric-label">' + escapeRoomLatencyHtml(labels.server) + '</div><div class="room-latency-metric-value">' + escapeRoomLatencyHtml(formatRoomLatencyValue(entry.serverProcessingMs)) + '</div></div>' +
+            '<div class="room-latency-metric"><div class="room-latency-metric-label">' + escapeRoomLatencyHtml(labels.download) + '</div><div class="room-latency-metric-value">' + escapeRoomLatencyHtml(formatRoomLatencyValue(entry.serverToClientMs)) + '</div></div>' +
+            '<div class="room-latency-metric"><div class="room-latency-metric-label">' + escapeRoomLatencyHtml(labels.render) + '</div><div class="room-latency-metric-value">' + escapeRoomLatencyHtml(formatRoomLatencyValue(entry.renderMs)) + '</div></div>' +
+            '<div class="room-latency-metric"><div class="room-latency-metric-label">' + escapeRoomLatencyHtml(labels.offset) + '</div><div class="room-latency-metric-value">' + escapeRoomLatencyHtml(formatRoomLatencyOffsetValue(entry.clockOffsetMs)) + '</div></div>' +
             '</div>' +
             '</div>'
         );
