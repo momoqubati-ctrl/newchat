@@ -154,8 +154,7 @@ function applyBubbleMessageTheme(msg) {
         padding: "6px 12px",
         "min-width": "170px",
         "max-width": "min(100%, 300px)",
-
-        color: "#070707",
+        color: "#ffffff",
         "margin-top": "3px",
         "font-weight": "700",
         "font-size": "16px",
@@ -558,7 +557,9 @@ function applyBaseMessageContent(ctx, wid, data, options) {
     data.msg = buildInitialMessageHtml(wid, data, options);
     if (ctx.msgBodyEl) {
         ctx.msgBodyEl.innerHTML = data.msg;
-        ctx.msgBodyEl.style.color = data.mcol || "";
+        if (!ctx.useBubbleMessageTheme) {
+            ctx.msgBodyEl.style.color = data.mcol || "";
+        }
     }
     if (data.class != null) {
         ctx.msg.addClass(data.class);
