@@ -572,7 +572,7 @@ function applyRoomMessageFeatures(ctx, data) {
     if (power.delmsg) {
         var deleteAction = createCachedMessageActionNode(
             "room-delete",
-            '<div style="display:inline-flex;margin-top:-40px;padding:4px;top:0px;right:-34px;" class="btn minix btn-primary fa fa-times fr">&nbsp;</div>'
+            '<div style="display:inline-flex;margin-top:5px;padding:4px;top:0px;right:-34px;" class="btn minix btn-primary fa fa-times fr">&nbsp;</div>'
         );
         if (deleteAction) {
             deleteAction.setAttribute("onclick", "send('delmsg',{mi:'" + data.mi + "',topic:$(this).parent().find('.u-topic').text()})");

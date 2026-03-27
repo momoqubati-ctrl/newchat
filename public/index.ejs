@@ -36,7 +36,7 @@
     <script type="text/javascript" src="/jscolor/jscolor.js?z200" defer data-cfasync="false"></script>
     <script src="/js/huebee.pkgd.min.js?z1" type="text/javascript" defer data-cfasync="false"></script>
     <script data-cfasync="false">
-        window.APP_BUNDLE_VERSION = "20260327-cloudflare-safe-reconnect-1";
+        window.APP_BUNDLE_VERSION = "20260327-entry-login-form-polish-1";
         window.DAILY_ROOM_URL = <%- JSON.stringify(typeof dailyRoomUrl !== "undefined" ? dailyRoomUrl : "") %>;
         window.JITSI_MEETING_URL = <%- JSON.stringify(typeof jitsiMeetingUrl !== "undefined" ? jitsiMeetingUrl : "") %>;
         window.LIVEKIT_WS_URL = <%- JSON.stringify(typeof liveKitWsUrl !== "undefined" ? liveKitWsUrl : "") %>;
@@ -135,7 +135,7 @@
     <script type="text/javascript" src="/js/zuck-runtime.js?z1" defer data-cfasync="false"></script>
     <script type="text/javascript" src="/js/app.js?v=20260327-cloudflare-safe-reconnect-1" defer data-cfasync="false"></script>
     <link rel="stylesheet" href="/css/app-inline-extracted.css?z7" />
-    <link rel="stylesheet" href="/css/customize.css?z4" />
+    <link rel="stylesheet" href="/css/customize.css?z5" />
     <style>
         .room-msg-theme-bubble {
             background: transparent !important;
@@ -768,29 +768,26 @@
                                 data-toggle="tab">تسجيل عضويه</a>
                         </li>
                     </ul>
-                    <div class="tab-content fr" style="width: 100%;">
-                        <div role="tabpanel" id="l1" class="tab-pane active">
-                            <input style="margin: 20px 1% 34px;" name="u1" class="border corner" id="u1"
-                                placeholder="أكتب الاسم المستعار">
-                            <button onclick="sagin(1);" class="btn btn-primary sagin"
-                                style="margin: 20px 1% 0;">دخول</button>
+                    <div class="tab-content fr entry-login-tabs" style="width: 100%;">
+                        <div role="tabpanel" id="l1" class="tab-pane active entry-login-pane">
+                            <input name="u1" class="border corner entry-login-input" id="u1"
+                                placeholder="اكتب الاسم المستعار">
+                            <button onclick="sagin(1);" class="btn btn-primary sagin entry-login-btn">دخول</button>
                         </div>
-                        <div id="l2" role="tabpanel" class="tab-pane">
-                            <input name="u2" id="u2" class="border corner" placeholder="اكتب اسم العضو">
-                            <button onclick="sagin(2);" class="btn btn-primary sagin">دخول</button>
-                            <input name="pass1" id="pass1" class="border corner" type="password"
-                                placeholder="اكتب كلمه المرور">
-
-                            <div class="checkbox fr">
+                        <div id="l2" role="tabpanel" class="tab-pane entry-login-pane">
+                            <input name="u2" id="u2" class="border corner entry-login-input" placeholder="اكتب اسم العضو">
+                            <input name="pass1" id="pass1" class="border corner entry-login-input" type="password"
+                                placeholder="اكتب كلمة المرور">
+                            <div class="checkbox fr entry-login-checkbox">
                                 <label><input id="stealth" type="checkbox" value="">دخول مخفي</label>
                             </div>
+                            <button onclick="sagin(2);" class="btn btn-primary sagin entry-login-btn">دخول</button>
                         </div>
-                        <div id="l3" class="tab-pane">
-                            <input name="u3" id="u3" class="border corner" placeholder="اكتب اسم العضو">
-                            <input style="margin-bottom: 3%;" name="pass2" id="pass2" class="border corner"
-                                type="password" placeholder="اكتب كلمه المرور">
-                            <button onclick="sagin(3);" class="btn btn-primary sagin"
-                                style="margin-top: -15px;">دخول</button>
+                        <div id="l3" class="tab-pane entry-login-pane">
+                            <input name="u3" id="u3" class="border corner entry-login-input" placeholder="اكتب اسم العضو">
+                            <input name="pass2" id="pass2" class="border corner entry-login-input"
+                                type="password" placeholder="اكتب كلمة المرور">
+                            <button onclick="sagin(3);" class="btn btn-primary sagin entry-login-btn">دخول</button>
                         </div>
                     </div>
 
