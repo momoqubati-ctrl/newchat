@@ -1238,8 +1238,7 @@ function Tsend() {
     var displayOutgoingMsg = expandRoomShortcutMessageForClient(rawOutgoingMsg);
     var traceMeta = createRoomMessageTraceMeta(rawOutgoingMsg, displayOutgoingMsg);
     var outgoingPayload = {
-        msg: displayOutgoingMsg,
-        _rawmsg: rawOutgoingMsg,
+        msg: rawOutgoingMsg,
         reply: isreplydone,
         _cid: traceMeta._cid,
         _cts: traceMeta._cts

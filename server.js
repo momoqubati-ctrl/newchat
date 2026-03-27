@@ -149,6 +149,7 @@ const AUTO_CACHE_WARMUP_INTERVAL_MS = Math.max(120000, parseInt(process.env.AUTO
 const AUTO_CACHE_WARMUP_STARTUP_DELAY_MS = Math.max(5000, parseInt(process.env.AUTO_CACHE_WARMUP_STARTUP_DELAY_MS || "20000", 10) || 20000);
 const AUTO_CACHE_TIMER_JITTER_MS = Math.max(0, parseInt(process.env.AUTO_CACHE_TIMER_JITTER_MS || "15000", 10) || 15000);
 const AUTO_CACHE_WARMUP_MAX_HOSTS = Math.max(1, parseInt(process.env.AUTO_CACHE_WARMUP_MAX_HOSTS || "3", 10) || 3);
+const AUTO_CACHE_WARMUP_PRIMARY_ONLY = !/^(0|false|no)$/i.test(String(process.env.AUTO_CACHE_WARMUP_PRIMARY_ONLY || "1"));
 const AccountUserName = String(process.env.SYSTEM_ACCOUNT_USERNAME || Config.SystemAccountUserName || "").trim();
 const AccountPassword = String(process.env.SYSTEM_ACCOUNT_PASSWORD || Config.SystemAccountPassword || "").trim();
 const AccountUserName1 = String(process.env.SYSTEM_ACCOUNT2_USERNAME || Config.SystemAccountUserName1 || "").trim();
@@ -4681,20 +4682,33 @@ function scheduleAutoCacheMaintenance() {
         return;
     }
     const pruneTimer = setInterval(function () {
-        pruneInternalSiteCaches();
+        trackEventLoopBlockScope("auto_cache:prune", null, function () {
+            pruneInternalSiteCaches();
+        });
     }, AUTO_CACHE_PRUNE_INTERVAL_MS);
     if (pruneTimer && typeof pruneTimer.unref === "function") {
         pruneTimer.unref();
     }
+    if (AUTO_CACHE_WARMUP_PRIMARY_ONLY && !isPrimaryPm2Instance()) {
+        return;
+    }
     const warmupDelay = AUTO_CACHE_WARMUP_STARTUP_DELAY_MS + Math.floor(Math.random() * (AUTO_CACHE_TIMER_JITTER_MS + 1));
     const startupWarmupTimer = setTimeout(function () {
-        warmInternalSiteCaches().catch(() => {});
+        trackEventLoopBlockScope("auto_cache:warmup", {
+            trigger: "startup"
+        }, function () {
+            return warmInternalSiteCaches().catch(() => {});
+        });
     }, warmupDelay);
     if (startupWarmupTimer && typeof startupWarmupTimer.unref === "function") {
         startupWarmupTimer.unref();
     }
     const warmupTimer = setInterval(function () {
-        warmInternalSiteCaches().catch(() => {});
+        trackEventLoopBlockScope("auto_cache:warmup", {
+            trigger: "interval"
+        }, function () {
+            return warmInternalSiteCaches().catch(() => {});
+        });
     }, AUTO_CACHE_WARMUP_INTERVAL_MS + Math.floor(Math.random() * (AUTO_CACHE_TIMER_JITTER_MS + 1)));
     if (warmupTimer && typeof warmupTimer.unref === "function") {
         warmupTimer.unref();
@@ -18171,14 +18185,6 @@ io.on("connection", function (socket) {
                             const roomPayload = {
                                 bg: senderBase.bg,
                                 mi: idmsg,
-                                _cid: data.data._cid || "",
-                                _cts: roomClientSentAt,
-                                _srt: roomServerReceivedAt,
-                                _sts: roomServerBroadcastAt,
-                                _ell: roomLoopSnapshot.lastLagMs,
-                                _ela: roomLoopSnapshot.avgLagMs,
-                                _elx: roomLoopSnapshot.maxLagMs,
-                                _elp: roomLoopSnapshot.p95LagMs || 0,
                                 t: roomServerBroadcastAt,
                                 reply: Config.Reply ? data.data.reply : null,
                                 mcol: senderBase.mcol,
@@ -18188,10 +18194,19 @@ io.on("connection", function (socket) {
                                 topic: senderBase.topic,
                                 ucol: senderBase.ucol
                             };
-                            emitSocketMessage(io.to(senderRoomId), "msg", roomPayload);
+                            const roomSenderPayload = Object.assign({}, roomPayload, {
+                                _cid: data.data._cid || "",
+                                _cts: roomClientSentAt,
+                                _srt: roomServerReceivedAt,
+                                _sts: roomServerBroadcastAt,
+                                _ell: roomLoopSnapshot.lastLagMs,
+                                _elp: roomLoopSnapshot.p95LagMs || 0
+                            });
+                            emitSocketMessage(socket, "msg", roomSenderPayload);
+                            emitSocketMessage(socket.to(senderRoomId), "msg", roomPayload);
                             queueRecentChatMessageCache("room", senderRoomId, roomPayload);
                             appendRoomMessageLatencyLog({
-                                cid: roomPayload._cid,
+                                cid: roomSenderPayload._cid,
                                 roomId: senderRoomId,
                                 uid: senderBase.uid,
                                 topic: String(senderBase.topic || ""),
