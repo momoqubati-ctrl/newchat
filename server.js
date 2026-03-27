@@ -290,9 +290,10 @@ function startRoomLatencyEventLoopTracking() {
         roomLatencyEventLoopInitError = true;
         console.error("[room-message-latency] failed to enable event loop histogram", error);
     }
-    let expectedAt = Date.now() + ROOM_LATENCY_EVENT_LOOP_SAMPLE_INTERVAL_MS;
+    let lastTickAt = Date.now();
     RoomLatencyEventLoopState.timer = setInterval(function () {
         const now = Date.now();
+        const expectedAt = lastTickAt + ROOM_LATENCY_EVENT_LOOP_SAMPLE_INTERVAL_MS;
         let lagMs = Math.max(0, now - expectedAt);
         if (lagMs > ROOM_LATENCY_EVENT_LOOP_SAMPLE_INTERVAL_MS * 8) {
             lagMs = ROOM_LATENCY_EVENT_LOOP_SAMPLE_INTERVAL_MS * 8;
@@ -324,10 +325,7 @@ function startRoomLatencyEventLoopTracking() {
                 RoomLatencyEventLoopState.lastLoggedAt = now;
             }
         }
-        expectedAt += ROOM_LATENCY_EVENT_LOOP_SAMPLE_INTERVAL_MS;
-        if (now - expectedAt > ROOM_LATENCY_EVENT_LOOP_SAMPLE_INTERVAL_MS * 4) {
-            expectedAt = now + ROOM_LATENCY_EVENT_LOOP_SAMPLE_INTERVAL_MS;
-        }
+        lastTickAt = now;
     }, ROOM_LATENCY_EVENT_LOOP_SAMPLE_INTERVAL_MS);
     if (RoomLatencyEventLoopState.timer && RoomLatencyEventLoopState.timer.unref) {
         RoomLatencyEventLoopState.timer.unref();
