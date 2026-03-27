@@ -798,7 +798,6 @@ function startStageSpeechMonitor(audioEl, stream, targetNode, userId, slotId) {
         analyser.fftSize = 512;
         analyser.smoothingTimeConstant = 0.45;
         source.connect(analyser);
-        source.connect(ctx.destination);
     } catch (err) {
         try {
             if (source && typeof source.disconnect === "function") {
@@ -1379,6 +1378,7 @@ function fq(e, t, o, userId, slotId) {
     n.setAttribute("data-stage-audio", "1");
     if (safeUserId) {
         n.setAttribute("data-stage-user", safeUserId);
+        n.setAttribute("data-stage-participant-id", safeUserId);
     }
     if (safeSlotId) {
         n.setAttribute("data-stage-slot", safeSlotId);

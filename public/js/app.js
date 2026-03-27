@@ -8937,7 +8937,7 @@ function ensureAppStageRtcLoaded() {
             return;
         }
         var script = document.createElement("script");
-        script.src = buildVersionedBundleSrc("/js/app-stage-rtc.js", "20260322-console-trace-off-1");
+        script.src = buildVersionedBundleSrc("/js/app-stage-rtc.js", "20260328-stage-local-mute-fix-1");
         script.async = true;
         script.defer = true;
         script.setAttribute("data-app-stage-rtc", "1");
@@ -9377,7 +9377,7 @@ function ensureAppMicProvidersLoaded() {
             return;
         }
         var script = document.createElement("script");
-        script.src = buildVersionedBundleSrc("/js/app-mic-providers.js", "20260323-mic-polling-opt-1");
+        script.src = buildVersionedBundleSrc("/js/app-mic-providers.js", "20260328-stage-local-mute-fix-1");
         script.async = true;
         script.defer = true;
         script.setAttribute("data-app-mic-providers", "1");

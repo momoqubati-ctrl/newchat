@@ -1684,6 +1684,31 @@ function __setLiveKitTrackEnabled(track, enabled) {
         });
     }
 
+    function __markAudioElementForStageUser(audioEl, userId) {
+        if (!audioEl || !userId) {
+            return;
+        }
+        try {
+            audioEl.setAttribute("data-stage-user", String(userId));
+            audioEl.setAttribute("data-stage-participant-id", String(userId));
+        } catch (e) {}
+    }
+
+    function __applyMuteStateToAudioElement(audioEl, muted) {
+        if (!audioEl) {
+            return;
+        }
+        try {
+            audioEl.defaultMuted = !!muted;
+        } catch (e) {}
+        try {
+            audioEl.muted = !!muted;
+        } catch (e2) {}
+        try {
+            audioEl.volume = muted ? 0 : 1;
+        } catch (e3) {}
+    }
+
     function __applyAudioMuteForUser(userId) {
         if (!userId) {
             return;
@@ -1692,14 +1717,24 @@ function __setLiveKitTrackEnabled(track, enabled) {
 
         var scoped = $("#prod" + userId + " audio");
         scoped.each(function () {
-            this.muted = !!muted;
+            __markAudioElementForStageUser(this, userId);
+            __applyMuteStateToAudioElement(this, muted);
         });
+
+        var taggedStageAudios = document.querySelectorAll(
+            'audio[data-stage-user="' + String(userId) + '"], audio[data-stage-participant-id="' + String(userId) + '"]'
+        );
+        if (taggedStageAudios && taggedStageAudios.length) {
+            for (var si = 0; si < taggedStageAudios.length; si++) {
+                __applyMuteStateToAudioElement(taggedStageAudios[si], muted);
+            }
+        }
 
         var livekitAudios = document.querySelectorAll('audio[data-livekit-audio="1"][data-participant-id="' + String(userId) + '"]');
         if (livekitAudios && livekitAudios.length) {
             for (var i = 0; i < livekitAudios.length; i++) {
-                livekitAudios[i].muted = !!muted;
-                livekitAudios[i].volume = muted ? 0 : 1;
+                __markAudioElementForStageUser(livekitAudios[i], userId);
+                __applyMuteStateToAudioElement(livekitAudios[i], muted);
             }
         }
 
@@ -1718,6 +1753,18 @@ function __setLiveKitTrackEnabled(track, enabled) {
             }
             __applyAudioMuteForUser(pid);
         });
+
+        var taggedAudios = document.querySelectorAll("audio[data-stage-user], audio[data-stage-participant-id]");
+        if (taggedAudios && taggedAudios.length) {
+            for (var i = 0; i < taggedAudios.length; i++) {
+                var audioEl = taggedAudios[i];
+                var pid = String(audioEl.getAttribute("data-stage-user") || audioEl.getAttribute("data-stage-participant-id") || "");
+                if (!pid) {
+                    continue;
+                }
+                __applyMuteStateToAudioElement(audioEl, __isMutedForMe(pid));
+            }
+        }
     }
 
     function __ensureStageLocalMuteObserver() {
@@ -1766,20 +1813,41 @@ function __setLiveKitTrackEnabled(track, enabled) {
     var __oldPlayTrackLocalMute = (typeof playTrack === "function") ? playTrack : null;
     if (__oldPlayTrackLocalMute) {
         playTrack = function (evt) {
+            var beforeEls = Array.prototype.slice.call(document.querySelectorAll("audio"));
             var out = __oldPlayTrackLocalMute(evt);
             try {
                 var pid = "";
                 if (evt && evt.participant) {
                     pid = String(evt.participant.identity || evt.participant.sid || evt.participant.session_id || "");
                 }
-                if (pid) {
-                    var els = document.querySelectorAll('audio[data-livekit-audio="1"]');
-                    if (els && els.length) {
-                        var last = els[els.length - 1];
-                        last.setAttribute("data-participant-id", pid);
-                        last.muted = __isMutedForMe(pid);
-                        last.volume = __isMutedForMe(pid) ? 0 : 1;
+                var track = evt && evt.track ? evt.track : null;
+                var afterEls = Array.prototype.slice.call(document.querySelectorAll("audio"));
+                for (var i = 0; i < afterEls.length; i++) {
+                    var audioEl = afterEls[i];
+                    var isNewAudio = beforeEls.indexOf(audioEl) === -1;
+                    var matchesTrack = false;
+                    try {
+                        matchesTrack = !!(
+                            track &&
+                            audioEl.srcObject &&
+                            typeof audioEl.srcObject.getTracks === "function" &&
+                            (audioEl.srcObject.getTracks() || []).some(function (streamTrack) {
+                                return streamTrack === track;
+                            })
+                        );
+                    } catch (matchErr) {}
+                    if (!isNewAudio && !matchesTrack) {
+                        continue;
                     }
+                    if (pid) {
+                        audioEl.setAttribute("data-participant-id", pid);
+                        __markAudioElementForStageUser(audioEl, pid);
+                        __applyMuteStateToAudioElement(audioEl, __isMutedForMe(pid));
+                    } else if (__ensureRoomState().allMuted) {
+                        __applyMuteStateToAudioElement(audioEl, true);
+                    }
+                }
+                if (pid) {
                     __setProdMuteIcon(pid, __isMutedForMe(pid));
                 }
             } catch (e) {}
