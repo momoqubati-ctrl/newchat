@@ -79,8 +79,8 @@ function applyBubbleMessageTheme(msg) {
         display: "block",
         width: "100%",
         "min-height": "0",
-        "padding-top": "8px",
-        "padding-bottom": "8px",
+        "padding-top": "3px",
+        "padding-bottom": "3px",
         "padding-right": "0",
         "padding-left": "0",
         "background-color": "transparent",
@@ -90,7 +90,7 @@ function applyBubbleMessageTheme(msg) {
     setImportantStyles(mainWrap, {
         display: "flex",
         "align-items": "flex-start",
-        gap: "10px",
+        gap: "8px",
         width: "100%",
         direction: "ltr"
     });
@@ -151,12 +151,12 @@ function applyBubbleMessageTheme(msg) {
         display: "inline-block",
         float: "none",
         clear: "both",
-        padding: "7px 12px",
+        padding: "6px 12px",
         "min-width": "170px",
         "max-width": "min(100%, 300px)",
 
         color: "#070707",
-        "margin-top": "7px",
+        "margin-top": "3px",
         "font-weight": "700",
         "font-size": "16px",
         "text-align": "center",
@@ -169,8 +169,8 @@ function applyBubbleMessageTheme(msg) {
             display: "block",
             float: "none",
             width: "100%",
-            margin: "0 0 8px 0",
-            padding: "8px 12px",
+            margin: "0 0 4px 0",
+            padding: "6px 12px",
             "background-color": "#f7fafc",
             "border-radius": "14px",
             border: "1px solid #e3e8ef"
