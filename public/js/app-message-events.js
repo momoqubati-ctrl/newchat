@@ -1478,6 +1478,7 @@ function ondata(cmd, data) {
             case "rlist":
                 if (myid) {
                     rooms = data;
+                    $(".brooms").text(rooms.length);
                     $.each(rooms, function (i, e) {
                         rcach[e.id] = e;
                         addroom(e);
@@ -1493,6 +1494,7 @@ function ondata(cmd, data) {
                 if (myid) {
                     rcach[data.id] = data;
                     rooms.push(data);
+                    $(".brooms").text(rooms.length);
                     addroom(data);
                     updateRoomHeader();
                     if (roomSavePending && roomSavePendingMode === "create") {
@@ -1513,6 +1515,7 @@ function ondata(cmd, data) {
                     rooms = $.grep(rooms, function (value) {
                         return value.id != data;
                     });
+                    $(".brooms").text(rooms.length);
                     updateRoomHeader();
                 }
                 break;

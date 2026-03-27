@@ -4632,6 +4632,19 @@ function setRoomCountLocalValue(roomId, count) {
     return nextCount;
 }
 
+function buildLocalRoomCountsSnapshot(sourceUsers) {
+    var rows = $.isArray(sourceUsers) ? sourceUsers : (users || []);
+    var nextCounts = Object.create(null);
+    $.each(rows, function (i, row) {
+        var countedRoomId = getPresenceCountedRoomId(row);
+        if (!countedRoomId) {
+            return;
+        }
+        nextCounts[countedRoomId] = (parseInt(nextCounts[countedRoomId], 10) || 0) + 1;
+    });
+    return nextCounts;
+}
+
 function normalizeRoomCountsSyncPayload(payload) {
     var hasEnvelope = !!(payload && typeof payload === "object" && !$.isArray(payload) && Object.prototype.hasOwnProperty.call(payload, "counts"));
     var counts = hasEnvelope ? payload.counts : payload;
@@ -4674,7 +4687,16 @@ function applyRoomCountsSyncPayload(payload) {
     if (!normalizedPayload) {
         return false;
     }
-    roomCountsCache = Object.assign(Object.create(null), normalizedPayload.counts || {});
+    var nextCounts = Object.assign(Object.create(null), normalizedPayload.counts || {});
+    var localCounts = buildLocalRoomCountsSnapshot(users);
+    $.each(localCounts, function (roomId, localCount) {
+        var serverCount = parseInt(nextCounts[roomId], 10);
+        if (isNaN(serverCount) || serverCount < 0) {
+            serverCount = 0;
+        }
+        nextCounts[roomId] = Math.max(serverCount, parseInt(localCount, 10) || 0);
+    });
+    roomCountsCache = nextCounts;
     roomCountsInitialized = true;
     $.each(rooms || [], function (i, room) {
         if (!room || !room.id) {
@@ -4704,15 +4726,7 @@ function adjustRoomCountLocalValue(roomId, delta) {
 }
 
 function rebuildRoomCountsLocalFromUsers(sourceUsers) {
-    var rows = $.isArray(sourceUsers) ? sourceUsers : (users || []);
-    var nextCounts = Object.create(null);
-    $.each(rows, function (i, row) {
-        var countedRoomId = getPresenceCountedRoomId(row);
-        if (!countedRoomId) {
-            return;
-        }
-        nextCounts[countedRoomId] = (parseInt(nextCounts[countedRoomId], 10) || 0) + 1;
-    });
+    var nextCounts = buildLocalRoomCountsSnapshot(sourceUsers);
     roomCountsCache = nextCounts;
     roomCountsInitialized = true;
     $.each(rooms || [], function (i, room) {

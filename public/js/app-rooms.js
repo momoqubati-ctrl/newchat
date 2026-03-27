@@ -101,6 +101,13 @@ function getRoomCardParts(roomId) {
 }
 function buildRoomListState(room, viewer) {
     var count = parseInt(roomCountsCache[room.id], 10) || 0;
+    var localCount = 0;
+    if (typeof rusers === "function") {
+        localCount = $.grep(rusers(room.id), function (e) {
+            return !!(e && e.s == null && !(e.offline === true || (parseInt(e.stat, 10) || 0) === 3));
+        }).length;
+    }
+    count = Math.max(count, localCount);
     return {
         ownerMatch: room.owner == (viewer.lid || "") || room.owner == (viewer.idreg || ""),
         count: count,
@@ -246,6 +253,11 @@ function addroom(r) {
     ht.addClass("r" + r.id);
     ht.attr("onclick", "rjoin('" + r.id + "');");
     var count = parseInt(roomCountsCache[r.id], 10) || 0;
+    if (typeof rusers === "function") {
+        count = Math.max(count, $.grep(rusers(r.id), function (e) {
+            return !!(e && e.s == null && !(e.offline === true || (parseInt(e.stat, 10) || 0) === 3));
+        }).length);
+    }
     var parts = buildRoomCardParts(r.id, ht);
     parts.count.text(count + "/" + r.max).attr("v", count);
     ht.attr("v", count);
