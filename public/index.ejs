@@ -133,7 +133,7 @@
         })();
     </script>
     <script type="text/javascript" src="/js/zuck-runtime.js?z1" defer data-cfasync="false"></script>
-    <script type="text/javascript" src="/js/app.js?v=20260328-bubble-tight-spacing-1" defer data-cfasync="false"></script>
+    <script type="text/javascript" src="/js/app.js?v=20260328-bubble-delete-fix-1" defer data-cfasync="false"></script>
     <link rel="stylesheet" href="/css/app-inline-extracted.css?z10" />
     <link rel="stylesheet" href="/css/customize.css?z7" />
     <style>
@@ -154,6 +154,14 @@
             direction: ltr !important;
         }
 
+        .room-msg-theme-bubble .room-msg-theme-bubble-body-row {
+            display: inline-flex !important;
+            align-items: flex-end !important;
+            gap: 4px !important;
+            margin-top: 3px !important;
+            max-width: min(100%, 340px) !important;
+        }
+
         .room-msg-theme-bubble .u-pic {
             border-radius: 50% !important;
             width: 46px !important;
@@ -168,6 +176,7 @@
 
         .room-msg-theme-bubble .u-msg {
             border-radius: 18px !important;
+            margin-top: 0 !important;
         }
 
         .room-msg-theme-bubble .u-msg img,
@@ -192,6 +201,15 @@
             vertical-align: middle !important;
         }
 
+        .room-msg-theme-bubble .room-msg-inline-actions {
+            display: inline-flex !important;
+            align-items: flex-end !important;
+            gap: 4px !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            vertical-align: bottom !important;
+        }
+
         .room-msg-theme-bubble .room-msg-inline-action {
             display: inline-flex !important;
             align-items: center !important;
@@ -203,6 +221,7 @@
             margin: 0 0 4px 4px !important;
             align-self: flex-end !important;
             float: none !important;
+            position: static !important;
             border-radius: 999px !important;
             border: 1px solid rgba(240, 68, 82, 0.16) !important;
             background: rgba(255, 255, 255, 0.96) !important;
@@ -210,6 +229,11 @@
             box-shadow: 0 6px 14px rgba(15, 23, 42, 0.12) !important;
             cursor: pointer !important;
             text-decoration: none !important;
+        }
+
+        .room-msg-theme-bubble > .btn.minix.btn-primary.fa,
+        .room-msg-theme-bubble .room-msg-theme-bubble-main > .btn.minix.btn-primary.fa {
+            display: none !important;
         }
 
         .room-msg-theme-bubble .room-msg-inline-action::before {

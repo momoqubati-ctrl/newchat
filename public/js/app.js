@@ -8750,7 +8750,7 @@ function ensureAppMessageRenderLoaded() {
             return;
         }
         var script = document.createElement("script");
-        script.src = "/js/app-message-render.js?v=20260328-bubble-tight-spacing-1";
+        script.src = "/js/app-message-render.js?v=20260328-bubble-delete-fix-1";
         script.async = true;
         script.defer = true;
         script.setAttribute("data-app-message-render", "1");
@@ -9299,7 +9299,7 @@ function ensureAppSendRoomLoaded() {
             return;
         }
         var script = document.createElement("script");
-        script.src = "/js/app-send-room.js?z18-local-echo-delete-inline-1";
+        script.src = "/js/app-send-room.js?z19-local-echo-delete-inline-2";
         script.async = true;
         script.defer = true;
         script.setAttribute("data-app-send-room", "1");

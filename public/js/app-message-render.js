@@ -161,8 +161,41 @@ function applyBubbleMessageTheme(msg) {
         "font-size": "16px",
         "text-align": "center",
         "border-radius": "18px",
+        "margin-top": "0",
          "box-shadow": "inset -3px 0 0 #f04452, 0 12px 22px rgba(11,140,57,.18)"
        
+    });
+    var bodyRow = msgMeta.children(".room-msg-theme-bubble-body-row").first();
+    if (!bodyRow.length) {
+        bodyRow = $("<div class='room-msg-theme-bubble-body-row'></div>");
+        msgBody.after(bodyRow);
+        bodyRow.append(msgBody);
+    }
+    setImportantStyles(bodyRow, {
+        display: "inline-flex",
+        "align-items": "flex-end",
+        gap: "4px",
+        "margin-top": "3px",
+        "max-width": "min(100%, 340px)"
+    });
+    var actionsWrap = msgMeta.children(".room-msg-inline-actions").first();
+    if (!actionsWrap.length) {
+        actionsWrap = $("<span class='room-msg-inline-actions'></span>");
+        bodyRow.append(actionsWrap);
+    } else if (actionsWrap.parent()[0] !== bodyRow[0]) {
+        bodyRow.append(actionsWrap);
+    }
+    setImportantStyles(actionsWrap, {
+        display: "inline-flex",
+        "align-items": "flex-end",
+        gap: "4px",
+        margin: "0",
+        padding: "0"
+    });
+    msg.children(".btn.minix.btn-primary.fa, .room-msg-inline-action").each(function () {
+        var node = this;
+        var type = node.classList.contains("fa-reply") ? "reply" : "delete";
+        actionsWrap[0].appendChild(decorateBubbleMessageAction(node, type));
     });
     if (msgReply.length && $.trim(msgReply.text())) {
         setImportantStyles(msgReply, {
@@ -399,7 +432,7 @@ function decorateBubbleMessageAction(actionNode, actionType) {
     var iconClass = type === "reply" ? "fa-reply" : "fa-times";
     var title = type === "reply" ? "رد على الرسالة" : "حذف الرسالة";
     actionNode.removeAttribute("style");
-    actionNode.className = "room-msg-inline-action room-msg-inline-action-" + type + " btn minix fa " + iconClass;
+    actionNode.className = "room-msg-inline-action room-msg-inline-action-" + type + " fa " + iconClass;
     actionNode.setAttribute("title", title);
     actionNode.setAttribute("aria-label", title);
     actionNode.innerHTML = "";
@@ -409,9 +442,13 @@ function appendRoomMessageActionNode(ctx, actionNode, actionType) {
     if (!actionNode) {
         return;
     }
-    var bubbleMain = ctx && ctx.msgEl ? ctx.msgEl.querySelector(".room-msg-theme-bubble-main") : null;
-    if (bubbleMain && ctx.msg && ctx.msg.hasClass("room-msg-theme-bubble")) {
-        bubbleMain.appendChild(decorateBubbleMessageAction(actionNode, actionType));
+    var shouldUseBubbleActions = !!(ctx && ctx.useBubbleMessageTheme);
+    if (shouldUseBubbleActions && ctx && ctx.msg) {
+        applyBubbleMessageTheme(ctx.msg);
+    }
+    var actionsWrap = ctx && ctx.msgEl ? ctx.msgEl.querySelector(".room-msg-inline-actions") : null;
+    if (actionsWrap && shouldUseBubbleActions) {
+        actionsWrap.appendChild(decorateBubbleMessageAction(actionNode, actionType));
         return;
     }
     if (ctx.msgEl) {
@@ -604,7 +641,7 @@ function applyRoomMessageFeatures(ctx, data) {
             '<div style="display:inline-flex;margin-top:10px;padding:4px;top:0px;right:-34px;" class="btn minix btn-primary fa fa-times fr">&nbsp;</div>'
         );
         if (deleteAction) {
-            deleteAction.setAttribute("onclick", "send('delmsg',{mi:'" + data.mi + "',topic:$(this).parent().find('.u-topic').text()})");
+            deleteAction.setAttribute("onclick", "send('delmsg',{mi:'" + data.mi + "',topic:$(this).closest('.mm').find('.u-topic').first().text()})");
             appendRoomMessageActionNode(ctx, deleteAction, "delete");
         }
     }
@@ -614,7 +651,7 @@ function applyRoomMessageFeatures(ctx, data) {
             '<div style="display:flex;margin-top:25px;margin-right:2px;padding:4px;" class="btn minix btn-primary fa fa-reply fr">&nbsp;</div>'
         );
         if (replyAction) {
-            replyAction.setAttribute("onclick", "replaymsg({id:'" + data.mi + "',msg:$(this).parent().find('.u-msg').text(),topic:$(this).parent().find('.u-topic').text()})");
+            replyAction.setAttribute("onclick", "replaymsg({id:'" + data.mi + "',msg:$(this).closest('.mm').find('.u-msg').first().text(),topic:$(this).closest('.mm').find('.u-topic').first().text()})");
             appendRoomMessageActionNode(ctx, replyAction, "reply");
         }
     }
@@ -745,6 +782,7 @@ function AddMsg(wid, data, options) {
         return
     }
     var context = createMessageRenderContext(data);
+    context.useBubbleMessageTheme = shouldUseBubbleMessageTheme(wid, data);
     applyBaseMessageContent(context, wid, data, options);
     applyMessageUserIdentity(context, data);
     if (!shouldDeferMessageEnhancements(wid, data, options)) {

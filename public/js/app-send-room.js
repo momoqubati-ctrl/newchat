@@ -1132,10 +1132,25 @@ function decoratePendingRoomLocalEcho(rendered, cid) {
     rendered.addClass("room-local-pending").attr("data-cid", cid);
     rendered.find(".u-msg").prepend('<span class="room-local-pending-note" style="display:none;margin-left:6px;color:rgba(49,112,143,.42);font-size:12px;vertical-align:middle;"><i class="fa fa-clock-o" title="بانتظار تأكيد السيرفر"></i></span>');
     if (power.delmsg && !rendered.find(".room-local-delete-placeholder").length) {
-        var bubbleMain = rendered.find(".room-msg-theme-bubble-main").first();
+        var actionsWrap = rendered.find(".room-msg-inline-actions").first();
+        if (!actionsWrap.length) {
+            var bodyRow = rendered.find(".room-msg-theme-bubble-body-row").first();
+            if (!bodyRow.length) {
+                var msgBody = rendered.find(".u-msg").first();
+                if (msgBody.length) {
+                    bodyRow = $('<div class="room-msg-theme-bubble-body-row"></div>');
+                    msgBody.after(bodyRow);
+                    bodyRow.append(msgBody);
+                }
+            }
+            if (bodyRow.length) {
+                actionsWrap = $('<span class="room-msg-inline-actions"></span>');
+                bodyRow.append(actionsWrap);
+            }
+        }
         var placeholderHtml = '<span title="بانتظار تأكيد الإرسال" aria-label="بانتظار تأكيد الإرسال" style="opacity:.38;pointer-events:none;" class="room-msg-inline-action room-msg-inline-action-delete room-local-delete-placeholder fa fa-times"></span>';
-        if (bubbleMain.length) {
-            bubbleMain.append(placeholderHtml);
+        if (actionsWrap.length) {
+            actionsWrap.append(placeholderHtml);
         } else {
             rendered.append(placeholderHtml);
         }
