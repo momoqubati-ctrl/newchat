@@ -6,6 +6,8 @@
     roomMoveEventTs = {},
     lastPresenceSyncTs = 0,
     lastPresenceSyncVer = 0,
+    lastRoomCountsSyncTs = 0,
+    lastRoomCountsSyncVer = 0,
     lastPresenceResyncPullAt = 0,
     lastPresenceFullResyncPullAt = 0,
    sd,
@@ -4580,6 +4582,10 @@ function getPresenceCountedRoomId(user) {
     if (!user || user.s != null) {
         return null;
     }
+    var stat = parseInt(user.stat, 10) || 0;
+    if (user.offline === true || stat === 3) {
+        return null;
+    }
     return normalizeRoomId(user.roomid);
 }
 
@@ -4624,6 +4630,62 @@ function setRoomCountLocalValue(roomId, count) {
     roomCountsInitialized = true;
     applyRoomCountLocalValue(safeRoomId);
     return nextCount;
+}
+
+function normalizeRoomCountsSyncPayload(payload) {
+    var hasEnvelope = !!(payload && typeof payload === "object" && !$.isArray(payload) && Object.prototype.hasOwnProperty.call(payload, "counts"));
+    var counts = hasEnvelope ? payload.counts : payload;
+    var syncTs = hasEnvelope ? parseInt(payload.ts, 10) : 0;
+    var syncVer = hasEnvelope ? parseInt(payload.ver, 10) : 0;
+    if (isNaN(syncTs)) {
+        syncTs = 0;
+    }
+    if (isNaN(syncVer)) {
+        syncVer = 0;
+    }
+    return {
+        counts: counts && typeof counts === "object" ? counts : Object.create(null),
+        ts: syncTs,
+        ver: syncVer,
+        hasEnvelope: hasEnvelope
+    };
+}
+
+function shouldApplyRoomCountsSyncPayload(payload) {
+    var normalizedPayload = normalizeRoomCountsSyncPayload(payload);
+    if (!normalizedPayload.hasEnvelope && (lastRoomCountsSyncVer > 0 || lastRoomCountsSyncTs > 0)) {
+        return null;
+    }
+    if (normalizedPayload.ver < lastRoomCountsSyncVer) {
+        return null;
+    }
+    if (normalizedPayload.ver === lastRoomCountsSyncVer && normalizedPayload.ts && normalizedPayload.ts < lastRoomCountsSyncTs) {
+        return null;
+    }
+    lastRoomCountsSyncVer = normalizedPayload.ver;
+    if (normalizedPayload.ts) {
+        lastRoomCountsSyncTs = normalizedPayload.ts;
+    }
+    return normalizedPayload;
+}
+
+function applyRoomCountsSyncPayload(payload) {
+    var normalizedPayload = shouldApplyRoomCountsSyncPayload(payload);
+    if (!normalizedPayload) {
+        return false;
+    }
+    roomCountsCache = Object.assign(Object.create(null), normalizedPayload.counts || {});
+    roomCountsInitialized = true;
+    $.each(rooms || [], function (i, room) {
+        if (!room || !room.id) {
+            return;
+        }
+        if (!Object.prototype.hasOwnProperty.call(roomCountsCache, room.id)) {
+            roomCountsCache[room.id] = 0;
+        }
+        applyRoomCountLocalValue(room.id);
+    });
+    return true;
 }
 
 function adjustRoomCountLocalValue(roomId, delta) {
@@ -4868,10 +4930,14 @@ function applyPresenceSync(payload) {
         }
         syncRoomCountsForPresenceTransition({
             roomid: prevRoom,
-            s: u.s
+            s: u.s,
+            stat: prevStat,
+            offline: prevOffline
         }, {
             roomid: nextRoom,
-            s: u.s
+            s: u.s,
+            stat: nextStat !== null ? nextStat : prevStat,
+            offline: nextOffline !== null ? nextOffline : prevOffline
         });
         if (uid === String(myid || "")) {
             myroom = nextRoom;
@@ -6431,37 +6497,124 @@ function getUserSortTopic(node) {
     var topicNode = node.querySelector(".u-topic");
     return topicNode ? String(topicNode.textContent || "") : "";
 }
-function getUserSortValue(node) {
+function getPresenceNodeUserId(node) {
     if (!node) {
-        return 0;
+        return "";
     }
-    var sortValue = parseInt(node.getAttribute("v") || 0, 10) || 0;
-    if (node.classList && node.classList.contains("inroom")) {
-        sortValue += 100000;
+    var directId = String(node.getAttribute("data-presence-card-id") || "").trim();
+    if (directId) {
+        return directId;
+    }
+    var className = String(node.className || "");
+    var userIdMatch = className.match(/\buid([^\s]+)/);
+    return userIdMatch && userIdMatch[1] ? String(userIdMatch[1]) : "";
+}
+function getPresenceSortRoomTopic(roomId) {
+    var safeRoomId = normalizeRoomId(roomId);
+    if (!safeRoomId) {
+        return "";
+    }
+    var room = getroom(safeRoomId);
+    if (room && room.topic) {
+        return String(room.topic || "");
+    }
+    return safeRoomId;
+}
+function buildPresenceUserSortSnapshot(user, explicitId) {
+    var safeId = String(explicitId || user && user.id || "");
+    var stat = parseInt(user && user.stat, 10) || 0;
+    var roomId = normalizeRoomId(user && user.roomid);
+    var currentRoomId = normalizeRoomId(myroom);
+    var offline = !user || user.s != null || user.offline === true || stat === 3;
+    var group = 0;
+    if (!offline) {
+        if (roomId && currentRoomId && roomId === currentRoomId) {
+            group = 30;
+        } else if (roomId) {
+            group = 20;
+        } else {
+            group = 10;
+        }
+    }
+    return {
+        id: safeId,
+        group: group,
+        rank: parseInt((user && getpower(user.power).rank) || 0, 10) || 0,
+        self: safeId && String(myid || "") === safeId ? 1 : 0,
+        roomTopic: group === 20 ? getPresenceSortRoomTopic(roomId) : "",
+        topic: String(user && user.topic || ""),
+        metaTs: Math.max(0, parseInt(user && user.meta_ts, 10) || 0)
+    };
+}
+function getPresenceNodeSortSnapshot(node) {
+    if (!node) {
+        return buildPresenceUserSortSnapshot(null, "");
     }
     if (node.classList && node.classList.contains("ninr")) {
-        sortValue += 9999;
+        return {
+            id: "ninr",
+            group: 25,
+            rank: 0,
+            self: 0,
+            roomTopic: "",
+            topic: getUserSortTopic(node),
+            metaTs: 0
+        };
     }
-    return sortValue;
+    var safeId = getPresenceNodeUserId(node);
+    var user = safeId ? getuser(safeId) : null;
+    if (user) {
+        return buildPresenceUserSortSnapshot(user, safeId);
+    }
+    return {
+        id: getUserSortIdentity(node),
+        group: 0,
+        rank: parseInt(node.getAttribute("v") || 0, 10) || 0,
+        self: 0,
+        roomTopic: "",
+        topic: getUserSortTopic(node),
+        metaTs: 0
+    };
+}
+function buildPresenceNodeSortSignature(snapshot) {
+    var sortSnapshot = snapshot || {};
+    return [
+        String(sortSnapshot.id || ""),
+        String(sortSnapshot.group || 0),
+        String(sortSnapshot.self || 0),
+        String(sortSnapshot.rank || 0),
+        String(sortSnapshot.roomTopic || ""),
+        String(sortSnapshot.topic || ""),
+        String(sortSnapshot.metaTs || 0)
+    ].join("^");
 }
 function comparePresenceUserNodes(a, b) {
-    var av = getUserSortValue(a);
-    var bv = getUserSortValue(b);
-    if (av === bv) {
-        return getUserSortTopic(a).localeCompare(getUserSortTopic(b));
+    var as = getPresenceNodeSortSnapshot(a);
+    var bs = getPresenceNodeSortSnapshot(b);
+    if (as.group !== bs.group) {
+        return bs.group - as.group;
     }
-    return av < bv ? 1 : -1;
+    if (as.self !== bs.self) {
+        return bs.self - as.self;
+    }
+    if (as.rank !== bs.rank) {
+        return bs.rank - as.rank;
+    }
+    if (as.roomTopic !== bs.roomTopic) {
+        return String(as.roomTopic || "").localeCompare(String(bs.roomTopic || ""), "ar");
+    }
+    if (as.topic !== bs.topic) {
+        return String(as.topic || "").localeCompare(String(bs.topic || ""), "ar");
+    }
+    if (as.metaTs !== bs.metaTs) {
+        return bs.metaTs - as.metaTs;
+    }
+    return String(as.id || "").localeCompare(String(bs.id || ""));
 }
 function buildUsersSortSignature() {
     var parts = [];
     $("#users").find(".uzr").each(function () {
-        parts.push([
-            getUserSortIdentity(this),
-            this.getAttribute("v") || "0",
-            this.classList && this.classList.contains("inroom") ? "1" : "0",
-            this.classList && this.classList.contains("ninr") ? "1" : "0",
-            getUserSortTopic(this)
-        ].join("^"));
+        parts.push(buildPresenceNodeSortSignature(getPresenceNodeSortSnapshot(this)));
     });
     return parts.join("|");
 }

@@ -1182,6 +1182,7 @@ function ondata(cmd, data) {
                     removePresenceUserById(data, {
                         syncRoomCounts: true
                     });
+                    needSort = true;
                     $(".busers").text($.grep(users, function (e) {
                         return e.s == null;
                     }).length);
@@ -1208,6 +1209,7 @@ function ondata(cmd, data) {
                     AddUser(data.id, data);
                     updateu(data.id, data);
                     needUpdate = true;
+                    needSort = true;
                     $(".busers").text($.grep(users, function (e) {
                         return e.s == null;
                     }).length);
@@ -1236,6 +1238,7 @@ function ondata(cmd, data) {
                     var r = getroom(roomid);
                     var u = getuser(uid);
                     if (u == null) {
+                        requestPresenceResync(false);
                         return;
                     }
                     var orid = normalizeRoomId(u.roomid);
@@ -1356,21 +1359,7 @@ function ondata(cmd, data) {
 
                 break;
             case "rooms_counts":
-                if (myid && data && typeof data === "object") {
-                    roomCountsCache = Object.assign(Object.create(null), data || {});
-                    roomCountsInitialized = true;
-                    var roomCounts = roomCountsCache;
-                    $.each(rooms, function (i, room) {
-                        if (!room || !room.id) {
-                            return;
-                        }
-                        var count = parseInt(roomCounts[room.id], 10) || 0;
-                        var ht = $("#rooms .r" + room.id);
-                        if (ht.length) {
-                            ht.find(".uc").text(count + "/" + room.max).attr("v", count);
-                            ht.attr("v", count);
-                        }
-                    });
+                if (myid && data && typeof data === "object" && applyRoomCountsSyncPayload(data)) {
                     updateRoomHeader();
                     needSort = true;
                     schedulePresencePanelsRefresh(true);
@@ -1386,22 +1375,43 @@ function ondata(cmd, data) {
                 break;
             case "u^":
                 if (myid) {
-                    if (users == null) {
-                        return;
-                    }
-                    if (ux[data.id] == null) {
+                    if (users == null || !data || !data.id) {
                         return;
                     }
                     var existingUserState = getuser(data.id);
                     if (existingUserState == null) {
-                        return;
+                        if (!data.topic && !data.roomid && data.rep != null) {
+                            requestPresenceResync(false);
+                            return;
+                        }
+                        upsertPresenceUser(data);
+                        AddUser(data.id, getuser(data.id) || data);
+                        updateu(data.id, getuser(data.id) || data);
+                        needUpdate = true;
+                        needSort = true;
+                        $(".busers").text($.grep(users, function (e) {
+                            return e.s == null;
+                        }).length);
+                        updateRoomHeader();
+                        schedulePresencePanelsRefresh(true);
+                        if (typeof window.__appRealRefreshStageAudience === "function") {
+                            window.__appRealRefreshStageAudience();
+                        }
+                        break;
+                    }
+                    if (ux[data.id] == null) {
+                        AddUser(data.id, existingUserState);
                     }
                     var previousTopic = existingUserState.topic;
                     var previousPower = existingUserState.power;
                     var previousRoomId = normalizeRoomId(existingUserState.roomid);
+                    var previousStat = parseInt(existingUserState.stat, 10) || 0;
+                    var previousOffline = existingUserState.offline === true;
                     var previousRoomCountSnapshot = {
                         roomid: existingUserState.roomid,
-                        s: existingUserState.s
+                        s: existingUserState.s,
+                        stat: previousStat,
+                        offline: previousOffline
                     };
                     var existingUserMetaTs = parseInt(ucach[data.id].meta_ts, 10) || 0;
                     var incomingUserMetaTs = parseInt(data.meta_ts, 10) || 0;
@@ -1424,8 +1434,12 @@ function ondata(cmd, data) {
                     if (typeof window.__appRealRefreshStageAudience === "function") {
                         window.__appRealRefreshStageAudience();
                     }
-                    if (previousTopic != ou.topic || previousPower != ou.power || previousRoomId != normalizeRoomId(ou.roomid)) {
+                    var nextStat = parseInt(ou.stat, 10) || 0;
+                    var nextOffline = ou.offline === true;
+                    if (previousTopic != ou.topic || previousPower != ou.power || previousRoomId != normalizeRoomId(ou.roomid) || previousStat !== nextStat || previousOffline !== nextOffline) {
                         needUpdate = true;
+                        needSort = true;
+                        updateRoomHeader();
                         schedulePresencePanelsRefresh(true);
                     }
                     break;
