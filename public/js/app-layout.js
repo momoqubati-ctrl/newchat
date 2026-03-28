@@ -61,7 +61,9 @@ function getLoginOnlineCardParts(card) {
         hash: card.find(".uhash"),
         topic: topicEl,
         body: card.find(".nek"),
-        handle: card.find(".u-handle")
+        handle: card.find(".u-handle"),
+        youtube: card.find(".u-yt"),
+        bottomTools: card.find(".u-bottom-tools")
     };
 }
 function getLoginOnlineCard(userId) {
@@ -169,6 +171,37 @@ function getLoginOnlinePlainCardTextColor(bgColor, fallback) {
         return "#1f2d3d";
     }
     return "#ffffff";
+}
+function applyLoginOnlineProfileSong(parts, user) {
+    var youtubeEl = parts && parts.youtube;
+    var bottomToolsEl = parts && parts.bottomTools;
+    if (!youtubeEl || !youtubeEl.length || !bottomToolsEl || !bottomToolsEl.length || !user) {
+        return;
+    }
+    var hasSong = false;
+    if (typeof getUserProfileSongEmbedUrl === "function") {
+        hasSong = !!getUserProfileSongEmbedUrl(user.yp || "");
+    }
+    if (hasSong && typeof openProfileSongPlayerForUser === "function") {
+        youtubeEl.attr("title", "تشغيل أغنية البروفايل");
+        if (youtubeEl[0] && youtubeEl[0].style) {
+            youtubeEl[0].style.setProperty("display", "inline-flex", "important");
+        }
+        if (bottomToolsEl[0] && bottomToolsEl[0].style) {
+            bottomToolsEl[0].style.setProperty("display", "flex", "important");
+        }
+        youtubeEl.off("click.loginOnlineSong").on("click.loginOnlineSong", function (ev) {
+            return openProfileSongPlayerForUser(user.id, ev);
+        });
+    } else {
+        youtubeEl.removeAttr("title").off("click.loginOnlineSong");
+        if (youtubeEl[0] && youtubeEl[0].style) {
+            youtubeEl[0].style.setProperty("display", "none", "important");
+        }
+        if (bottomToolsEl[0] && bottomToolsEl[0].style) {
+            bottomToolsEl[0].style.setProperty("display", "none", "important");
+        }
+    }
 }
 function fxi() {
     if (isIphone) {
@@ -366,6 +399,7 @@ function renderOnlinePayload(d, requestId) {
         parts.pic.css("background-image", 'url("' + removegifpic(e.pic) + '")');
         parts.theme.css("background-color", hasVisualArt ? "" : plainCardBackground);
         parts.body.css("padding-right", "");
+        applyLoginOnlineProfileSong(parts, e);
         uh.attr("onclick", "upro('" + e.id + "');");
         if (cachedCard && cachedCard.length) {
             cachedCard.replaceWith(uh);
