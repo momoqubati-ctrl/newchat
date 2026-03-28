@@ -6613,7 +6613,6 @@ function buildPresenceUserSortSnapshot(user, explicitId) {
         group: group,
         rank: getPresenceUserRank(user),
         registered: isPresenceRegisteredUser(user) ? 1 : 0,
-        self: safeId && String(myid || "") === safeId ? 1 : 0,
         roomTopic: group === 20 ? getPresenceSortRoomTopic(roomId) : "",
         topic: String(user && user.topic || ""),
         metaTs: Math.max(0, parseInt(user && user.meta_ts, 10) || 0)
@@ -6629,7 +6628,6 @@ function getPresenceNodeSortSnapshot(node) {
             group: 25,
             rank: 0,
             registered: 0,
-            self: 0,
             roomTopic: "",
             topic: getUserSortTopic(node),
             metaTs: 0
@@ -6645,7 +6643,6 @@ function getPresenceNodeSortSnapshot(node) {
         group: 0,
         rank: parseInt(node.getAttribute("v") || 0, 10) || 0,
         registered: 0,
-        self: 0,
         roomTopic: "",
         topic: getUserSortTopic(node),
         metaTs: 0
@@ -6656,7 +6653,6 @@ function buildPresenceNodeSortSignature(snapshot) {
     return [
         String(sortSnapshot.id || ""),
         String(sortSnapshot.group || 0),
-        String(sortSnapshot.self || 0),
         String(sortSnapshot.rank || 0),
         String(sortSnapshot.registered || 0),
         String(sortSnapshot.roomTopic || ""),
@@ -6669,9 +6665,6 @@ function comparePresenceUserNodes(a, b) {
     var bs = getPresenceNodeSortSnapshot(b);
     if (as.group !== bs.group) {
         return bs.group - as.group;
-    }
-    if (as.self !== bs.self) {
-        return bs.self - as.self;
     }
     if (as.rank !== bs.rank) {
         return bs.rank - as.rank;
