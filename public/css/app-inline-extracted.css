@@ -7861,6 +7861,7 @@ body > div.center-block.bg.dad > div > div.break.fl > img {
         max-width: 100% !important;
         margin: 0 !important;
         padding: 0 !important;
+        text-align: left !important;
         border: 1px solid #e7e0e3 !important;
         border-bottom-color: #efe7ea !important;
         border-left: 0 !important;
