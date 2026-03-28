@@ -59,7 +59,8 @@ function getLoginOnlineCardParts(card) {
         muted: card.find(".muted"),
         muteds: card.find(".muteds"),
         hash: card.find(".uhash"),
-        topic: topicEl
+        topic: topicEl,
+        body: card.find(".nek")
     };
 }
 function getLoginOnlineCard(userId) {
@@ -235,6 +236,9 @@ function renderOnlinePayload(d, requestId) {
         if (e.msg == "") {
             e.msg = "..";
         }
+        var hasThemeArt = them != "" && them != "them/undefined";
+        var hasCoverArt = cover != "" && cover != "cover/undefined";
+        uh.toggleClass("login-online-compact", !hasThemeArt && !hasCoverArt);
         if (them != "") {
             if (them == "them/undefined") {
                 parts.theme.css("height", "0px");
@@ -266,7 +270,7 @@ function renderOnlinePayload(d, requestId) {
                 parts.status.css("width", "8px");
                 parts.status.css("height", "48px");
                 parts.status.css("margin", "0px");
-                parts.msg.css("margin-top", "25px");
+                parts.msg.css("margin-top", "4px");
             } else {
                 parts.cover.attr("src", cover);
                 parts.cover.css("border-radius", "6px%");
@@ -293,6 +297,7 @@ function renderOnlinePayload(d, requestId) {
             }
         } else {
             parts.cover.css("height", "0px");
+            parts.msg.css("margin-top", "4px");
         }
         parts.status.attr("src", stat);
         if (e.co == "--" || e.co == null || e.co == "A1" || e.co == "A2" || e.co == "EU") {

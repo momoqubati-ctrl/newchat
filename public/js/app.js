@@ -9011,7 +9011,7 @@ function ensureAppLayoutLoaded() {
             return;
         }
         var script = document.createElement("script");
-        script.src = buildVersionedBundleSrc("/js/app-layout.js", "20260321-stage-mic-fix-1");
+        script.src = buildVersionedBundleSrc("/js/app-layout.js", "20260329-login-online-card-align-1");
         script.async = true;
         script.defer = true;
         script.setAttribute("data-app-layout", "1");
