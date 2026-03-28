@@ -133,7 +133,7 @@
         })();
     </script>
     <script type="text/javascript" src="/js/zuck-runtime.js?z1" defer data-cfasync="false"></script>
-    <script type="text/javascript" src="/js/app.js?v=20260328-stage-local-mute-fix-1" defer data-cfasync="false"></script>
+    <script type="text/javascript" src="/js/app.js?v=20260328-presence-flag-side-meta-1" defer data-cfasync="false"></script>
     <link rel="stylesheet" href="/css/app-inline-extracted.css?z10" />
     <link rel="stylesheet" href="/css/customize.css?z7" />
     <style>
@@ -2471,13 +2471,15 @@ data-toggle="tab" data-target="#topWall3" class="border btn fl" aria-expanded="t
         <img style="width: 44px; height: 44px; background-size: cover;border-radius: 6px;position: relative;margin:2px;" class="fitimg fl u-pic" />
         <img class="u-cover" style="border-radius: 6px;position: absolute;left: 0px;top: 0px;" />
         <label class="fl muted fa" style="color: indianred; margin-left: -50px;">&nbsp;</label>
-        <span class="fr uhash" style="color: grey; font-size: 70% !important; margin-top: -3px;"></span>
-        <div style="width: 200px; padding: 2px 4px;" class="fl break nek">
-        <div style="width: 100%;" class="fl">
-        <img class="fl u-ico" style="object-fit: contain; min-height: 14px;" />
-        <div class="fl u-card-meta" style="display:flex; flex-direction:column; align-items:center; gap:2px; margin:0 4px 0 2px; width:20px;">
+        <div class="fr u-side-meta" style="display:flex; flex-direction:column; align-items:center; justify-content:flex-start; gap:2px; width:22px; margin:2px 2px 0 0;">
+        <span class="uhash" style="color: grey; font-size: 70% !important; line-height: 1; margin: 0;"></span>
+        <div class="u-card-meta" style="display:flex; flex-direction:column; align-items:center; justify-content:flex-start; gap:2px; margin:0; width:18px;">
         <img class="co" style="width: 18px; height: 13px; border-radius: 2px; display:none;" />
         </div>
+        </div>
+        <div style="width: calc(100% - 78px); padding: 2px 4px 2px 2px;" class="fl break nek">
+        <div style="width: 100%;" class="fl">
+        <img class="fl u-ico" style="object-fit: contain; min-height: 14px;" />
         <div class="fl" style="width: auto; max-width: 100%;"><span style="margin-top: 1px; padding: 0px 2px; max-width: 100%; border-radius: 3px;" class="corner u-topic dots"></span></div>
         </div>
         <div style="width:100%;color:#888;" class="fl mini u-msg"></div>

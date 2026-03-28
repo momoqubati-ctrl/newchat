@@ -6092,9 +6092,11 @@ function applyPresenceCardMeta(card, user) {
         flagEl.attr("src", "flag/" + (countryCode.replace("il", "ps") || "tn") + ".png").show();
         setImportantStyles(metaWrapEl, {
             width: "18px",
-            margin: "0 2px 0 1px",
+            margin: "0",
             padding: "0",
             display: "flex",
+            "align-items": "center",
+            "justify-content": "flex-start",
             overflow: "visible"
         });
     }
