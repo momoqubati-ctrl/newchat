@@ -60,7 +60,8 @@ function getLoginOnlineCardParts(card) {
         muteds: card.find(".muteds"),
         hash: card.find(".uhash"),
         topic: topicEl,
-        body: card.find(".nek")
+        body: card.find(".nek"),
+        handle: card.find(".u-handle")
     };
 }
 function getLoginOnlineCard(userId) {
@@ -137,6 +138,37 @@ function buildLoginOnlinePayloadSignature(list, onlineCount) {
         parts.push(buildLoginOnlineUserSignature(list[i]));
     }
     return parts.join("|");
+}
+function normalizeLoginOnlineText(value) {
+    return String(value || "").replace(/\s+/g, " ").trim();
+}
+function normalizeLoginOnlineHandle(value) {
+    var safe = normalizeLoginOnlineText(value).replace(/\s+/g, "");
+    return safe ? "@" + safe : "";
+}
+function looksLikeCssColor(value) {
+    var safe = String(value || "").trim();
+    if (!safe) {
+        return false;
+    }
+    return /^(#|rgb|rgba|hsl|hsla)/i.test(safe) || /^[a-z]+$/i.test(safe);
+}
+function getLoginOnlinePlainCardBackground(user) {
+    var bg = String(user && user.bg || "").trim();
+    if (looksLikeCssColor(bg) && bg.toLowerCase() !== "transparent") {
+        return bg;
+    }
+    return "#ffffff";
+}
+function getLoginOnlinePlainCardTextColor(bgColor, fallback) {
+    var bg = String(bgColor || "").trim().toLowerCase();
+    if (!bg) {
+        return String(fallback || "#1f2d3d");
+    }
+    if (bg === "#ffffff" || bg === "#fff" || bg === "white" || bg.indexOf("255") !== -1) {
+        return "#1f2d3d";
+    }
+    return "#ffffff";
 }
 function fxi() {
     if (isIphone) {
@@ -238,7 +270,13 @@ function renderOnlinePayload(d, requestId) {
         }
         var hasThemeArt = them != "" && them != "them/undefined";
         var hasCoverArt = cover != "" && cover != "cover/undefined";
-        uh.toggleClass("login-online-compact", !hasThemeArt && !hasCoverArt);
+        var hasVisualArt = hasThemeArt || hasCoverArt;
+        var plainCardBackground = getLoginOnlinePlainCardBackground(e);
+        var plainCardTextColor = getLoginOnlinePlainCardTextColor(plainCardBackground, e.ucol);
+        uh.toggleClass("login-online-card", true);
+        uh.toggleClass("login-online-card-has-art", hasVisualArt);
+        uh.toggleClass("login-online-card-plain", !hasVisualArt);
+        uh.toggleClass("login-online-compact", !hasVisualArt);
         if (them != "") {
             if (them == "them/undefined") {
                 parts.theme.css("height", "0px");
@@ -261,43 +299,45 @@ function renderOnlinePayload(d, requestId) {
                 }
                 parts.cover.css("height", "0px");
                 parts.cover.css("margin", "0px");
-                parts.pic.css("margin", "2px");
-                parts.pic.css("width", "44px");
-                parts.pic.css("height", "44px");
-                parts.pic.css("border-radius", "6%");
-                parts.topic.css("margin", "0px");
-                parts.icon.css("margin-top", "0px");
-                parts.status.css("width", "8px");
-                parts.status.css("height", "48px");
-                parts.status.css("margin", "0px");
-                parts.msg.css("margin-top", "4px");
+                parts.pic.css("margin", "");
+                parts.pic.css("width", "");
+                parts.pic.css("height", "");
+                parts.pic.css("border-radius", "");
+                parts.topic.css("margin", "");
+                parts.icon.css("margin-top", "");
+                parts.status.css("width", "");
+                parts.status.css("height", "");
+                parts.status.css("margin", "");
+                parts.msg.css("margin-top", "");
             } else {
                 parts.cover.attr("src", cover);
-                parts.cover.css("border-radius", "6px%");
+                parts.cover.css("border-radius", "0");
                 parts.cover.css("position", "absolute");
                 parts.cover.css("left", "0px");
                 parts.cover.css("top", "0px");
-                parts.cover.css("height", "70px");
-                parts.cover.css("margin", "14px");
+                parts.cover.css("height", "100%");
+                parts.cover.css("width", "100%");
+                parts.cover.css("margin", "0");
                 parts.theme.css("width", "100%");
-                parts.theme.css("height", "100px");
+                parts.theme.css("height", "104px");
                 parts.theme.css("background-size", "cover");
                 parts.theme.css("background-position", "center center");
-                parts.pic.css("margin", "18px");
-                parts.pic.css("width", "62px");
-                parts.pic.css("height", "62px");
-                parts.pic.css("border-radius", "50%");
-                parts.topic.css("margin", "20px");
-                parts.topic.css("margin-top", "2px");
-                parts.status.css("width", "8px");
-                parts.status.css("height", "8px");
-                parts.status.css("margin", "8px");
-                parts.icon.css("margin-top", "2px");
-                parts.msg.css("margin-top", "-25px");
+                parts.pic.css("margin", "");
+                parts.pic.css("width", "");
+                parts.pic.css("height", "");
+                parts.pic.css("border-radius", "");
+                parts.topic.css("margin", "");
+                parts.icon.css("margin-top", "");
+                parts.status.css("width", "");
+                parts.status.css("height", "");
+                parts.status.css("margin", "");
+                parts.msg.css("margin-top", "");
             }
         } else {
             parts.cover.css("height", "0px");
-            parts.msg.css("margin-top", "4px");
+            parts.cover.css("width", "0px");
+            parts.cover.css("margin", "0");
+            parts.msg.css("margin-top", "");
         }
         parts.status.attr("src", stat);
         if (e.co == "--" || e.co == null || e.co == "A1" || e.co == "A2" || e.co == "EU") {
@@ -308,18 +348,24 @@ function renderOnlinePayload(d, requestId) {
         parts.muted.toggleClass("fa-ban", !!ismuted(e));
         parts.muteds.toggleClass("fa-ban", !!e.meiut);
         if (ico != "") {
-            parts.icon.attr("src", ico);
+            parts.icon.attr("src", ico).show();
         } else {
-            parts.icon.removeAttr("src");
+            parts.icon.removeAttr("src").hide();
         }
         uh.attr("v", getpower(e.power).rank);
-        parts.hash.text(e.idreg);
+        parts.hash.text(e.idreg ? "#" + e.idreg : "").toggle(!!e.idreg);
+        uh[0].style.setProperty("--login-card-bg", hasVisualArt ? "transparent" : plainCardBackground);
+        uh[0].style.setProperty("--login-card-name-color", hasVisualArt ? "#ffffff" : plainCardTextColor);
+        uh[0].style.setProperty("--login-card-handle-color", hasVisualArt ? "rgba(255,255,255,0.88)" : "#9aa4b2");
         parts.topic.html(e.topic).css({
-            "background-color": e.bg,
-            color: e.ucol
+            "background-color": "transparent",
+            color: hasVisualArt ? "#ffffff" : plainCardTextColor
         });
         parts.msg.html(emo(e.msg));
+        parts.handle.text(normalizeLoginOnlineHandle(e.topic)).toggle(!!normalizeLoginOnlineHandle(e.topic));
         parts.pic.css("background-image", 'url("' + removegifpic(e.pic) + '")');
+        parts.theme.css("background-color", hasVisualArt ? "" : plainCardBackground);
+        parts.body.css("padding-right", "");
         uh.attr("onclick", "upro('" + e.id + "');");
         if (cachedCard && cachedCard.length) {
             cachedCard.replaceWith(uh);
