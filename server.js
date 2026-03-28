@@ -1943,6 +1943,65 @@ async function getCarromSpectatorsCount(game) {
     return Math.max(0, roomCount - seated);
 }
 
+function normalizeActiveChatUsername(value) {
+    return String(value || "").trim().toLowerCase();
+}
+
+async function isActiveChatUsernameTakenGlobal(username, excludeSocketId) {
+    const wanted = normalizeActiveChatUsername(username);
+    const excludeId = String(excludeSocketId || "").trim();
+    if (!wanted) {
+        return false;
+    }
+    try {
+        const rows = await getPresenceRowsSnapshot();
+        if (Array.isArray(rows)) {
+            for (let i = 0; i < rows.length; i += 1) {
+                const row = rows[i];
+                if (!row || !row.id) {
+                    continue;
+                }
+                if (excludeId && String(row.id || "") === excludeId) {
+                    continue;
+                }
+                if (row.offline === true || (parseInt(row.stat, 10) || 0) === 3) {
+                    continue;
+                }
+                if (String(row.islogin || "") === "بوت") {
+                    continue;
+                }
+                const liveName = normalizeActiveChatUsername(row.username || row.topic || "");
+                if (liveName && liveName === wanted) {
+                    return true;
+                }
+            }
+        }
+    } catch (error) {}
+    if (UserInfo && typeof UserInfo === "object") {
+        const socketIds = Object.keys(UserInfo);
+        for (let i = 0; i < socketIds.length; i += 1) {
+            const socketId = socketIds[i];
+            if (excludeId && socketId === excludeId) {
+                continue;
+            }
+            const userInfos = UserInfo[socketId];
+            if (!userInfos) {
+                continue;
+            }
+            if (userInfos.offline === true || (parseInt(userInfos.stat, 10) || 0) === 3) {
+                continue;
+            }
+            if (String(userInfos.islogin || "") === "بوت") {
+                continue;
+            }
+            if (normalizeActiveChatUsername(userInfos.username || userInfos.topic || "") === wanted) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
 async function pruneCarromPlayers(game) {
     if (!game || !Array.isArray(game.players)) {
         return false;
@@ -5175,6 +5234,7 @@ function buildUserSessionMeta(userRow) {
         uid: String(userRow.uid || ""),
         lid: String(userRow.lid || ""),
         idreg: String(userRow.idreg || ""),
+        co: String(userRow.co || userRow.code || ""),
         topic: String(userRow.topic || ""),
         username: String(userRow.username || ""),
         pic: String(userRow.pic || "pic.png"),
@@ -5615,6 +5675,7 @@ function hasFastPresenceSessionMeta(rawRow) {
         return false;
     }
     return rawRow.meta_ts != null &&
+        rawRow.co !== undefined &&
         rawRow.username !== undefined &&
         rawRow.rank !== undefined &&
         rawRow.busy !== undefined &&
@@ -5633,6 +5694,7 @@ function mergeResolvedPresenceRow(rawRow, sessionMeta) {
         uid: String((mergedSessionMeta && mergedSessionMeta.uid) || rawRow.uid || ""),
         lid: String((mergedSessionMeta && mergedSessionMeta.lid) || rawRow.lid || ""),
         idreg: String((mergedSessionMeta && mergedSessionMeta.idreg) || rawRow.idreg || ""),
+        co: String((mergedSessionMeta && (mergedSessionMeta.co || mergedSessionMeta.code)) || rawRow.co || rawRow.code || ""),
         topic: String((mergedSessionMeta && mergedSessionMeta.topic) || rawRow.topic || ""),
         username: String((mergedSessionMeta && mergedSessionMeta.username) || rawRow.username || ""),
         pic: String((mergedSessionMeta && mergedSessionMeta.pic) || rawRow.pic || "pic.png"),
@@ -23065,14 +23127,7 @@ io.on("connection", function (socket) {
                 return;
             }
 
-            var nameTaken = false;
-            Object.keys(UserInfo).forEach(function (socketId) {
-                var userInfos = UserInfo[socketId];
-                if (userInfos.username.toLowerCase() === data.data["username"].toLowerCase()) {
-                    nameTaken = true;
-                }
-            });
-
+            const nameTaken = await isActiveChatUsernameTakenGlobal(data.data["username"], socket.id);
             if (nameTaken) {
                 socket.emit("msg", { cmd: "removede", data: {} });
                 socket.emit("msg", {
