@@ -5724,7 +5724,8 @@ function applyPresencePlainCardLayout(card, user, usePlainCard) {
             "align-items": "",
             "justify-content": "",
             gap: "",
-            "min-width": ""
+            "min-width": "",
+            "margin-left": "69px"
         });
         setImportantStyles(parts.topicWrap, {
             display: "",
@@ -6211,7 +6212,6 @@ function applyPresenceCardVisualLayout(card, hasCover) {
             "margin-top": "0",
             "margin-right": "0",
             "margin-bottom": "0",
-            "margin-left": "69px",
             "padding-left": "4px",
             position: "relative",
             "z-index": ""
