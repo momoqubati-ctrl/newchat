@@ -7868,8 +7868,8 @@ body > div.center-block.bg.dad > div > div.break.fl > img {
         background: var(--presence-card-bg, #ffffff) !important;
         display: flex !important;
         align-items: center !important;
-        gap: 14px !important;
-        padding: 10px 12px !important;
+        gap: 8px !important;
+        padding: 8px 10px !important;
     }
 
     #users .theme.presence-plain-card .u-pic,
@@ -7899,7 +7899,7 @@ body > div.center-block.bg.dad > div > div.break.fl > img {
         flex-direction: column !important;
         align-items: flex-start !important;
         justify-content: center !important;
-        gap: 6px !important;
+        gap: 4px !important;
         padding: 0 !important;
         margin: 0 !important;
     }
@@ -7909,7 +7909,7 @@ body > div.center-block.bg.dad > div > div.break.fl > img {
         width: 100% !important;
         display: flex !important;
         align-items: center !important;
-        gap: 6px !important;
+        gap: 4px !important;
         min-width: 0 !important;
     }
 
