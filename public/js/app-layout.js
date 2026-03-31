@@ -211,12 +211,29 @@ function forceLoginOnlineAvatarCircle(picEl) {
         if (!this || !this.style) {
             return;
         }
-        this.style.setProperty("border-radius", "50%", "important");
+        this.style.setProperty("border-radius", "999px", "important");
         this.style.setProperty("overflow", "hidden", "important");
-        this.style.setProperty("clip-path", "circle(50% at 50% 50%)", "important");
-        this.style.setProperty("-webkit-clip-path", "circle(50% at 50% 50%)", "important");
-        this.style.setProperty("-webkit-mask-image", "radial-gradient(circle, #fff 99%, transparent 100%)", "important");
-        this.style.setProperty("mask-image", "radial-gradient(circle, #fff 99%, transparent 100%)", "important");
+        this.style.removeProperty("clip-path");
+        this.style.removeProperty("-webkit-clip-path");
+        this.style.removeProperty("-webkit-mask-image");
+        this.style.removeProperty("mask-image");
+        this.style.setProperty("background-clip", "padding-box", "important");
+        this.style.setProperty("transform", "translateZ(0)", "important");
+    });
+}
+function forceLoginOnlineFlagCircle(flagEl) {
+    if (!flagEl || !flagEl.length) {
+        return;
+    }
+    flagEl.each(function () {
+        if (!this || !this.style) {
+            return;
+        }
+        this.style.setProperty("border-radius", "999px", "important");
+        this.style.setProperty("overflow", "hidden", "important");
+        this.style.setProperty("object-fit", "cover", "important");
+        this.style.setProperty("background-clip", "padding-box", "important");
+        this.style.setProperty("transform", "translateZ(0)", "important");
     });
 }
 function fxi() {
@@ -393,6 +410,7 @@ function renderOnlinePayload(d, requestId) {
             parts.flag.removeAttr("src").hide();
         } else {
             parts.flag.attr("src", "flag/" + (e.co.toLowerCase().replace("il", "ps") || "tn") + ".png").show();
+            forceLoginOnlineFlagCircle(parts.flag);
         }
         parts.muted.toggleClass("fa-ban", !!ismuted(e));
         parts.muteds.toggleClass("fa-ban", !!e.meiut);

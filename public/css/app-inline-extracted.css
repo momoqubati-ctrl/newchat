@@ -7931,7 +7931,7 @@ body > div.center-block.bg.dad > div > div.break.fl > img {
         min-height: 64px !important;
         max-height: 64px !important;
         margin: 0 !important;
-        border-radius: 50% !important;
+        border-radius: 999px !important;
         border: 2px solid rgba(255, 255, 255, 0.92) !important;
         box-shadow: 0 10px 24px rgba(15, 23, 42, 0.18) !important;
         object-fit: cover !important;
@@ -7939,10 +7939,8 @@ body > div.center-block.bg.dad > div > div.break.fl > img {
         background-position: center center !important;
         background-color: rgba(255, 255, 255, 0.25) !important;
         overflow: hidden !important;
-        clip-path: circle(50% at 50% 50%) !important;
-        -webkit-clip-path: circle(50% at 50% 50%) !important;
-        -webkit-mask-image: radial-gradient(circle, #fff 99%, transparent 100%) !important;
-        mask-image: radial-gradient(circle, #fff 99%, transparent 100%) !important;
+        background-clip: padding-box !important;
+        transform: translateZ(0) !important;
     }
 
     .lonline .theme.login-online-card .nek {
@@ -8053,7 +8051,7 @@ body > div.center-block.bg.dad > div > div.break.fl > img {
 
     .lonline .theme.login-online-card .u-side-meta {
         position: absolute !important;
-        top: 10px !important;
+        top: 6px !important;
         right: 10px !important;
         z-index: 3 !important;
         display: flex !important;
@@ -8076,10 +8074,10 @@ body > div.center-block.bg.dad > div > div.break.fl > img {
     }
 
     .lonline .theme.login-online-card .co {
-        width: 28px !important;
-        height: 28px !important;
-        min-width: 28px !important;
-        border-radius: 50% !important;
+        width: 30px !important;
+        height: 30px !important;
+        min-width: 30px !important;
+        border-radius: 999px !important;
         border: 2px solid rgba(255, 255, 255, 0.95) !important;
         margin: 0 !important;
         position: static !important;
@@ -8087,6 +8085,9 @@ body > div.center-block.bg.dad > div > div.break.fl > img {
         top: auto !important;
         background: #fff !important;
         box-shadow: 0 2px 8px rgba(15, 23, 42, 0.15) !important;
+        object-fit: cover !important;
+        overflow: hidden !important;
+        background-clip: padding-box !important;
     }
 
     .lonline .theme.login-online-card .uhash {
