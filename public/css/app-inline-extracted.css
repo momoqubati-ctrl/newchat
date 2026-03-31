@@ -7795,25 +7795,35 @@ body > div.center-block.bg.dad > div > div.break.fl > img {
         overflow: hidden !important;
     }
 
+    #users .theme .nek > .fl:first-child {
+        width: 100% !important;
+        display: flex !important;
+        align-items: flex-start !important;
+        gap: 4px !important;
+        min-width: 0 !important;
+    }
+
     #users .theme .u-ico {
         max-height: 16px;
         min-height: 14px;
-        margin-top: 0 !important;
+        margin-top: 2px !important;
+        flex: 0 0 auto !important;
     }
 
     #users .theme .u-topic.dots {
         display: inline-block;
         max-width: 100% !important;
         margin: 0 !important;
-        padding: 0 2px !important;
+        padding: 1px 2px 2px !important;
         font-size: 15.2px !important;
-        line-height: 1.4 !important;
+        line-height: 1.55 !important;
         background: transparent !important;
         color: #000 !important;
         border-radius: 0 !important;
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
+        vertical-align: top !important;
     }
 
     #users .theme .u-msg {
@@ -7854,6 +7864,57 @@ body > div.center-block.bg.dad > div > div.break.fl > img {
         margin: 0 !important;
         z-index: 3;
         box-shadow: inset 0 0 0 1px #d0d0d0;
+    }
+
+    #users .theme .u-bottom-tools {
+        display: flex !important;
+        align-items: center !important;
+        justify-content: flex-end !important;
+        flex-wrap: wrap !important;
+        gap: 6px !important;
+        width: 100% !important;
+        clear: both !important;
+        float: none !important;
+        margin: 4px 0 0 0 !important;
+    }
+
+    #users .theme .site-badge-inline,
+    #users .theme .room-owner-badge-inline {
+        display: inline-flex !important;
+        align-items: center !important;
+        gap: 4px !important;
+        margin: 0 !important;
+        max-width: 100% !important;
+        float: none !important;
+    }
+
+    #users .theme .site-badge-inline-name,
+    #users .theme .room-owner-badge-inline-name {
+        max-width: 118px !important;
+    }
+
+    #users .theme .u-yt {
+        display: none !important;
+        align-items: center !important;
+        justify-content: center !important;
+        width: 28px !important;
+        min-width: 28px !important;
+        height: 28px !important;
+        padding: 0 !important;
+        border-radius: 50% !important;
+        background: #e53935 !important;
+        color: #fff !important;
+        border: 0 !important;
+        box-shadow: 0 6px 14px rgba(229, 57, 53, 0.24) !important;
+        font-size: 0 !important;
+        cursor: pointer !important;
+    }
+
+    #users .theme .u-yt::before {
+        content: "\f16a";
+        font-family: FontAwesome !important;
+        font-size: 14px !important;
+        line-height: 1 !important;
     }
 
     #users .theme.presence-plain-card {
