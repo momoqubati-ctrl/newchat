@@ -7795,12 +7795,22 @@ body > div.center-block.bg.dad > div > div.break.fl > img {
         overflow: hidden !important;
     }
 
+    #users .theme .u-headline,
     #users .theme .nek > .fl:first-child {
         width: 100% !important;
         display: flex !important;
         align-items: flex-start !important;
+        justify-content: space-between !important;
+        gap: 8px !important;
+        min-width: 0 !important;
+    }
+
+    #users .theme .u-titleline {
+        display: flex !important;
+        align-items: flex-start !important;
         gap: 4px !important;
         min-width: 0 !important;
+        flex: 1 1 auto !important;
     }
 
     #users .theme .u-ico {
@@ -7869,9 +7879,9 @@ body > div.center-block.bg.dad > div > div.break.fl > img {
     }
 
     #users .theme .u-side-meta {
-        position: absolute !important;
-        top: 8px !important;
-        right: 8px !important;
+        position: static !important;
+        top: auto !important;
+        right: auto !important;
         z-index: 3 !important;
         display: flex !important;
         flex-direction: row !important;
@@ -7880,6 +7890,7 @@ body > div.center-block.bg.dad > div > div.break.fl > img {
         width: auto !important;
         margin: 0 !important;
         float: none !important;
+        flex: 0 0 auto !important;
     }
 
     #users .theme .u-card-meta {
@@ -8089,9 +8100,9 @@ body > div.center-block.bg.dad > div > div.break.fl > img {
     }
 
     #users .theme.presence-plain-card .u-side-meta {
-        position: absolute !important;
-        top: 6px !important;
-        right: 10px !important;
+        position: static !important;
+        top: auto !important;
+        right: auto !important;
         z-index: 3 !important;
         display: flex !important;
         flex-direction: row !important;
@@ -8100,6 +8111,7 @@ body > div.center-block.bg.dad > div > div.break.fl > img {
         width: auto !important;
         margin: 0 !important;
         float: none !important;
+        flex: 0 0 auto !important;
     }
 
     #users .theme.presence-plain-card .u-card-meta {
@@ -8373,6 +8385,23 @@ body > div.center-block.bg.dad > div > div.break.fl > img {
         gap: 0 !important;
     }
 
+    .lonline .theme.login-online-card .u-headline {
+        width: 100% !important;
+        display: flex !important;
+        align-items: flex-start !important;
+        justify-content: space-between !important;
+        gap: 8px !important;
+        min-width: 0 !important;
+    }
+
+    .lonline .theme.login-online-card .u-titleline {
+        display: flex !important;
+        align-items: flex-start !important;
+        gap: 4px !important;
+        min-width: 0 !important;
+        flex: 1 1 auto !important;
+    }
+
     .lonline .theme.login-online-card .u-subline {
         width: 100% !important;
         display: flex !important;
@@ -8384,9 +8413,9 @@ body > div.center-block.bg.dad > div > div.break.fl > img {
     }
 
     .lonline .theme.login-online-card .u-side-meta {
-        position: absolute !important;
-        top: 6px !important;
-        right: 10px !important;
+        position: static !important;
+        top: auto !important;
+        right: auto !important;
         z-index: 3 !important;
         display: flex !important;
         flex-direction: row !important;
@@ -8395,6 +8424,7 @@ body > div.center-block.bg.dad > div > div.break.fl > img {
         width: auto !important;
         margin: 0 !important;
         float: none !important;
+        flex: 0 0 auto !important;
     }
 
     .lonline .theme.login-online-card .u-card-meta {
