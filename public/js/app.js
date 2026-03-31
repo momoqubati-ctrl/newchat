@@ -5789,12 +5789,18 @@ function applyPresencePlainCardLayout(card, user, usePlainCard) {
         "max-width": "none",
         "min-width": "0",
         padding: "0",
+        "padding-left": "0",
         margin: "0",
+        "margin-left": "0",
+        "margin-right": "0",
+        "margin-top": "0",
+        "margin-bottom": "0",
         display: "flex",
         "flex-direction": "column",
         "align-items": "flex-start",
         "justify-content": "center",
-        gap: "6px"
+        gap: "6px",
+        position: "relative"
     });
     setImportantStyles(parts.topicWrap, {
         width: "100%",
