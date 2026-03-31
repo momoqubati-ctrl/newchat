@@ -8077,6 +8077,8 @@ body > div.center-block.bg.dad > div > div.break.fl > img {
         width: 30px !important;
         height: 30px !important;
         min-width: 30px !important;
+        min-height: 30px !important;
+        max-height: 30px !important;
         border-radius: 999px !important;
         border: 2px solid rgba(255, 255, 255, 0.95) !important;
         margin: 0 !important;
