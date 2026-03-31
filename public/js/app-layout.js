@@ -203,6 +203,22 @@ function applyLoginOnlineProfileSong(parts, user) {
         }
     }
 }
+function forceLoginOnlineAvatarCircle(picEl) {
+    if (!picEl || !picEl.length) {
+        return;
+    }
+    picEl.each(function () {
+        if (!this || !this.style) {
+            return;
+        }
+        this.style.setProperty("border-radius", "50%", "important");
+        this.style.setProperty("overflow", "hidden", "important");
+        this.style.setProperty("clip-path", "circle(50% at 50% 50%)", "important");
+        this.style.setProperty("-webkit-clip-path", "circle(50% at 50% 50%)", "important");
+        this.style.setProperty("-webkit-mask-image", "radial-gradient(circle, #fff 99%, transparent 100%)", "important");
+        this.style.setProperty("mask-image", "radial-gradient(circle, #fff 99%, transparent 100%)", "important");
+    });
+}
 function fxi() {
     if (isIphone) {
         $("textarea").on("focus", function () {
@@ -397,6 +413,7 @@ function renderOnlinePayload(d, requestId) {
         parts.msg.html(emo(e.msg));
         parts.handle.text(normalizeLoginOnlineHandle(e.topic)).toggle(!!normalizeLoginOnlineHandle(e.topic));
         parts.pic.css("background-image", 'url("' + removegifpic(e.pic) + '")');
+        forceLoginOnlineAvatarCircle(parts.pic);
         parts.theme.css("background-color", hasVisualArt ? "" : plainCardBackground);
         parts.body.css("padding-right", "");
         applyLoginOnlineProfileSong(parts, e);

@@ -7938,6 +7938,11 @@ body > div.center-block.bg.dad > div > div.break.fl > img {
         background-size: cover !important;
         background-position: center center !important;
         background-color: rgba(255, 255, 255, 0.25) !important;
+        overflow: hidden !important;
+        clip-path: circle(50% at 50% 50%) !important;
+        -webkit-clip-path: circle(50% at 50% 50%) !important;
+        -webkit-mask-image: radial-gradient(circle, #fff 99%, transparent 100%) !important;
+        mask-image: radial-gradient(circle, #fff 99%, transparent 100%) !important;
     }
 
     .lonline .theme.login-online-card .nek {
