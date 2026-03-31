@@ -5487,6 +5487,7 @@ function buildPresenceCardParts(card) {
         icon: card.find(".u-ico"),
         meta: card.find(".u-card-meta"),
         flag: card.find(".co"),
+        handle: card.find(".u-handle"),
         youtube: card.find(".u-yt"),
         bottomTools: card.find(".u-bottom-tools"),
         muted: card.find(".muted"),
@@ -5652,6 +5653,181 @@ function extractYoutubeInfo(value) {
         id: videoId,
         matchedText: safeRaw
     };
+}
+function normalizePresencePlainText(value) {
+    return String(value || "").replace(/\s+/g, " ").trim();
+}
+function normalizePresencePlainHandle(value) {
+    var safe = normalizePresencePlainText(value).replace(/\s+/g, "");
+    return safe ? "@" + safe : "";
+}
+function presenceLooksLikeCssColor(value) {
+    var safe = String(value || "").trim();
+    if (!safe) {
+        return false;
+    }
+    return /^(#|rgb|rgba|hsl|hsla)/i.test(safe) || /^[a-z]+$/i.test(safe);
+}
+function getPresencePlainCardBackground(user) {
+    var bg = String(user && user.bg || "").trim();
+    if (presenceLooksLikeCssColor(bg) && bg.toLowerCase() !== "transparent") {
+        return bg;
+    }
+    return "#ffffff";
+}
+function getPresencePlainCardTextColor(bgColor, fallback) {
+    var bg = String(bgColor || "").trim().toLowerCase();
+    if (!bg) {
+        return String(fallback || "#1f2d3d");
+    }
+    if (bg === "#ffffff" || bg === "#fff" || bg === "white" || bg.indexOf("255") !== -1) {
+        return "#1f2d3d";
+    }
+    return "#ffffff";
+}
+function applyPresencePlainCardLayout(card, user, usePlainCard) {
+    if (!card || !card.length) {
+        return;
+    }
+    var parts = getPresenceCardParts(card);
+    var handleText = normalizePresencePlainHandle(user && user.topic);
+    card.toggleClass("presence-plain-card", !!usePlainCard);
+    if (card[0] && card[0].style) {
+        if (usePlainCard) {
+            var plainBg = getPresencePlainCardBackground(user);
+            var plainText = getPresencePlainCardTextColor(plainBg, user && user.ucol);
+            card[0].style.setProperty("--presence-card-bg", plainBg);
+            card[0].style.setProperty("--presence-card-name-color", plainText);
+            card[0].style.setProperty("--presence-card-handle-color", plainText === "#ffffff" ? "rgba(255,255,255,0.88)" : "#9aa4b2");
+        } else {
+            card[0].style.removeProperty("--presence-card-bg");
+            card[0].style.removeProperty("--presence-card-name-color");
+            card[0].style.removeProperty("--presence-card-handle-color");
+        }
+    }
+    if (!usePlainCard) {
+        setImportantStyles(parts.theme, {
+            display: "",
+            "align-items": "",
+            gap: "",
+            padding: "",
+            "min-height": "",
+            "background-color": ""
+        });
+        setImportantStyles(parts.status, {
+            display: ""
+        });
+        setImportantStyles(parts.body, {
+            display: "",
+            flex: "",
+            "flex-direction": "",
+            "align-items": "",
+            "justify-content": "",
+            gap: "",
+            "min-width": ""
+        });
+        setImportantStyles(parts.topicWrap, {
+            display: "",
+            "align-items": "",
+            gap: "",
+            "min-width": ""
+        });
+        setImportantStyles(parts.meta, {
+            width: "",
+            gap: "",
+            "justify-content": "",
+            overflow: ""
+        });
+        if (parts.handle && parts.handle.length) {
+            setImportantStyles(parts.handle, {
+                display: "none"
+            });
+        }
+        return;
+    }
+    setImportantStyles(parts.theme, {
+        display: "flex",
+        "align-items": "center",
+        gap: "14px",
+        padding: "10px 12px",
+        "min-height": "92px",
+        "background-color": "var(--presence-card-bg, #ffffff)"
+    });
+    setImportantStyles(parts.status, {
+        display: "none",
+        width: "0px",
+        height: "0px"
+    });
+    setImportantStyles(parts.pic, {
+        float: "none",
+        position: "relative",
+        left: "auto",
+        right: "auto",
+        top: "auto",
+        bottom: "auto",
+        width: "64px",
+        "min-width": "64px",
+        "max-width": "64px",
+        height: "64px",
+        "min-height": "64px",
+        "max-height": "64px",
+        margin: "0",
+        "border-radius": "999px",
+        border: "2px solid rgba(255,255,255,0.92)",
+        "box-shadow": "0 10px 24px rgba(15,23,42,0.18)",
+        overflow: "hidden",
+        "background-size": "cover",
+        "background-position": "center center",
+        "background-color": "rgba(255,255,255,0.25)",
+        "object-fit": "cover",
+        display: "block"
+    });
+    setImportantStyles(parts.body, {
+        float: "none",
+        flex: "1 1 auto",
+        width: "auto",
+        "max-width": "none",
+        "min-width": "0",
+        padding: "0",
+        margin: "0",
+        display: "flex",
+        "flex-direction": "column",
+        "align-items": "flex-start",
+        "justify-content": "center",
+        gap: "6px"
+    });
+    setImportantStyles(parts.topicWrap, {
+        width: "100%",
+        "max-width": "100%",
+        margin: "0",
+        padding: "0",
+        float: "none",
+        display: "flex",
+        "align-items": "center",
+        gap: "6px",
+        "min-width": "0"
+    });
+    setImportantStyles(parts.topic, {
+        display: "inline-block",
+        margin: "0",
+        padding: "0",
+        "text-align": "left",
+        "max-width": "100%"
+    });
+    setImportantStyles(parts.meta, {
+        width: "auto",
+        display: "flex",
+        "align-items": "center",
+        "justify-content": "flex-end",
+        gap: "8px",
+        overflow: "visible"
+    });
+    if (parts.handle && parts.handle.length) {
+        parts.handle.text(handleText);
+        setImportantStyles(parts.handle, {
+            display: handleText ? "block" : "none"
+        });
+    }
 }
 function normalizeUserYoutubeUrl(value) {
     var info = extractYoutubeInfo(value);
@@ -6190,6 +6366,9 @@ function renderUserUiNow(id, uuu) {
     var ico = getico(u);
     var them = getthem(u);
     var cover = getcover(u);
+    var hasValidTheme = !!them && them !== "them/undefined";
+    var hasValidCover = !!cover && cover !== "cover/undefined";
+    var usePresencePlainCard = !hasValidTheme && !hasValidCover;
     var stat = "imgs/s" + u.stat + ".png?2";
     if (u.offline === true || parseInt(u.stat, 10) === 3) {
         stat = "imgs/s3.png?2";
@@ -6275,8 +6454,7 @@ function renderUserUiNow(id, uuu) {
             mainCardParts.theme.css("height", '0px');
             mainCardParts.theme.css("background-image", '');
         }
-        var hasValidCover = !!cover && cover !== "cover/undefined";
-        var hasValidBanner = !!them && them !== "them/undefined";
+        var hasValidBanner = hasValidTheme;
         if (hasValidCover) {
             mainCardParts.cover.attr("src", cover);
         } else {
@@ -6333,6 +6511,7 @@ function renderUserUiNow(id, uuu) {
             return emo(nextMsg);
         });
         setCachedBackgroundImage(mainCardParts.pic, "profilePic", userPicPath);
+        applyPresencePlainCardLayout(uh, u, usePresencePlainCard);
     }
     if (shouldUpdateChat && chatCard.length) {
         uh = chatCard;
