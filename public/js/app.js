@@ -6017,6 +6017,9 @@ function syncPresenceCardSidebarHeight(card, hasCover) {
         return;
     }
     window.requestAnimationFrame(function () {
+        if (card.hasClass("presence-plain-card")) {
+            return;
+        }
         var cardHeight = Math.max(card.outerHeight(), 0);
         if (!cardHeight) {
             return;
