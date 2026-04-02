@@ -228,6 +228,8 @@ var queuedUserUiUpdateFlags = Object.create(null);
 var queuedUserUiOrder = [];
 var queuedUserUiFlushHandle = 0;
 var presenceUserCardSignatureCache = Object.create(null);
+var presenceThemeMetricsCache = Object.create(null);
+var presenceThemeMetricsPending = Object.create(null);
 var presenceUserChatSignatureCache = Object.create(null);
 var presenceSelfSignatureCache = "";
 window.__blockedRevision = 0;
@@ -6288,6 +6290,86 @@ function setImportantStyles(target, styles) {
         });
     });
 }
+function loadPresenceThemeMetrics(themePath) {
+    var safePath = String(themePath || "").trim();
+    if (!safePath) {
+        return Promise.resolve(null);
+    }
+    if (presenceThemeMetricsCache[safePath]) {
+        return Promise.resolve(presenceThemeMetricsCache[safePath]);
+    }
+    if (presenceThemeMetricsPending[safePath]) {
+        return presenceThemeMetricsPending[safePath];
+    }
+    presenceThemeMetricsPending[safePath] = new Promise(function (resolve) {
+        var img = new Image();
+        img.onload = function () {
+            var metrics = {
+                width: Math.max(1, parseInt(img.naturalWidth, 10) || 1),
+                height: Math.max(1, parseInt(img.naturalHeight, 10) || 1)
+            };
+            presenceThemeMetricsCache[safePath] = metrics;
+            delete presenceThemeMetricsPending[safePath];
+            resolve(metrics);
+        };
+        img.onerror = function () {
+            delete presenceThemeMetricsPending[safePath];
+            resolve(null);
+        };
+        img.src = safePath;
+    });
+    return presenceThemeMetricsPending[safePath];
+}
+function getPresenceThemeCardHeight(card, themePath) {
+    var safePath = String(themePath || "").trim();
+    if (!safePath) {
+        return 100;
+    }
+    var metrics = presenceThemeMetricsCache[safePath];
+    if (!metrics || !metrics.width || !metrics.height) {
+        return 100;
+    }
+    var parts = getPresenceCardParts(card);
+    var themeEl = parts.theme && parts.theme.length ? parts.theme.first() : $();
+    var basisWidth = Math.max(
+        parseInt(themeEl.outerWidth(), 10) || 0,
+        parseInt(card && card.outerWidth ? card.outerWidth() : 0, 10) || 0,
+        280
+    );
+    var scaledHeight = Math.round((basisWidth * metrics.height) / metrics.width);
+    return Math.max(100, Math.min(240, scaledHeight));
+}
+function applyPresenceThemeHeight(card, themePath, hasBanner) {
+    if (!card || !card.length) {
+        return;
+    }
+    var parts = getPresenceCardParts(card);
+    var themeEl = parts.theme;
+    if (!themeEl || !themeEl.length) {
+        return;
+    }
+    if (!hasBanner) {
+        setImportantStyles(themeEl, {
+            height: "0px"
+        });
+        return;
+    }
+    var safePath = String(themePath || "").trim();
+    var fallbackHeight = "100px";
+    setImportantStyles(themeEl, {
+        height: fallbackHeight
+    });
+    loadPresenceThemeMetrics(safePath).then(function () {
+        if (!card.length || !document.body.contains(card[0])) {
+            return;
+        }
+        var nextHeight = getPresenceThemeCardHeight(card, safePath);
+        setImportantStyles(themeEl, {
+            height: nextHeight + "px"
+        });
+        syncPresenceCardSidebarHeight(card, false);
+    }).catch(function () {});
+}
 function syncPresenceCardSidebarHeight(card, hasCover) {
     if (!card || !card.length) {
         return;
@@ -6674,7 +6756,7 @@ function renderUserUiNow(id, uuu) {
     var cover = getcover(u);
     var hasValidTheme = !!them && them !== "them/undefined";
     var hasValidCover = !!cover && cover !== "cover/undefined";
-    var usePresencePlainCard = !hasValidTheme;
+    var usePresencePlainCard = true;
     var stat = "imgs/s" + u.stat + ".png?2";
     if (u.offline === true || parseInt(u.stat, 10) === 3) {
         stat = "imgs/s3.png?2";
@@ -6752,7 +6834,6 @@ function renderUserUiNow(id, uuu) {
             else {
                 mainCardParts.theme.css("background-image", 'url("' + them + '")');
                 mainCardParts.theme.css("width", '100%');
-                mainCardParts.theme.css("height", '100px');
                 mainCardParts.theme.css("background-size", 'cover');
                 mainCardParts.theme.css("background-position", 'center center');
             }
@@ -6763,7 +6844,8 @@ function renderUserUiNow(id, uuu) {
         var hasValidBanner = hasValidTheme;
         mainCardParts.cover.removeAttr("src");
         applyPresenceCardVisualLayout(uh, false);
-        applyPresenceBannerTopicVisibility(uh, hasValidBanner);
+        applyPresenceThemeHeight(uh, them, hasValidBanner);
+        applyPresenceBannerTopicVisibility(uh, false);
         mainCardParts.status.attr("src", stat);
         applyPresenceCardMeta(uh, u);
         if (ismuted(u)) {

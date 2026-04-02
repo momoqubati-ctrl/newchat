@@ -7982,7 +7982,10 @@ body > div.center-block.bg.dad > div > div.break.fl > img {
 
     #users .theme.presence-plain-card .u-them {
         min-height: 92px !important;
-        background: var(--presence-card-bg, #ffffff) !important;
+        background-color: var(--presence-card-bg, #ffffff) !important;
+        background-repeat: no-repeat !important;
+        background-position: center center !important;
+        background-size: cover !important;
         display: flex !important;
         align-items: center !important;
         gap: 8px !important;
