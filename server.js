@@ -5891,8 +5891,11 @@ function buildLoginOnlinePreview(onlineSnapshot, limit) {
             gift_ico: u.gift_ico,
             documents: !!(u.documents || u.documentationc),
             documentationc: !!(u.documentationc || u.documents),
-            them: "",
-            cover: "",
+            yp: u.yp || "",
+            them: u.them || "",
+            cover: u.cover || "",
+            site_badge_id: String(u.site_badge_id || "").trim(),
+            site_badge: u.site_badge || "",
             s: u.s || null
         };
     });
