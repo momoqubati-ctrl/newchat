@@ -8176,9 +8176,9 @@ body > div.center-block.bg.dad > div > div.break.fl > img {
         display: none !important;
         align-items: center !important;
         justify-content: center !important;
-        width: 30px !important;
-        min-width: 30px !important;
-        height: 30px !important;
+        width: 20px !important;
+        min-width: 20px !important;
+        height: 20px !important;
         padding: 0 !important;
         border-radius: 50% !important;
         background: #e53935 !important;
@@ -8192,7 +8192,7 @@ body > div.center-block.bg.dad > div > div.break.fl > img {
     #users .theme.presence-plain-card .u-yt::before {
         content: "\f16a";
         font-family: FontAwesome !important;
-        font-size: 15px !important;
+        font-size: 10px !important;
         line-height: 1 !important;
     }
 
