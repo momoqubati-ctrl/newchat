@@ -8103,7 +8103,7 @@ body > div.center-block.bg.dad > div > div.break.fl > img {
         width: auto !important;
         clear: none !important;
         float: none !important;
-        margin: 0 0 0 0 !important;
+        margin: 0 0 0 auto !important;
         flex: 0 0 auto !important;
         flex-direction: row-reverse !important;
     }

@@ -4573,6 +4573,7 @@ function applySiteBadgeToTopicWrap(wrapEl, userObj) {
         return;
     }
     var bottomToolsEl = wrapEl.find(".u-bottom-tools").first();
+    var isPresencePlainCard = wrapEl.hasClass("presence-plain-card");
     var badge = getSiteBadgeForUser(userObj);
     var gi = getGiftIco(userObj);
     var youtubeEl = wrapEl.find(".u-yt").first();
@@ -4593,7 +4594,18 @@ function applySiteBadgeToTopicWrap(wrapEl, userObj) {
     }
     var badgeEl = createInlineBadgeElement("site-badge-inline", badge);
     if (bottomToolsEl.length) {
-        setImportantStyles(bottomToolsEl, {
+        setImportantStyles(bottomToolsEl, isPresencePlainCard ? {
+            display: "flex",
+            "align-items": "center",
+            "justify-content": "flex-end",
+            gap: "6px",
+            width: "auto",
+            clear: "none",
+            float: "none",
+            margin: "0 0 0 auto",
+            flex: "0 0 auto",
+            "flex-direction": "row-reverse"
+        } : {
             display: "flex",
             "align-items": "center",
             "justify-content": "flex-end",
