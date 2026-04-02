@@ -5700,6 +5700,85 @@ function normalizePresencePlainHandle(value) {
     var safe = normalizePresencePlainText(value).replace(/\s+/g, "");
     return safe ? "@" + safe : "";
 }
+function normalizePresenceFlag(value) {
+    if (value == null) {
+        return false;
+    }
+    if (typeof value === "boolean") {
+        return value;
+    }
+    if (typeof value === "number") {
+        return value === 1;
+    }
+    if (typeof value === "object") {
+        if (Object.prototype.hasOwnProperty.call(value, "documentation")) {
+            return normalizePresenceFlag(value.documentation);
+        }
+        if (Object.prototype.hasOwnProperty.call(value, "verified")) {
+            return normalizePresenceFlag(value.verified);
+        }
+        if (Object.prototype.hasOwnProperty.call(value, "value")) {
+            return normalizePresenceFlag(value.value);
+        }
+        return false;
+    }
+    var safe = String(value || "").trim().toLowerCase();
+    return safe === "1" || safe === "true" || safe === "yes" || safe === "on" || safe === "verified";
+}
+function isPresenceUserVerified(user) {
+    if (!user) {
+        return false;
+    }
+    return normalizePresenceFlag(user.documentationc) ||
+        normalizePresenceFlag(user.documentation) ||
+        normalizePresenceFlag(user.verified) ||
+        normalizePresenceFlag(user.is_verified) ||
+        normalizePresenceFlag(user.isVerified) ||
+        normalizePresenceFlag(user.verify);
+}
+function syncPresenceVerifiedBadge(parts, user, usePlainCard) {
+    if (!parts || !parts.theme || !parts.theme.length) {
+        return;
+    }
+    var themeEl = parts.theme.first();
+    var badgeEl = themeEl.children(".u-verified-badge").first();
+    var shouldShow = !!usePlainCard && isPresenceUserVerified(user);
+    if (!shouldShow) {
+        if (badgeEl.length) {
+            badgeEl.remove();
+        }
+        return;
+    }
+    if (!badgeEl.length) {
+        badgeEl = $('<span class="u-verified-badge" aria-hidden="true"></span>');
+        themeEl.append(badgeEl);
+    }
+    if (!parts.pic || !parts.pic.length) {
+        return;
+    }
+    var picNode = parts.pic[0];
+    var badgeSize = 18;
+    var left = Math.round((picNode.offsetLeft || 0) + (picNode.offsetWidth || 64) - (badgeSize / 2));
+    var top = Math.round((picNode.offsetTop || 0) + (picNode.offsetHeight || 64) - (badgeSize / 2));
+    setImportantStyles(badgeEl, {
+        display: "inline-flex",
+        position: "absolute",
+        left: left + "px",
+        top: top + "px",
+        width: badgeSize + "px",
+        height: badgeSize + "px",
+        "min-width": badgeSize + "px",
+        "min-height": badgeSize + "px",
+        "align-items": "center",
+        "justify-content": "center",
+        "border-radius": "999px",
+        background: "linear-gradient(135deg, #3aa3ff 0%, #126bff 100%)",
+        border: "2px solid #ffffff",
+        "box-shadow": "0 4px 10px rgba(18,107,255,0.28)",
+        "pointer-events": "none",
+        "z-index": "4"
+    });
+}
 function presenceLooksLikeCssColor(value) {
     var safe = String(value || "").trim();
     if (!safe) {
@@ -5745,6 +5824,7 @@ function applyPresencePlainCardLayout(card, user, usePlainCard) {
         }
     }
     if (!usePlainCard) {
+        syncPresenceVerifiedBadge(parts, user, false);
         if (parts.handle && parts.handle.length && parts.bottomTools && parts.bottomTools.length) {
             var plainSubline = parts.bottomTools.parent();
             if (plainSubline && plainSubline.length && parts.handle.parent()[0] === parts.bottomTools[0]) {
@@ -5857,6 +5937,7 @@ function applyPresencePlainCardLayout(card, user, usePlainCard) {
         "object-fit": "cover",
         display: "block"
     });
+    syncPresenceVerifiedBadge(parts, user, true);
     setImportantStyles(parts.body, {
         float: "none",
         flex: "1 1 auto",

@@ -8025,6 +8025,31 @@ body > div.center-block.bg.dad > div > div.break.fl > img {
         background-position: center center !important;
     }
 
+    #users .theme.presence-plain-card .u-verified-badge {
+        position: absolute !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        width: 18px !important;
+        height: 18px !important;
+        min-width: 18px !important;
+        min-height: 18px !important;
+        border-radius: 999px !important;
+        background: linear-gradient(135deg, #3aa3ff 0%, #126bff 100%) !important;
+        border: 2px solid #ffffff !important;
+        box-shadow: 0 4px 10px rgba(18, 107, 255, 0.28) !important;
+        z-index: 4 !important;
+        pointer-events: none !important;
+    }
+
+    #users .theme.presence-plain-card .u-verified-badge::before {
+        content: "\f00c";
+        font-family: FontAwesome !important;
+        font-size: 9px !important;
+        line-height: 1 !important;
+        color: #ffffff !important;
+    }
+
     #users .theme.presence-plain-card .nek {
         float: none !important;
         flex: 1 1 auto !important;
