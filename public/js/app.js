@@ -4628,9 +4628,22 @@ function applySiteBadgeToTopicWrap(wrapEl, userObj) {
             var handleEl = wrapEl.find(".u-handle").first();
             if (handleEl.length) {
                 setImportantStyles(handleEl, {
-                    flex: "0 1 auto",
+                    flex: "1 1 auto",
                     order: "2",
                     "min-width": "0"
+                });
+            }
+            var sublineEl = wrapEl.find(".u-subline").first();
+            if (sublineEl.length) {
+                setImportantStyles(sublineEl, {
+                    display: "flex",
+                    "align-items": "center",
+                    "justify-content": "flex-end",
+                    gap: "6px",
+                    "margin-top": "-5px",
+                    "margin-left": "0",
+                    "min-width": "0",
+                    "flex-wrap": "nowrap"
                 });
             }
         }
