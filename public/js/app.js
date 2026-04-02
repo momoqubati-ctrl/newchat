@@ -4599,13 +4599,14 @@ function applySiteBadgeToTopicWrap(wrapEl, userObj) {
             "align-items": "center",
             "justify-content": "flex-end",
             gap: "6px",
-            width: "auto",
+            width: "100%",
             clear: "none",
             float: "none",
             margin: "0",
-            flex: "0 0 auto",
-            "flex-direction": "row-reverse",
-            order: "1"
+            "min-width": "0",
+            flex: "1 1 auto",
+            "flex-direction": "row",
+            overflow: "hidden"
         } : {
             display: "flex",
             "align-items": "center",
@@ -4627,9 +4628,11 @@ function applySiteBadgeToTopicWrap(wrapEl, userObj) {
         if (isPresencePlainCard) {
             var handleEl = wrapEl.find(".u-handle").first();
             if (handleEl.length) {
+                if (handleEl.parent()[0] !== bottomToolsEl[0]) {
+                    bottomToolsEl.append(handleEl);
+                }
                 setImportantStyles(handleEl, {
-                    flex: "1 1 auto",
-                    order: "2",
+                    flex: "0 1 auto",
                     "min-width": "0"
                 });
             }
@@ -5742,6 +5745,12 @@ function applyPresencePlainCardLayout(card, user, usePlainCard) {
         }
     }
     if (!usePlainCard) {
+        if (parts.handle && parts.handle.length && parts.bottomTools && parts.bottomTools.length) {
+            var plainSubline = parts.bottomTools.parent();
+            if (plainSubline && plainSubline.length && parts.handle.parent()[0] === parts.bottomTools[0]) {
+                parts.handle.insertBefore(parts.bottomTools);
+            }
+        }
         setImportantStyles(parts.theme, {
             display: "",
             "align-items": "",
@@ -5865,6 +5874,9 @@ function applyPresencePlainCardLayout(card, user, usePlainCard) {
         gap: "8px",
         overflow: "visible"
     });
+    if (parts.handle && parts.handle.length && parts.bottomTools && parts.bottomTools.length && parts.handle.parent()[0] !== parts.bottomTools[0]) {
+        parts.bottomTools.append(parts.handle);
+    }
     if (parts.handle && parts.handle.length) {
         parts.handle.text(handleText);
         setImportantStyles(parts.handle, {
@@ -6330,7 +6342,20 @@ function applyPresenceCardMeta(card, user) {
             float: "none",
             margin: "0"
         });
-        setImportantStyles(parts.bottomTools, {
+        setImportantStyles(parts.bottomTools, parts.card && parts.card.hasClass("presence-plain-card") ? {
+            display: "flex",
+            "align-items": "center",
+            "justify-content": "flex-end",
+            gap: "6px",
+            width: "100%",
+            clear: "none",
+            float: "none",
+            margin: "0",
+            "min-width": "0",
+            flex: "1 1 auto",
+            "flex-direction": "row",
+            overflow: "hidden"
+        } : {
             display: "flex",
             "align-items": "center",
             "justify-content": "flex-end",
