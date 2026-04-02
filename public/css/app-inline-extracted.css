@@ -7993,8 +7993,8 @@ body > div.center-block.bg.dad > div > div.break.fl > img {
     #users .theme.presence-plain-card .ustat,
     #users .theme.presence-plain-card .fl.ustat {
         position: absolute !important;
-        left: 56px !important;
-        bottom: 10px !important;
+        left: 7px !important;
+        top: 1px !important;
         width: 14px !important;
         height: 14px !important;
         min-width: 14px !important;

@@ -5764,6 +5764,7 @@ function applyPresencePlainCardLayout(card, user, usePlainCard) {
             display: "",
             position: "",
             left: "",
+            top: "",
             bottom: "",
             width: "",
             height: "",
@@ -5815,11 +5816,11 @@ function applyPresencePlainCardLayout(card, user, usePlainCard) {
         "background-color": "var(--presence-card-bg, #ffffff)",
         position: "relative"
     });
-    setImportantStyles(parts.status, {
+        setImportantStyles(parts.status, {
         display: "block",
         position: "absolute",
-        left: "56px",
-        bottom: "10px",
+        left: "7px",
+        top: "1px",
         width: "14px",
         height: "14px",
         "min-width": "14px",
