@@ -5833,22 +5833,22 @@ function syncPresenceAvatarFrame(parts, user, usePlainCard) {
     var picNode = parts.pic[0];
     var picWidth = picNode.offsetWidth || 64;
     var picHeight = picNode.offsetHeight || 64;
-    var frameSize = Math.round(Math.max(picWidth, picHeight) * 1.2);
-    var left = Math.round((picNode.offsetLeft || 0) - ((frameSize - picWidth) / 2));
-    var top = Math.round((picNode.offsetTop || 0) - ((frameSize - picHeight) / 2));
+    var left = Math.round(picNode.offsetLeft || 0);
+    var top = Math.round(picNode.offsetTop || 0);
     setImportantStyles(frameEl, {
         display: "block",
         position: "absolute",
         left: left + "px",
         top: top + "px",
-        width: frameSize + "px",
-        height: frameSize + "px",
-        "min-width": frameSize + "px",
-        "min-height": frameSize + "px",
+        width: picWidth + "px",
+        height: picHeight + "px",
+        "min-width": picWidth + "px",
+        "min-height": picHeight + "px",
         "background-image": 'url("' + frameSrc + '")',
         "background-repeat": "no-repeat",
         "background-position": "center center",
-        "background-size": "contain",
+        "background-size": "100% 100%",
+        "border-radius": "999px",
         "pointer-events": "none",
         "z-index": "2"
     });
