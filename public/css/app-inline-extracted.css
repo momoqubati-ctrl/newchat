@@ -8092,11 +8092,15 @@ body > div.center-block.bg.dad > div > div.break.fl > img {
     }
 
     #users .theme.presence-plain-card .u-bottom-tools {
+        display: flex !important;
+        align-items: center !important;
+        gap: 6px !important;
+        justify-content: flex-end !important;
         width: 100% !important;
         clear: both !important;
         float: none !important;
-        margin-top: 4px !important;
-        justify-content: flex-end !important;
+        margin: 0 0 0 0 !important;
+        flex-direction: row-reverse !important;
     }
 
     #users .theme.presence-plain-card .u-side-meta {
@@ -8135,10 +8139,10 @@ body > div.center-block.bg.dad > div > div.break.fl > img {
     }
 
     #users .theme.presence-plain-card .co {
-        width: 30px !important;
-        height: 30px !important;
-        min-width: 30px !important;
-        min-height: 30px !important;
+        width: 20px !important;
+        height: 20px !important;
+        min-width: 20px !important;
+        min-height: 20px !important;
         max-height: 30px !important;
         border-radius: 999px !important;
         border: 2px solid rgba(255, 255, 255, 0.95) !important;
@@ -8153,10 +8157,10 @@ body > div.center-block.bg.dad > div > div.break.fl > img {
     }
 
     #users .theme.presence-plain-card .uhash {
-        width: 32px !important;
-        min-width: 32px !important;
-        height: 32px !important;
-        line-height: 32px !important;
+        width: 20px !important;
+        min-width: 20px !important;
+        height: 20px !important;
+        line-height: 20px !important;
         text-align: center !important;
         border-radius: 50% !important;
         font-size: 12px !important;
