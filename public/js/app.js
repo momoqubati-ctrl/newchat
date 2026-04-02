@@ -5742,7 +5742,9 @@ function syncPresenceVerifiedBadge(parts, user, usePlainCard) {
         return;
     }
     var themeEl = parts.theme.first();
-    var badgeEl = themeEl.children(".u-verified-badge").first();
+    var shellEl = ensurePresenceAvatarShell(parts, usePlainCard);
+    var hostEl = shellEl && shellEl.length ? shellEl : themeEl;
+    var badgeEl = hostEl.children(".u-verified-badge").first();
     var shouldShow = !!usePlainCard && isPresenceUserVerified(user);
     if (!shouldShow) {
         if (badgeEl.length) {
@@ -5752,22 +5754,14 @@ function syncPresenceVerifiedBadge(parts, user, usePlainCard) {
     }
     if (!badgeEl.length) {
         badgeEl = $('<span class="u-verified-badge" aria-hidden="true"></span>');
-        themeEl.append(badgeEl);
+        hostEl.append(badgeEl);
     }
-    if (!parts.pic || !parts.pic.length) {
-        return;
-    }
-    var picNode = parts.pic[0];
     var badgeSize = 18;
-    var picWidth = picNode.offsetWidth || 64;
-    var picHeight = picNode.offsetHeight || 64;
-    var left = Math.round((picNode.offsetLeft || 0) + picWidth - (badgeSize / 2));
-    var top = Math.round((picNode.offsetTop || 0) + picHeight - (badgeSize / 2));
     setImportantStyles(badgeEl, {
         display: "inline-flex",
         position: "absolute",
-        left: left + "px",
-        top: top + "px",
+        left: "47px",
+        top: "47px",
         width: badgeSize + "px",
         height: badgeSize + "px",
         "min-width": badgeSize + "px",
@@ -5786,18 +5780,16 @@ function syncPresenceStatusIndicator(parts, usePlainCard) {
     if (!parts || !parts.status || !parts.status.length) {
         return;
     }
-    if (!usePlainCard || !parts.pic || !parts.pic.length) {
+    var shellEl = ensurePresenceAvatarShell(parts, usePlainCard);
+    if (!usePlainCard || !shellEl || !shellEl.length) {
         return;
     }
-    var picNode = parts.pic[0];
     var statusSize = 14;
-    var left = Math.round((picNode.offsetLeft || 0) + 2);
-    var top = Math.round((picNode.offsetTop || 0) + 2);
     setImportantStyles(parts.status, {
         display: "block",
         position: "absolute",
-        left: left + "px",
-        top: top + "px",
+        left: "-1px",
+        top: "-1px",
         width: statusSize + "px",
         height: statusSize + "px",
         "min-width": statusSize + "px",
@@ -5816,7 +5808,9 @@ function syncPresenceAvatarFrame(parts, user, usePlainCard) {
         return;
     }
     var themeEl = parts.theme.first();
-    var frameEl = themeEl.children(".u-avatar-frame").first();
+    var shellEl = ensurePresenceAvatarShell(parts, usePlainCard);
+    var hostEl = shellEl && shellEl.length ? shellEl : themeEl;
+    var frameEl = hostEl.children(".u-avatar-frame").first();
     var frameSrc = String(user && user.pich || "").trim();
     var shouldShow = !!usePlainCard && !!frameSrc && frameSrc !== "pich.png" && frameSrc.indexOf("undefined") === -1;
     if (!shouldShow) {
@@ -5827,25 +5821,17 @@ function syncPresenceAvatarFrame(parts, user, usePlainCard) {
     }
     if (!frameEl.length) {
         frameEl = $('<span class="u-avatar-frame" aria-hidden="true"></span>');
-        themeEl.append(frameEl);
+        hostEl.append(frameEl);
     }
-    if (!parts.pic || !parts.pic.length) {
-        return;
-    }
-    var picNode = parts.pic[0];
-    var picWidth = picNode.offsetWidth || 64;
-    var picHeight = picNode.offsetHeight || 64;
-    var left = Math.round(picNode.offsetLeft || 0);
-    var top = Math.round(picNode.offsetTop || 0);
     setImportantStyles(frameEl, {
         display: "block",
         position: "absolute",
-        left: left + "px",
-        top: top + "px",
-        width: picWidth + "px",
-        height: picHeight + "px",
-        "min-width": picWidth + "px",
-        "min-height": picHeight + "px",
+        left: "0px",
+        top: "0px",
+        width: "64px",
+        height: "64px",
+        "min-width": "64px",
+        "min-height": "64px",
         "background-image": 'url("' + frameSrc + '")',
         "background-repeat": "no-repeat",
         "background-position": "center center",
@@ -5854,6 +5840,63 @@ function syncPresenceAvatarFrame(parts, user, usePlainCard) {
         "pointer-events": "none",
         "z-index": "2"
     });
+}
+function ensurePresenceAvatarShell(parts, usePlainCard) {
+    if (!parts || !parts.theme || !parts.theme.length || !parts.pic || !parts.pic.length) {
+        return $();
+    }
+    var themeEl = parts.theme.first();
+    var bodyEl = parts.body && parts.body.length ? parts.body.first() : $();
+    var shellEl = themeEl.children(".u-avatar-shell").first();
+    if (!usePlainCard) {
+        if (shellEl.length) {
+            var directChildren = shellEl.children().detach();
+            if (bodyEl.length) {
+                directChildren.insertBefore(bodyEl);
+            } else {
+                themeEl.prepend(directChildren);
+            }
+            shellEl.remove();
+        }
+        return $();
+    }
+    if (!shellEl.length) {
+        shellEl = $('<span class="u-avatar-shell" aria-hidden="true"></span>');
+        if (bodyEl.length) {
+            shellEl.insertBefore(bodyEl);
+        } else {
+            themeEl.prepend(shellEl);
+        }
+    }
+    var statusEl = parts.status && parts.status.length ? parts.status.first() : $();
+    var picEl = parts.pic.first();
+    var frameEl = themeEl.children(".u-avatar-frame").first();
+    var badgeEl = themeEl.children(".u-verified-badge").first();
+    if (statusEl.length) {
+        shellEl.append(statusEl);
+    }
+    shellEl.append(picEl);
+    if (frameEl.length) {
+        shellEl.append(frameEl);
+    }
+    if (badgeEl.length) {
+        shellEl.append(badgeEl);
+    }
+    setImportantStyles(shellEl, {
+        display: "block",
+        position: "relative",
+        width: "64px",
+        height: "64px",
+        "min-width": "64px",
+        "min-height": "64px",
+        "max-width": "64px",
+        "max-height": "64px",
+        flex: "0 0 64px",
+        margin: "0",
+        overflow: "visible",
+        "align-self": "center"
+    });
+    return shellEl;
 }
 function presenceLooksLikeCssColor(value) {
     var safe = String(value || "").trim();
@@ -5993,11 +6036,11 @@ function applyPresencePlainCardLayout(card, user, usePlainCard) {
     });
     setImportantStyles(parts.pic, {
         float: "none",
-        flex: "0 0 64px",
-        position: "relative",
-        left: "auto",
+        flex: "0 0 auto",
+        position: "absolute",
+        left: "0px",
         right: "auto",
-        top: "auto",
+        top: "0px",
         bottom: "auto",
         width: "64px",
         "min-width": "64px",

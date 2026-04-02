@@ -8008,6 +8008,21 @@ body > div.center-block.bg.dad > div > div.break.fl > img {
         object-fit: contain !important;
     }
 
+    #users .theme.presence-plain-card .u-avatar-shell {
+        display: block !important;
+        position: relative !important;
+        width: 64px !important;
+        height: 64px !important;
+        min-width: 64px !important;
+        min-height: 64px !important;
+        max-width: 64px !important;
+        max-height: 64px !important;
+        flex: 0 0 64px !important;
+        margin: 0 !important;
+        overflow: visible !important;
+        align-self: center !important;
+    }
+
     #users .theme.presence-plain-card .u-pic,
     #users .theme.presence-plain-card .fl.u-pic {
         width: 64px !important;
