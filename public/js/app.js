@@ -5759,8 +5759,10 @@ function syncPresenceVerifiedBadge(parts, user, usePlainCard) {
     }
     var picNode = parts.pic[0];
     var badgeSize = 18;
-    var left = Math.round((picNode.offsetLeft || 0) + (picNode.offsetWidth || 64) - (badgeSize / 2));
-    var top = Math.round((picNode.offsetTop || 0) + (picNode.offsetHeight || 64) - (badgeSize / 2));
+    var picWidth = picNode.offsetWidth || 64;
+    var picHeight = picNode.offsetHeight || 64;
+    var left = Math.round((picNode.offsetLeft || 0) + picWidth - (badgeSize / 2));
+    var top = Math.round((picNode.offsetTop || 0) + picHeight - (badgeSize / 2));
     setImportantStyles(badgeEl, {
         display: "inline-flex",
         position: "absolute",
@@ -5777,7 +5779,7 @@ function syncPresenceVerifiedBadge(parts, user, usePlainCard) {
         border: "2px solid #ffffff",
         "box-shadow": "0 4px 10px rgba(18,107,255,0.28)",
         "pointer-events": "none",
-        "z-index": "4"
+        "z-index": "6"
     });
 }
 function syncPresenceStatusIndicator(parts, usePlainCard) {
