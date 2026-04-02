@@ -5807,39 +5807,7 @@ function syncPresenceAvatarFrame(parts, user, usePlainCard) {
     if (!parts || !parts.theme || !parts.theme.length) {
         return;
     }
-    var themeEl = parts.theme.first();
-    var shellEl = ensurePresenceAvatarShell(parts, usePlainCard);
-    var hostEl = shellEl && shellEl.length ? shellEl : themeEl;
-    var frameEl = hostEl.children(".u-avatar-frame").first();
-    var frameSrc = String(user && user.pich || "").trim();
-    var shouldShow = !!usePlainCard && !!frameSrc && frameSrc !== "pich.png" && frameSrc.indexOf("undefined") === -1;
-    if (!shouldShow) {
-        if (frameEl.length) {
-            frameEl.remove();
-        }
-        return;
-    }
-    if (!frameEl.length) {
-        frameEl = $('<span class="u-avatar-frame" aria-hidden="true"></span>');
-        hostEl.append(frameEl);
-    }
-    setImportantStyles(frameEl, {
-        display: "block",
-        position: "absolute",
-        left: "0px",
-        top: "0px",
-        width: "64px",
-        height: "64px",
-        "min-width": "64px",
-        "min-height": "64px",
-        "background-image": 'url("' + frameSrc + '")',
-        "background-repeat": "no-repeat",
-        "background-position": "center center",
-        "background-size": "100% 100%",
-        "border-radius": "999px",
-        "pointer-events": "none",
-        "z-index": "2"
-    });
+    parts.theme.first().find(".u-avatar-frame").remove();
 }
 function ensurePresenceAvatarShell(parts, usePlainCard) {
     if (!parts || !parts.theme || !parts.theme.length || !parts.pic || !parts.pic.length) {
@@ -6620,7 +6588,6 @@ function buildPresenceUserCardSignature(u, computed) {
         String(u.topic || ""),
         String(u.msg || ""),
         String(u.pic || ""),
-        String(u.pich || ""),
         String(u.bg || ""),
         String(u.ucol || ""),
         String(u.co || ""),
