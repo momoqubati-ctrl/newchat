@@ -7987,6 +7987,25 @@ body > div.center-block.bg.dad > div > div.break.fl > img {
         align-items: center !important;
         gap: 8px !important;
         padding: 8px 10px !important;
+        position: relative !important;
+    }
+
+    #users .theme.presence-plain-card .ustat,
+    #users .theme.presence-plain-card .fl.ustat {
+        position: absolute !important;
+        left: 56px !important;
+        bottom: 10px !important;
+        width: 14px !important;
+        height: 14px !important;
+        min-width: 14px !important;
+        min-height: 14px !important;
+        margin: 0 !important;
+        padding: 1px !important;
+        border-radius: 999px !important;
+        background: #fff !important;
+        box-shadow: 0 2px 8px rgba(15, 23, 42, 0.18) !important;
+        z-index: 3 !important;
+        object-fit: contain !important;
     }
 
     #users .theme.presence-plain-card .u-pic,

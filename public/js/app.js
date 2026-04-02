@@ -5757,10 +5757,25 @@ function applyPresencePlainCardLayout(card, user, usePlainCard) {
             gap: "",
             padding: "",
             "min-height": "",
-            "background-color": ""
+            "background-color": "",
+            position: ""
         });
         setImportantStyles(parts.status, {
-            display: ""
+            display: "",
+            position: "",
+            left: "",
+            bottom: "",
+            width: "",
+            height: "",
+            "min-width": "",
+            "min-height": "",
+            margin: "",
+            padding: "",
+            "border-radius": "",
+            "background-color": "",
+            "box-shadow": "",
+            "z-index": "",
+            "object-fit": ""
         });
         setImportantStyles(parts.body, {
             display: "",
@@ -5797,12 +5812,25 @@ function applyPresencePlainCardLayout(card, user, usePlainCard) {
         gap: "14px",
         padding: "10px 12px",
         "min-height": "92px",
-        "background-color": "var(--presence-card-bg, #ffffff)"
+        "background-color": "var(--presence-card-bg, #ffffff)",
+        position: "relative"
     });
     setImportantStyles(parts.status, {
-        display: "none",
-        width: "0px",
-        height: "0px"
+        display: "block",
+        position: "absolute",
+        left: "56px",
+        bottom: "10px",
+        width: "14px",
+        height: "14px",
+        "min-width": "14px",
+        "min-height": "14px",
+        margin: "0",
+        padding: "1px",
+        "border-radius": "999px",
+        "background-color": "#fff",
+        "box-shadow": "0 2px 8px rgba(15,23,42,0.18)",
+        "z-index": "3",
+        "object-fit": "contain"
     });
     setImportantStyles(parts.pic, {
         float: "none",
