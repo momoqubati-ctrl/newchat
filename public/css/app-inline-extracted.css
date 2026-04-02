@@ -8312,11 +8312,14 @@ body > div.center-block.bg.dad > div > div.break.fl > img {
     .lonline .theme.login-online-card .u-them {
         position: relative !important;
         min-height: 92px !important;
-        padding: 10px 12px !important;
-        background: var(--login-card-bg, #ffffff) !important;
+        padding: 8px 10px !important;
+        background-color: var(--login-card-bg, #ffffff) !important;
+        background-repeat: no-repeat !important;
+        background-position: center center !important;
+        background-size: cover !important;
         display: flex !important;
         align-items: center !important;
-        gap: 14px !important;
+        gap: 8px !important;
         overflow: hidden !important;
         box-sizing: border-box !important;
     }
@@ -8325,31 +8328,37 @@ body > div.center-block.bg.dad > div > div.break.fl > img {
         display: none !important;
     }
 
-    .lonline .theme.login-online-card.login-online-card-has-art .u-cover {
-        display: block !important;
-        position: absolute !important;
-        inset: 0 !important;
-        width: 100% !important;
-        height: 100% !important;
-        object-fit: cover !important;
-        border-radius: 0 !important;
-        margin: 0 !important;
-        opacity: 1 !important;
-        z-index: 0 !important;
-    }
-
-    .lonline .theme.login-online-card.login-online-card-has-art .u-them::after {
-        content: "" !important;
-        position: absolute !important;
-        inset: 0 !important;
-        background: linear-gradient(90deg, rgba(10, 10, 10, 0.58), rgba(10, 10, 10, 0.18)) !important;
-        z-index: 1 !important;
-        pointer-events: none !important;
-    }
-
     .lonline .theme .ustat,
     .lonline .theme .fl.ustat {
-        display: none !important;
+        position: absolute !important;
+        left: 7px !important;
+        top: 1px !important;
+        width: 14px !important;
+        height: 14px !important;
+        min-width: 14px !important;
+        min-height: 14px !important;
+        margin: 0 !important;
+        padding: 1px !important;
+        border-radius: 999px !important;
+        background: #fff !important;
+        box-shadow: 0 2px 8px rgba(15, 23, 42, 0.18) !important;
+        z-index: 3 !important;
+        object-fit: contain !important;
+    }
+
+    .lonline .theme.login-online-card .u-avatar-shell {
+        display: block !important;
+        position: relative !important;
+        width: 64px !important;
+        height: 64px !important;
+        min-width: 64px !important;
+        min-height: 64px !important;
+        max-width: 64px !important;
+        max-height: 64px !important;
+        flex: 0 0 64px !important;
+        margin: 0 !important;
+        overflow: visible !important;
+        align-self: center !important;
     }
 
     .lonline .theme.login-online-card label.fl.muted.fa {
@@ -8380,6 +8389,41 @@ body > div.center-block.bg.dad > div > div.break.fl > img {
         transform: translateZ(0) !important;
     }
 
+    .lonline .theme.login-online-card .u-verified-badge {
+        position: absolute !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        width: 18px !important;
+        height: 18px !important;
+        min-width: 18px !important;
+        min-height: 18px !important;
+        border-radius: 999px !important;
+        background: linear-gradient(135deg, #3aa3ff 0%, #126bff 100%) !important;
+        border: 2px solid #ffffff !important;
+        box-shadow: 0 4px 10px rgba(18, 107, 255, 0.28) !important;
+        z-index: 4 !important;
+        pointer-events: none !important;
+    }
+
+    .lonline .theme.login-online-card .u-avatar-frame {
+        position: absolute !important;
+        display: block !important;
+        background-repeat: no-repeat !important;
+        background-position: center center !important;
+        background-size: contain !important;
+        pointer-events: none !important;
+        z-index: 2 !important;
+    }
+
+    .lonline .theme.login-online-card .u-verified-badge::before {
+        content: "\f00c";
+        font-family: FontAwesome !important;
+        font-size: 9px !important;
+        line-height: 1 !important;
+        color: #ffffff !important;
+    }
+
     .lonline .theme.login-online-card .nek {
         float: none !important;
         position: relative !important;
@@ -8393,7 +8437,7 @@ body > div.center-block.bg.dad > div > div.break.fl > img {
         flex-direction: column !important;
         align-items: flex-start !important;
         justify-content: center !important;
-        gap: 6px !important;
+        gap: 4px !important;
         overflow: hidden !important;
         box-sizing: border-box !important;
     }
@@ -8403,7 +8447,7 @@ body > div.center-block.bg.dad > div > div.break.fl > img {
         width: 100% !important;
         display: flex !important;
         align-items: center !important;
-        gap: 6px !important;
+        gap: 4px !important;
         min-width: 0 !important;
     }
 
@@ -8430,11 +8474,6 @@ body > div.center-block.bg.dad > div > div.break.fl > img {
         overflow: hidden !important;
         text-overflow: ellipsis !important;
         text-shadow: none !important;
-    }
-
-    .lonline .theme.login-online-card.login-online-card-has-art .u-topic.dots {
-        color: #ffffff !important;
-        text-shadow: 0 1px 3px rgba(0, 0, 0, 0.45) !important;
     }
 
     .lonline .theme.login-online-card .u-msg {
@@ -8473,17 +8512,23 @@ body > div.center-block.bg.dad > div > div.break.fl > img {
         direction: ltr !important;
     }
 
-    .lonline .theme.login-online-card.login-online-card-has-art .u-handle {
-        color: rgba(255, 255, 255, 0.88) !important;
-        text-shadow: 0 1px 3px rgba(0, 0, 0, 0.35) !important;
+    .lonline .theme.login-online-card .u-handle:empty {
+        display: none !important;
     }
 
     .lonline .theme.login-online-card .u-bottom-tools {
-        display: none !important;
-        width: auto !important;
+        display: flex !important;
+        align-items: center !important;
+        gap: 6px !important;
+        justify-content: flex-end !important;
+        width: 100% !important;
+        clear: none !important;
+        float: none !important;
         margin: 0 !important;
-        padding: 0 !important;
-        gap: 0 !important;
+        min-width: 0 !important;
+        flex: 1 1 auto !important;
+        flex-direction: row !important;
+        overflow: hidden !important;
     }
 
     .lonline .theme.login-online-card .u-headline {
@@ -8507,10 +8552,12 @@ body > div.center-block.bg.dad > div > div.break.fl > img {
         width: 100% !important;
         display: flex !important;
         align-items: center !important;
-        justify-content: space-between !important;
-        gap: 8px !important;
-        margin: 0 !important;
+        justify-content: flex-end !important;
+        gap: 6px !important;
+        margin-top: -5px !important;
+        margin-left: 0 !important;
         min-width: 0 !important;
+        flex-wrap: nowrap !important;
     }
 
     .lonline .theme.login-online-card .u-side-meta {
@@ -8538,11 +8585,33 @@ body > div.center-block.bg.dad > div > div.break.fl > img {
         width: auto !important;
     }
 
+    .lonline .theme.login-online-card .site-badge-inline,
+    .lonline .theme.login-online-card .room-owner-badge-inline,
+    .lonline .theme.login-online-card .u-yt {
+        flex: 0 0 auto !important;
+    }
+
+    .lonline .theme.login-online-card .site-badge-inline,
+    .lonline .theme.login-online-card .room-owner-badge-inline {
+        margin-right: 0 !important;
+        min-width: 0 !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        gap: 4px !important;
+        max-width: 100% !important;
+        float: none !important;
+    }
+
+    .lonline .theme.login-online-card .site-badge-inline-name,
+    .lonline .theme.login-online-card .room-owner-badge-inline-name {
+        max-width: 118px !important;
+    }
+
     .lonline .theme.login-online-card .co {
-        width: 30px !important;
-        height: 30px !important;
-        min-width: 30px !important;
-        min-height: 30px !important;
+        width: 20px !important;
+        height: 20px !important;
+        min-width: 20px !important;
+        min-height: 20px !important;
         max-height: 30px !important;
         border-radius: 999px !important;
         border: 2px solid rgba(255, 255, 255, 0.95) !important;
@@ -8558,10 +8627,10 @@ body > div.center-block.bg.dad > div > div.break.fl > img {
     }
 
     .lonline .theme.login-online-card .uhash {
-        width: 32px !important;
-        min-width: 32px !important;
-        height: 32px !important;
-        line-height: 32px !important;
+        width: 20px !important;
+        min-width: 20px !important;
+        height: 20px !important;
+        line-height: 20px !important;
         text-align: center !important;
         border-radius: 50% !important;
         font-size: 12px !important;
@@ -8577,9 +8646,9 @@ body > div.center-block.bg.dad > div > div.break.fl > img {
         display: none !important;
         align-items: center !important;
         justify-content: center !important;
-        width: 30px !important;
-        min-width: 30px !important;
-        height: 30px !important;
+        width: 20px !important;
+        min-width: 20px !important;
+        height: 20px !important;
         padding: 0 !important;
         border-radius: 50% !important;
         background: #e53935 !important;
@@ -8593,7 +8662,7 @@ body > div.center-block.bg.dad > div > div.break.fl > img {
     .lonline .theme.login-online-card .u-yt::before {
         content: "\f16a";
         font-family: FontAwesome !important;
-        font-size: 15px !important;
+        font-size: 10px !important;
         line-height: 1 !important;
     }
 

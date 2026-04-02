@@ -61,9 +61,11 @@ function getLoginOnlineCardParts(card) {
         hash: card.find(".uhash"),
         topic: topicEl,
         body: card.find(".nek"),
+        topicWrap: card.find(".nek > .fl:first-child").first(),
         handle: card.find(".u-handle"),
         youtube: card.find(".u-yt"),
-        bottomTools: card.find(".u-bottom-tools")
+        bottomTools: card.find(".u-bottom-tools"),
+        subline: card.find(".u-subline").first()
     };
 }
 function getLoginOnlineCard(userId) {
@@ -126,8 +128,15 @@ function buildLoginOnlineUserSignature(user) {
         user.s ? "1" : "0",
         user.meiut ? "1" : "0",
         String(user.ico || ""),
+        String(user.gift_ico || ""),
+        String(user.documentationc || ""),
+        String(user.documents || ""),
+        String(user.verified || ""),
+        String(user.yp || ""),
         String(user.them || ""),
         String(user.cover || ""),
+        String(user.site_badge_id || ""),
+        String(typeof user.site_badge === "string" ? user.site_badge : JSON.stringify(user.site_badge || {})),
         ismuted(user) ? "1" : "0"
     ].join("\u001f");
 }
@@ -213,12 +222,15 @@ function forceLoginOnlineAvatarCircle(picEl) {
         }
         this.style.setProperty("border-radius", "999px", "important");
         this.style.setProperty("overflow", "hidden", "important");
+        this.style.setProperty("display", "block", "important");
+        this.style.setProperty("aspect-ratio", "1 / 1", "important");
         this.style.removeProperty("clip-path");
         this.style.removeProperty("-webkit-clip-path");
         this.style.removeProperty("-webkit-mask-image");
         this.style.removeProperty("mask-image");
         this.style.setProperty("background-clip", "padding-box", "important");
         this.style.setProperty("transform", "translateZ(0)", "important");
+        this.style.setProperty("object-fit", "cover", "important");
     });
 }
 function forceLoginOnlineFlagCircle(flagEl) {
@@ -231,10 +243,374 @@ function forceLoginOnlineFlagCircle(flagEl) {
         }
         this.style.setProperty("border-radius", "999px", "important");
         this.style.setProperty("overflow", "hidden", "important");
+        this.style.setProperty("display", "block", "important");
+        this.style.setProperty("aspect-ratio", "1 / 1", "important");
         this.style.setProperty("object-fit", "cover", "important");
         this.style.setProperty("background-clip", "padding-box", "important");
         this.style.setProperty("transform", "translateZ(0)", "important");
     });
+}
+function setLoginOnlineImportantStyles(target, styles) {
+    if (typeof window.setImportantStyles === "function") {
+        window.setImportantStyles(target, styles);
+        return;
+    }
+    if (!target || !target.length || !styles) {
+        return;
+    }
+    target.each(function () {
+        var el = this;
+        if (!el || !el.style) {
+            return;
+        }
+        $.each(styles, function (key, value) {
+            var cssName = String(key).replace(/[A-Z]/g, function (m) {
+                return "-" + m.toLowerCase();
+            });
+            if (value === null || value === undefined || value === "") {
+                el.style.removeProperty(cssName);
+                return;
+            }
+            el.style.setProperty(cssName, String(value), "important");
+        });
+    });
+}
+function normalizeLoginOnlineFlag(value) {
+    if (value === true || value === 1) {
+        return true;
+    }
+    if (value === false || value === 0 || value == null) {
+        return false;
+    }
+    if (typeof value === "object") {
+        if (Object.prototype.hasOwnProperty.call(value, "verified")) {
+            return normalizeLoginOnlineFlag(value.verified);
+        }
+        if (Object.prototype.hasOwnProperty.call(value, "value")) {
+            return normalizeLoginOnlineFlag(value.value);
+        }
+        return false;
+    }
+    var safe = String(value || "").trim().toLowerCase();
+    return safe === "1" || safe === "true" || safe === "yes" || safe === "on" || safe === "verified";
+}
+function isLoginOnlineUserVerified(user) {
+    if (!user) {
+        return false;
+    }
+    return normalizeLoginOnlineFlag(user.documentationc) ||
+        normalizeLoginOnlineFlag(user.documents) ||
+        normalizeLoginOnlineFlag(user.documentation) ||
+        normalizeLoginOnlineFlag(user.verified) ||
+        normalizeLoginOnlineFlag(user.is_verified) ||
+        normalizeLoginOnlineFlag(user.isVerified) ||
+        normalizeLoginOnlineFlag(user.verify);
+}
+function ensureLoginOnlineAvatarShell(parts) {
+    if (!parts || !parts.theme || !parts.theme.length || !parts.pic || !parts.pic.length) {
+        return $();
+    }
+    var themeEl = parts.theme.first();
+    var bodyEl = parts.body && parts.body.length ? parts.body.first() : $();
+    var shellEl = themeEl.children(".u-avatar-shell").first();
+    if (!shellEl.length) {
+        shellEl = $('<span class="u-avatar-shell" aria-hidden="true"></span>');
+        if (bodyEl.length) {
+            shellEl.insertBefore(bodyEl);
+        } else {
+            themeEl.prepend(shellEl);
+        }
+    }
+    var statusEl = parts.status && parts.status.length ? parts.status.first() : $();
+    var picEl = parts.pic.first();
+    var frameEl = themeEl.children(".u-avatar-frame").first();
+    var badgeEl = themeEl.children(".u-verified-badge").first();
+    if (statusEl.length) {
+        shellEl.append(statusEl);
+    }
+    shellEl.append(picEl);
+    if (frameEl.length) {
+        shellEl.append(frameEl);
+    }
+    if (badgeEl.length) {
+        shellEl.append(badgeEl);
+    }
+    setLoginOnlineImportantStyles(shellEl, {
+        display: "block",
+        position: "relative",
+        width: "64px",
+        height: "64px",
+        "min-width": "64px",
+        "min-height": "64px",
+        "max-width": "64px",
+        "max-height": "64px",
+        flex: "0 0 64px",
+        margin: "0",
+        overflow: "visible",
+        "align-self": "center"
+    });
+    return shellEl;
+}
+function syncLoginOnlineStatusIndicator(parts) {
+    if (!parts || !parts.status || !parts.status.length) {
+        return;
+    }
+    ensureLoginOnlineAvatarShell(parts);
+    setLoginOnlineImportantStyles(parts.status, {
+        display: "block",
+        position: "absolute",
+        left: "7px",
+        top: "1px",
+        width: "14px",
+        height: "14px",
+        "min-width": "14px",
+        "min-height": "14px",
+        margin: "0",
+        padding: "1px",
+        "border-radius": "999px",
+        "background-color": "#fff",
+        "box-shadow": "0 2px 8px rgba(15,23,42,0.18)",
+        "z-index": "5",
+        "object-fit": "contain"
+    });
+}
+function syncLoginOnlineVerifiedBadge(parts, user) {
+    if (!parts || !parts.theme || !parts.theme.length) {
+        return;
+    }
+    var shellEl = ensureLoginOnlineAvatarShell(parts);
+    var hostEl = shellEl && shellEl.length ? shellEl : parts.theme.first();
+    var badgeEl = hostEl.children(".u-verified-badge").first();
+    if (!isLoginOnlineUserVerified(user)) {
+        if (badgeEl.length) {
+            badgeEl.remove();
+        }
+        return;
+    }
+    if (!badgeEl.length) {
+        badgeEl = $('<span class="u-verified-badge" aria-hidden="true"></span>');
+        hostEl.append(badgeEl);
+    }
+    setLoginOnlineImportantStyles(badgeEl, {
+        display: "inline-flex",
+        position: "absolute",
+        left: "47px",
+        top: "47px",
+        width: "18px",
+        height: "18px",
+        "min-width": "18px",
+        "min-height": "18px",
+        "align-items": "center",
+        "justify-content": "center",
+        "border-radius": "999px",
+        background: "linear-gradient(135deg, #3aa3ff 0%, #126bff 100%)",
+        border: "2px solid #ffffff",
+        "box-shadow": "0 4px 10px rgba(18,107,255,0.28)",
+        "pointer-events": "none",
+        "z-index": "6"
+    });
+}
+function syncLoginOnlineAvatarFrame(parts, user) {
+    if (!parts || !parts.theme || !parts.theme.length) {
+        return;
+    }
+    var shellEl = ensureLoginOnlineAvatarShell(parts);
+    var hostEl = shellEl && shellEl.length ? shellEl : parts.theme.first();
+    var frameEl = hostEl.children(".u-avatar-frame").first();
+    var frameSrc = String(getcover(user) || "").trim();
+    var shouldShow = !!frameSrc && frameSrc !== "cover/undefined";
+    if (!shouldShow) {
+        if (frameEl.length) {
+            frameEl.remove();
+        }
+        return;
+    }
+    if (!frameEl.length) {
+        frameEl = $('<span class="u-avatar-frame" aria-hidden="true"></span>');
+        hostEl.append(frameEl);
+    }
+    setLoginOnlineImportantStyles(frameEl, {
+        display: "block",
+        position: "absolute",
+        left: "0px",
+        top: "0px",
+        width: "64px",
+        height: "64px",
+        "min-width": "64px",
+        "min-height": "64px",
+        "background-image": 'url("' + frameSrc + '")',
+        "background-repeat": "no-repeat",
+        "background-position": "center center",
+        "background-size": "100% 100%",
+        "border-radius": "999px",
+        "pointer-events": "none",
+        "z-index": "2"
+    });
+}
+var loginOnlineThemeMetricsCache = Object.create(null);
+var loginOnlineThemeMetricsPending = Object.create(null);
+function loadLoginOnlineThemeMetrics(themePath) {
+    var safePath = String(themePath || "").trim();
+    if (!safePath) {
+        return Promise.resolve(null);
+    }
+    if (loginOnlineThemeMetricsCache[safePath]) {
+        return Promise.resolve(loginOnlineThemeMetricsCache[safePath]);
+    }
+    if (loginOnlineThemeMetricsPending[safePath]) {
+        return loginOnlineThemeMetricsPending[safePath];
+    }
+    loginOnlineThemeMetricsPending[safePath] = new Promise(function (resolve) {
+        var img = new Image();
+        img.onload = function () {
+            var metrics = {
+                width: Math.max(1, parseInt(img.naturalWidth, 10) || 1),
+                height: Math.max(1, parseInt(img.naturalHeight, 10) || 1)
+            };
+            loginOnlineThemeMetricsCache[safePath] = metrics;
+            delete loginOnlineThemeMetricsPending[safePath];
+            resolve(metrics);
+        };
+        img.onerror = function () {
+            delete loginOnlineThemeMetricsPending[safePath];
+            resolve(null);
+        };
+        img.src = safePath;
+    });
+    return loginOnlineThemeMetricsPending[safePath];
+}
+function getLoginOnlineThemeCardHeight(card, themePath) {
+    var safePath = String(themePath || "").trim();
+    if (!safePath) {
+        return 92;
+    }
+    var metrics = loginOnlineThemeMetricsCache[safePath];
+    if (!metrics || !metrics.width || !metrics.height) {
+        return 100;
+    }
+    var parts = getLoginOnlineCardParts(card);
+    var themeEl = parts.theme && parts.theme.length ? parts.theme.first() : $();
+    var basisWidth = Math.max(
+        parseInt(themeEl.outerWidth(), 10) || 0,
+        parseInt(card && card.outerWidth ? card.outerWidth() : 0, 10) || 0,
+        280
+    );
+    var scaledHeight = Math.round((basisWidth * metrics.height) / metrics.width);
+    return Math.max(100, Math.min(240, scaledHeight));
+}
+function applyLoginOnlineThemeHeight(card, themePath, hasBanner) {
+    if (!card || !card.length) {
+        return;
+    }
+    var parts = getLoginOnlineCardParts(card);
+    var themeEl = parts.theme;
+    if (!themeEl || !themeEl.length) {
+        return;
+    }
+    if (!hasBanner) {
+        setLoginOnlineImportantStyles(themeEl, {
+            height: ""
+        });
+        return;
+    }
+    var safePath = String(themePath || "").trim();
+    setLoginOnlineImportantStyles(themeEl, {
+        height: "100px"
+    });
+    loadLoginOnlineThemeMetrics(safePath).then(function () {
+        if (!card.length || !document.body.contains(card[0])) {
+            return;
+        }
+        var nextHeight = getLoginOnlineThemeCardHeight(card, safePath);
+        setLoginOnlineImportantStyles(themeEl, {
+            height: nextHeight + "px"
+        });
+    }).catch(function () {});
+}
+function syncLoginOnlineBottomTools(parts, user) {
+    if (!parts || !parts.bottomTools || !parts.bottomTools.length) {
+        return;
+    }
+    var bottomToolsEl = parts.bottomTools.first();
+    var handleEl = parts.handle && parts.handle.length ? parts.handle.first() : $();
+    var youtubeEl = parts.youtube && parts.youtube.length ? parts.youtube.first() : $();
+    var sublineEl = parts.subline && parts.subline.length ? parts.subline.first() : $();
+    var handleText = normalizeLoginOnlineHandle(user && user.topic);
+    if (handleEl.length) {
+        handleEl.text(handleText);
+        if (handleEl.parent()[0] !== bottomToolsEl[0]) {
+            bottomToolsEl.append(handleEl);
+        }
+        setLoginOnlineImportantStyles(handleEl, {
+            display: handleText ? "block" : "none",
+            flex: "0 1 auto",
+            "min-width": "0"
+        });
+    }
+    var hasYoutube = youtubeEl.length && youtubeEl.css("display") !== "none";
+    var hasDecor = !!bottomToolsEl.children(".site-badge-inline, .room-owner-badge-inline").length;
+    setLoginOnlineImportantStyles(bottomToolsEl, {
+        display: (handleText || hasYoutube || hasDecor) ? "flex" : "none",
+        "align-items": "center",
+        "justify-content": "flex-end",
+        gap: "6px",
+        width: "100%",
+        clear: "none",
+        float: "none",
+        margin: "0",
+        "min-width": "0",
+        flex: "1 1 auto",
+        "flex-direction": "row",
+        overflow: "hidden"
+    });
+    if (sublineEl.length) {
+        setLoginOnlineImportantStyles(sublineEl, {
+            display: "flex",
+            "align-items": "center",
+            "justify-content": "flex-end",
+            gap: "6px",
+            "margin-top": "-5px",
+            "margin-left": "0",
+            "min-width": "0",
+            "flex-wrap": "nowrap"
+        });
+    }
+}
+function applyLoginOnlineDecorToTopicWrap(cardEl, user) {
+    if (!cardEl || !cardEl.length) {
+        return;
+    }
+    var parts = getLoginOnlineCardParts(cardEl);
+    var bottomToolsEl = parts.bottomTools && parts.bottomTools.length ? parts.bottomTools.first() : $();
+    if (!bottomToolsEl.length) {
+        return;
+    }
+    if (typeof applyGiftIconToTopicWrap === "function") {
+        applyGiftIconToTopicWrap(cardEl, user);
+    }
+    cardEl.find(".site-badge-inline, .room-owner-badge-inline").remove();
+    var ownerBadge = typeof getRoomOwnerBadgeForUser === "function" ? getRoomOwnerBadgeForUser(user) : null;
+    var siteBadge = typeof getSiteBadgeForUser === "function" ? getSiteBadgeForUser(user) : null;
+    var ownerBadgeEl = ownerBadge && typeof createInlineBadgeElement === "function"
+        ? createInlineBadgeElement("room-owner-badge-inline", ownerBadge)
+        : $();
+    var siteBadgeEl = siteBadge && typeof createInlineBadgeElement === "function"
+        ? createInlineBadgeElement("site-badge-inline", siteBadge)
+        : $();
+    var youtubeEl = parts.youtube && parts.youtube.length ? parts.youtube.first() : $();
+    var handleEl = parts.handle && parts.handle.length ? parts.handle.first() : $();
+    if (ownerBadgeEl.length) {
+        bottomToolsEl.append(ownerBadgeEl);
+    }
+    if (siteBadgeEl.length) {
+        bottomToolsEl.append(siteBadgeEl);
+    }
+    if (youtubeEl.length) {
+        bottomToolsEl.append(youtubeEl);
+    }
+    if (handleEl.length) {
+        bottomToolsEl.append(handleEl);
+    }
 }
 function fxi() {
     if (isIphone) {
@@ -336,76 +712,38 @@ function renderOnlinePayload(d, requestId) {
         }
         var hasThemeArt = them != "" && them != "them/undefined";
         var hasCoverArt = cover != "" && cover != "cover/undefined";
-        var hasVisualArt = hasThemeArt || hasCoverArt;
         var plainCardBackground = getLoginOnlinePlainCardBackground(e);
         var plainCardTextColor = getLoginOnlinePlainCardTextColor(plainCardBackground, e.ucol);
         uh.toggleClass("login-online-card", true);
-        uh.toggleClass("login-online-card-has-art", hasVisualArt);
-        uh.toggleClass("login-online-card-plain", !hasVisualArt);
-        uh.toggleClass("login-online-compact", !hasVisualArt);
-        if (them != "") {
-            if (them == "them/undefined") {
-                parts.theme.css("height", "0px");
-                parts.theme.css("background-image", "");
-            } else {
-                parts.theme.css("background-image", 'url("' + them + '")');
-                parts.theme.css("width", "100%");
-                parts.theme.css("height", "100px");
-                parts.theme.css("background-size", "cover");
-                parts.theme.css("background-position", "center center");
-            }
+        uh.toggleClass("login-online-card-has-art", hasThemeArt);
+        uh.toggleClass("login-online-card-plain", true);
+        uh.toggleClass("login-online-compact", false);
+        uh.toggleClass("presence-plain-card", true);
+        if (hasThemeArt) {
+            setLoginOnlineImportantStyles(parts.theme, {
+                "background-image": 'url("' + them + '")',
+                width: "100%",
+                "background-size": "cover",
+                "background-position": "center center"
+            });
         } else {
-            parts.theme.css("height", "0px");
-            parts.theme.css("background-image", "");
+            setLoginOnlineImportantStyles(parts.theme, {
+                "background-image": "none"
+            });
         }
-        if (cover != "") {
-            if (cover == "cover/undefined") {
-                if (them == "them/undefined") {
-                    parts.theme.css("height", "0px");
-                }
-                parts.cover.css("height", "0px");
-                parts.cover.css("margin", "0px");
-                parts.pic.css("margin", "");
-                parts.pic.css("width", "");
-                parts.pic.css("height", "");
-                parts.pic.css("border-radius", "");
-                parts.topic.css("margin", "");
-                parts.icon.css("margin-top", "");
-                parts.status.css("width", "");
-                parts.status.css("height", "");
-                parts.status.css("margin", "");
-                parts.msg.css("margin-top", "");
-            } else {
-                parts.cover.attr("src", cover);
-                parts.cover.css("border-radius", "0");
-                parts.cover.css("position", "absolute");
-                parts.cover.css("left", "0px");
-                parts.cover.css("top", "0px");
-                parts.cover.css("height", "100%");
-                parts.cover.css("width", "100%");
-                parts.cover.css("margin", "0");
-                parts.theme.css("width", "100%");
-                parts.theme.css("height", "104px");
-                parts.theme.css("background-size", "cover");
-                parts.theme.css("background-position", "center center");
-                parts.pic.css("margin", "");
-                parts.pic.css("width", "");
-                parts.pic.css("height", "");
-                parts.pic.css("border-radius", "");
-                parts.topic.css("margin", "");
-                parts.icon.css("margin-top", "");
-                parts.status.css("width", "");
-                parts.status.css("height", "");
-                parts.status.css("margin", "");
-                parts.msg.css("margin-top", "");
-            }
-        } else {
-            parts.cover.css("height", "0px");
-            parts.cover.css("width", "0px");
-            parts.cover.css("margin", "0");
-            parts.msg.css("margin-top", "");
-        }
+        applyLoginOnlineThemeHeight(uh, them, hasThemeArt);
+        parts.cover.removeAttr("src");
+        setLoginOnlineImportantStyles(parts.cover, {
+            display: "none",
+            position: "absolute",
+            left: "0px",
+            top: "0px",
+            width: "0px",
+            height: "0px",
+            margin: "0"
+        });
         parts.status.attr("src", stat);
+        syncLoginOnlineStatusIndicator(parts);
         if (e.co == "--" || e.co == null || e.co == "A1" || e.co == "A2" || e.co == "EU") {
             parts.flag.removeAttr("src").hide();
         } else {
@@ -421,20 +759,25 @@ function renderOnlinePayload(d, requestId) {
         }
         uh.attr("v", getpower(e.power).rank);
         parts.hash.text(e.idreg ? "#" + e.idreg : "").toggle(!!e.idreg);
-        uh[0].style.setProperty("--login-card-bg", hasVisualArt ? "transparent" : plainCardBackground);
-        uh[0].style.setProperty("--login-card-name-color", hasVisualArt ? "#ffffff" : plainCardTextColor);
-        uh[0].style.setProperty("--login-card-handle-color", hasVisualArt ? "rgba(255,255,255,0.88)" : "#9aa4b2");
+        uh[0].style.setProperty("--login-card-bg", plainCardBackground);
+        uh[0].style.setProperty("--login-card-name-color", plainCardTextColor);
+        uh[0].style.setProperty("--login-card-handle-color", plainCardTextColor === "#ffffff" ? "rgba(255,255,255,0.88)" : "#9aa4b2");
         parts.topic.html(e.topic).css({
             "background-color": "transparent",
-            color: hasVisualArt ? "#ffffff" : plainCardTextColor
+            color: plainCardTextColor
         });
         parts.msg.html(emo(e.msg));
-        parts.handle.text(normalizeLoginOnlineHandle(e.topic)).toggle(!!normalizeLoginOnlineHandle(e.topic));
-        parts.pic.css("background-image", 'url("' + removegifpic(e.pic) + '")');
+        var safePicPath = removegifpic(e.pic || "pic.png");
+        parts.pic.attr("src", safePicPath);
+        parts.pic.css("background-image", 'url("' + safePicPath + '")');
         forceLoginOnlineAvatarCircle(parts.pic);
-        parts.theme.css("background-color", hasVisualArt ? "" : plainCardBackground);
+        syncLoginOnlineAvatarFrame(parts, e);
+        syncLoginOnlineVerifiedBadge(parts, e);
+        parts.theme.css("background-color", plainCardBackground);
         parts.body.css("padding-right", "");
         applyLoginOnlineProfileSong(parts, e);
+        applyLoginOnlineDecorToTopicWrap(uh, e);
+        syncLoginOnlineBottomTools(parts, e);
         uh.attr("onclick", "upro('" + e.id + "');");
         if (cachedCard && cachedCard.length) {
             cachedCard.replaceWith(uh);
