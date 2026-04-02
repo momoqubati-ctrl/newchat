@@ -5780,6 +5780,35 @@ function syncPresenceVerifiedBadge(parts, user, usePlainCard) {
         "z-index": "4"
     });
 }
+function syncPresenceStatusIndicator(parts, usePlainCard) {
+    if (!parts || !parts.status || !parts.status.length) {
+        return;
+    }
+    if (!usePlainCard || !parts.pic || !parts.pic.length) {
+        return;
+    }
+    var picNode = parts.pic[0];
+    var statusSize = 14;
+    var left = Math.round((picNode.offsetLeft || 0) + 2);
+    var top = Math.round((picNode.offsetTop || 0) + 2);
+    setImportantStyles(parts.status, {
+        display: "block",
+        position: "absolute",
+        left: left + "px",
+        top: top + "px",
+        width: statusSize + "px",
+        height: statusSize + "px",
+        "min-width": statusSize + "px",
+        "min-height": statusSize + "px",
+        margin: "0",
+        padding: "1px",
+        "border-radius": "999px",
+        "background-color": "#fff",
+        "box-shadow": "0 2px 8px rgba(15,23,42,0.18)",
+        "z-index": "5",
+        "object-fit": "contain"
+    });
+}
 function syncPresenceAvatarFrame(parts, user, usePlainCard) {
     if (!parts || !parts.theme || !parts.theme.length) {
         return;
@@ -5869,6 +5898,7 @@ function applyPresencePlainCardLayout(card, user, usePlainCard) {
         }
     }
     if (!usePlainCard) {
+        syncPresenceStatusIndicator(parts, false);
         syncPresenceAvatarFrame(parts, user, false);
         syncPresenceVerifiedBadge(parts, user, false);
         if (parts.handle && parts.handle.length && parts.bottomTools && parts.bottomTools.length) {
@@ -5956,7 +5986,7 @@ function applyPresencePlainCardLayout(card, user, usePlainCard) {
         "border-radius": "999px",
         "background-color": "#fff",
         "box-shadow": "0 2px 8px rgba(15,23,42,0.18)",
-        "z-index": "3",
+        "z-index": "5",
         "object-fit": "contain"
     });
     setImportantStyles(parts.pic, {
@@ -5986,6 +6016,7 @@ function applyPresencePlainCardLayout(card, user, usePlainCard) {
         display: "block",
         "z-index": "1"
     });
+    syncPresenceStatusIndicator(parts, true);
     syncPresenceAvatarFrame(parts, user, true);
     syncPresenceVerifiedBadge(parts, user, true);
     setImportantStyles(parts.body, {
