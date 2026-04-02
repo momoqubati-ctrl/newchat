@@ -4602,9 +4602,10 @@ function applySiteBadgeToTopicWrap(wrapEl, userObj) {
             width: "auto",
             clear: "none",
             float: "none",
-            margin: "0 0 0 auto",
+            margin: "0",
             flex: "0 0 auto",
-            "flex-direction": "row-reverse"
+            "flex-direction": "row-reverse",
+            order: "1"
         } : {
             display: "flex",
             "align-items": "center",
@@ -4623,6 +4624,16 @@ function applySiteBadgeToTopicWrap(wrapEl, userObj) {
             float: "none",
             margin: "0"
         });
+        if (isPresencePlainCard) {
+            var handleEl = wrapEl.find(".u-handle").first();
+            if (handleEl.length) {
+                setImportantStyles(handleEl, {
+                    flex: "0 1 auto",
+                    order: "2",
+                    "min-width": "0"
+                });
+            }
+        }
         if (youtubeEl.length) {
             youtubeEl.before(badgeEl);
         } else {
