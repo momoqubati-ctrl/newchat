@@ -5730,6 +5730,7 @@ function isPresenceUserVerified(user) {
         return false;
     }
     return normalizePresenceFlag(user.documentationc) ||
+        normalizePresenceFlag(user.documents) ||
         normalizePresenceFlag(user.documentation) ||
         normalizePresenceFlag(user.verified) ||
         normalizePresenceFlag(user.is_verified) ||

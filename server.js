@@ -5211,6 +5211,8 @@ function buildPresenceMetaFromUserRow(userRow) {
         yp: userRow.yp,
         them: userRow.them,
         cover: userRow.cover,
+        documents: !!(userRow.documents || userRow.documentationc),
+        documentationc: !!(userRow.documentationc || userRow.documents),
         site_badge_id: String(userRow.site_badge_id || "").trim(),
         site_badge: userRow.site_badge || "",
         pich: userRow.pich,
@@ -5256,6 +5258,8 @@ function buildUserSessionMeta(userRow) {
         ico: String(userRow.ico || ""),
         them: String(userRow.them || ""),
         cover: String(userRow.cover || ""),
+        documents: !!(userRow.documents || userRow.documentationc),
+        documentationc: !!(userRow.documentationc || userRow.documents),
         gift_ico: String(userRow.gift_ico || ""),
         msg: String(userRow.msg || ""),
         busy: userRow.busy === true,
@@ -5626,6 +5630,37 @@ function buildOnlineUserSnapshot(userRow) {
     return payload;
 }
 
+function syncOnlineUserVerification(targetSocketId, isVerified, loginGValue) {
+    const safeId = String(targetSocketId || "").trim();
+    if (!safeId) {
+        return;
+    }
+    const safeVerified = !!isVerified;
+    const hasLoginG = loginGValue !== undefined && loginGValue !== null;
+    if (UserInfo[safeId]) {
+        UserInfo[safeId].documents = safeVerified;
+        UserInfo[safeId].documentationc = safeVerified;
+        if (hasLoginG) {
+            UserInfo[safeId].loginG = !!loginGValue;
+        }
+    }
+    const onlineIndex = online.findIndex((x) => x && x.id == safeId);
+    if (onlineIndex !== -1) {
+        online[onlineIndex].documents = safeVerified;
+        online[onlineIndex].documentationc = safeVerified;
+        if (hasLoginG) {
+            online[onlineIndex].loginG = !!loginGValue;
+        }
+        online[onlineIndex].meta_ts = Date.now();
+        io.emit("msg", { cmd: "u^", data: buildOnlineUserSnapshot(online[onlineIndex]) || online[onlineIndex] });
+        markPresenceDirty();
+    }
+    const targetSocket = io && io.sockets && io.sockets.sockets ? io.sockets.sockets.get(safeId) : null;
+    if (targetSocket && (UserInfo[safeId] || onlineIndex !== -1)) {
+        setSocketUserSessionMeta(targetSocket, UserInfo[safeId] || online[onlineIndex]).catch(() => {});
+    }
+}
+
 function getPowerRankValue(powerName) {
     const rankIndex = ShowPowers.findIndex((x) => x.name == powerName);
     if (rankIndex !== -1) {
@@ -5726,6 +5761,12 @@ function mergeResolvedPresenceRow(rawRow, sessionMeta) {
         ico: String((mergedSessionMeta && mergedSessionMeta.ico) || rawRow.ico || ""),
         them: String((mergedSessionMeta && mergedSessionMeta.them) || rawRow.them || ""),
         cover: String((mergedSessionMeta && mergedSessionMeta.cover) || rawRow.cover || ""),
+        documents: mergedSessionMeta
+            ? !!(mergedSessionMeta.documents || mergedSessionMeta.documentationc)
+            : !!(rawRow.documents || rawRow.documentationc),
+        documentationc: mergedSessionMeta
+            ? !!(mergedSessionMeta.documentationc || mergedSessionMeta.documents)
+            : !!(rawRow.documentationc || rawRow.documents),
         gift_ico: String((mergedSessionMeta && mergedSessionMeta.gift_ico) || rawRow.gift_ico || ""),
         msg: String((mergedSessionMeta && mergedSessionMeta.msg) || rawRow.msg || ""),
         busy: mergedSessionMeta ? mergedSessionMeta.busy === true : rawRow.busy === true,
@@ -12644,6 +12685,7 @@ app.get("/cp/cp.nd", function (req, res) {
                                 };
                                 UsersRepo.updateDL({ documentationc: dlg.documentation, loginG: dlg.loginG, id: req.query["id"] }).then((drlg) => {
                                     if (drlg) {
+                                        syncOnlineUserVerification(uid.id, dlg.documentation, dlg.loginG);
                                         if (UserInfo[uid.id]) {
                                             if (dlg.documentation == true && dlg.loginG == false) {
                                                 io.to(uid.id).emit("msg", { cmd: "alert", data: "تم توثيق عضويتك" });
@@ -13611,6 +13653,7 @@ app.get("/cp/cp.nd", function (req, res) {
                         if (drlg) {
                             UsersRepo.getByUserName(req.query["id"]).then(function (uid) {
                                 if (uid) {
+                                    syncOnlineUserVerification(uid.id, true);
                                     res.end(JSON.stringify({ err: false, msg: "تم التعديل بنجاح" }));
                                     savestate({ state: "توثيق عضويه", topic: data.topic, topic1: uid.topic, room: "", ip: data.ip, time: new Date().getTime() });
                                 };
@@ -15146,7 +15189,7 @@ io.on("connection", function (socket) {
                             }, 500);
                             socket.emit("msg", { cmd: "ok", data: {} });
                             reconnectmuc();
-                            socket.emit("msg", { cmd: "sagin", data: { uid: sagin.uid, point: sagin.evaluation, rep: Math.max(0, parseInt(sagin.rep, 10) || 0), coin: Math.max(0, parseInt(sagin.coins, 10) || 0), id: socket.id, room: MyRoom(sagin.fp), msg: "ok", profile_msg: sagin.msg || "", ttoken: sagin.token, pic: sagin.pic,pich: sagin.pich,yp:sagin.youtub,them:sagin.them,cover:sagin.cover,site_badge_id: sagin.site_badge_id || "", site_badge: sagin.site_badge || "", nopm: !!(UserInfo[socket.id] && UserInfo[socket.id].busy), alerts: !!(UserInfo[socket.id] && UserInfo[socket.id].alerts), nopmcall: !!(UserInfo[socket.id] && UserInfo[socket.id].nopmcall), nopmvideocall: !!(UserInfo[socket.id] && UserInfo[socket.id].nopmvideocall) } });
+                            socket.emit("msg", { cmd: "sagin", data: { uid: sagin.uid, point: sagin.evaluation, rep: Math.max(0, parseInt(sagin.rep, 10) || 0), coin: Math.max(0, parseInt(sagin.coins, 10) || 0), id: socket.id, room: MyRoom(sagin.fp), msg: "ok", profile_msg: sagin.msg || "", ttoken: sagin.token, pic: sagin.pic,pich: sagin.pich,yp:sagin.youtub,them:sagin.them,cover:sagin.cover,documents: !!(sagin.documents || sagin.documentationc), documentationc: !!(sagin.documentationc || sagin.documents), site_badge_id: sagin.site_badge_id || "", site_badge: sagin.site_badge || "", nopm: !!(UserInfo[socket.id] && UserInfo[socket.id].busy), alerts: !!(UserInfo[socket.id] && UserInfo[socket.id].alerts), nopmcall: !!(UserInfo[socket.id] && UserInfo[socket.id].nopmcall), nopmvideocall: !!(UserInfo[socket.id] && UserInfo[socket.id].nopmvideocall) } });
                             emitUnreadGiftNotifications(socket, sagin);
                         }, 150);
                     } else {
@@ -15866,11 +15909,12 @@ io.on("connection", function (socket) {
                 uid: data.uid,
                 lid: data.lid,
                 msg: data.msg,
-                token: data.token,
-                joinuser: data.joinuser,
-                documents: data.documents,
-                busy: data.busy,
-                alerts: data.alerts,
+            token: data.token,
+            joinuser: data.joinuser,
+            documents: data.documents,
+            documentationc: !!(data.documentationc || data.documents),
+            busy: data.busy,
+            alerts: data.alerts,
                 nopmcall: data.nopmcall === true,
                 nopmvideocall: data.nopmvideocall === true,
                 ismuted: data.ismuted,
@@ -15964,6 +16008,8 @@ io.on("connection", function (socket) {
                         yp:data.yp,
                         them:data.them,
                         cover:data.cover,
+                        documents: !!(data.documents || data.documentationc),
+                        documentationc: !!(data.documentationc || data.documents),
                         site_badge_id: String(data.site_badge_id || "").trim(),
                         site_badge: data.site_badge || "",
                         pich: data.pich,
@@ -15998,6 +16044,8 @@ io.on("connection", function (socket) {
                             yp:data.yp,
                             them:data.them,
                             cover:data.cover,
+                            documents: !!(data.documents || data.documentationc),
+                            documentationc: !!(data.documentationc || data.documents),
                             site_badge_id: String(data.site_badge_id || "").trim(),
                             site_badge: data.site_badge || "",
                             pich: data.pich,
@@ -16037,6 +16085,8 @@ io.on("connection", function (socket) {
                         yp:data.yp,
                         them:data.them,
                         cover:data.cover,
+                        documents: !!(data.documents || data.documentationc),
+                        documentationc: !!(data.documentationc || data.documents),
                         site_badge_id: String(data.site_badge_id || "").trim(),
                         site_badge: data.site_badge || "",
                         pich: data.pich,
@@ -16074,6 +16124,8 @@ io.on("connection", function (socket) {
                             yp:data.yp,
                             them:data.them,
                             cover:data.cover,
+                            documents: !!(data.documents || data.documentationc),
+                            documentationc: !!(data.documentationc || data.documents),
                             site_badge_id: String(data.site_badge_id || "").trim(),
                             site_badge: data.site_badge || "",
                             pich: data.pich,
@@ -16112,6 +16164,8 @@ io.on("connection", function (socket) {
                     yp: data.yp || data.youtub || "",
                     them: data.them,
                     cover: data.cover,
+                    documents: !!(data.documents || data.documentationc),
+                    documentationc: !!(data.documentationc || data.documents),
                     site_badge_id: String(data.site_badge_id || "").trim(),
                     site_badge: data.site_badge || "",
                     pich: data.pich,
@@ -22878,7 +22932,7 @@ io.on("connection", function (socket) {
                                                 return;				
                                             };*/
                                         });
-                                        socket.emit("msg", { cmd: "sagin", data: { uid: sagin.uid, point: sagin.evaluation, rep: Math.max(0, parseInt(sagin.rep, 10) || 0), coin: Math.max(0, parseInt(sagin.coins, 10) || 0), id: socket.id, room: MyRoom(myserails), msg: "ok", profile_msg: sagin.msg || "", ttoken: sagin.token, pic: sagin.pic,pich: sagin.pich,yp:sagin.youtub,them:sagin.them,cover:sagin.cover,site_badge_id: sagin.site_badge_id || "", site_badge: sagin.site_badge || "", nopm: !!sagin.busy, alerts: !!sagin.alerts, nopmcall: !!sagin.nopmcall, nopmvideocall: !!sagin.nopmvideocall} });
+                                        socket.emit("msg", { cmd: "sagin", data: { uid: sagin.uid, point: sagin.evaluation, rep: Math.max(0, parseInt(sagin.rep, 10) || 0), coin: Math.max(0, parseInt(sagin.coins, 10) || 0), id: socket.id, room: MyRoom(myserails), msg: "ok", profile_msg: sagin.msg || "", ttoken: sagin.token, pic: sagin.pic,pich: sagin.pich,yp:sagin.youtub,them:sagin.them,cover:sagin.cover,documents: !!(sagin.documents || sagin.documentationc), documentationc: !!(sagin.documentationc || sagin.documents), site_badge_id: sagin.site_badge_id || "", site_badge: sagin.site_badge || "", nopm: !!sagin.busy, alerts: !!sagin.alerts, nopmcall: !!sagin.nopmcall, nopmvideocall: !!sagin.nopmvideocall} });
                                         emitUnreadGiftNotifications(socket, sagin);
                                         save_names({ iduser: sagin.idreg, fp: myserails, ip: MyIp(), topic: sagin.topic, username: sagin.username });
                                         EnterUserGust({
