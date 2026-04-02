@@ -5807,7 +5807,39 @@ function syncPresenceAvatarFrame(parts, user, usePlainCard) {
     if (!parts || !parts.theme || !parts.theme.length) {
         return;
     }
-    parts.theme.first().find(".u-avatar-frame").remove();
+    var themeEl = parts.theme.first();
+    var shellEl = ensurePresenceAvatarShell(parts, usePlainCard);
+    var hostEl = shellEl && shellEl.length ? shellEl : themeEl;
+    var frameEl = hostEl.children(".u-avatar-frame").first();
+    var frameSrc = String(getcover(user) || "").trim();
+    var shouldShow = !!usePlainCard && !!frameSrc && frameSrc !== "cover/undefined";
+    if (!shouldShow) {
+        if (frameEl.length) {
+            frameEl.remove();
+        }
+        return;
+    }
+    if (!frameEl.length) {
+        frameEl = $('<span class="u-avatar-frame" aria-hidden="true"></span>');
+        hostEl.append(frameEl);
+    }
+    setImportantStyles(frameEl, {
+        display: "block",
+        position: "absolute",
+        left: "0px",
+        top: "0px",
+        width: "64px",
+        height: "64px",
+        "min-width": "64px",
+        "min-height": "64px",
+        "background-image": 'url("' + frameSrc + '")',
+        "background-repeat": "no-repeat",
+        "background-position": "center center",
+        "background-size": "100% 100%",
+        "border-radius": "999px",
+        "pointer-events": "none",
+        "z-index": "2"
+    });
 }
 function ensurePresenceAvatarShell(parts, usePlainCard) {
     if (!parts || !parts.theme || !parts.theme.length || !parts.pic || !parts.pic.length) {
@@ -6642,7 +6674,7 @@ function renderUserUiNow(id, uuu) {
     var cover = getcover(u);
     var hasValidTheme = !!them && them !== "them/undefined";
     var hasValidCover = !!cover && cover !== "cover/undefined";
-    var usePresencePlainCard = !hasValidTheme && !hasValidCover;
+    var usePresencePlainCard = !hasValidTheme;
     var stat = "imgs/s" + u.stat + ".png?2";
     if (u.offline === true || parseInt(u.stat, 10) === 3) {
         stat = "imgs/s3.png?2";
@@ -6729,12 +6761,8 @@ function renderUserUiNow(id, uuu) {
             mainCardParts.theme.css("background-image", '');
         }
         var hasValidBanner = hasValidTheme;
-        if (hasValidCover) {
-            mainCardParts.cover.attr("src", cover);
-        } else {
-            mainCardParts.cover.removeAttr("src");
-        }
-        applyPresenceCardVisualLayout(uh, hasValidCover);
+        mainCardParts.cover.removeAttr("src");
+        applyPresenceCardVisualLayout(uh, false);
         applyPresenceBannerTopicVisibility(uh, hasValidBanner);
         mainCardParts.status.attr("src", stat);
         applyPresenceCardMeta(uh, u);
