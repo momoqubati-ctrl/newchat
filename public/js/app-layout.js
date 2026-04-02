@@ -394,8 +394,8 @@ function syncLoginOnlineVerifiedBadge(parts, user) {
     setLoginOnlineImportantStyles(badgeEl, {
         display: "inline-flex",
         position: "absolute",
-        left: "47px",
-        top: "47px",
+        left: "46px",
+        top: "46px",
         width: "18px",
         height: "18px",
         "min-width": "18px",
@@ -407,7 +407,8 @@ function syncLoginOnlineVerifiedBadge(parts, user) {
         border: "2px solid #ffffff",
         "box-shadow": "0 4px 10px rgba(18,107,255,0.28)",
         "pointer-events": "none",
-        "z-index": "6"
+        "z-index": "6",
+        transform: "translate(50%, 50%)"
     });
 }
 function syncLoginOnlineAvatarFrame(parts, user) {
