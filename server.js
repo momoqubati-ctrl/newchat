@@ -3181,6 +3181,8 @@ async function getDistributedPresenceMeta(socketId) {
 const DISTRIBUTED_PRESENCE_PATCH_FIELDS = Object.freeze({
     bg: true,
     co: true,
+    documents: true,
+    documentationc: true,
     evaluation: true,
     ico: true,
     gift_ico: true,
@@ -5655,6 +5657,15 @@ function syncOnlineUserVerification(targetSocketId, isVerified, loginGValue) {
         io.emit("msg", { cmd: "u^", data: buildOnlineUserSnapshot(online[onlineIndex]) || online[onlineIndex] });
         markPresenceDirty();
     }
+    const verificationPatch = {
+        documents: safeVerified,
+        documentationc: safeVerified
+    };
+    if (hasLoginG) {
+        verificationPatch.loginG = !!loginGValue;
+    }
+    patchDistributedUserSessionMeta(safeId, verificationPatch).catch(() => {});
+    patchDistributedPresenceMeta(safeId, verificationPatch).catch(() => {});
     const targetSocket = io && io.sockets && io.sockets.sockets ? io.sockets.sockets.get(safeId) : null;
     if (targetSocket && (UserInfo[safeId] || onlineIndex !== -1)) {
         setSocketUserSessionMeta(targetSocket, UserInfo[safeId] || online[onlineIndex]).catch(() => {});
@@ -5713,6 +5724,8 @@ function hasFastPresenceSessionMeta(rawRow) {
         rawRow.co !== undefined &&
         rawRow.username !== undefined &&
         rawRow.rank !== undefined &&
+        rawRow.documents !== undefined &&
+        rawRow.documentationc !== undefined &&
         rawRow.busy !== undefined &&
         rawRow.alerts !== undefined &&
         rawRow.nopmcall !== undefined &&
@@ -5876,6 +5889,8 @@ function buildLoginOnlinePreview(onlineSnapshot, limit) {
             co: u.co,
             ico: u.ico,
             gift_ico: u.gift_ico,
+            documents: !!(u.documents || u.documentationc),
+            documentationc: !!(u.documentationc || u.documents),
             them: "",
             cover: "",
             s: u.s || null
