@@ -8012,11 +8012,13 @@ body > div.center-block.bg.dad > div > div.break.fl > img {
     #users .theme.presence-plain-card .fl.u-pic {
         width: 64px !important;
         height: 64px !important;
+        flex: 0 0 64px !important;
         min-width: 64px !important;
         min-height: 64px !important;
         max-width: 64px !important;
         max-height: 64px !important;
         margin: 0 !important;
+        box-sizing: border-box !important;
         border-radius: 999px !important;
         border: 2px solid rgba(255, 255, 255, 0.92) !important;
         box-shadow: 0 10px 24px rgba(15, 23, 42, 0.18) !important;
@@ -8040,6 +8042,16 @@ body > div.center-block.bg.dad > div > div.break.fl > img {
         box-shadow: 0 4px 10px rgba(18, 107, 255, 0.28) !important;
         z-index: 4 !important;
         pointer-events: none !important;
+    }
+
+    #users .theme.presence-plain-card .u-avatar-frame {
+        position: absolute !important;
+        display: block !important;
+        background-repeat: no-repeat !important;
+        background-position: center center !important;
+        background-size: contain !important;
+        pointer-events: none !important;
+        z-index: 2 !important;
     }
 
     #users .theme.presence-plain-card .u-verified-badge::before {

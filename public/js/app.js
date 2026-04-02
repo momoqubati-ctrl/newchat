@@ -5780,6 +5780,50 @@ function syncPresenceVerifiedBadge(parts, user, usePlainCard) {
         "z-index": "4"
     });
 }
+function syncPresenceAvatarFrame(parts, user, usePlainCard) {
+    if (!parts || !parts.theme || !parts.theme.length) {
+        return;
+    }
+    var themeEl = parts.theme.first();
+    var frameEl = themeEl.children(".u-avatar-frame").first();
+    var frameSrc = String(user && user.pich || "").trim();
+    var shouldShow = !!usePlainCard && !!frameSrc && frameSrc !== "pich.png" && frameSrc.indexOf("undefined") === -1;
+    if (!shouldShow) {
+        if (frameEl.length) {
+            frameEl.remove();
+        }
+        return;
+    }
+    if (!frameEl.length) {
+        frameEl = $('<span class="u-avatar-frame" aria-hidden="true"></span>');
+        themeEl.append(frameEl);
+    }
+    if (!parts.pic || !parts.pic.length) {
+        return;
+    }
+    var picNode = parts.pic[0];
+    var picWidth = picNode.offsetWidth || 64;
+    var picHeight = picNode.offsetHeight || 64;
+    var frameSize = Math.round(Math.max(picWidth, picHeight) * 1.2);
+    var left = Math.round((picNode.offsetLeft || 0) - ((frameSize - picWidth) / 2));
+    var top = Math.round((picNode.offsetTop || 0) - ((frameSize - picHeight) / 2));
+    setImportantStyles(frameEl, {
+        display: "block",
+        position: "absolute",
+        left: left + "px",
+        top: top + "px",
+        width: frameSize + "px",
+        height: frameSize + "px",
+        "min-width": frameSize + "px",
+        "min-height": frameSize + "px",
+        "background-image": 'url("' + frameSrc + '")',
+        "background-repeat": "no-repeat",
+        "background-position": "center center",
+        "background-size": "contain",
+        "pointer-events": "none",
+        "z-index": "2"
+    });
+}
 function presenceLooksLikeCssColor(value) {
     var safe = String(value || "").trim();
     if (!safe) {
@@ -5825,6 +5869,7 @@ function applyPresencePlainCardLayout(card, user, usePlainCard) {
         }
     }
     if (!usePlainCard) {
+        syncPresenceAvatarFrame(parts, user, false);
         syncPresenceVerifiedBadge(parts, user, false);
         if (parts.handle && parts.handle.length && parts.bottomTools && parts.bottomTools.length) {
             var plainSubline = parts.bottomTools.parent();
@@ -5916,6 +5961,7 @@ function applyPresencePlainCardLayout(card, user, usePlainCard) {
     });
     setImportantStyles(parts.pic, {
         float: "none",
+        flex: "0 0 64px",
         position: "relative",
         left: "auto",
         right: "auto",
@@ -5928,6 +5974,7 @@ function applyPresencePlainCardLayout(card, user, usePlainCard) {
         "min-height": "64px",
         "max-height": "64px",
         margin: "0",
+        "box-sizing": "border-box",
         "border-radius": "999px",
         border: "2px solid rgba(255,255,255,0.92)",
         "box-shadow": "0 10px 24px rgba(15,23,42,0.18)",
@@ -5936,8 +5983,10 @@ function applyPresencePlainCardLayout(card, user, usePlainCard) {
         "background-position": "center center",
         "background-color": "rgba(255,255,255,0.25)",
         "object-fit": "cover",
-        display: "block"
+        display: "block",
+        "z-index": "1"
     });
+    syncPresenceAvatarFrame(parts, user, true);
     syncPresenceVerifiedBadge(parts, user, true);
     setImportantStyles(parts.body, {
         float: "none",
@@ -6495,6 +6544,7 @@ function buildPresenceUserCardSignature(u, computed) {
         String(u.topic || ""),
         String(u.msg || ""),
         String(u.pic || ""),
+        String(u.pich || ""),
         String(u.bg || ""),
         String(u.ucol || ""),
         String(u.co || ""),
