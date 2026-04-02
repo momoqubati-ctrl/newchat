@@ -8091,15 +8091,20 @@ body > div.center-block.bg.dad > div > div.break.fl > img {
         text-align: left !important;
     }
 
+    #users .theme.presence-plain-card .u-handle:empty {
+        display: none !important;
+    }
+
     #users .theme.presence-plain-card .u-bottom-tools {
         display: flex !important;
         align-items: center !important;
         gap: 6px !important;
         justify-content: flex-end !important;
-        width: 100% !important;
-        clear: both !important;
+        width: auto !important;
+        clear: none !important;
         float: none !important;
         margin: 0 0 0 0 !important;
+        flex: 0 0 auto !important;
         flex-direction: row-reverse !important;
     }
 
