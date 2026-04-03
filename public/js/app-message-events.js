@@ -86,9 +86,13 @@ function ondata(cmd, data) {
         switch (cmd) {
             case "youtube":
                 if (myid) {
-                    alert(data);
                     addElements(data);
                 };
+                break;
+            case "youtube_search_results":
+                if (myid && typeof window.__handleWallYoutubeSearchResults === "function") {
+                    window.__handleWallYoutubeSearchResults(data);
+                }
                 break;
             case "typing":
                 if (myid) {
@@ -525,6 +529,18 @@ function ondata(cmd, data) {
                         "background-color": user.bg,
                         color: user.ucol
                     });
+                    if (typeof applyVerifiedBadgeToAvatarWrap === "function") {
+                        applyVerifiedBadgeToAvatarWrap(uh, user, {
+                            picSelector: "img.corner.borderg.fl:first",
+                            size: 24,
+                            badgeSize: 12,
+                            badgeLeft: "14px",
+                            badgeTop: "14px",
+                            display: "inline-block",
+                            float: "left",
+                            margin: "0 0 0 0"
+                        });
+                    }
                     applySiteBadgeToTopicWrap(uh, user);
                     var ico = getico(user);
                     if (ico != "") {
@@ -567,6 +583,18 @@ function ondata(cmd, data) {
                         "background-color": user.bg,
                         color: user.ucol
                     });
+                    if (typeof applyVerifiedBadgeToAvatarWrap === "function") {
+                        applyVerifiedBadgeToAvatarWrap(uh1, user, {
+                            picSelector: "img.corner.borderg.fl:first",
+                            size: 24,
+                            badgeSize: 12,
+                            badgeLeft: "14px",
+                            badgeTop: "14px",
+                            display: "inline-block",
+                            float: "left",
+                            margin: "0 0 0 0"
+                        });
+                    }
                     applySiteBadgeToTopicWrap(uh1, user);
 
                     var ico = getico(user);
@@ -843,6 +871,18 @@ function ondata(cmd, data) {
                         "background-color": data.bg,
                         color: data.ucol
                     });
+                    if (typeof applyVerifiedBadgeToAvatarWrap === "function") {
+                        applyVerifiedBadgeToAvatarWrap(uh, pmsgUser || data, {
+                            picSelector: "img.corner.borderg.fl:first",
+                            size: 24,
+                            badgeSize: 12,
+                            badgeLeft: "14px",
+                            badgeTop: "14px",
+                            display: "inline-block",
+                            float: "left",
+                            margin: "0 0 0 0"
+                        });
+                    }
                     applySiteBadgeToTopicWrap(uh, pmsgUser);
 
                     not.append(uh);
@@ -868,6 +908,18 @@ function ondata(cmd, data) {
                         "background-color": data.bg,
                         color: data.ucol
                     });
+                    if (typeof applyVerifiedBadgeToAvatarWrap === "function") {
+                        applyVerifiedBadgeToAvatarWrap(uh1, pmsgUser || data, {
+                            picSelector: "img.corner.borderg.fl:first",
+                            size: 24,
+                            badgeSize: 12,
+                            badgeLeft: "14px",
+                            badgeTop: "14px",
+                            display: "inline-block",
+                            float: "left",
+                            margin: "0 0 0 0"
+                        });
+                    }
                     applySiteBadgeToTopicWrap(uh1, pmsgUser);
 
                     notf.find("p#isfil").text("إعلان مهم");
@@ -894,6 +946,18 @@ function ondata(cmd, data) {
                         "background-color": data.bg,
                         color: data.ucol
                     });
+                    if (typeof applyVerifiedBadgeToAvatarWrap === "function") {
+                        applyVerifiedBadgeToAvatarWrap(uh, ppmsgUser || data, {
+                            picSelector: "img.corner.borderg.fl:first",
+                            size: 24,
+                            badgeSize: 12,
+                            badgeLeft: "14px",
+                            badgeTop: "14px",
+                            display: "inline-block",
+                            float: "left",
+                            margin: "0 0 0 0"
+                        });
+                    }
                     applySiteBadgeToTopicWrap(uh, ppmsgUser);
 
                     not.append(uh);
@@ -919,6 +983,18 @@ function ondata(cmd, data) {
                         "background-color": data.bg,
                         color: data.ucol
                     });
+                    if (typeof applyVerifiedBadgeToAvatarWrap === "function") {
+                        applyVerifiedBadgeToAvatarWrap(uh1, ppmsgUser || data, {
+                            picSelector: "img.corner.borderg.fl:first",
+                            size: 24,
+                            badgeSize: 12,
+                            badgeLeft: "14px",
+                            badgeTop: "14px",
+                            display: "inline-block",
+                            float: "left",
+                            margin: "0 0 0 0"
+                        });
+                    }
                     applySiteBadgeToTopicWrap(uh1, ppmsgUser);
 
                     notf.find("p#isfil").text("إعلان مهم للسوابر");

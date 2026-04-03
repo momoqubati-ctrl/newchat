@@ -1593,7 +1593,7 @@ background: linear-gradient(180deg, #FAFAFA, #9E9E9E) !important;
                 </div>
 
 
-                <div class="youtubeSearch" style="position: relative; float: right; width: 100%; top: 0;">
+                <div class="youtubeSearch" style="display: none; position: relative; float: right; width: 100%; top: 0;">
                     <div class="youtubeLoad"
                         style="display: none; text-align: center; position: absolute; right: 0; left: 0; background-color: #ffffff80;">
                         <img style="margin-top: -9px; width: 60px;" src="imgs/icon.gif" />
@@ -1625,6 +1625,8 @@ background: linear-gradient(180deg, #FAFAFA, #9E9E9E) !important;
                 <div class="tablebox fl light" style="width: 100%; padding: 4px;">
                     <button onclick="sendbc(true);" style="margin-left: 2px; margin-right: 3px; margin-top: 2px;"
                         class="fr fa fa-share-alt sndfilebc fl btn btn-primary"></button>
+                    <button onclick="openWallYoutubeSearchDialog(); return false;" style="margin-left: 2px; margin-right: 0; margin-top: 2px;"
+                        class="fr fa fa-youtube-play sndytbc fl btn btn-danger" title="بحث يوتيوب"></button>
                     <img tabindex="0" role="button" data-toggle="popover" data-trigger="focus" class="fl emobc"
                         style="padding: 5px; width: 34px;" src="imgs/emoii.gif" />
                     <textarea placeholder="اكتب رسالتك هنا" class="fl tbox corner tboxbc filw"

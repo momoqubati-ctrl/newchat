@@ -3363,6 +3363,16 @@ function sendbc(wfile) {
         appTrace("sendbc:error", err && err.message ? err.message : String(err || ""), "error");
     });
 }
+function openWallYoutubeSearchDialog() {
+    ensureAppSendWallLoaded().then(function () {
+        if (typeof window.__openWallYoutubeSearchDeferredLoader === "function") {
+            window.__openWallYoutubeSearchDeferredLoader();
+        }
+    }).catch(function (err) {
+        appTrace("wall-youtube:error", err && err.message ? err.message : String(err || ""), "error");
+    });
+    return false;
+}
 function checkTopWall() {
     ensureAppSocialLoaded().then(function () {
         if (checkTopWall !== window.__checkTopWallDeferredLoader) {

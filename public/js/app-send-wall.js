@@ -1,5 +1,190 @@
 var pendingWallMsgAcks = Object.create(null);
 var WALL_PENDING_ECHO_DELAY_MS = 350;
+var wallYoutubeDialogState = {
+    selected: null,
+    results: [],
+    loading: false
+};
+
+function ensureWallYoutubeDialog() {
+    var dialog = $("#wall-youtube-dialog");
+    if (dialog.length) {
+        return dialog;
+    }
+    dialog = $(
+        '<div id="wall-youtube-dialog" class="wall-youtube-dialog" style="display:none;">' +
+            '<div class="wall-youtube-dialog__panel">' +
+                '<div class="wall-youtube-dialog__head">' +
+                    '<span class="wall-youtube-dialog__title"><i class="fa fa-youtube-play"></i> بحث يوتيوب</span>' +
+                    '<button type="button" class="wall-youtube-dialog__close">×</button>' +
+                '</div>' +
+                '<div class="wall-youtube-dialog__search">' +
+                    '<button type="button" class="wall-youtube-dialog__search-btn fa fa-search"></button>' +
+                    '<input type="text" class="wall-youtube-dialog__query" placeholder="ابحث عن أغنية أو فيديو" />' +
+                '</div>' +
+                '<div class="wall-youtube-dialog__status"></div>' +
+                '<div class="wall-youtube-dialog__results"></div>' +
+                '<div class="wall-youtube-dialog__composer">' +
+                    '<textarea class="wall-youtube-dialog__message" placeholder="اكتب نص الرسالة مع المقطع..."></textarea>' +
+                    '<div class="wall-youtube-dialog__selected"></div>' +
+                    '<div class="wall-youtube-dialog__actions">' +
+                        '<button type="button" class="wall-youtube-dialog__cancel btn btn-default">إلغاء</button>' +
+                        '<button type="button" class="wall-youtube-dialog__send btn btn-danger" disabled>إرسال المقطع</button>' +
+                    '</div>' +
+                '</div>' +
+            '</div>' +
+        '</div>'
+    );
+    $("#wall").append(dialog);
+    dialog.on("click", function (ev) {
+        if ($(ev.target).is("#wall-youtube-dialog")) {
+            closeWallYoutubeSearchDialog();
+        }
+    });
+    dialog.find(".wall-youtube-dialog__close, .wall-youtube-dialog__cancel").on("click", function () {
+        closeWallYoutubeSearchDialog();
+    });
+    dialog.find(".wall-youtube-dialog__search-btn").on("click", function () {
+        performWallYoutubeSearch();
+    });
+    dialog.find(".wall-youtube-dialog__query").on("keydown", function (ev) {
+        if (ev.key === "Enter") {
+            ev.preventDefault();
+            performWallYoutubeSearch();
+        }
+    });
+    dialog.find(".wall-youtube-dialog__message").on("input", function () {
+        $(".tboxbc").val($(this).val());
+    });
+    dialog.find(".wall-youtube-dialog__send").on("click", function () {
+        sendSelectedWallYoutubeResult();
+    });
+    return dialog;
+}
+
+function getWallYoutubeDialog() {
+    return ensureWallYoutubeDialog();
+}
+
+function setWallYoutubeDialogLoading(loading, message) {
+    var dialog = getWallYoutubeDialog();
+    wallYoutubeDialogState.loading = !!loading;
+    dialog.toggleClass("is-loading", !!loading);
+    dialog.find(".wall-youtube-dialog__search-btn").prop("disabled", !!loading);
+    dialog.find(".wall-youtube-dialog__query").prop("disabled", !!loading);
+    dialog.find(".wall-youtube-dialog__status").text(message || "");
+}
+
+function updateWallYoutubeSelectedPreview() {
+    var dialog = getWallYoutubeDialog();
+    var selectedBox = dialog.find(".wall-youtube-dialog__selected");
+    var sendBtn = dialog.find(".wall-youtube-dialog__send");
+    selectedBox.empty();
+    if (!wallYoutubeDialogState.selected) {
+        sendBtn.prop("disabled", true);
+        return;
+    }
+    var item = wallYoutubeDialogState.selected;
+    var preview = $('<div class="wall-youtube-selected-card"></div>');
+    preview.append($('<img class="wall-youtube-selected-card__thumb" alt="">').attr("src", item.thumbnail || ""));
+    var meta = $('<div class="wall-youtube-selected-card__meta"></div>');
+    meta.append($('<div class="wall-youtube-selected-card__title"></div>').text(item.title || ""));
+    if (item.time) {
+        meta.append($('<div class="wall-youtube-selected-card__time"></div>').text(item.time));
+    }
+    preview.append(meta);
+    selectedBox.append(preview);
+    sendBtn.prop("disabled", false);
+}
+
+function renderWallYoutubeSearchResults(results) {
+    var dialog = getWallYoutubeDialog();
+    var list = dialog.find(".wall-youtube-dialog__results");
+    list.empty();
+    wallYoutubeDialogState.results = Array.isArray(results) ? results : [];
+    if (!wallYoutubeDialogState.results.length) {
+        dialog.find(".wall-youtube-dialog__status").text("لم يتم العثور على نتائج مناسبة.");
+        wallYoutubeDialogState.selected = null;
+        updateWallYoutubeSelectedPreview();
+        return;
+    }
+    dialog.find(".wall-youtube-dialog__status").text("اختر مقطعًا من النتائج التالية:");
+    wallYoutubeDialogState.results.forEach(function (item, index) {
+        var card = $('<button type="button" class="wall-youtube-result-card"></button>');
+        card.attr("data-index", String(index));
+        card.append($('<img class="wall-youtube-result-card__thumb" alt="">').attr("src", item.thumbnail || ""));
+        var meta = $('<span class="wall-youtube-result-card__meta"></span>');
+        meta.append($('<span class="wall-youtube-result-card__title"></span>').text(item.title || ""));
+        meta.append($('<span class="wall-youtube-result-card__time"></span>').text(item.time || ""));
+        card.append(meta);
+        card.on("click", function () {
+            wallYoutubeDialogState.selected = item;
+            list.children(".is-active").removeClass("is-active");
+            card.addClass("is-active");
+            updateWallYoutubeSelectedPreview();
+        });
+        list.append(card);
+    });
+    wallYoutubeDialogState.selected = wallYoutubeDialogState.results[0];
+    list.children().first().addClass("is-active");
+    updateWallYoutubeSelectedPreview();
+}
+
+function performWallYoutubeSearch() {
+    var dialog = getWallYoutubeDialog();
+    var query = String(dialog.find(".wall-youtube-dialog__query").val() || "").trim();
+    if (!query) {
+        setWallYoutubeDialogLoading(false, "اكتب كلمة البحث أولاً.");
+        dialog.find(".wall-youtube-dialog__results").empty();
+        wallYoutubeDialogState.selected = null;
+        updateWallYoutubeSelectedPreview();
+        return;
+    }
+    setWallYoutubeDialogLoading(true, "جارِ البحث في يوتيوب...");
+    send("youtube_search", {
+        search: query
+    });
+}
+
+function openWallYoutubeSearchDialog() {
+    var dialog = getWallYoutubeDialog();
+    wallYoutubeDialogState.selected = null;
+    wallYoutubeDialogState.results = [];
+    dialog.find(".wall-youtube-dialog__results").empty();
+    dialog.find(".wall-youtube-dialog__status").text("ابحث ثم اختر المقطع الذي تريد إرساله.");
+    dialog.find(".wall-youtube-dialog__message").val($(".tboxbc").val() || "");
+    updateWallYoutubeSelectedPreview();
+    dialog.show();
+    setTimeout(function () {
+        dialog.find(".wall-youtube-dialog__query").focus();
+    }, 30);
+}
+
+function closeWallYoutubeSearchDialog() {
+    var dialog = $("#wall-youtube-dialog");
+    if (!dialog.length) {
+        return;
+    }
+    setWallYoutubeDialogLoading(false, "");
+    dialog.hide();
+}
+
+function sendSelectedWallYoutubeResult() {
+    if (!wallYoutubeDialogState.selected || !wallYoutubeDialogState.selected.link) {
+        return;
+    }
+    var dialog = getWallYoutubeDialog();
+    var messageText = dialog.find(".wall-youtube-dialog__message").val() || "";
+    $(".tboxbc").val(messageText);
+    pickedfile = wallYoutubeDialogState.selected.link;
+    closeWallYoutubeSearchDialog();
+    sendbc();
+}
+
+function handleWallYoutubeSearchResults(results) {
+    setWallYoutubeDialogLoading(false, "");
+    renderWallYoutubeSearchResults(results);
+}
 
 function createWallMessageTraceMeta(msg, link) {
     var cid = "w" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
@@ -323,6 +508,8 @@ function pmsg() {
 window.removePendingWallLocalEcho = removePendingWallLocalEcho;
 window.resolvePendingWallLocalEcho = resolvePendingWallLocalEcho;
 window.__sendbcDeferredLoader = sendbc;
+window.__openWallYoutubeSearchDeferredLoader = openWallYoutubeSearchDialog;
+window.__handleWallYoutubeSearchResults = handleWallYoutubeSearchResults;
 window.__pmsg1DeferredLoader = pmsg1;
 window.__sendstorDeferredLoader = sendstor;
 window.__pmsgDeferredLoader = pmsg;
