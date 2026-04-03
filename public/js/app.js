@@ -7917,6 +7917,111 @@ function createInlineYoutubeMessageCard(videoInfo) {
     });
     return button;
 }
+function extractTikTokInfo(value) {
+    var raw = (value == null ? "" : String(value)).trim();
+    if (!raw) {
+        return null;
+    }
+    if (typeof gettext === "function") {
+        raw = gettext($("<div>" + raw + "</div>")).trim();
+    }
+    raw = raw.replace(/<[^>]*>/g, "").trim();
+    if (!raw) {
+        return null;
+    }
+    var text = raw.replace(/["'<>]+/g, " ").trim();
+    var urlMatch = text.match(/((?:https?:\/\/)?(?:www\.|m\.|vm\.|vt\.)?tiktok\.com\/[^\s]+)/i);
+    var matchedText = urlMatch ? urlMatch[1] : text;
+    var safeRaw = matchedText.replace(/[)\],.!?]+$/g, "").trim();
+    if (!safeRaw) {
+        return null;
+    }
+    var normalizedUrl = safeRaw;
+    if (!/^https?:\/\//i.test(normalizedUrl) && /^(?:www\.|m\.|vm\.|vt\.)?tiktok\.com\//i.test(normalizedUrl)) {
+        normalizedUrl = "https://" + normalizedUrl.replace(/^\/+/, "");
+    }
+    var videoId = "";
+    var handle = "";
+    try {
+        if (/^https?:\/\//i.test(normalizedUrl)) {
+            var parsedUrl = new URL(normalizedUrl);
+            var host = parsedUrl.hostname.toLowerCase().replace(/^www\./, "");
+            var pathParts = parsedUrl.pathname.split("/").filter(Boolean);
+            if (host === "tiktok.com" || host === "m.tiktok.com") {
+                if (pathParts[0] && /^@/.test(pathParts[0]) && pathParts[1] === "video") {
+                    handle = pathParts[0];
+                    videoId = pathParts[2] || "";
+                } else if (pathParts[0] === "v") {
+                    videoId = pathParts[1] || "";
+                } else if (pathParts[0] === "embed" && pathParts[1] === "v2") {
+                    videoId = pathParts[2] || "";
+                }
+            }
+        }
+    } catch (e) {}
+    if (!videoId) {
+        var fallbackIdMatch = text.match(/tiktok\.com\/(?:@[^\/]+\/video\/|v\/|embed\/v2\/)(\d{8,24})/i);
+        if (fallbackIdMatch) {
+            videoId = fallbackIdMatch[1];
+        }
+    }
+    videoId = String(videoId || "").replace(/[^\d]/g, "");
+    return {
+        raw: text,
+        url: normalizedUrl,
+        id: videoId,
+        matchedText: safeRaw,
+        handle: handle
+    };
+}
+function buildTikTokEmbedUrl(videoInfo) {
+    if (!videoInfo || !videoInfo.id) {
+        return "";
+    }
+    return "https://www.tiktok.com/embed/v2/" + videoInfo.id;
+}
+function tiktokInline(videoInfo, e) {
+    if (!videoInfo) {
+        return;
+    }
+    var embedUrl = buildTikTokEmbedUrl(videoInfo);
+    if (!embedUrl) {
+        if (videoInfo.url) {
+            window.open(videoInfo.url, "_blank", "noopener");
+        }
+        return;
+    }
+    var iframe = document.createElement("iframe");
+    iframe.width = "100%";
+    iframe.height = "620";
+    iframe.style.width = "100%";
+    iframe.style.maxWidth = "360px";
+    iframe.style.height = "620px";
+    iframe.style.border = "0";
+    iframe.style.background = "#fff";
+    iframe.loading = "eager";
+    iframe.src = embedUrl;
+    iframe.frameBorder = "0";
+    iframe.allowFullscreen = true;
+    iframe.allow = "autoplay; fullscreen";
+    iframe.referrerPolicy = "strict-origin-when-cross-origin";
+    mountManagedInlineMedia(e, iframe, "tiktok");
+}
+function createInlineTikTokMessageCard(videoInfo) {
+    if (!videoInfo || !videoInfo.id) {
+        return $();
+    }
+    var button = $('<button type="button" class="inline-youtube-card inline-tiktok-card btn"></button>');
+    var handleText = String(videoInfo.handle || "").trim();
+    button.attr("data-tiktok-id", videoInfo.id);
+    button.attr("title", "تشغيل فيديو TikTok داخل الشات");
+    button.append('<span class="inline-youtube-card__brand inline-tiktok-card__brand"><i class="fa fa-music"></i><span>TikTok</span></span>');
+    button.append($('<span class="inline-tiktok-card__thumb"></span>').text(handleText || "تشغيل"));
+    button.on("click", function () {
+        tiktokInline(videoInfo, this);
+    });
+    return button;
+}
 function extractLooseYoutubeInfo(value) {
     var raw = String(value || "");
     if (!raw) {
@@ -8168,6 +8273,24 @@ function enhanceMessageMediaLinks(msg) {
                 linkEl.replaceWith(youtubeCard);
                 cleanupBrokenYoutubeArtifacts(youtubeCard.parent());
                 youtubeCard.parent().find("button.fa-youtube").remove();
+                return;
+            }
+        }
+        var tikTokInfo = extractTikTokInfo(lnk) ||
+            extractTikTokInfo(linkEl.prop("outerHTML")) ||
+            extractTikTokInfo(linkEl.html()) ||
+            extractTikTokInfo(lnk) ||
+            extractTikTokInfo(linkEl.parent().html());
+        if (tikTokInfo && tikTokInfo.id) {
+            if (cleanupHost.find('.inline-tiktok-card[data-tiktok-id="' + tikTokInfo.id + '"]').length) {
+                linkEl.remove();
+                cleanupBrokenYoutubeArtifacts(cleanupHost);
+                return;
+            }
+            var tikTokCard = createInlineTikTokMessageCard(tikTokInfo);
+            if (tikTokCard.length) {
+                linkEl.replaceWith(tikTokCard);
+                cleanupBrokenYoutubeArtifacts(tikTokCard.parent());
                 return;
             }
         }

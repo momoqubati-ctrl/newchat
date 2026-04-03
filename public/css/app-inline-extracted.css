@@ -3441,6 +3441,42 @@ th, td {
     box-shadow: 0 6px 12px rgba(15, 23, 42, 0.12) !important;
 }
 
+.inline-youtube-card.inline-tiktok-card {
+    border-color: rgba(17, 24, 39, 0.14) !important;
+    background: linear-gradient(180deg, #ffffff 0%, #f7fbff 100%) !important;
+    box-shadow: 0 8px 18px rgba(15, 23, 42, 0.1) !important;
+}
+
+.inline-tiktok-card .inline-youtube-card__brand,
+.inline-tiktok-card__brand {
+    color: #111827 !important;
+}
+
+.inline-tiktok-card .inline-youtube-card__brand .fa,
+.inline-tiktok-card__brand .fa {
+    color: #111827 !important;
+}
+
+.inline-tiktok-card__thumb {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 96px !important;
+    height: 54px !important;
+    padding: 0 8px !important;
+    border-radius: 10px !important;
+    background:
+        linear-gradient(135deg, #111827 0%, #111827 46%, #ef4444 46%, #ef4444 60%, #22d3ee 60%, #22d3ee 74%, #111827 74%, #111827 100%) !important;
+    color: #fff !important;
+    font-size: 11px !important;
+    font-weight: 700 !important;
+    line-height: 1.15 !important;
+    text-align: center !important;
+    box-shadow: 0 6px 12px rgba(15, 23, 42, 0.16) !important;
+    overflow: hidden !important;
+    direction: ltr !important;
+}
+
 .uhtml {
     text-align: left;
     width: 100%;
