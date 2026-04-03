@@ -394,8 +394,8 @@ function syncLoginOnlineVerifiedBadge(parts, user) {
     setLoginOnlineImportantStyles(badgeEl, {
         display: "inline-flex",
         position: "absolute",
-        left: "46px",
-        top: "46px",
+        left: "42px",
+        top: "42px",
         width: "18px",
         height: "18px",
         "min-width": "18px",
