@@ -204,7 +204,7 @@ function renderPendingWallLocalEcho(msg, link, traceMeta) {
     var me = typeof getuser === "function" ? getuser(myid) : null;
     var pendingMsg = String(msg || "");
     if (link) {
-        pendingMsg += ' <a href="' + link + '" target="_blank" class="uplink">' + link + "</a>";
+        pendingMsg += ' <a href="' + link + '" class="uplink">' + link + "</a>";
     }
     pendingMsg = '<span class="wall-local-pending-note" style="display:inline-block;margin-left:6px;color:rgba(49,112,143,.42);font-size:12px;vertical-align:middle;"><i class="fa fa-clock-o" title="بانتظار تأكيد السيرفر"></i></span>' + pendingMsg;
     var rendered = AddMsg(".d2bc", {
@@ -279,7 +279,7 @@ function renderPendingWallLocalEcho(msg, link, traceMeta) {
         var me = typeof getuser === "function" ? getuser(myid) : null;
         var pendingMsg = String(msg || "");
         if (link) {
-            pendingMsg += ' <a href="' + link + '" target="_blank" class="uplink">' + link + "</a>";
+            pendingMsg += ' <a href="' + link + '" class="uplink">' + link + "</a>";
         }
         pendingMsg = '<span class="wall-local-pending-note" style="display:inline-block;margin-left:6px;color:rgba(49,112,143,.42);font-size:12px;vertical-align:middle;"><i class="fa fa-clock-o" title="ط¨ط§ظ†طھط¸ط§ط± طھط£ظƒظٹط¯ ط§ظ„ط³ظٹط±ظپط±"></i></span>' + pendingMsg;
         var rendered = AddMsg(".d2bc", {

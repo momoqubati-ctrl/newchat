@@ -594,13 +594,13 @@ function buildWallTextMessage(rawMsg, link, limit) {
         return safeText;
     }
     if (link) {
-        return " <a href=" + link + ' target="_blank"  class="uplink">' + link + "</a>";
+        return ' <a href="' + link + '" class="uplink">' + link + "</a>";
     }
     return "";
 }
 
 function buildWallCardMessage(rawMsg, link, limit) {
-    return "<div class'ssss' style='padding: 0px;width: 100%;color: rgb(0, 0, 0);border: 1px solid #ddd !important;border-radius: 19px !important;background: #f3f3f3 !important;padding: 10px !important;text-align: center;'>" + "<a href=" + link + ' target="_blank"  class="uplink">' + link + "</a>" + "<br/>" + ektisara(String(rawMsg || "").slice(0, limit)) + "</div>";
+    return "<div class='ssss' style='padding: 0px;width: 100%;color: rgb(0, 0, 0);border: 1px solid #ddd !important;border-radius: 19px !important;background: #f3f3f3 !important;padding: 10px !important;text-align: center;'>" + '<a href="' + link + '" class="uplink">' + link + "</a>" + "<br/>" + ektisara(String(rawMsg || "").slice(0, limit)) + "</div>";
 }
 
 function getWallPostCooldownMinutes() {
