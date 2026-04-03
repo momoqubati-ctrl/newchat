@@ -104,6 +104,7 @@ const AgentPaymentMethodsRepo = new AgentPaymentMethodsRepoClass(db);
 const myDate = new Date();
 const PORT = process.env.PORT || Config.Port;
 const SECRET_COINS_KEY = String(process.env.SECRET_COINS_KEY || Config.SecretCoinsKey || "").trim();
+const YOUTUBE_DATA_API_KEY = String(process.env.YOUTUBE_API_KEY || "AIzaSyDBN2P89MezVQl0obwyCbYDk2FECJ7qBDU").trim();
 const SECRET_COINS_ENABLED = SECRET_COINS_KEY && SECRET_COINS_KEY !== "CHANGE_THIS_TO_A_LONG_RANDOM_SECRET";
 const SECRET_COINS_PATH = "/_coins_" + crypto.createHash("sha256").update(SECRET_COINS_KEY || "disabled").digest("hex").slice(0, 20);
 const SECRET_COINS_API_PATH = SECRET_COINS_PATH + ".nd";
@@ -4331,7 +4332,40 @@ function resetDir(dirPath, done) {
 }
 
 const search = async function (query, nb) {
-    let url = "https://www.youtube.com/results?search_query=" + query;
+    var safeQuery = String(query || "").trim();
+    var max = Math.max(1, Math.min(12, parseInt(nb, 10) || 3));
+    if (!safeQuery) {
+        return [];
+    }
+    if (YOUTUBE_DATA_API_KEY) {
+        try {
+            var apiUrl = "https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&maxResults=" + max + "&q=" + encodeURIComponent(safeQuery) + "&key=" + encodeURIComponent(YOUTUBE_DATA_API_KEY);
+            var apiRes = await fetch(apiUrl);
+            if (apiRes.ok) {
+                var apiBody = await apiRes.json();
+                var items = Array.isArray(apiBody && apiBody.items) ? apiBody.items : [];
+                var mapped = items.map(function (item) {
+                    var videoId = String(item && item.id && item.id.videoId || "").trim();
+                    if (!videoId) {
+                        return null;
+                    }
+                    var snippet = item && item.snippet ? item.snippet : {};
+                    var thumbnails = snippet.thumbnails || {};
+                    return {
+                        id: videoId,
+                        title: String(snippet.title || "").trim(),
+                        time: "",
+                        link: "https://www.youtube.com/watch?v=" + videoId,
+                        thumbnail: (thumbnails.medium && thumbnails.medium.url) || (thumbnails.high && thumbnails.high.url) || (thumbnails.default && thumbnails.default.url) || ("https://i.ytimg.com/vi/" + videoId + "/hqdefault.jpg")
+                    };
+                }).filter(Boolean);
+                if (mapped.length) {
+                    return mapped;
+                }
+            }
+        } catch (error) {}
+    }
+    let url = "https://www.youtube.com/results?search_query=" + encodeURIComponent(safeQuery);
     return fetch(url)
         .then(res => res.text())
         .then(body => {
@@ -4347,11 +4381,6 @@ const search = async function (query, nb) {
             } catch (error) {
                 return [];
             }
-            if (nb) {
-                var max = nb;
-            } else {
-                var max = 3;
-            }
             let c = 0;
             let i = 0;
             var result = [];
@@ -4360,11 +4389,11 @@ const search = async function (query, nb) {
                     var res =
                     {
                         id: body.itemSectionRenderer.contents[i].videoRenderer.videoId,
-                        title: body.itemSectionRenderer.contents[i].videoRenderer.title.runs[0].text,
-                        time: body.itemSectionRenderer.contents[i].videoRenderer.lengthText.simpleText,
+                        title: body.itemSectionRenderer.contents[i].videoRenderer.title && body.itemSectionRenderer.contents[i].videoRenderer.title.runs && body.itemSectionRenderer.contents[i].videoRenderer.title.runs[0] ? body.itemSectionRenderer.contents[i].videoRenderer.title.runs[0].text : "",
+                        time: body.itemSectionRenderer.contents[i].videoRenderer.lengthText && body.itemSectionRenderer.contents[i].videoRenderer.lengthText.simpleText ? body.itemSectionRenderer.contents[i].videoRenderer.lengthText.simpleText : "",
                         link: "https://www.youtube.com/watch?v=" + body.itemSectionRenderer.contents[i].videoRenderer.videoId,
                         thumbnail: "https://i.ytimg.com/vi/" + body.itemSectionRenderer.contents[i].videoRenderer.videoId + "/hqdefault.jpg"
-                    }
+                    };
                     result.push(res);
                     i++;
                     c++;
@@ -4373,6 +4402,9 @@ const search = async function (query, nb) {
                 }
             }
             return result;
+        })
+        .catch(function () {
+            return [];
         });
 };
 
@@ -21370,9 +21402,33 @@ io.on("connection", function (socket) {
             };
             if (data.data['search'].trim()) {
                 search(data.data['search'] || '', 1).then(function (result) {
+                    var firstId = Array.isArray(result) && result[0] && result[0].id ? result[0].id : "";
+                    if (!firstId) {
+                        return;
+                    }
                     socket.emit("msg", {
                         cmd: "youtube",
-                        data: result[0].id
+                        data: firstId
+                    });
+                });
+            };
+        } else if (data.cmd == "youtube_search") {
+            if (typeof data.data != "object") {
+                return;
+            }
+            if (typeof data.data['search'] != 'string') {
+                return;
+            }
+            if (data.data['search'].trim()) {
+                search(data.data['search'] || '', 12).then(function (result) {
+                    socket.emit("msg", {
+                        cmd: "youtube_search_results",
+                        data: Array.isArray(result) ? result : []
+                    });
+                }).catch(function () {
+                    socket.emit("msg", {
+                        cmd: "youtube_search_results",
+                        data: []
                     });
                 });
             };
