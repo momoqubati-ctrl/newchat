@@ -47,6 +47,8 @@ function applyBubbleMessageTheme(msg) {
         return;
     }
     var msgPic = msg.find(".u-pic");
+    var msgPicShell = msg.find(".u-avatar-verified-shell").first();
+    var msgPicHost = msgPicShell.length ? msgPicShell : msgPic;
     var msgAgo = msg.find(".tago");
     var msgReply = msg.find(".u-rply");
     var msgMeta = msg.children(".uzr.fl").first();
@@ -56,8 +58,8 @@ function applyBubbleMessageTheme(msg) {
     var mainWrap = msg.children(".room-msg-theme-bubble-main").first();
     if (!mainWrap.length) {
         mainWrap = $("<div class='room-msg-theme-bubble-main'></div>");
-        if (msgPic.length) {
-            mainWrap.append(msgPic);
+        if (msgPicHost.length) {
+            mainWrap.append(msgPicHost);
         }
         if (msgMeta.length) {
             mainWrap.append(msgMeta);
@@ -93,6 +95,17 @@ function applyBubbleMessageTheme(msg) {
         gap: "8px",
         width: "100%",
         direction: "ltr"
+    });
+    setImportantStyles(msgPicHost, {
+        float: "none",
+        display: "block",
+        width: "46px",
+        height: "46px",
+        "min-width": "46px",
+        "max-width": "46px",
+        margin: "0",
+        flex: "0 0 46px",
+        overflow: "visible"
     });
     setImportantStyles(msgPic, {
         float: "none",
@@ -592,6 +605,18 @@ function applyMessageUserIdentity(ctx, data) {
 function applyMessageDecorations(ctx, wid, data) {
     applySiteBadgeInline(ctx.msg, ctx.user);
     applyOwnerBadgeInline(ctx.msg, ctx.user);
+    if (typeof applyVerifiedBadgeToAvatarWrap === "function") {
+        applyVerifiedBadgeToAvatarWrap(ctx.msg, ctx.user || data, {
+            pic: ctx.msgPicEl ? $(ctx.msgPicEl) : $(),
+            size: 46,
+            badgeSize: 16,
+            badgeLeft: "31px",
+            badgeTop: "31px",
+            display: "block",
+            float: "left",
+            margin: "1px 0 0 1px"
+        });
+    }
     if (shouldUseBubbleMessageTheme(wid, data)) {
         applyBubbleMessageTheme(ctx.msg);
         applyBubbleMessageTone(ctx.msg, resolveBubbleMessageTone(data, ctx.user));
