@@ -8000,12 +8000,59 @@ function buildTikTokEmbedUrl(videoInfo) {
     }
     return "https://www.tiktok.com/embed/v2/" + videoInfo.id;
 }
+var pendingTikTokInlineResolutions = Object.create(null);
+var tikTokInlineResolveSeq = 0;
+function requestTikTokInlineResolution(videoInfo, triggerEl) {
+    if (!videoInfo || !videoInfo.url) {
+        return false;
+    }
+    var trigger = $(triggerEl);
+    var requestId = "tt_" + Date.now().toString(36) + "_" + (++tikTokInlineResolveSeq);
+    pendingTikTokInlineResolutions[requestId] = {
+        triggerEl: trigger && trigger.length ? trigger[0] : null,
+        videoInfo: Object.assign({}, videoInfo)
+    };
+    if (trigger && trigger.length) {
+        trigger.attr("data-tiktok-resolving", "1").css("opacity", "0.75");
+    }
+    send("resolve_tiktok", {
+        url: videoInfo.url,
+        requestId: requestId
+    });
+    return true;
+}
+function handleTikTokResolveResult(data) {
+    var payload = data && typeof data === "object" ? data : {};
+    var requestId = String(payload.requestId || "").trim();
+    if (!requestId || !pendingTikTokInlineResolutions[requestId]) {
+        return;
+    }
+    var pending = pendingTikTokInlineResolutions[requestId];
+    delete pendingTikTokInlineResolutions[requestId];
+    var trigger = pending && pending.triggerEl ? $(pending.triggerEl) : $();
+    if (trigger.length) {
+        trigger.removeAttr("data-tiktok-resolving").css("opacity", "");
+    }
+    var result = payload.result && typeof payload.result === "object" ? payload.result : null;
+    var merged = Object.assign({}, pending.videoInfo || {}, result || {});
+    if (merged && merged.id && pending && pending.triggerEl) {
+        tiktokInline(merged, pending.triggerEl);
+        return;
+    }
+    if (merged && merged.url) {
+        window.open(merged.url, "_blank", "noopener");
+    }
+}
+window.__handleTikTokResolveResult = handleTikTokResolveResult;
 function tiktokInline(videoInfo, e) {
     if (!videoInfo) {
         return;
     }
     var embedUrl = buildTikTokEmbedUrl(videoInfo);
     if (!embedUrl) {
+        if (videoInfo.url && requestTikTokInlineResolution(videoInfo, e)) {
+            return;
+        }
         if (videoInfo.url) {
             window.open(videoInfo.url, "_blank", "noopener");
         }
@@ -10180,7 +10227,7 @@ function ensureAppMessageEventsLoaded() {
                 return;
             }
             var script = document.createElement("script");
-            script.src = buildVersionedBundleSrc("/js/app-message-events.js", "20260325-presence-room-tab-cache-1");
+            script.src = buildVersionedBundleSrc("/js/app-message-events.js", "20260404-tiktok-inline-resolve-1");
             script.async = true;
             script.defer = true;
             script.setAttribute("data-app-message-events", "1");
@@ -10260,7 +10307,7 @@ function ensureAppSendWallLoaded() {
             return;
         }
         var script = document.createElement("script");
-        script.src = "/js/app-send-wall.js?z3-wall-inline-tiktok-link-detect";
+        script.src = "/js/app-send-wall.js?z4-wall-inline-tiktok-resolve-open";
         script.async = true;
         script.defer = true;
         script.setAttribute("data-app-send-wall", "1");

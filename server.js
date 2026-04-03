@@ -4486,6 +4486,94 @@ const search = async function (query, nb, options) {
         });
 };
 
+function extractTikTokVideoMetaFromUrl(input) {
+    var raw = String(input || "").trim();
+    if (!raw) {
+        return null;
+    }
+    var normalizedUrl = raw;
+    if (!/^https?:\/\//i.test(normalizedUrl) && /^(?:www\.|m\.|vm\.|vt\.)?tiktok\.com\//i.test(normalizedUrl)) {
+        normalizedUrl = "https://" + normalizedUrl.replace(/^\/+/, "");
+    }
+    var videoId = "";
+    var handle = "";
+    var hostName = "";
+    var isShortLink = false;
+    try {
+        var parsedUrl = new URL(normalizedUrl);
+        var host = parsedUrl.hostname.toLowerCase().replace(/^www\./, "");
+        hostName = host;
+        var pathParts = parsedUrl.pathname.split("/").filter(Boolean);
+        if (host === "tiktok.com" || host === "m.tiktok.com") {
+            if (pathParts[0] && /^@/.test(pathParts[0]) && pathParts[1] === "video") {
+                handle = pathParts[0];
+                videoId = pathParts[2] || "";
+            } else if (pathParts[0] === "v") {
+                videoId = pathParts[1] || "";
+            } else if (pathParts[0] === "embed" && pathParts[1] === "v2") {
+                videoId = pathParts[2] || "";
+            }
+        } else if (host === "vm.tiktok.com" || host === "vt.tiktok.com") {
+            isShortLink = true;
+        }
+    } catch (e) {
+        return null;
+    }
+    if (!videoId) {
+        var fallbackIdMatch = normalizedUrl.match(/tiktok\.com\/(?:@[^\/]+\/video\/|v\/|embed\/v2\/)(\d{8,24})/i);
+        if (fallbackIdMatch) {
+            videoId = fallbackIdMatch[1];
+        }
+    }
+    videoId = String(videoId || "").replace(/[^\d]/g, "");
+    return {
+        url: normalizedUrl,
+        id: videoId,
+        handle: handle,
+        host: hostName,
+        isShortLink: isShortLink
+    };
+}
+
+async function resolveTikTokVideoMeta(url) {
+    var initial = extractTikTokVideoMetaFromUrl(url);
+    if (!initial) {
+        return null;
+    }
+    if (initial.id) {
+        return initial;
+    }
+    try {
+        var res = await fetch(initial.url, {
+            redirect: "follow",
+            signal: AbortSignal.timeout(10000),
+            headers: {
+                "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36"
+            }
+        });
+        var finalUrl = String(res && res.url || initial.url).trim();
+        var resolved = extractTikTokVideoMetaFromUrl(finalUrl);
+        if (resolved && resolved.id) {
+            return resolved;
+        }
+        try {
+            var html = await res.text();
+            var htmlMatch = String(html || "").match(/https?:\/\/(?:www\.)?tiktok\.com\/@[^"'<>\\\s]+\/video\/(\d{8,24})/i);
+            if (htmlMatch && htmlMatch[1]) {
+                var merged = extractTikTokVideoMetaFromUrl("https://www.tiktok.com/@resolved/video/" + htmlMatch[1]) || {};
+                merged.url = finalUrl || initial.url;
+                merged.id = htmlMatch[1];
+                merged.isShortLink = false;
+                return merged;
+            }
+        } catch (readErr) {}
+        if (resolved) {
+            return resolved;
+        }
+    } catch (error) {}
+    return initial;
+}
+
 
 const System = {
     system1: false,
@@ -21522,6 +21610,39 @@ io.on("connection", function (socket) {
                     });
                 });
             };
+        } else if (data.cmd == "resolve_tiktok") {
+            if (typeof data.data != "object") {
+                return;
+            }
+            var tikTokResolveUrl = String(data.data.url || "").trim();
+            var tikTokResolveRequestId = String(data.data.requestId || "").trim();
+            if (!tikTokResolveUrl) {
+                socket.emit("msg", {
+                    cmd: "resolve_tiktok_result",
+                    data: {
+                        requestId: tikTokResolveRequestId,
+                        result: null
+                    }
+                });
+                return;
+            }
+            resolveTikTokVideoMeta(tikTokResolveUrl).then(function (result) {
+                socket.emit("msg", {
+                    cmd: "resolve_tiktok_result",
+                    data: {
+                        requestId: tikTokResolveRequestId,
+                        result: result || null
+                    }
+                });
+            }).catch(function () {
+                socket.emit("msg", {
+                    cmd: "resolve_tiktok_result",
+                    data: {
+                        requestId: tikTokResolveRequestId,
+                        result: null
+                    }
+                });
+            });
         } else if (data.cmd == "reg") {
             if (typeof data.data != "object") {
                 return;

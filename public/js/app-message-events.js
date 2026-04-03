@@ -94,6 +94,11 @@ function ondata(cmd, data) {
                     window.__handleWallYoutubeSearchResults(data);
                 }
                 break;
+            case "resolve_tiktok_result":
+                if (myid && typeof window.__handleTikTokResolveResult === "function") {
+                    window.__handleTikTokResolveResult(data);
+                }
+                break;
             case "typing":
                 if (myid) {
                     var pmWinTyping = $(".w" + data);
