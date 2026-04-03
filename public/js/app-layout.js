@@ -408,7 +408,7 @@ function syncLoginOnlineVerifiedBadge(parts, user) {
         "box-shadow": "0 4px 10px rgba(18,107,255,0.28)",
         "pointer-events": "none",
         "z-index": "6",
-        transform: "translate(50%, 50%)"
+        transform: "none"
     });
 }
 function syncLoginOnlineAvatarFrame(parts, user) {
