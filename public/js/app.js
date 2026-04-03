@@ -7829,6 +7829,20 @@ function createInlineYoutubeMessageCard(videoInfo) {
     });
     return button;
 }
+function extractLooseYoutubeInfo(value) {
+    var raw = String(value || "");
+    if (!raw) {
+        return null;
+    }
+    var match = raw.match(/(?:youtube\.com\/embed\/|youtube\.com\/watch\?(?:[^\s"'<>]*?&)?v=|youtu\.be\/|img\.youtube\.com\/vi\/)([A-Za-z0-9_-]{11})/i);
+    if (!match || !match[1]) {
+        return null;
+    }
+    return {
+        id: match[1],
+        url: "https://youtu.be/" + match[1]
+    };
+}
 function filteredArray(arr, key, value) {
     const newArray = [];
     for (i = 0, l = arr.length; i < l; i++) {
@@ -8000,18 +8014,45 @@ function removeRoomMessageMetaForElements(elements) {
     });
 }
 function enhanceMessageMediaLinks(msg) {
+    var msgBody = msg.find(".u-msg").first();
+    var cleanupHost = msgBody.length ? msgBody : msg;
+    var legacyYoutubeButtons = msg.find("button.fa-youtube");
+    legacyYoutubeButtons.each(function () {
+        var legacyBtn = $(this);
+        var legacyInfo = extractLooseYoutubeInfo(legacyBtn.attr("onclick")) ||
+            extractLooseYoutubeInfo(legacyBtn.html()) ||
+            extractLooseYoutubeInfo(legacyBtn.find("img").attr("src"));
+        if (!legacyInfo || !legacyInfo.id) {
+            return;
+        }
+        var modernCard = createInlineYoutubeMessageCard(legacyInfo);
+        if (!modernCard.length) {
+            return;
+        }
+        modernCard.insertAfter(legacyBtn);
+        legacyBtn.remove();
+    });
     var links = msg.find("a.uplink");
     if (!links.length) {
+        cleanupHost.contents().filter(function () {
+            return this.nodeType === 3 && /(clas|class|targe|target|onclick|youtube\.com\/embed|img\.youtube\.com)/i.test(String(this.nodeValue || ""));
+        }).remove();
         return;
     }
     links.each(function () {
         var linkEl = $(this);
         var lnk = linkEl.attr("href") || "";
-        var youtubeInfo = extractYoutubeInfo(lnk);
+        var youtubeInfo = extractYoutubeInfo(lnk) ||
+            extractLooseYoutubeInfo(lnk) ||
+            extractLooseYoutubeInfo(linkEl.parent().html());
         if (youtubeInfo && youtubeInfo.id) {
             var youtubeCard = createInlineYoutubeMessageCard(youtubeInfo);
             if (youtubeCard.length) {
                 youtubeCard.insertAfter(linkEl);
+                linkEl.parent().contents().filter(function () {
+                    return this.nodeType === 3 && /(clas|class|targe|target|onclick|youtube\.com\/embed|img\.youtube\.com)/i.test(String(this.nodeValue || ""));
+                }).remove();
+                linkEl.parent().find("button.fa-youtube").remove();
                 linkEl.remove();
                 return;
             }
