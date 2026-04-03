@@ -249,7 +249,7 @@ function ensureWallYoutubeDialog() {
                     '<button type="button" class="wall-youtube-dialog__close">×</button>' +
                 '</div>' +
                 '<div class="wall-youtube-dialog__search">' +
-                    '<button type="button" class="wall-youtube-dialog__search-btn fa fa-search"></button>' +
+                    '<button type="button" class="wall-youtube-dialog__search-btn"><span>بحث</span><i class="fa fa-search"></i></button>' +
                     '<input type="text" class="wall-youtube-dialog__query" placeholder="ابحث عن أغنية أو فيديو" />' +
                 '</div>' +
                 '<div class="wall-youtube-dialog__tabs">' +
