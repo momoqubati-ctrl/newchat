@@ -216,6 +216,7 @@ function ensureWallYoutubeDialog() {
                     '<button type="button" class="wall-youtube-dialog__tab" data-tab="shorts"><i class="fa fa-bolt"></i> الشورت</button>' +
                 '</div>' +
                 '<div class="wall-youtube-dialog__status"></div>' +
+                '<div class="wall-youtube-dialog__viewer"></div>' +
                 '<div class="wall-youtube-dialog__results"></div>' +
                 '<div class="wall-youtube-dialog__composer">' +
                     '<textarea class="wall-youtube-dialog__message" placeholder="اكتب نص الرسالة مع المقطع..."></textarea>' +
@@ -282,8 +283,10 @@ function setWallYoutubeDialogLoading(loading, message) {
 function updateWallYoutubeSelectedPreview() {
     var dialog = getWallYoutubeDialog();
     var selectedBox = dialog.find(".wall-youtube-dialog__selected");
+    var viewerBox = dialog.find(".wall-youtube-dialog__viewer");
     var sendBtn = dialog.find(".wall-youtube-dialog__send");
     selectedBox.empty();
+    viewerBox.empty();
     if (!wallYoutubeDialogState.selected) {
         sendBtn.prop("disabled", true);
         return;
@@ -357,7 +360,18 @@ function updateWallYoutubeSelectedPreview() {
             });
         }(preview));
     }
-    selectedBox.append(preview);
+    if (isShort) {
+        viewerBox.append(preview);
+        selectedBox.append(
+            $('<div class="wall-youtube-selected-card wall-youtube-selected-card--compact"></div>').append(
+                $('<div class="wall-youtube-selected-card__meta"></div>')
+                    .append($('<div class="wall-youtube-selected-card__badge"></div>').text("Shorts"))
+                    .append($('<div class="wall-youtube-selected-card__title"></div>').text(item.title || ""))
+            )
+        );
+    } else {
+        selectedBox.append(preview);
+    }
     sendBtn.prop("disabled", false);
 }
 
