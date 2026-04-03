@@ -8124,7 +8124,7 @@ function enhanceMessageMediaLinks(msg) {
             }
         });
     }
-    var legacyYoutubeButtons = msg.find("button.fa-youtube");
+    var legacyYoutubeButtons = cleanupHost.find("button.fa-youtube");
     legacyYoutubeButtons.each(function () {
         var legacyBtn = $(this);
         var legacyInfo = extractLooseYoutubeInfo(legacyBtn.attr("onclick")) ||
@@ -8144,7 +8144,7 @@ function enhanceMessageMediaLinks(msg) {
         modernCard.insertAfter(legacyBtn);
         legacyBtn.remove();
     });
-    var links = msg.find("a");
+    var links = cleanupHost.find("a");
     if (!links.length) {
         cleanupBrokenYoutubeArtifacts(cleanupHost);
         return;
