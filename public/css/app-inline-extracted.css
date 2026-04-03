@@ -2958,13 +2958,20 @@ th, td {
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: 12px;
+    box-sizing: border-box;
+    overflow: hidden;
+    padding:
+        max(10px, env(safe-area-inset-top))
+        max(10px, env(safe-area-inset-right))
+        max(10px, env(safe-area-inset-bottom))
+        max(10px, env(safe-area-inset-left));
 }
 
 .wall-youtube-dialog__panel {
     width: min(100%, 960px);
-    height: min(calc(100dvh - 24px), 860px);
-    max-height: calc(100dvh - 24px);
+    height: min(calc(100svh - 20px - env(safe-area-inset-top) - env(safe-area-inset-bottom)), 860px);
+    max-height: calc(100svh - 20px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    min-height: 0;
 }
 
 .wall-youtube-dialog__search,
@@ -3097,13 +3104,18 @@ th, td {
 
 @media (max-width: 768px) {
     .wall-youtube-dialog {
-        padding: 0;
+        align-items: stretch;
+        padding:
+            env(safe-area-inset-top)
+            env(safe-area-inset-right)
+            env(safe-area-inset-bottom)
+            env(safe-area-inset-left);
     }
 
     .wall-youtube-dialog__panel {
         width: 100%;
-        height: 100dvh;
-        max-height: 100dvh;
+        height: calc(100svh - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+        max-height: calc(100svh - env(safe-area-inset-top) - env(safe-area-inset-bottom));
         border-radius: 0;
         border-width: 0;
     }

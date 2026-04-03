@@ -158,7 +158,7 @@ function ensureWallYoutubeDialog() {
             '</div>' +
         '</div>'
     );
-    $("#wall").append(dialog);
+    $("body").append(dialog);
     dialog.on("click", function (ev) {
         if ($(ev.target).is("#wall-youtube-dialog")) {
             closeWallYoutubeSearchDialog();
