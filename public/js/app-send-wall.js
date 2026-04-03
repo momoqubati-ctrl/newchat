@@ -14,7 +14,10 @@ var wallYoutubeDialogState = {
         shorts: ""
     },
     shortsFeedNonce: 0,
-    lastShortsNavAt: 0
+    lastShortsNavAt: 0,
+    shortsLoadMode: "replace",
+    pendingShortsStep: 0,
+    shortsBatchSize: 12
 };
 
 function normalizeWallYoutubeTab(tab) {
@@ -58,7 +61,16 @@ function buildWallYoutubeEmbedUrl(item) {
     if (!videoId) {
         return "";
     }
-    return "https://www.youtube.com/embed/" + videoId + "?rel=0&modestbranding=1&playsinline=1";
+    var isShort = !!(item && (item.isShort || normalizeWallYoutubeTab(item.mode) === "shorts"));
+    var params = [
+        "rel=0",
+        "modestbranding=1",
+        "playsinline=1"
+    ];
+    if (isShort) {
+        params.unshift("autoplay=1");
+    }
+    return "https://www.youtube.com/embed/" + videoId + "?" + params.join("&");
 }
 
 function getWallYoutubeResultsForTab(tab) {
@@ -76,6 +88,27 @@ function findWallYoutubeResultById(results, id) {
         }
     }
     return null;
+}
+
+function mergeWallYoutubeResults(existing, incoming) {
+    var merged = [];
+    var seen = Object.create(null);
+    function append(items) {
+        if (!Array.isArray(items)) {
+            return;
+        }
+        items.forEach(function (item) {
+            var videoId = extractWallYoutubeVideoId(item && (item.link || item.id || ""));
+            if (!videoId || seen[videoId]) {
+                return;
+            }
+            seen[videoId] = true;
+            merged.push(item);
+        });
+    }
+    append(existing);
+    append(incoming);
+    return merged;
 }
 
 function getWallYoutubeSelectedIndex(tab) {
@@ -141,7 +174,15 @@ function stepWallYoutubeShorts(step) {
     if (nextIndex < 0) {
         nextIndex = results.length - 1;
     } else if (nextIndex >= results.length) {
-        nextIndex = 0;
+        if (wallYoutubeDialogState.loading || wallYoutubeDialogState.shortsLoadMode === "append") {
+            return;
+        }
+        wallYoutubeDialogState.lastShortsNavAt = now;
+        wallYoutubeDialogState.pendingShortsStep = step > 0 ? 1 : -1;
+        loadWallYoutubeShortsFeed({
+            append: true
+        });
+        return;
     }
     wallYoutubeDialogState.lastShortsNavAt = now;
     selectWallYoutubeResult(results[nextIndex]);
@@ -598,6 +639,88 @@ function handleWallYoutubeSearchResults(results) {
     }
     setWallYoutubeDialogLoading(false, "");
     renderWallYoutubeSearchResults(list, {
+        tab: tab,
+        keepSelection: true
+    });
+}
+
+function loadWallYoutubeShortsFeed(options) {
+    var opts = options || {};
+    wallYoutubeDialogState.shortsFeedNonce += 1;
+    wallYoutubeDialogState.shortsLoadMode = opts.append ? "append" : "replace";
+    setWallYoutubeDialogLoading(true, "جارٍ تحميل الشورت...");
+    send("youtube_search", {
+        search: "",
+        mode: "shorts",
+        nonce: wallYoutubeDialogState.shortsFeedNonce,
+        count: wallYoutubeDialogState.shortsBatchSize
+    });
+}
+
+function setWallYoutubeDialogTab(tab, options) {
+    var dialog = getWallYoutubeDialog();
+    var safeTab = normalizeWallYoutubeTab(tab);
+    var opts = options || {};
+    var queryInput = dialog.find(".wall-youtube-dialog__query");
+    wallYoutubeDialogState.activeTab = safeTab;
+    dialog.toggleClass("is-shorts-tab", safeTab === "shorts");
+    dialog.find(".wall-youtube-dialog__tab").removeClass("is-active");
+    dialog.find('.wall-youtube-dialog__tab[data-tab="' + safeTab + '"]').addClass("is-active");
+    dialog.find(".wall-youtube-dialog__search").toggle(safeTab !== "shorts");
+    dialog.find(".wall-youtube-dialog__viewer").toggle(safeTab === "shorts");
+    dialog.find(".wall-youtube-dialog__title").html('<i class="fa fa-youtube-play"></i> ' + (safeTab === "shorts" ? "استكشاف الشورت" : "يوتيوب"));
+    dialog.find(".wall-youtube-dialog__send").text(safeTab === "shorts" ? "إرسال الشورت" : "إرسال المقطع");
+    queryInput.val(wallYoutubeDialogState.lastQueryByTab[safeTab] || "");
+    renderWallYoutubeSearchResults(getWallYoutubeResultsForTab(safeTab), {
+        tab: safeTab,
+        keepSelection: true,
+        preserveStatus: !!opts.preserveStatus
+    });
+    if (safeTab === "shorts" && !getWallYoutubeResultsForTab("shorts").length && !wallYoutubeDialogState.loading) {
+        loadWallYoutubeShortsFeed();
+        return;
+    }
+    if (safeTab === "videos" && !getWallYoutubeResultsForTab("videos").length && !opts.preserveStatus) {
+        dialog.find(".wall-youtube-dialog__status").text("ابحث ثم اختر المقطع الذي تريد إرساله.");
+    } else if (safeTab === "shorts" && !wallYoutubeDialogState.loading && !opts.preserveStatus) {
+        dialog.find(".wall-youtube-dialog__status").text("تصفّح الشورت، اختر مقطعًا للمعاينة أو شاركه مباشرة.");
+    }
+}
+
+function handleWallYoutubeSearchResults(results) {
+    var payload = results;
+    var tab = wallYoutubeDialogState.activeTab;
+    var incoming = [];
+    var merged = [];
+    var previousLength = 0;
+    var firstNewItem = null;
+    if (payload && typeof payload === "object" && !Array.isArray(payload)) {
+        tab = normalizeWallYoutubeTab(payload.mode || tab);
+        incoming = Array.isArray(payload.results) ? payload.results : [];
+    } else {
+        incoming = Array.isArray(payload) ? payload : [];
+    }
+    setWallYoutubeDialogLoading(false, "");
+    if (tab === "shorts" && wallYoutubeDialogState.shortsLoadMode === "append") {
+        previousLength = getWallYoutubeResultsForTab("shorts").length;
+        merged = mergeWallYoutubeResults(getWallYoutubeResultsForTab("shorts"), incoming);
+        if (merged.length > previousLength) {
+            firstNewItem = merged[previousLength];
+        }
+        renderWallYoutubeSearchResults(merged, {
+            tab: tab,
+            keepSelection: true
+        });
+        wallYoutubeDialogState.shortsLoadMode = "replace";
+        if (firstNewItem && wallYoutubeDialogState.pendingShortsStep >= 0) {
+            selectWallYoutubeResult(firstNewItem);
+        }
+        wallYoutubeDialogState.pendingShortsStep = 0;
+        return;
+    }
+    wallYoutubeDialogState.shortsLoadMode = "replace";
+    wallYoutubeDialogState.pendingShortsStep = 0;
+    renderWallYoutubeSearchResults(incoming, {
         tab: tab,
         keepSelection: true
     });
