@@ -21499,8 +21499,9 @@ io.on("connection", function (socket) {
             }
             var youtubeSearchMode = normalizeYoutubeSearchMode(data.data['mode']);
             var youtubeSearchText = data.data['search'] || '';
+            var youtubeSearchCount = Math.max(1, Math.min(24, parseInt(data.data['count'], 10) || 12));
             if (youtubeSearchText.trim() || youtubeSearchMode === "shorts") {
-                search(youtubeSearchText, 12, {
+                search(youtubeSearchText, youtubeSearchCount, {
                     mode: youtubeSearchMode,
                     seed: data.data['nonce']
                 }).then(function (result) {

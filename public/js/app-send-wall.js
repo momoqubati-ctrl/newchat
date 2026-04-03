@@ -351,7 +351,7 @@ function updateWallYoutubeSelectedPreview() {
         preview.addClass("wall-youtube-selected-card--shorts");
         preview.append(
             $('<div class="wall-youtube-selected-card__player"></div>').append(
-                $('<iframe class="wall-youtube-selected-card__iframe" allowfullscreen loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe>').attr("src", embedUrl)
+                $('<iframe class="wall-youtube-selected-card__iframe" allowfullscreen loading="eager" referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; encrypted-media; picture-in-picture; fullscreen; web-share"></iframe>').attr("src", embedUrl)
             )
         );
     } else {
