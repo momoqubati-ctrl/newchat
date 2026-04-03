@@ -890,6 +890,16 @@ function dispatchWallBroadcastMessage(msg, link, forceCommand) {
             safeMsg = safeMsg.replace(inlineYoutubeMatch[1], "").replace(/\s{2,}/g, " ").trim();
         }
     }
+    if (!safeLink) {
+        var inlineTikTokMatch = safeMsg.match(/((?:https?:\/\/)?(?:www\.|m\.|vm\.|vt\.)?tiktok\.com\/[^\s]+)/i);
+        if (inlineTikTokMatch && inlineTikTokMatch[1]) {
+            safeLink = String(inlineTikTokMatch[1] || "").trim();
+            if (safeLink && !/^https?:\/\//i.test(safeLink)) {
+                safeLink = "https://" + safeLink.replace(/^\/+/, "");
+            }
+            safeMsg = safeMsg.replace(inlineTikTokMatch[1], "").replace(/\s{2,}/g, " ").trim();
+        }
+    }
     safeMsg = stripWallLinkDuplicatesFromText(safeMsg, safeLink);
     if ((safeMsg == "%0A" || safeMsg == "%0a" || safeMsg == "" || safeMsg == "\n") && (safeLink == "" || safeLink == null)) {
         return;
