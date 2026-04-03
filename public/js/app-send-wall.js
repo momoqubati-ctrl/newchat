@@ -13,7 +13,8 @@ var wallYoutubeDialogState = {
         videos: "",
         shorts: ""
     },
-    shortsFeedNonce: 0
+    shortsFeedNonce: 0,
+    lastShortsNavAt: 0
 };
 
 function normalizeWallYoutubeTab(tab) {
@@ -75,6 +76,75 @@ function findWallYoutubeResultById(results, id) {
         }
     }
     return null;
+}
+
+function getWallYoutubeSelectedIndex(tab) {
+    var results = getWallYoutubeResultsForTab(tab || wallYoutubeDialogState.activeTab);
+    var selectedId = extractWallYoutubeVideoId(wallYoutubeDialogState.selected && (wallYoutubeDialogState.selected.link || wallYoutubeDialogState.selected.id || ""));
+    if (!selectedId || !Array.isArray(results)) {
+        return -1;
+    }
+    for (var i = 0; i < results.length; i++) {
+        if (extractWallYoutubeVideoId(results[i] && (results[i].link || results[i].id || "")) === selectedId) {
+            return i;
+        }
+    }
+    return -1;
+}
+
+function syncWallYoutubeActiveCard() {
+    var dialog = getWallYoutubeDialog();
+    var list = dialog.find(".wall-youtube-dialog__results");
+    var selectedIndex = getWallYoutubeSelectedIndex();
+    list.children().removeClass("is-active");
+    if (selectedIndex > -1) {
+        var activeCard = list.children('[data-index="' + selectedIndex + '"]');
+        activeCard.addClass("is-active");
+        if (activeCard.length && typeof activeCard[0].scrollIntoView === "function") {
+            activeCard[0].scrollIntoView({ block: "nearest", inline: "nearest" });
+        }
+    }
+}
+
+function selectWallYoutubeResult(item) {
+    if (!item) {
+        return;
+    }
+    wallYoutubeDialogState.selected = item;
+    syncWallYoutubeActiveCard();
+    updateWallYoutubeSelectedPreview();
+}
+
+function selectWallYoutubeResultByIndex(index, tab) {
+    var results = getWallYoutubeResultsForTab(tab || wallYoutubeDialogState.activeTab);
+    var nextIndex = parseInt(index, 10);
+    if (!Array.isArray(results) || !results.length || !isFinite(nextIndex) || nextIndex < 0 || nextIndex >= results.length) {
+        return;
+    }
+    selectWallYoutubeResult(results[nextIndex]);
+}
+
+function stepWallYoutubeShorts(step) {
+    var now = Date.now();
+    if ((now - wallYoutubeDialogState.lastShortsNavAt) < 240) {
+        return;
+    }
+    var results = getWallYoutubeResultsForTab("shorts");
+    if (!Array.isArray(results) || results.length < 2) {
+        return;
+    }
+    var currentIndex = getWallYoutubeSelectedIndex("shorts");
+    if (currentIndex < 0) {
+        currentIndex = 0;
+    }
+    var nextIndex = currentIndex + (step > 0 ? 1 : -1);
+    if (nextIndex < 0) {
+        nextIndex = results.length - 1;
+    } else if (nextIndex >= results.length) {
+        nextIndex = 0;
+    }
+    wallYoutubeDialogState.lastShortsNavAt = now;
+    selectWallYoutubeResult(results[nextIndex]);
 }
 
 function shareWallYoutubeResult(item) {
@@ -158,7 +228,7 @@ function ensureWallYoutubeDialog() {
             '</div>' +
         '</div>'
     );
-    $("body").append(dialog);
+    $("#wall").append(dialog);
     dialog.on("click", function (ev) {
         if ($(ev.target).is("#wall-youtube-dialog")) {
             closeWallYoutubeSearchDialog();
@@ -220,6 +290,8 @@ function updateWallYoutubeSelectedPreview() {
     }
     var item = wallYoutubeDialogState.selected;
     var isShort = !!item.isShort || wallYoutubeDialogState.activeTab === "shorts";
+    var selectedIndex = getWallYoutubeSelectedIndex();
+    var totalResults = getWallYoutubeResultsForTab(wallYoutubeDialogState.activeTab).length;
     var preview = $('<div class="wall-youtube-selected-card"></div>');
     var embedUrl = buildWallYoutubeEmbedUrl(item);
     if (isShort && embedUrl) {
@@ -239,6 +311,52 @@ function updateWallYoutubeSelectedPreview() {
         meta.append($('<div class="wall-youtube-selected-card__time"></div>').text(item.time));
     }
     preview.append(meta);
+    if (isShort && totalResults > 1) {
+        var nav = $('<div class="wall-youtube-selected-card__nav"></div>');
+        var nextBtn = $('<button type="button" class="wall-youtube-selected-card__nav-btn is-next btn btn-danger"></button>').text("التالي");
+        var prevBtn = $('<button type="button" class="wall-youtube-selected-card__nav-btn is-prev btn btn-default"></button>').text("السابق");
+        var counter = $('<div class="wall-youtube-selected-card__nav-count"></div>').text((selectedIndex + 1) + " / " + totalResults);
+        var hint = $('<div class="wall-youtube-selected-card__nav-hint"></div>').text("اسحب لأعلى أو لأسفل للتقليب بين المقاطع");
+        nextBtn.on("click", function () {
+            stepWallYoutubeShorts(1);
+        });
+        prevBtn.on("click", function () {
+            stepWallYoutubeShorts(-1);
+        });
+        nav.append(prevBtn, counter, nextBtn);
+        preview.append(nav, hint);
+        (function bindShortsSwipe(target) {
+            var touchStartY = null;
+            target.on("touchstart", function (ev) {
+                var touch = ev.originalEvent && ev.originalEvent.touches && ev.originalEvent.touches[0];
+                touchStartY = touch ? touch.clientY : null;
+            });
+            target.on("touchend", function (ev) {
+                var touch = ev.originalEvent && ev.originalEvent.changedTouches && ev.originalEvent.changedTouches[0];
+                var endY = touch ? touch.clientY : null;
+                if (touchStartY == null || endY == null) {
+                    touchStartY = null;
+                    return;
+                }
+                var deltaY = endY - touchStartY;
+                touchStartY = null;
+                if (Math.abs(deltaY) < 45) {
+                    return;
+                }
+                stepWallYoutubeShorts(deltaY < 0 ? 1 : -1);
+            });
+            target.on("wheel", function (ev) {
+                if (!ev || !ev.originalEvent) {
+                    return;
+                }
+                if (Math.abs(ev.originalEvent.deltaY || 0) < 18) {
+                    return;
+                }
+                ev.preventDefault();
+                stepWallYoutubeShorts(ev.originalEvent.deltaY > 0 ? 1 : -1);
+            });
+        }(preview));
+    }
     selectedBox.append(preview);
     sendBtn.prop("disabled", false);
 }
@@ -381,10 +499,7 @@ function renderWallYoutubeSearchResults(results, options) {
         pickBtn.on("click", function (ev) {
             ev.preventDefault();
             ev.stopPropagation();
-            wallYoutubeDialogState.selected = item;
-            list.children(".is-active").removeClass("is-active");
-            card.addClass("is-active");
-            updateWallYoutubeSelectedPreview();
+            selectWallYoutubeResult(item);
         });
         shareBtn.on("click", function (ev) {
             ev.preventDefault();
@@ -395,25 +510,12 @@ function renderWallYoutubeSearchResults(results, options) {
         card.append(meta);
         card.append(actions);
         card.on("click", function () {
-            wallYoutubeDialogState.selected = item;
-            list.children(".is-active").removeClass("is-active");
-            card.addClass("is-active");
-            updateWallYoutubeSelectedPreview();
+            selectWallYoutubeResult(item);
         });
         list.append(card);
     });
     wallYoutubeDialogState.selected = (opts.keepSelection && previousId ? findWallYoutubeResultById(wallYoutubeDialogState.results, previousId) : null) || wallYoutubeDialogState.results[0];
-    list.children().removeClass("is-active");
-    if (wallYoutubeDialogState.selected) {
-        var selectedId = extractWallYoutubeVideoId(wallYoutubeDialogState.selected.link || wallYoutubeDialogState.selected.id || "");
-        list.children().each(function () {
-            var current = wallYoutubeDialogState.results[parseInt($(this).attr("data-index"), 10)];
-            if (extractWallYoutubeVideoId(current && (current.link || current.id || "")) === selectedId) {
-                $(this).addClass("is-active");
-                return false;
-            }
-        });
-    }
+    syncWallYoutubeActiveCard();
     updateWallYoutubeSelectedPreview();
 }
 
