@@ -8065,11 +8065,17 @@ body > div.center-block.bg.dad > div > div.break.fl > img {
     #users .theme.presence-plain-card .u-avatar-frame {
         position: absolute !important;
         display: block !important;
+        left: -5px !important;
+        top: -5px !important;
+        width: 74px !important;
+        height: 74px !important;
+        min-width: 74px !important;
+        min-height: 74px !important;
         background-repeat: no-repeat !important;
         background-position: center center !important;
         background-size: contain !important;
         pointer-events: none !important;
-        z-index: 2 !important;
+        z-index: 3 !important;
     }
 
     #users .theme.presence-plain-card .u-verified-badge::before {
@@ -8133,15 +8139,15 @@ body > div.center-block.bg.dad > div > div.break.fl > img {
         width: auto !important;
         max-width: min(100%, 255px) !important;
         margin: 0 !important;
-        padding: 4px 10px !important;
+        padding: 3px 9px !important;
         color: #424242 !important;
         border: 1px solid rgba(185, 185, 185, 0.55) !important;
         border-radius: 11px !important;
         text-align: right !important;
         direction: rtl !important;
         background: rgba(255, 255, 255, 0.96) !important;
-        font-size: 12px !important;
-        line-height: 1.35 !important;
+        font-size: 11px !important;
+        line-height: 1.25 !important;
         white-space: nowrap !important;
         overflow: hidden !important;
         text-overflow: ellipsis !important;
@@ -8409,11 +8415,17 @@ body > div.center-block.bg.dad > div > div.break.fl > img {
     .lonline .theme.login-online-card .u-avatar-frame {
         position: absolute !important;
         display: block !important;
+        left: -5px !important;
+        top: -5px !important;
+        width: 74px !important;
+        height: 74px !important;
+        min-width: 74px !important;
+        min-height: 74px !important;
         background-repeat: no-repeat !important;
         background-position: center center !important;
         background-size: contain !important;
         pointer-events: none !important;
-        z-index: 2 !important;
+        z-index: 3 !important;
     }
 
     .lonline .theme.login-online-card .u-verified-badge::before {
@@ -8481,15 +8493,15 @@ body > div.center-block.bg.dad > div > div.break.fl > img {
         width: auto !important;
         max-width: min(100%, 255px) !important;
         margin: 0 !important;
-        padding: 4px 10px !important;
+        padding: 3px 9px !important;
         color: #424242 !important;
         border: 1px solid rgba(185, 185, 185, 0.55) !important;
         border-radius: 11px !important;
         text-align: right !important;
         direction: rtl !important;
         background: rgba(255, 255, 255, 0.96) !important;
-        font-size: 12px !important;
-        line-height: 1.35 !important;
+        font-size: 11px !important;
+        line-height: 1.25 !important;
         white-space: nowrap !important;
         overflow: hidden !important;
         text-overflow: ellipsis !important;

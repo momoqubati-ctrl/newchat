@@ -433,19 +433,18 @@ function syncLoginOnlineAvatarFrame(parts, user) {
     setLoginOnlineImportantStyles(frameEl, {
         display: "block",
         position: "absolute",
-        left: "0px",
-        top: "0px",
-        width: "64px",
-        height: "64px",
-        "min-width": "64px",
-        "min-height": "64px",
+        left: "-5px",
+        top: "-5px",
+        width: "74px",
+        height: "74px",
+        "min-width": "74px",
+        "min-height": "74px",
         "background-image": 'url("' + frameSrc + '")',
         "background-repeat": "no-repeat",
         "background-position": "center center",
-        "background-size": "100% 100%",
-        "border-radius": "999px",
+        "background-size": "contain",
         "pointer-events": "none",
-        "z-index": "2"
+        "z-index": "3"
     });
 }
 var loginOnlineThemeMetricsCache = Object.create(null);
