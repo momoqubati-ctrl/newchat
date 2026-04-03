@@ -497,11 +497,12 @@ function buildRenderedMessageHtml(wid, data) {
     var renderedMsg = emo(data.msg);
     var normalizedMsg = "";
     var yt = [];
-    if (wid != "#d2" && typeof renderedMsg === "string" && renderedMsg.indexOf("youtu") !== -1) {
+    var allowInlineYoutubeSwap = wid != "#d2" && wid != ".d2bc" && typeof renderedMsg === "string" && renderedMsg.indexOf("uplink") === -1;
+    if (allowInlineYoutubeSwap && renderedMsg.indexOf("youtu") !== -1) {
         normalizedMsg = renderedMsg.replace(/\n/g, "");
         yt = ytVidId(normalizedMsg);
     }
-    if (yt.length > 1 && wid != "#d2") {
+    if (yt.length > 1 && allowInlineYoutubeSwap) {
         renderedMsg = renderedMsg.replace(yt[1], "<button onclick='ytube(\"https://www.youtube.com/embed/" +
             yt[0] +
             "\",this);' style='font-size:40px!important;width:100%;max-width:200px;' class='btn fa fa-youtube'><img style='width:80px;' alt='[YouTube]' onerror='$(this).parent().remove();' src='https://img.youtube.com/vi/" +
