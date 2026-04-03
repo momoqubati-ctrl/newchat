@@ -313,6 +313,16 @@ function renderPendingWallLocalEcho(msg, link, traceMeta) {
 function dispatchWallBroadcastMessage(msg, link, forceCommand) {
     var safeMsg = String(msg || "");
     var safeLink = String(link || "");
+    if (!safeLink) {
+        var inlineYoutubeMatch = safeMsg.match(/((?:https?:\/\/)?(?:www\.|m\.)?(?:youtube\.com\/(?:watch\?[^\s]*v=|shorts\/|live\/|embed\/)|youtu\.be\/)[^\s]+)/i);
+        if (inlineYoutubeMatch && inlineYoutubeMatch[1]) {
+            safeLink = String(inlineYoutubeMatch[1] || "").trim();
+            if (safeLink && !/^https?:\/\//i.test(safeLink)) {
+                safeLink = "https://" + safeLink.replace(/^\/+/, "");
+            }
+            safeMsg = safeMsg.replace(inlineYoutubeMatch[1], "").replace(/\s{2,}/g, " ").trim();
+        }
+    }
     if ((safeMsg == "%0A" || safeMsg == "%0a" || safeMsg == "" || safeMsg == "\n") && (safeLink == "" || safeLink == null)) {
         return;
     }
