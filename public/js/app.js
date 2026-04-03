@@ -7810,9 +7810,89 @@ function bindRoomNewMessagesUi() {
 }
 window.__appCaptureRoomFeedScrollState = captureRoomFeedScrollState;
 window.__appScrollRoomFeedToLatest = scrollRoomFeedToLatest;
+var __activeInlineMediaSession = null;
+function closeInlineMediaSession(session, options) {
+    var targetSession = session || __activeInlineMediaSession;
+    var opts = options || {};
+    if (!targetSession) {
+        return;
+    }
+    if (targetSession.mediaEl) {
+        try {
+            if (typeof targetSession.mediaEl.pause === "function") {
+                targetSession.mediaEl.pause();
+            }
+        } catch (pauseErr) {}
+        try {
+            if (targetSession.mediaEl.tagName === "IFRAME") {
+                targetSession.mediaEl.src = "about:blank";
+            } else {
+                targetSession.mediaEl.removeAttribute("src");
+                if (typeof targetSession.mediaEl.load === "function") {
+                    targetSession.mediaEl.load();
+                }
+            }
+        } catch (resetErr) {}
+    }
+    if (targetSession.hostEl && targetSession.hostEl.parentNode) {
+        targetSession.hostEl.parentNode.removeChild(targetSession.hostEl);
+    }
+    if (opts.restoreTrigger && targetSession.triggerEl) {
+        $(targetSession.triggerEl).show();
+    }
+    if (__activeInlineMediaSession === targetSession) {
+        __activeInlineMediaSession = null;
+    }
+}
+function createInlineMediaPlayerShell(kind) {
+    var shell = $('<div class="inline-media-player inline-media-player--' + kind + '"></div>');
+    var tools = $('<div class="inline-media-player__tools"></div>');
+    var closeBtn = $('<button type="button" class="inline-media-player__close fa fa-times" title="إغلاق المشغل"></button>');
+    var body = $('<div class="inline-media-player__body"></div>');
+    closeBtn.on("click", function () {
+        var session = shell.data("inlineMediaSession");
+        closeInlineMediaSession(session, {
+            restoreTrigger: true
+        });
+    });
+    tools.append(closeBtn);
+    shell.append(tools).append(body);
+    return {
+        shell: shell,
+        body: body
+    };
+}
+function mountManagedInlineMedia(triggerEl, mediaEl, kind) {
+    var trigger = $(triggerEl);
+    var built = createInlineMediaPlayerShell(kind);
+    if (__activeInlineMediaSession) {
+        closeInlineMediaSession(__activeInlineMediaSession, {
+            restoreTrigger: true
+        });
+    }
+    built.body.append(mediaEl);
+    built.shell.insertAfter(trigger);
+    trigger.hide();
+    var session = {
+        triggerEl: trigger[0],
+        hostEl: built.shell[0],
+        mediaEl: mediaEl
+    };
+    built.shell.data("inlineMediaSession", session);
+    __activeInlineMediaSession = session;
+}
 function ytube(lnk, e) {
-    $('<iframe width="95%" style="max-width:240px;" height="200" src="' + lnk + '" frameborder="0" allowfullscreen></iframe>').insertAfter($(e));
-    $(e).remove();
+    var iframe = document.createElement("iframe");
+    iframe.width = "95%";
+    iframe.height = "200";
+    iframe.style.maxWidth = "320px";
+    iframe.loading = "eager";
+    iframe.src = lnk;
+    iframe.frameBorder = "0";
+    iframe.allowFullscreen = true;
+    iframe.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen";
+    iframe.referrerPolicy = "strict-origin-when-cross-origin";
+    mountManagedInlineMedia(e, iframe, "youtube");
 }
 function createInlineYoutubeMessageCard(videoInfo) {
     if (!videoInfo || !videoInfo.id) {
@@ -8085,14 +8165,28 @@ function enhanceMessageMediaLinks(msg) {
         } else if (mim.match(/video/i)) {
             button = $("<button class='btn fl fa fa-youtube-play'>عرض الفيديو</button>");
             button.on("click", function () {
-                $("<video style='width:95%;max-height:200px;' controls><source src='" + lnk + "'></video>").insertAfter(button);
-                button.remove();
+                var video = document.createElement("video");
+                video.style.width = "95%";
+                video.style.maxHeight = "220px";
+                video.controls = true;
+                video.preload = "metadata";
+                video.playsInline = true;
+                video.setAttribute("playsinline", "playsinline");
+                video.setAttribute("webkit-playsinline", "webkit-playsinline");
+                video.src = lnk;
+                mountManagedInlineMedia(button[0], video, "video");
+                video.play().catch(function () {});
             });
         } else if (mim.match(/audio/i)) {
             button = $("<button class='btn fl fa fa-youtube-play'>مقطع صوت</button>");
             button.on("click", function () {
-                $("<audio style='width:100%;' controls><source src='" + lnk + "' type='audio/mpeg'></audio>").insertAfter(button);
-                button.remove();
+                var audio = document.createElement("audio");
+                audio.style.width = "100%";
+                audio.controls = true;
+                audio.preload = "metadata";
+                audio.src = lnk;
+                mountManagedInlineMedia(button[0], audio, "audio");
+                audio.play().catch(function () {});
             });
         }
         if (button) {
