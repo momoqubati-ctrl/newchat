@@ -588,19 +588,56 @@ function startBotTalkLoop(messageText, intervalMs) {
     }).catch(() => {});
 }
 
+function stripWallLinkFromText(rawMsg, link) {
+    let safeText = String(rawMsg || "");
+    const safeLink = String(link || "").trim();
+    if (!safeText || !safeLink) {
+        return safeText.trim();
+    }
+    const candidates = [safeLink];
+    if (/^https?:\/\//i.test(safeLink)) {
+        candidates.push(safeLink.replace(/^https?:\/\//i, ""));
+    } else {
+        candidates.push("https://" + safeLink.replace(/^\/+/, ""));
+        candidates.push("http://" + safeLink.replace(/^\/+/, ""));
+    }
+    candidates.forEach((candidate) => {
+        const value = String(candidate || "").trim();
+        if (!value) {
+            return;
+        }
+        safeText = safeText.split(value).join(" ");
+        if (value.endsWith("/")) {
+            safeText = safeText.split(value.slice(0, -1)).join(" ");
+        } else {
+            safeText = safeText.split(value + "/").join(" ");
+        }
+    });
+    return safeText.replace(/\s{2,}/g, " ").trim();
+}
+
 function buildWallTextMessage(rawMsg, link, limit) {
-    const safeText = ektisara(String(rawMsg || "").slice(0, limit));
+    const safeLink = String(link || "").trim();
+    const safeText = ektisara(stripWallLinkFromText(rawMsg, safeLink).slice(0, limit));
+    if (safeText && safeLink) {
+        return safeText + ' <a href="' + safeLink + '" class="uplink">' + safeLink + "</a>";
+    }
     if (safeText) {
         return safeText;
     }
-    if (link) {
-        return ' <a href="' + link + '" class="uplink">' + link + "</a>";
+    if (safeLink) {
+        return ' <a href="' + safeLink + '" class="uplink">' + safeLink + "</a>";
     }
     return "";
 }
 
 function buildWallCardMessage(rawMsg, link, limit) {
-    return "<div class='ssss' style='padding: 0px;width: 100%;color: rgb(0, 0, 0);border: 1px solid #ddd !important;border-radius: 19px !important;background: #f3f3f3 !important;padding: 10px !important;text-align: center;'>" + '<a href="' + link + '" class="uplink">' + link + "</a>" + "<br/>" + ektisara(String(rawMsg || "").slice(0, limit)) + "</div>";
+    const safeLink = String(link || "").trim();
+    const safeText = ektisara(stripWallLinkFromText(rawMsg, safeLink).slice(0, limit));
+    if (!safeLink) {
+        return safeText;
+    }
+    return "<div class='ssss' style='padding: 0px;width: 100%;color: rgb(0, 0, 0);border: 1px solid #ddd !important;border-radius: 19px !important;background: #f3f3f3 !important;padding: 10px !important;text-align: center;'>" + '<a href="' + safeLink + '" class="uplink">' + safeLink + "</a>" + (safeText ? ("<br/>" + safeText) : "") + "</div>";
 }
 
 function getWallPostCooldownMinutes() {
