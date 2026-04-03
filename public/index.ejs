@@ -134,7 +134,7 @@
     </script>
     <script type="text/javascript" src="/js/zuck-runtime.js?z1" defer data-cfasync="false"></script>
     <script type="text/javascript" src="/js/app.js?v=20260404-wall-youtube-actions-fix-1" defer data-cfasync="false"></script>
-    <link rel="stylesheet" href="/css/app-inline-extracted.css?z25" />
+    <link rel="stylesheet" href="/css/app-inline-extracted.css?z26-wall-composer-fix-1" />
     <link rel="stylesheet" href="/css/customize.css?z7" />
     <style>
         .room-msg-theme-bubble {
@@ -1534,7 +1534,7 @@ background: linear-gradient(180deg, #FAFAFA, #9E9E9E) !important;
             </div>
             <div id="chats" style="height: 100%; width: 100%;" class="break light tab-pane border"></div>
             <div id="wall" style="height: 100%; width: 100%;" class="break tab-pane border">
-                <div style="position: relative;float: right;width: 100%;top: 0;">
+                <div class="wall-top-panels" style="position: relative;float: right;width: 100%;top: 0;">
 
                     <label title="الاكثر نقاط" href="#"
                         onclick=" $('.pnhead').text($(this).attr('title'));$('.dpnl').show();getop()" data-toggle="tab"
@@ -1593,7 +1593,7 @@ background: linear-gradient(180deg, #FAFAFA, #9E9E9E) !important;
                 </div>
 
 
-                <div class="youtubeSearch" style="display: none; position: relative; float: right; width: 100%; top: 0;">
+                <div class="youtubeSearch wall-youtube-legacy-search" style="display: none; position: relative; float: right; width: 100%; top: 0;">
                     <div class="youtubeLoad"
                         style="display: none; text-align: center; position: absolute; right: 0; left: 0; background-color: #ffffff80;">
                         <img style="margin-top: -9px; width: 60px;" src="imgs/icon.gif" />
@@ -1621,18 +1621,18 @@ background: linear-gradient(180deg, #FAFAFA, #9E9E9E) !important;
                     </div>
                 </div>
 
-                <div id="d2bc" class="d2 light fl d2bc filh break" style="width: 100%;"></div>
-                <div class="tablebox fl light" style="width: 100%; padding: 4px;">
+                <div id="d2bc" class="d2 light fl d2bc filh break wall-feed" style="width: 100%;"></div>
+                <div class="tablebox fl light wall-composer" style="width: 100%; padding: 4px;">
                     <button onclick="sendbc(true);" style="margin-left: 2px; margin-right: 3px; margin-top: 2px;"
-                        class="fr fa fa-share-alt sndfilebc fl btn btn-primary"></button>
+                        class="fr fa fa-share-alt sndfilebc fl btn btn-primary wall-composer-btn wall-composer-btn-icon"></button>
                     <button onclick="openWallYoutubeSearchDialog(); return false;" style="margin-left: 2px; margin-right: 0; margin-top: 2px;"
-                        class="fr fa fa-youtube-play sndytbc fl btn btn-danger" title="بحث يوتيوب"></button>
-                    <img tabindex="0" role="button" data-toggle="popover" data-trigger="focus" class="fl emobc"
+                        class="fr fa fa-youtube-play sndytbc fl btn btn-danger wall-composer-btn wall-composer-btn-icon" title="بحث يوتيوب"></button>
+                    <img tabindex="0" role="button" data-toggle="popover" data-trigger="focus" class="fl emobc wall-composer-emoji"
                         style="padding: 5px; width: 34px;" src="imgs/emoii.gif" />
-                    <textarea placeholder="اكتب رسالتك هنا" class="fl tbox corner tboxbc filw"
+                    <textarea placeholder="اكتب رسالتك هنا" class="fl tbox corner tboxbc filw wall-composer-input"
                         style="width: 49px; direction: rtl; text-align: left;"></textarea>
                     <button onclick="sendbc();" style="margin-top: 2px; margin-left: 2px;"
-                        class="fa fa-send sndbc fl btn btn-primary">
+                        class="fa fa-send sndbc fl btn btn-primary wall-composer-btn wall-composer-send">
                         إرسال
                     </button>
                 </div>

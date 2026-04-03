@@ -2586,6 +2586,87 @@ th, td {
 
 #wall {
     position: relative;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+}
+
+#wall > .wall-top-panels,
+#wall > .wall-youtube-legacy-search {
+    flex: 0 0 auto;
+    width: 100%;
+    float: none !important;
+}
+
+#wall > #d2bc.wall-feed {
+    flex: 1 1 auto;
+    min-height: 0;
+    width: 100% !important;
+    float: none !important;
+    overflow-y: auto;
+}
+
+#wall > .tablebox.wall-composer {
+    display: flex !important;
+    align-items: center;
+    gap: 6px;
+    direction: ltr;
+    flex: 0 0 auto;
+    width: 100%;
+    margin: 0 !important;
+    padding: 4px 6px !important;
+    float: none !important;
+    border-top: 1px solid rgba(15, 23, 42, 0.08);
+    background: #fff;
+    box-sizing: border-box;
+}
+
+#wall > .tablebox.wall-composer > .wall-composer-btn,
+#wall > .tablebox.wall-composer > .wall-composer-emoji {
+    flex: 0 0 auto;
+    float: none !important;
+    margin: 0 !important;
+}
+
+#wall > .tablebox.wall-composer > .wall-composer-btn-icon {
+    width: 36px;
+    height: 36px;
+    padding: 0 !important;
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+}
+
+#wall > .tablebox.wall-composer > .wall-composer-emoji {
+    width: 34px !important;
+    height: 34px;
+    padding: 5px !important;
+    display: inline-block;
+    cursor: pointer;
+}
+
+#wall > .tablebox.wall-composer > .wall-composer-input.tboxbc {
+    flex: 1 1 auto;
+    width: auto !important;
+    min-width: 0;
+    margin: 0 !important;
+    min-height: 38px !important;
+    height: 38px !important;
+    max-height: 76px;
+    padding: 8px 12px !important;
+    line-height: 1.45;
+    resize: none;
+}
+
+#wall > .tablebox.wall-composer > .wall-composer-send {
+    min-width: 60px;
+    height: 36px;
+    padding: 0 12px !important;
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    white-space: nowrap;
 }
 
 #wall .sndytbc {
@@ -7143,8 +7224,24 @@ body > div.center-block.bg.dad > div > div.break.fl > img {
             margin-top: 8px
         }
 
-        .tboxbc {
-            width: 141px !important
+        #wall > .tablebox.wall-composer {
+            gap: 5px;
+            padding: 4px !important;
+        }
+
+        #wall > .tablebox.wall-composer > .wall-composer-btn-icon {
+            width: 34px;
+            height: 34px;
+        }
+
+        #wall > .tablebox.wall-composer > .wall-composer-send {
+            min-width: 56px;
+            height: 34px;
+            padding: 0 10px !important;
+        }
+
+        #wall > .tablebox.wall-composer > .wall-composer-input.tboxbc {
+            width: auto !important;
         }
 
         div#Hchat label.fl.label.loginstat {
