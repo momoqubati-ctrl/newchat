@@ -7942,10 +7942,13 @@ function extractTikTokInfo(value) {
     }
     var videoId = "";
     var handle = "";
+    var hostName = "";
+    var isShortLink = false;
     try {
         if (/^https?:\/\//i.test(normalizedUrl)) {
             var parsedUrl = new URL(normalizedUrl);
             var host = parsedUrl.hostname.toLowerCase().replace(/^www\./, "");
+            hostName = host;
             var pathParts = parsedUrl.pathname.split("/").filter(Boolean);
             if (host === "tiktok.com" || host === "m.tiktok.com") {
                 if (pathParts[0] && /^@/.test(pathParts[0]) && pathParts[1] === "video") {
@@ -7956,6 +7959,8 @@ function extractTikTokInfo(value) {
                 } else if (pathParts[0] === "embed" && pathParts[1] === "v2") {
                     videoId = pathParts[2] || "";
                 }
+            } else if (host === "vm.tiktok.com" || host === "vt.tiktok.com") {
+                isShortLink = true;
             }
         }
     } catch (e) {}
@@ -7971,8 +7976,23 @@ function extractTikTokInfo(value) {
         url: normalizedUrl,
         id: videoId,
         matchedText: safeRaw,
-        handle: handle
+        handle: handle,
+        host: hostName,
+        isShortLink: isShortLink
     };
+}
+function buildInlineTikTokKey(videoInfo) {
+    if (!videoInfo) {
+        return "";
+    }
+    if (videoInfo.id) {
+        return "id-" + String(videoInfo.id);
+    }
+    return "url-" + String(videoInfo.url || "")
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-+|-+$/g, "")
+        .slice(0, 120);
 }
 function buildTikTokEmbedUrl(videoInfo) {
     if (!videoInfo || !videoInfo.id) {
@@ -8008,15 +8028,15 @@ function tiktokInline(videoInfo, e) {
     mountManagedInlineMedia(e, iframe, "tiktok");
 }
 function createInlineTikTokMessageCard(videoInfo) {
-    if (!videoInfo || !videoInfo.id) {
+    if (!videoInfo || (!videoInfo.id && !videoInfo.url)) {
         return $();
     }
     var button = $('<button type="button" class="inline-youtube-card inline-tiktok-card btn"></button>');
     var handleText = String(videoInfo.handle || "").trim();
-    button.attr("data-tiktok-id", videoInfo.id);
-    button.attr("title", "تشغيل فيديو TikTok داخل الشات");
+    button.attr("data-tiktok-key", buildInlineTikTokKey(videoInfo));
+    button.attr("title", videoInfo.id ? "تشغيل فيديو TikTok داخل الشات" : "فتح رابط TikTok");
     button.append('<span class="inline-youtube-card__brand inline-tiktok-card__brand"><i class="fa fa-music"></i><span>TikTok</span></span>');
-    button.append($('<span class="inline-tiktok-card__thumb"></span>').text(handleText || "تشغيل"));
+    button.append($('<span class="inline-tiktok-card__thumb"></span>').text(handleText || (videoInfo.isShortLink ? "رابط مختصر" : "تشغيل")));
     button.on("click", function () {
         tiktokInline(videoInfo, this);
     });
@@ -8281,8 +8301,9 @@ function enhanceMessageMediaLinks(msg) {
             extractTikTokInfo(linkEl.html()) ||
             extractTikTokInfo(lnk) ||
             extractTikTokInfo(linkEl.parent().html());
-        if (tikTokInfo && tikTokInfo.id) {
-            if (cleanupHost.find('.inline-tiktok-card[data-tiktok-id="' + tikTokInfo.id + '"]').length) {
+        if (tikTokInfo && (tikTokInfo.id || tikTokInfo.url)) {
+            var tikTokKey = buildInlineTikTokKey(tikTokInfo);
+            if (tikTokKey && cleanupHost.find('.inline-tiktok-card[data-tiktok-key="' + tikTokKey + '"]').length) {
                 linkEl.remove();
                 cleanupBrokenYoutubeArtifacts(cleanupHost);
                 return;
