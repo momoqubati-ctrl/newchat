@@ -176,9 +176,10 @@ function sendSelectedWallYoutubeResult() {
     var dialog = getWallYoutubeDialog();
     var messageText = dialog.find(".wall-youtube-dialog__message").val() || "";
     $(".tboxbc").val(messageText);
-    pickedfile = wallYoutubeDialogState.selected.link;
+    var selectedLink = wallYoutubeDialogState.selected.link;
     closeWallYoutubeSearchDialog();
-    sendbc();
+    dispatchWallBroadcastMessage(messageText, selectedLink, messageText ? "bc2" : "bc");
+    $(".tboxbc").val("");
 }
 
 function handleWallYoutubeSearchResults(results) {
@@ -309,6 +310,23 @@ function renderPendingWallLocalEcho(msg, link, traceMeta) {
     }, 15000);
 }
 
+function dispatchWallBroadcastMessage(msg, link, forceCommand) {
+    var safeMsg = String(msg || "");
+    var safeLink = String(link || "");
+    if ((safeMsg == "%0A" || safeMsg == "%0a" || safeMsg == "" || safeMsg == "\n") && (safeLink == "" || safeLink == null)) {
+        return;
+    }
+    var command = forceCommand || (safeMsg === "" ? "bc" : "bc2");
+    var traceMeta = createWallMessageTraceMeta(safeMsg, safeLink);
+    renderPendingWallLocalEcho(safeMsg, safeLink, traceMeta);
+    send(command, {
+        msg: toEnglishDigits(safeMsg),
+        link: safeLink,
+        _cid: traceMeta._cid,
+        _cts: traceMeta._cts
+    });
+}
+
 function sendbc(wfile) {
     if (wfile) {
         pickedfile = null;
@@ -317,29 +335,7 @@ function sendbc(wfile) {
             $(".tboxbc").val("");
             var link = pickedfile;
             pickedfile = "";
-            if ((msg == "%0A" || msg == "%0a" || msg == "" || msg == "\n") && (link == "" || link == null)) {
-                return;
-            }
-          if(msg ==""){
-            var traceMeta = createWallMessageTraceMeta(msg, link);
-            renderPendingWallLocalEcho(msg, link, traceMeta);
-            send("bc", {
-                msg: toEnglishDigits(msg),
-                link: link,
-                _cid: traceMeta._cid,
-                _cts: traceMeta._cts
-            });
-          }else{
-            var traceMeta2 = createWallMessageTraceMeta(msg, link);
-            renderPendingWallLocalEcho(msg, link, traceMeta2);
-            send("bc2", {
-                msg: toEnglishDigits(msg),
-                link: link,
-                _cid: traceMeta2._cid,
-                _cts: traceMeta2._cts
-            });
-          }
-           
+            dispatchWallBroadcastMessage(msg, link, msg === "" ? "bc" : "bc2");
             return;
         });
         return;
@@ -350,17 +346,7 @@ function sendbc(wfile) {
     $(".tboxbc").val("");
     var link = pickedfile;
     pickedfile = "";
-    if ((msg == "%0A" || msg == "%0a" || msg == "" || msg == "\n") && (link == "" || link == null)) {
-        return;
-    }
-    var traceMeta3 = createWallMessageTraceMeta(msg, link);
-    renderPendingWallLocalEcho(msg, link, traceMeta3);
-    send("bc", {
-        msg: toEnglishDigits(msg),
-        link: link,
-        _cid: traceMeta3._cid,
-        _cts: traceMeta3._cts
-    });
+    dispatchWallBroadcastMessage(msg, link, "bc");
 }
 
 function pmsg1() {
