@@ -5664,6 +5664,7 @@ function extractYoutubeInfo(value) {
     }
 
     var videoId = "";
+    var isShort = false;
     try {
         if (/^https?:\/\//i.test(normalizedUrl)) {
             var parsedUrl = new URL(normalizedUrl);
@@ -5675,6 +5676,7 @@ function extractYoutubeInfo(value) {
                 if (pathParts[0] === "watch") {
                     videoId = parsedUrl.searchParams.get("v") || "";
                 } else if (pathParts[0] === "shorts" || pathParts[0] === "embed" || pathParts[0] === "v" || pathParts[0] === "live") {
+                    isShort = pathParts[0] === "shorts";
                     videoId = pathParts[1] || "";
                 }
             }
@@ -5702,7 +5704,8 @@ function extractYoutubeInfo(value) {
         raw: text,
         url: normalizedUrl,
         id: videoId,
-        matchedText: safeRaw
+        matchedText: safeRaw,
+        isShort: isShort || /youtube\.com\/shorts\//i.test(text) || /youtube\.com\/shorts\//i.test(normalizedUrl)
     };
 }
 function normalizePresencePlainText(value) {
@@ -7898,12 +7901,16 @@ function createInlineYoutubeMessageCard(videoInfo) {
     if (!videoInfo || !videoInfo.id) {
         return $();
     }
+    var isShort = !!videoInfo.isShort;
     var embedUrl = "https://www.youtube.com/embed/" + videoInfo.id + "?autoplay=1&rel=0&modestbranding=1&playsinline=1";
     var thumbUrl = "https://img.youtube.com/vi/" + videoInfo.id + "/hqdefault.jpg";
     var button = $('<button type="button" class="inline-youtube-card btn"></button>');
     button.attr("data-youtube-id", videoInfo.id);
-    button.attr("title", "تشغيل المقطع داخل الشات");
-    button.append('<span class="inline-youtube-card__brand"><i class="fa fa-youtube-play"></i><span>YouTube</span></span>');
+    if (isShort) {
+        button.addClass("inline-youtube-card--shorts");
+    }
+    button.attr("title", isShort ? "تشغيل الشورت داخل الشات" : "تشغيل المقطع داخل الشات");
+    button.append('<span class="inline-youtube-card__brand' + (isShort ? ' is-shorts' : '') + '"><i class="fa ' + (isShort ? 'fa-bolt' : 'fa-youtube-play') + '"></i><span>' + (isShort ? 'Shorts' : 'YouTube') + '</span></span>');
     button.append($('<img class="inline-youtube-card__thumb" alt="[YouTube]">').attr("src", thumbUrl));
     button.on("click", function () {
         ytube(embedUrl, this);
@@ -7915,13 +7922,14 @@ function extractLooseYoutubeInfo(value) {
     if (!raw) {
         return null;
     }
-    var match = raw.match(/(?:youtube\.com\/embed\/|youtube\.com\/watch\?(?:[^\s"'<>]*?&)?v=|youtu\.be\/|img\.youtube\.com\/vi\/)([A-Za-z0-9_-]{11})/i);
+    var match = raw.match(/(?:youtube\.com\/shorts\/|youtube\.com\/embed\/|youtube\.com\/watch\?(?:[^\s"'<>]*?&)?v=|youtu\.be\/|img\.youtube\.com\/vi\/)([A-Za-z0-9_-]{11})/i);
     if (!match || !match[1]) {
         return null;
     }
     return {
         id: match[1],
-        url: "https://youtu.be/" + match[1]
+        url: "https://youtu.be/" + match[1],
+        isShort: /youtube\.com\/shorts\//i.test(raw)
     };
 }
 function filteredArray(arr, key, value) {

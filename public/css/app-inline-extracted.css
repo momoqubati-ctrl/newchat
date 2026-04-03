@@ -2968,6 +2968,12 @@ th, td {
     vertical-align: middle !important;
 }
 
+.inline-youtube-card--shorts {
+    border-color: rgba(234, 88, 12, 0.26) !important;
+    background: linear-gradient(180deg, #fffaf5 0%, #fff1e6 100%) !important;
+    box-shadow: 0 8px 18px rgba(234, 88, 12, 0.1) !important;
+}
+
 .inline-youtube-card__brand {
     display: inline-flex !important;
     flex-direction: column !important;
@@ -2980,9 +2986,17 @@ th, td {
     line-height: 1.1 !important;
 }
 
+.inline-youtube-card__brand.is-shorts {
+    color: #ea580c !important;
+}
+
 .inline-youtube-card__brand .fa {
     font-size: 24px !important;
     margin-bottom: 3px !important;
+}
+
+.inline-youtube-card__brand.is-shorts .fa {
+    color: #f97316 !important;
 }
 
 .inline-youtube-card__thumb {
