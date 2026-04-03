@@ -371,13 +371,6 @@ function updateWallYoutubeSelectedPreview() {
     }
     if (isShort) {
         viewerBox.append(preview);
-        selectedBox.append(
-            $('<div class="wall-youtube-selected-card wall-youtube-selected-card--compact"></div>').append(
-                $('<div class="wall-youtube-selected-card__meta"></div>')
-                    .append($('<div class="wall-youtube-selected-card__badge"></div>').text("Shorts"))
-                    .append($('<div class="wall-youtube-selected-card__title"></div>').text(item.title || ""))
-            )
-        );
     } else {
         selectedBox.append(preview);
     }
