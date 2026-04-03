@@ -7814,6 +7814,21 @@ function ytube(lnk, e) {
     $('<iframe width="95%" style="max-width:240px;" height="200" src="' + lnk + '" frameborder="0" allowfullscreen></iframe>').insertAfter($(e));
     $(e).remove();
 }
+function createInlineYoutubeMessageCard(videoInfo) {
+    if (!videoInfo || !videoInfo.id) {
+        return $();
+    }
+    var embedUrl = "https://www.youtube.com/embed/" + videoInfo.id + "?autoplay=1&rel=0&modestbranding=1&playsinline=1";
+    var thumbUrl = "https://img.youtube.com/vi/" + videoInfo.id + "/hqdefault.jpg";
+    var button = $('<button type="button" class="inline-youtube-card btn"></button>');
+    button.attr("title", "تشغيل المقطع داخل الشات");
+    button.append('<span class="inline-youtube-card__brand"><i class="fa fa-youtube-play"></i><span>YouTube</span></span>');
+    button.append($('<img class="inline-youtube-card__thumb" alt="[YouTube]">').attr("src", thumbUrl));
+    button.on("click", function () {
+        ytube(embedUrl, this);
+    });
+    return button;
+}
 function filteredArray(arr, key, value) {
     const newArray = [];
     for (i = 0, l = arr.length; i < l; i++) {
@@ -7992,6 +8007,15 @@ function enhanceMessageMediaLinks(msg) {
     links.each(function () {
         var linkEl = $(this);
         var lnk = linkEl.attr("href") || "";
+        var youtubeInfo = extractYoutubeInfo(lnk);
+        if (youtubeInfo && youtubeInfo.id) {
+            var youtubeCard = createInlineYoutubeMessageCard(youtubeInfo);
+            if (youtubeCard.length) {
+                youtubeCard.insertAfter(linkEl);
+                linkEl.remove();
+                return;
+            }
+        }
         var ext = lnk.split(".").pop().toLowerCase();
         var mim = mime[ext] || "";
         var button = null;
