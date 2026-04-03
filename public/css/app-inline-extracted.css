@@ -2761,6 +2761,9 @@ th, td {
     flex-direction: column;
     gap: 8px;
     backdrop-filter: blur(8px);
+    position: sticky;
+    bottom: 0;
+    z-index: 4;
 }
 
 .wall-youtube-dialog__message {
@@ -3117,7 +3120,7 @@ th, td {
 
 .wall-youtube-dialog.is-shorts-tab .wall-youtube-dialog__results {
     display: flex;
-    flex: 0 0 auto;
+    flex: 0 0 114px;
     overflow-x: auto;
     overflow-y: hidden;
     padding: 0 14px 10px;
@@ -3132,6 +3135,7 @@ th, td {
     display: flex;
     flex: 1 1 auto;
     min-height: 0;
+    min-height: 280px;
     padding: 0 14px 10px;
 }
 
@@ -3153,6 +3157,11 @@ th, td {
 
 .wall-youtube-dialog.is-shorts-tab .wall-youtube-dialog__composer {
     padding-top: 8px;
+    position: sticky;
+    bottom: 0;
+    z-index: 4;
+    margin-top: auto;
+    box-shadow: 0 -10px 18px rgba(15, 23, 42, 0.08);
 }
 
 .wall-youtube-dialog.is-shorts-tab .wall-youtube-dialog__selected {
@@ -3160,16 +3169,23 @@ th, td {
 }
 
 .wall-youtube-dialog.is-shorts-tab .wall-youtube-result-card {
-    flex: 0 0 124px;
-    width: 124px;
-    padding: 6px;
-    border-radius: 16px;
+    flex: 0 0 64px;
+    width: 64px;
+    min-width: 64px;
+    padding: 4px;
+    gap: 4px;
+    border-radius: 14px;
     scroll-snap-align: start;
 }
 
 .wall-youtube-dialog.is-shorts-tab .wall-youtube-result-card__thumb {
     aspect-ratio: 9 / 16;
     max-height: none;
+    border-radius: 10px;
+}
+
+.wall-youtube-dialog.is-shorts-tab .wall-youtube-result-card__meta {
+    display: none;
 }
 
 .wall-youtube-dialog.is-shorts-tab .wall-youtube-result-card__actions {
@@ -3219,11 +3235,13 @@ th, td {
 
     .wall-youtube-dialog.is-shorts-tab .wall-youtube-dialog__viewer {
         padding: 0 10px 8px;
+        min-height: 230px;
     }
 
     .wall-youtube-dialog.is-shorts-tab .wall-youtube-result-card {
-        flex-basis: 106px;
-        width: 106px;
+        flex-basis: 58px;
+        width: 58px;
+        min-width: 58px;
     }
 
     .wall-youtube-result-card {

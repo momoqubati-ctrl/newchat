@@ -257,6 +257,15 @@ function ensureWallYoutubeDialog() {
         }
         setWallYoutubeDialogTab(nextTab);
     });
+    dialog.on("click", ".wall-youtube-result-card", function (ev) {
+        if ($(ev.target).closest(".wall-youtube-result-card__actions").length) {
+            return;
+        }
+        var index = parseInt($(this).attr("data-index"), 10);
+        if (isFinite(index)) {
+            selectWallYoutubeResultByIndex(index);
+        }
+    });
     dialog.find(".wall-youtube-dialog__message").on("input", function () {
         $(".tboxbc").val($(this).val());
     });
