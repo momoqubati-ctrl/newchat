@@ -5739,6 +5739,101 @@ function isPresenceUserVerified(user) {
         normalizePresenceFlag(user.isVerified) ||
         normalizePresenceFlag(user.verify);
 }
+function applyVerifiedBadgeToAvatarWrap(wrapEl, userObj, options) {
+    if (!wrapEl || !wrapEl.length) {
+        return $();
+    }
+    var opts = options || {};
+    var picEl = opts.pic && opts.pic.jquery
+        ? opts.pic.first()
+        : wrapEl.find(opts.picSelector || ".u-pic").first();
+    if (!picEl.length) {
+        return $();
+    }
+    var shellClass = String(opts.shellClass || "u-avatar-verified-shell").trim() || "u-avatar-verified-shell";
+    var badgeClass = String(opts.badgeClass || "u-inline-verified-badge").trim() || "u-inline-verified-badge";
+    var shellEl = picEl.parent("." + shellClass).first();
+    var size = Math.max(16, parseInt(opts.size, 10) || parseInt(picEl.outerWidth(), 10) || 46);
+    var badgeSize = Math.max(10, parseInt(opts.badgeSize, 10) || 16);
+    var badgeLeft = opts.badgeLeft != null ? String(opts.badgeLeft) : (size - Math.round(badgeSize * 0.6)) + "px";
+    var badgeTop = opts.badgeTop != null ? String(opts.badgeTop) : (size - Math.round(badgeSize * 0.6)) + "px";
+    var shouldShow = isPresenceUserVerified(userObj);
+    if (!shouldShow) {
+        if (shellEl.length) {
+            shellEl.children("." + badgeClass).remove();
+        } else {
+            wrapEl.find("." + badgeClass).remove();
+        }
+        return shellEl;
+    }
+    if (!shellEl.length) {
+        shellEl = $('<span class="' + shellClass + '" aria-hidden="true"></span>');
+        picEl.before(shellEl);
+        shellEl.append(picEl);
+    }
+    setImportantStyles(shellEl, {
+        display: opts.display || "block",
+        position: "relative",
+        width: size + "px",
+        height: size + "px",
+        "min-width": size + "px",
+        "min-height": size + "px",
+        "max-width": size + "px",
+        "max-height": size + "px",
+        margin: opts.margin != null ? String(opts.margin) : "0",
+        overflow: "visible",
+        float: opts.float != null ? String(opts.float) : (picEl.css("float") || "none"),
+        flex: opts.flex != null ? String(opts.flex) : "",
+        isolation: "isolate",
+        "z-index": "0"
+    });
+    setImportantStyles(picEl, {
+        float: "none",
+        display: "block",
+        margin: "0",
+        width: size + "px",
+        height: size + "px",
+        "min-width": size + "px",
+        "min-height": size + "px",
+        "max-width": size + "px",
+        "max-height": size + "px",
+        position: "relative",
+        "z-index": "1"
+    });
+    var badgeEl = shellEl.children("." + badgeClass).first();
+    if (!badgeEl.length) {
+        badgeEl = $('<span class="' + badgeClass + '" aria-hidden="true"><i class="fa fa-check"></i></span>');
+        shellEl.append(badgeEl);
+    }
+    setImportantStyles(badgeEl, {
+        display: "inline-flex",
+        position: "absolute",
+        left: badgeLeft,
+        top: badgeTop,
+        width: badgeSize + "px",
+        height: badgeSize + "px",
+        "min-width": badgeSize + "px",
+        "min-height": badgeSize + "px",
+        "align-items": "center",
+        "justify-content": "center",
+        "border-radius": "999px",
+        background: "linear-gradient(135deg, #3aa3ff 0%, #126bff 100%)",
+        border: "2px solid #ffffff",
+        "box-shadow": "0 4px 10px rgba(18,107,255,0.28)",
+        "pointer-events": "none",
+        "z-index": "2"
+    });
+    var iconEl = badgeEl.children("i").first();
+    if (iconEl.length) {
+        setImportantStyles(iconEl, {
+            color: "#ffffff",
+            "font-size": Math.max(8, badgeSize - 8) + "px",
+            "line-height": "1",
+            margin: "0"
+        });
+    }
+    return shellEl;
+}
 function syncPresenceVerifiedBadge(parts, user, usePlainCard) {
     if (!parts || !parts.theme || !parts.theme.length) {
         return;
