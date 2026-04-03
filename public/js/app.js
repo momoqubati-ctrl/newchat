@@ -8016,6 +8016,25 @@ function removeRoomMessageMetaForElements(elements) {
 function enhanceMessageMediaLinks(msg) {
     var msgBody = msg.find(".u-msg").first();
     var cleanupHost = msgBody.length ? msgBody : msg;
+    var brokenYoutubeTextPattern = /(?:^|[\s"'<>])(clas|class|targe|target|onclick)(?:[\s"'<>]|$)|youtube\.com\/embed|img\.youtube\.com/i;
+    function cleanupBrokenYoutubeArtifacts(host) {
+        var root = host && host.length ? host : cleanupHost;
+        root.contents().filter(function () {
+            return this.nodeType === 3 && brokenYoutubeTextPattern.test(String(this.nodeValue || ""));
+        }).remove();
+        root.find("*").contents().filter(function () {
+            return this.nodeType === 3 && brokenYoutubeTextPattern.test(String(this.nodeValue || ""));
+        }).remove();
+        root.find("a").each(function () {
+            var anchor = $(this);
+            var href = String(anchor.attr("href") || "");
+            var outer = String(anchor.prop("outerHTML") || "");
+            if (/<button|onclick=|class=|target=|youtube\.com\/embed|img\.youtube\.com/i.test(href) ||
+                /<button|onclick=|class=|target=|youtube\.com\/embed|img\.youtube\.com/i.test(outer)) {
+                anchor.replaceWith(anchor.contents());
+            }
+        });
+    }
     var legacyYoutubeButtons = msg.find("button.fa-youtube");
     legacyYoutubeButtons.each(function () {
         var legacyBtn = $(this);
@@ -8032,28 +8051,25 @@ function enhanceMessageMediaLinks(msg) {
         modernCard.insertAfter(legacyBtn);
         legacyBtn.remove();
     });
-    var links = msg.find("a.uplink");
+    var links = msg.find("a");
     if (!links.length) {
-        cleanupHost.contents().filter(function () {
-            return this.nodeType === 3 && /(clas|class|targe|target|onclick|youtube\.com\/embed|img\.youtube\.com)/i.test(String(this.nodeValue || ""));
-        }).remove();
+        cleanupBrokenYoutubeArtifacts(cleanupHost);
         return;
     }
     links.each(function () {
         var linkEl = $(this);
         var lnk = linkEl.attr("href") || "";
         var youtubeInfo = extractYoutubeInfo(lnk) ||
+            extractLooseYoutubeInfo(linkEl.prop("outerHTML")) ||
+            extractLooseYoutubeInfo(linkEl.html()) ||
             extractLooseYoutubeInfo(lnk) ||
             extractLooseYoutubeInfo(linkEl.parent().html());
         if (youtubeInfo && youtubeInfo.id) {
             var youtubeCard = createInlineYoutubeMessageCard(youtubeInfo);
             if (youtubeCard.length) {
-                youtubeCard.insertAfter(linkEl);
-                linkEl.parent().contents().filter(function () {
-                    return this.nodeType === 3 && /(clas|class|targe|target|onclick|youtube\.com\/embed|img\.youtube\.com)/i.test(String(this.nodeValue || ""));
-                }).remove();
-                linkEl.parent().find("button.fa-youtube").remove();
-                linkEl.remove();
+                linkEl.replaceWith(youtubeCard);
+                cleanupBrokenYoutubeArtifacts(youtubeCard.parent());
+                youtubeCard.parent().find("button.fa-youtube").remove();
                 return;
             }
         }
@@ -8084,6 +8100,7 @@ function enhanceMessageMediaLinks(msg) {
             linkEl.remove();
         }
     });
+    cleanupBrokenYoutubeArtifacts(cleanupHost);
 }
 
 function trimMessageList(container, isBroadcast) {
