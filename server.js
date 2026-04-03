@@ -4368,15 +4368,52 @@ function resetDir(dirPath, done) {
     });
 }
 
-const search = async function (query, nb) {
+const YOUTUBE_SHORTS_DISCOVERY_TERMS = [
+    "arabic shorts",
+    "trending shorts",
+    "music shorts",
+    "مقاطع قصيرة",
+    "شورت عربي",
+    "viral shorts"
+];
+
+function normalizeYoutubeSearchMode(mode) {
+    return String(mode || "").trim().toLowerCase() === "shorts" ? "shorts" : "videos";
+}
+
+function pickYoutubeShortsDiscoveryQuery(seed) {
+    if (!YOUTUBE_SHORTS_DISCOVERY_TERMS.length) {
+        return "shorts";
+    }
+    var numericSeed = parseInt(seed, 10);
+    if (!isFinite(numericSeed)) {
+        numericSeed = Date.now();
+    }
+    var index = Math.abs(numericSeed) % YOUTUBE_SHORTS_DISCOVERY_TERMS.length;
+    return YOUTUBE_SHORTS_DISCOVERY_TERMS[index];
+}
+
+const search = async function (query, nb, options) {
+    var opts = options && typeof options === "object" ? options : {};
+    var safeMode = normalizeYoutubeSearchMode(opts.mode);
     var safeQuery = String(query || "").trim();
     var max = Math.max(1, Math.min(12, parseInt(nb, 10) || 3));
+    if (!safeQuery && safeMode === "shorts") {
+        safeQuery = pickYoutubeShortsDiscoveryQuery(opts.seed);
+    }
     if (!safeQuery) {
         return [];
     }
+    var requestQuery = safeQuery;
+    if (safeMode === "shorts" && !/(^|\s)shorts(\s|$)/i.test(requestQuery) && !/شورت|قصير/.test(requestQuery)) {
+        requestQuery += " shorts";
+    }
     if (YOUTUBE_DATA_API_KEY) {
         try {
-            var apiUrl = "https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&maxResults=" + max + "&q=" + encodeURIComponent(safeQuery) + "&key=" + encodeURIComponent(YOUTUBE_DATA_API_KEY);
+            var apiUrl = "https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&maxResults=" + max + "&q=" + encodeURIComponent(requestQuery) + "&key=" + encodeURIComponent(YOUTUBE_DATA_API_KEY);
+            if (safeMode === "shorts") {
+                apiUrl += "&videoDuration=short";
+            }
             var apiRes = await fetch(apiUrl);
             if (apiRes.ok) {
                 var apiBody = await apiRes.json();
@@ -4392,7 +4429,9 @@ const search = async function (query, nb) {
                         id: videoId,
                         title: String(snippet.title || "").trim(),
                         time: "",
-                        link: "https://www.youtube.com/watch?v=" + videoId,
+                        link: safeMode === "shorts" ? ("https://www.youtube.com/shorts/" + videoId) : ("https://www.youtube.com/watch?v=" + videoId),
+                        isShort: safeMode === "shorts",
+                        mode: safeMode,
                         thumbnail: (thumbnails.medium && thumbnails.medium.url) || (thumbnails.high && thumbnails.high.url) || (thumbnails.default && thumbnails.default.url) || ("https://i.ytimg.com/vi/" + videoId + "/hqdefault.jpg")
                     };
                 }).filter(Boolean);
@@ -4402,7 +4441,7 @@ const search = async function (query, nb) {
             }
         } catch (error) {}
     }
-    let url = "https://www.youtube.com/results?search_query=" + encodeURIComponent(safeQuery);
+    let url = "https://www.youtube.com/results?search_query=" + encodeURIComponent(requestQuery);
     return fetch(url)
         .then(res => res.text())
         .then(body => {
@@ -4428,7 +4467,9 @@ const search = async function (query, nb) {
                         id: body.itemSectionRenderer.contents[i].videoRenderer.videoId,
                         title: body.itemSectionRenderer.contents[i].videoRenderer.title && body.itemSectionRenderer.contents[i].videoRenderer.title.runs && body.itemSectionRenderer.contents[i].videoRenderer.title.runs[0] ? body.itemSectionRenderer.contents[i].videoRenderer.title.runs[0].text : "",
                         time: body.itemSectionRenderer.contents[i].videoRenderer.lengthText && body.itemSectionRenderer.contents[i].videoRenderer.lengthText.simpleText ? body.itemSectionRenderer.contents[i].videoRenderer.lengthText.simpleText : "",
-                        link: "https://www.youtube.com/watch?v=" + body.itemSectionRenderer.contents[i].videoRenderer.videoId,
+                        link: safeMode === "shorts" ? ("https://www.youtube.com/shorts/" + body.itemSectionRenderer.contents[i].videoRenderer.videoId) : ("https://www.youtube.com/watch?v=" + body.itemSectionRenderer.contents[i].videoRenderer.videoId),
+                        isShort: safeMode === "shorts",
+                        mode: safeMode,
                         thumbnail: "https://i.ytimg.com/vi/" + body.itemSectionRenderer.contents[i].videoRenderer.videoId + "/hqdefault.jpg"
                     };
                     result.push(res);
@@ -21456,16 +21497,27 @@ io.on("connection", function (socket) {
             if (typeof data.data['search'] != 'string') {
                 return;
             }
-            if (data.data['search'].trim()) {
-                search(data.data['search'] || '', 12).then(function (result) {
+            var youtubeSearchMode = normalizeYoutubeSearchMode(data.data['mode']);
+            var youtubeSearchText = data.data['search'] || '';
+            if (youtubeSearchText.trim() || youtubeSearchMode === "shorts") {
+                search(youtubeSearchText, 12, {
+                    mode: youtubeSearchMode,
+                    seed: data.data['nonce']
+                }).then(function (result) {
                     socket.emit("msg", {
                         cmd: "youtube_search_results",
-                        data: Array.isArray(result) ? result : []
+                        data: {
+                            mode: youtubeSearchMode,
+                            results: Array.isArray(result) ? result : []
+                        }
                     });
                 }).catch(function () {
                     socket.emit("msg", {
                         cmd: "youtube_search_results",
-                        data: []
+                        data: {
+                            mode: youtubeSearchMode,
+                            results: []
+                        }
                     });
                 });
             };

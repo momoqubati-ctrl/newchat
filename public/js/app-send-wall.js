@@ -3,8 +3,127 @@ var WALL_PENDING_ECHO_DELAY_MS = 350;
 var wallYoutubeDialogState = {
     selected: null,
     results: [],
-    loading: false
+    loading: false,
+    activeTab: "videos",
+    resultsByTab: {
+        videos: [],
+        shorts: []
+    },
+    lastQueryByTab: {
+        videos: "",
+        shorts: ""
+    },
+    shortsFeedNonce: 0
 };
+
+function normalizeWallYoutubeTab(tab) {
+    var safeTab = String(tab || "").trim().toLowerCase();
+    return safeTab === "shorts" ? "shorts" : "videos";
+}
+
+function getWallYoutubeTabLabel(tab) {
+    return normalizeWallYoutubeTab(tab) === "shorts" ? "الشورت" : "المقاطع";
+}
+
+function extractWallYoutubeVideoId(value) {
+    var raw = String(value || "").trim();
+    if (!raw) {
+        return "";
+    }
+    if (/^[A-Za-z0-9_-]{11}$/.test(raw)) {
+        return raw;
+    }
+    var match = raw.match(/(?:youtu\.be\/|youtube\.com\/(?:shorts\/|embed\/|live\/|watch\?(?:[^\s"'<>]*?&)?v=))([A-Za-z0-9_-]{11})/i);
+    return match && match[1] ? match[1] : "";
+}
+
+function buildWallYoutubeCanonicalLink(item) {
+    if (!item) {
+        return "";
+    }
+    var currentLink = String(item.link || "").trim();
+    var videoId = extractWallYoutubeVideoId(currentLink || item.id || "");
+    if (!videoId) {
+        return currentLink;
+    }
+    if (item.isShort || normalizeWallYoutubeTab(item.mode) === "shorts") {
+        return "https://www.youtube.com/shorts/" + videoId;
+    }
+    return currentLink || ("https://www.youtube.com/watch?v=" + videoId);
+}
+
+function buildWallYoutubeEmbedUrl(item) {
+    var videoId = extractWallYoutubeVideoId(item && (item.link || item.id || ""));
+    if (!videoId) {
+        return "";
+    }
+    return "https://www.youtube.com/embed/" + videoId + "?rel=0&modestbranding=1&playsinline=1";
+}
+
+function getWallYoutubeResultsForTab(tab) {
+    return wallYoutubeDialogState.resultsByTab[normalizeWallYoutubeTab(tab)] || [];
+}
+
+function findWallYoutubeResultById(results, id) {
+    var safeId = String(id || "").trim();
+    if (!safeId || !Array.isArray(results)) {
+        return null;
+    }
+    for (var i = 0; i < results.length; i++) {
+        if (extractWallYoutubeVideoId(results[i] && (results[i].link || results[i].id || "")) === safeId) {
+            return results[i];
+        }
+    }
+    return null;
+}
+
+function shareWallYoutubeResult(item) {
+    if (!item) {
+        return;
+    }
+    wallYoutubeDialogState.selected = item;
+    updateWallYoutubeSelectedPreview();
+    sendSelectedWallYoutubeResult();
+}
+
+function loadWallYoutubeShortsFeed() {
+    wallYoutubeDialogState.shortsFeedNonce += 1;
+    setWallYoutubeDialogLoading(true, "جارٍ تحميل الشورت...");
+    send("youtube_search", {
+        search: "",
+        mode: "shorts",
+        nonce: wallYoutubeDialogState.shortsFeedNonce
+    });
+}
+
+function setWallYoutubeDialogTab(tab, options) {
+    var dialog = getWallYoutubeDialog();
+    var safeTab = normalizeWallYoutubeTab(tab);
+    var opts = options || {};
+    var queryInput = dialog.find(".wall-youtube-dialog__query");
+    wallYoutubeDialogState.activeTab = safeTab;
+    dialog.toggleClass("is-shorts-tab", safeTab === "shorts");
+    dialog.find(".wall-youtube-dialog__tab").removeClass("is-active");
+    dialog.find('.wall-youtube-dialog__tab[data-tab="' + safeTab + '"]').addClass("is-active");
+    dialog.find(".wall-youtube-dialog__search").toggle(safeTab !== "shorts");
+    dialog.find(".wall-youtube-dialog__title").html('<i class="fa fa-youtube-play"></i> ' + (safeTab === "shorts" ? "استكشاف الشورت" : "يوتيوب"));
+    dialog.find(".wall-youtube-dialog__send").text(safeTab === "shorts" ? "إرسال الشورت" : "إرسال المقطع");
+    queryInput.val(wallYoutubeDialogState.lastQueryByTab[safeTab] || "");
+    renderWallYoutubeSearchResults(getWallYoutubeResultsForTab(safeTab), {
+        tab: safeTab,
+        keepSelection: true,
+        preserveStatus: !!opts.preserveStatus
+    });
+    if (safeTab === "shorts" && !getWallYoutubeResultsForTab("shorts").length && !wallYoutubeDialogState.loading) {
+        loadWallYoutubeShortsFeed();
+        return;
+    }
+    if (safeTab === "videos" && !getWallYoutubeResultsForTab("videos").length && !opts.preserveStatus) {
+        dialog.find(".wall-youtube-dialog__status").text("ابحث ثم اختر المقطع الذي تريد إرساله.");
+    } else if (safeTab === "shorts" && !wallYoutubeDialogState.loading && !opts.preserveStatus) {
+        dialog.find(".wall-youtube-dialog__status").text("تصفّح الشورت، اختر مقطعًا للمعاينة أو شاركه مباشرة.");
+    }
+}
 
 function ensureWallYoutubeDialog() {
     var dialog = $("#wall-youtube-dialog");
@@ -21,6 +140,10 @@ function ensureWallYoutubeDialog() {
                 '<div class="wall-youtube-dialog__search">' +
                     '<button type="button" class="wall-youtube-dialog__search-btn fa fa-search"></button>' +
                     '<input type="text" class="wall-youtube-dialog__query" placeholder="ابحث عن أغنية أو فيديو" />' +
+                '</div>' +
+                '<div class="wall-youtube-dialog__tabs">' +
+                    '<button type="button" class="wall-youtube-dialog__tab is-active" data-tab="videos"><i class="fa fa-play-circle"></i> المقاطع</button>' +
+                    '<button type="button" class="wall-youtube-dialog__tab" data-tab="shorts"><i class="fa fa-bolt"></i> الشورت</button>' +
                 '</div>' +
                 '<div class="wall-youtube-dialog__status"></div>' +
                 '<div class="wall-youtube-dialog__results"></div>' +
@@ -53,6 +176,16 @@ function ensureWallYoutubeDialog() {
             performWallYoutubeSearch();
         }
     });
+    dialog.find(".wall-youtube-dialog__tab").on("click", function () {
+        var nextTab = normalizeWallYoutubeTab($(this).attr("data-tab"));
+        if (nextTab === wallYoutubeDialogState.activeTab) {
+            if (nextTab === "shorts") {
+                loadWallYoutubeShortsFeed();
+            }
+            return;
+        }
+        setWallYoutubeDialogTab(nextTab);
+    });
     dialog.find(".wall-youtube-dialog__message").on("input", function () {
         $(".tboxbc").val($(this).val());
     });
@@ -72,6 +205,7 @@ function setWallYoutubeDialogLoading(loading, message) {
     dialog.toggleClass("is-loading", !!loading);
     dialog.find(".wall-youtube-dialog__search-btn").prop("disabled", !!loading);
     dialog.find(".wall-youtube-dialog__query").prop("disabled", !!loading);
+    dialog.find(".wall-youtube-dialog__tab").prop("disabled", !!loading);
     dialog.find(".wall-youtube-dialog__status").text(message || "");
 }
 
@@ -85,9 +219,21 @@ function updateWallYoutubeSelectedPreview() {
         return;
     }
     var item = wallYoutubeDialogState.selected;
+    var isShort = !!item.isShort || wallYoutubeDialogState.activeTab === "shorts";
     var preview = $('<div class="wall-youtube-selected-card"></div>');
-    preview.append($('<img class="wall-youtube-selected-card__thumb" alt="">').attr("src", item.thumbnail || ""));
+    var embedUrl = buildWallYoutubeEmbedUrl(item);
+    if (isShort && embedUrl) {
+        preview.addClass("wall-youtube-selected-card--shorts");
+        preview.append(
+            $('<div class="wall-youtube-selected-card__player"></div>').append(
+                $('<iframe class="wall-youtube-selected-card__iframe" allowfullscreen loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe>').attr("src", embedUrl)
+            )
+        );
+    } else {
+        preview.append($('<img class="wall-youtube-selected-card__thumb" alt="">').attr("src", item.thumbnail || ""));
+    }
     var meta = $('<div class="wall-youtube-selected-card__meta"></div>');
+    meta.append($('<div class="wall-youtube-selected-card__badge"></div>').text(isShort ? "Shorts" : "YouTube"));
     meta.append($('<div class="wall-youtube-selected-card__title"></div>').text(item.title || ""));
     if (item.time) {
         meta.append($('<div class="wall-youtube-selected-card__time"></div>').text(item.time));
@@ -185,6 +331,158 @@ function sendSelectedWallYoutubeResult() {
 function handleWallYoutubeSearchResults(results) {
     setWallYoutubeDialogLoading(false, "");
     renderWallYoutubeSearchResults(results);
+}
+
+function renderWallYoutubeSearchResults(results, options) {
+    var dialog = getWallYoutubeDialog();
+    var list = dialog.find(".wall-youtube-dialog__results");
+    var opts = options || {};
+    var tab = normalizeWallYoutubeTab(opts.tab || wallYoutubeDialogState.activeTab);
+    var previousId = extractWallYoutubeVideoId(wallYoutubeDialogState.selected && (wallYoutubeDialogState.selected.link || wallYoutubeDialogState.selected.id || ""));
+    var normalizedResults = Array.isArray(results) ? results.map(function (item) {
+        var normalized = $.extend({}, item);
+        normalized.mode = tab;
+        normalized.isShort = !!normalized.isShort || tab === "shorts";
+        normalized.link = buildWallYoutubeCanonicalLink(normalized);
+        return normalized;
+    }) : [];
+    wallYoutubeDialogState.resultsByTab[tab] = normalizedResults;
+    if (tab !== wallYoutubeDialogState.activeTab) {
+        return;
+    }
+    list.empty();
+    list.toggleClass("is-shorts-feed", tab === "shorts");
+    wallYoutubeDialogState.results = normalizedResults;
+    if (!wallYoutubeDialogState.results.length) {
+        if (!opts.preserveStatus) {
+            dialog.find(".wall-youtube-dialog__status").text(tab === "shorts" ? "لا توجد مقاطع شورت متاحة الآن." : "لم يتم العثور على نتائج مناسبة.");
+        }
+        wallYoutubeDialogState.selected = null;
+        updateWallYoutubeSelectedPreview();
+        return;
+    }
+    if (!opts.preserveStatus) {
+        dialog.find(".wall-youtube-dialog__status").text(tab === "shorts" ? "تصفّح الشورت، اضغط على أي مقطع للمعاينة أو شاركه مباشرة." : "اختر مقطعًا من النتائج التالية:");
+    }
+    wallYoutubeDialogState.results.forEach(function (item, index) {
+        var card = $('<div class="wall-youtube-result-card"></div>');
+        if (item.isShort) {
+            card.addClass("wall-youtube-result-card--shorts");
+        }
+        card.attr("data-index", String(index));
+        card.append($('<img class="wall-youtube-result-card__thumb" alt="">').attr("src", item.thumbnail || ""));
+        var meta = $('<div class="wall-youtube-result-card__meta"></div>');
+        meta.append($('<span class="wall-youtube-result-card__badge"></span>').text(item.isShort ? "Shorts" : "YouTube"));
+        meta.append($('<span class="wall-youtube-result-card__title"></span>').text(item.title || ""));
+        meta.append($('<span class="wall-youtube-result-card__time"></span>').text(item.time || (item.isShort ? "مقطع قصير" : "")));
+        var actions = $('<div class="wall-youtube-result-card__actions"></div>');
+        var pickBtn = $('<button type="button" class="wall-youtube-result-card__pick btn btn-default"></button>').text(item.isShort ? "معاينة" : "اختيار");
+        var shareBtn = $('<button type="button" class="wall-youtube-result-card__share btn btn-danger"></button>').text("مشاركة");
+        pickBtn.on("click", function (ev) {
+            ev.preventDefault();
+            ev.stopPropagation();
+            wallYoutubeDialogState.selected = item;
+            list.children(".is-active").removeClass("is-active");
+            card.addClass("is-active");
+            updateWallYoutubeSelectedPreview();
+        });
+        shareBtn.on("click", function (ev) {
+            ev.preventDefault();
+            ev.stopPropagation();
+            shareWallYoutubeResult(item);
+        });
+        actions.append(pickBtn, shareBtn);
+        card.append(meta);
+        card.append(actions);
+        card.on("click", function () {
+            wallYoutubeDialogState.selected = item;
+            list.children(".is-active").removeClass("is-active");
+            card.addClass("is-active");
+            updateWallYoutubeSelectedPreview();
+        });
+        list.append(card);
+    });
+    wallYoutubeDialogState.selected = (opts.keepSelection && previousId ? findWallYoutubeResultById(wallYoutubeDialogState.results, previousId) : null) || wallYoutubeDialogState.results[0];
+    list.children().removeClass("is-active");
+    if (wallYoutubeDialogState.selected) {
+        var selectedId = extractWallYoutubeVideoId(wallYoutubeDialogState.selected.link || wallYoutubeDialogState.selected.id || "");
+        list.children().each(function () {
+            var current = wallYoutubeDialogState.results[parseInt($(this).attr("data-index"), 10)];
+            if (extractWallYoutubeVideoId(current && (current.link || current.id || "")) === selectedId) {
+                $(this).addClass("is-active");
+                return false;
+            }
+        });
+    }
+    updateWallYoutubeSelectedPreview();
+}
+
+function performWallYoutubeSearch() {
+    var dialog = getWallYoutubeDialog();
+    if (wallYoutubeDialogState.activeTab === "shorts") {
+        loadWallYoutubeShortsFeed();
+        return;
+    }
+    var query = String(dialog.find(".wall-youtube-dialog__query").val() || "").trim();
+    wallYoutubeDialogState.lastQueryByTab.videos = query;
+    if (!query) {
+        setWallYoutubeDialogLoading(false, "اكتب كلمة البحث أولًا.");
+        dialog.find(".wall-youtube-dialog__results").empty();
+        wallYoutubeDialogState.selected = null;
+        updateWallYoutubeSelectedPreview();
+        return;
+    }
+    setWallYoutubeDialogLoading(true, "جارٍ البحث في يوتيوب...");
+    send("youtube_search", {
+        search: query,
+        mode: "videos"
+    });
+}
+
+function openWallYoutubeSearchDialog() {
+    var dialog = getWallYoutubeDialog();
+    wallYoutubeDialogState.selected = null;
+    wallYoutubeDialogState.results = [];
+    wallYoutubeDialogState.activeTab = "videos";
+    dialog.find(".wall-youtube-dialog__results").empty().removeClass("is-shorts-feed");
+    dialog.find(".wall-youtube-dialog__message").val($(".tboxbc").val() || "");
+    dialog.find(".wall-youtube-dialog__query").val(wallYoutubeDialogState.lastQueryByTab.videos || "");
+    updateWallYoutubeSelectedPreview();
+    dialog.show();
+    setWallYoutubeDialogTab("videos");
+    setTimeout(function () {
+        dialog.find(".wall-youtube-dialog__query").focus();
+    }, 30);
+}
+
+function sendSelectedWallYoutubeResult() {
+    if (!wallYoutubeDialogState.selected || !wallYoutubeDialogState.selected.link) {
+        return;
+    }
+    var dialog = getWallYoutubeDialog();
+    var messageText = dialog.find(".wall-youtube-dialog__message").val() || "";
+    $(".tboxbc").val(messageText);
+    var selectedLink = buildWallYoutubeCanonicalLink(wallYoutubeDialogState.selected);
+    closeWallYoutubeSearchDialog();
+    dispatchWallBroadcastMessage(messageText, selectedLink);
+    $(".tboxbc").val("");
+}
+
+function handleWallYoutubeSearchResults(results) {
+    var payload = results;
+    var tab = wallYoutubeDialogState.activeTab;
+    var list = [];
+    if (payload && typeof payload === "object" && !Array.isArray(payload)) {
+        tab = normalizeWallYoutubeTab(payload.mode || tab);
+        list = Array.isArray(payload.results) ? payload.results : [];
+    } else {
+        list = Array.isArray(payload) ? payload : [];
+    }
+    setWallYoutubeDialogLoading(false, "");
+    renderWallYoutubeSearchResults(list, {
+        tab: tab,
+        keepSelection: true
+    });
 }
 
 function createWallMessageTraceMeta(msg, link) {
