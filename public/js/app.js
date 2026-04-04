@@ -362,6 +362,39 @@ function forceLiteYoutubePlaybackQuality(player) {
         }
     } catch (qualityRangeErr) {}
 }
+function scheduleLiteYoutubeQualityEnforcement(session) {
+    if (!session || !session.youtubePlayer || !shouldPreferLiteYoutubeEmbed()) {
+        return;
+    }
+    if (session.youtubeQualityTimer) {
+        clearInterval(session.youtubeQualityTimer);
+        session.youtubeQualityTimer = null;
+    }
+    session.youtubeQualityTimer = setInterval(function () {
+        var player = session.youtubePlayer;
+        var quality = "";
+        if (!player || __activeInlineMediaSession !== session) {
+            if (session.youtubeQualityTimer) {
+                clearInterval(session.youtubeQualityTimer);
+                session.youtubeQualityTimer = null;
+            }
+            return;
+        }
+        try {
+            quality = typeof player.getPlaybackQuality === "function" ? String(player.getPlaybackQuality() || "") : "";
+        } catch (qualityErr) {
+            quality = "";
+        }
+        if (quality && quality !== "small" && quality !== "tiny") {
+            forceLiteYoutubePlaybackQuality(player);
+            emitServerClientTrace("wall_youtube_player_force_quality", {
+                wallFloating: !!session.wallFloating,
+                from: quality,
+                to: "small"
+            });
+        }
+    }, 1500);
+}
 function ensureYoutubeEmbedApiParams(url) {
     var raw = String(url || "").trim();
     var parsed;
@@ -403,6 +436,7 @@ function bindWallYoutubePlayerTrace(session) {
                 events: {
                     onReady: function (event) {
                         forceLiteYoutubePlaybackQuality(event && event.target);
+                        scheduleLiteYoutubeQualityEnforcement(session);
                         emitServerClientTrace("wall_youtube_player_ready", {
                             wallFloating: !!session.wallFloating,
                             quality: event && event.target && typeof event.target.getPlaybackQuality === "function" ? event.target.getPlaybackQuality() : ""
@@ -432,6 +466,12 @@ function bindWallYoutubePlayerTrace(session) {
                         });
                     },
                     onPlaybackQualityChange: function (event) {
+                        if (String(event && event.data || "") !== "small" && String(event && event.data || "") !== "tiny") {
+                            forceLiteYoutubePlaybackQuality(event && event.target);
+                            setTimeout(function () {
+                                forceLiteYoutubePlaybackQuality(event && event.target);
+                            }, 250);
+                        }
                         emitServerClientTrace("wall_youtube_player_quality", {
                             wallFloating: !!session.wallFloating,
                             quality: event && typeof event.data !== "undefined" ? String(event.data) : ""
@@ -8087,6 +8127,10 @@ function closeInlineMediaSession(session, options) {
     var opts = options || {};
     if (!targetSession) {
         return;
+    }
+    if (targetSession.youtubeQualityTimer) {
+        clearInterval(targetSession.youtubeQualityTimer);
+        targetSession.youtubeQualityTimer = null;
     }
     if (targetSession.youtubePlayer && typeof targetSession.youtubePlayer.destroy === "function") {
         try {
