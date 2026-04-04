@@ -8166,6 +8166,14 @@ function isLocalUploadedMediaLink(value) {
     }
     return /(?:^|\/)(?:uploads?|upl)(?:\/|$)/i.test(path) || (!/^https?:\/\//i.test(raw) && /^\/?(?:uploads?|upl)\//i.test(path));
 }
+function isYoutubeLinkCandidate(value) {
+    var raw = String(value || "").trim();
+    return /(?:https?:\/\/)?(?:www\.|m\.)?(?:youtube\.com\/|youtu\.be\/)/i.test(raw);
+}
+function isTikTokLinkCandidate(value) {
+    var raw = String(value || "").trim();
+    return /(?:https?:\/\/)?(?:www\.|m\.|vm\.|vt\.)?tiktok\.com\//i.test(raw);
+}
 function extractLooseYoutubeInfo(value) {
     var raw = String(value || "");
     if (!raw) {
@@ -8410,7 +8418,7 @@ function enhanceMessageMediaLinks(msg) {
             if (mim.match(/image/i)) {
                 button = $("<button class='btn fl fa fa-image'>عرض الصورة</button>");
                 button.on("click", function () {
-                    $("<a href='" + lnk + "' target='_blank'><img style='max-width:240px;max-height:200px; margin-bottom:10px; box-shadow:1px 1px 6px 3px #999;' src='" + lnk + "' class='hand fitimg'></a>").insertAfter(button);
+                    $("<img style='max-width:240px;max-height:200px; margin-bottom:10px; box-shadow:1px 1px 6px 3px #999;' src='" + lnk + "' class='hand fitimg'>").insertAfter(button);
                     button.remove();
                 });
             } else if (mim.match(/video/i)) {
@@ -8446,11 +8454,13 @@ function enhanceMessageMediaLinks(msg) {
                 return;
             }
         }
-        var youtubeInfo = extractYoutubeInfo(lnk) ||
-            extractLooseYoutubeInfo(linkEl.prop("outerHTML")) ||
-            extractLooseYoutubeInfo(linkEl.html()) ||
-            extractLooseYoutubeInfo(lnk) ||
-            extractLooseYoutubeInfo(linkEl.parent().html());
+        var linkText = String(linkEl.text() || "").trim();
+        var youtubeInfo = null;
+        if (isYoutubeLinkCandidate(lnk) || isYoutubeLinkCandidate(linkText)) {
+            youtubeInfo = extractYoutubeInfo(lnk) ||
+                extractLooseYoutubeInfo(linkText) ||
+                extractLooseYoutubeInfo(lnk);
+        }
         if (youtubeInfo && youtubeInfo.id) {
             if (cleanupHost.find('.inline-youtube-card[data-youtube-id="' + youtubeInfo.id + '"]').length) {
                 linkEl.remove();
@@ -8465,11 +8475,12 @@ function enhanceMessageMediaLinks(msg) {
                 return;
             }
         }
-        var tikTokInfo = extractTikTokInfo(lnk) ||
-            extractTikTokInfo(linkEl.prop("outerHTML")) ||
-            extractTikTokInfo(linkEl.html()) ||
-            extractTikTokInfo(lnk) ||
-            extractTikTokInfo(linkEl.parent().html());
+        var tikTokInfo = null;
+        if (isTikTokLinkCandidate(lnk) || isTikTokLinkCandidate(linkText)) {
+            tikTokInfo = extractTikTokInfo(lnk) ||
+                extractTikTokInfo(linkText) ||
+                extractTikTokInfo(lnk);
+        }
         if (tikTokInfo && (tikTokInfo.id || tikTokInfo.url)) {
             var tikTokKey = buildInlineTikTokKey(tikTokInfo);
             if (tikTokKey && cleanupHost.find('.inline-tiktok-card[data-tiktok-key="' + tikTokKey + '"]').length) {
@@ -8487,7 +8498,7 @@ function enhanceMessageMediaLinks(msg) {
         if (mim.match(/image/i)) {
             button = $("<button class='btn fl fa fa-image'>عرض الصوره</button>");
             button.on("click", function () {
-                $("<a href='" + lnk + "' target='_blank'><img style='max-width:240px;max-height:200px; margin-bottom:10px; box-shadow:1px 1px 6px 3px #999;' src='" + lnk + "' class='hand fitimg'></a>").insertAfter(button);
+                $("<img style='max-width:240px;max-height:200px; margin-bottom:10px; box-shadow:1px 1px 6px 3px #999;' src='" + lnk + "' class='hand fitimg'>").insertAfter(button);
                 button.remove();
             });
         } else if (mim.match(/video/i)) {
