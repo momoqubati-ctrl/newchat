@@ -9982,7 +9982,7 @@ body > div.center-block.bg.dad > div > div.break.fl > img {
     #d0 > .ae.active,
     #d0 > .ae.active:hover,
     #d0 > .ae.active:focus {
-        color: inherit !important;
+        color: #fff !important;
         background-color: inherit !important;
         border-bottom-color: inherit !important;
     }
@@ -9990,7 +9990,7 @@ body > div.center-block.bg.dad > div > div.break.fl > img {
     #d0 > .ae.active i,
     #d0 > .ae.active .badge,
     #d0 > .ae.active::after {
-        color: inherit !important;
+        color: #fff !important;
     }
 
     #d0 > .ae .badge {
