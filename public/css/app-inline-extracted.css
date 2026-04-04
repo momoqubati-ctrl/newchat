@@ -2740,6 +2740,7 @@ th, td {
     align-items: center;
     gap: 8px;
     direction: ltr;
+    min-width: 0;
     padding: 12px 14px 8px;
     background: linear-gradient(180deg, rgba(236, 246, 252, 0.9), rgba(248, 250, 252, 0.98));
     border-bottom: 1px solid rgba(148, 163, 184, 0.2);
@@ -2766,6 +2767,8 @@ th, td {
 
 .wall-youtube-dialog__query {
     flex: 1 1 auto;
+    min-width: 0;
+    width: 0;
     height: 46px;
     border: 1px solid rgba(148, 163, 184, 0.34);
     border-radius: 14px;
@@ -2777,11 +2780,11 @@ th, td {
 }
 
 .wall-youtube-dialog__status {
-    min-height: 24px;
-    padding: 0 14px 8px;
-    color: #64748b;
-    font-size: 12px;
-    font-weight: 600;
+    display: none !important;
+    min-height: 0;
+    padding: 0 !important;
+    margin: 0 !important;
+    overflow: hidden;
 }
 
 .wall-youtube-dialog__results {
