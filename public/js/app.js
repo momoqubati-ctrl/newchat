@@ -286,6 +286,25 @@ function emitServerClientTrace(label, payload) {
         });
     } catch (traceErr) {}
 }
+function getWallYoutubeAdaptiveModeKey() {
+    return "wall_youtube_low_bandwidth_mode_v1";
+}
+function hasWallYoutubeAdaptiveLiteMode() {
+    try {
+        return window.localStorage.getItem(getWallYoutubeAdaptiveModeKey()) === "1";
+    } catch (storageErr) {
+        return false;
+    }
+}
+function setWallYoutubeAdaptiveLiteMode(enabled) {
+    try {
+        if (enabled) {
+            window.localStorage.setItem(getWallYoutubeAdaptiveModeKey(), "1");
+        } else {
+            window.localStorage.removeItem(getWallYoutubeAdaptiveModeKey());
+        }
+    } catch (storageErr) {}
+}
 var __youtubeIframeApiReadyPromise = null;
 var __youtubeIframeApiSeq = 0;
 function ensureYouTubeIframeApiReady() {
@@ -395,6 +414,34 @@ function scheduleLiteYoutubeQualityEnforcement(session) {
         }
     }, 1500);
 }
+function applyWallYoutubeLowBandwidthMode(session, reason) {
+    if (!session || !session.wallFloating || session.kind !== "youtube") {
+        return;
+    }
+    if (session.lowBandwidthMode) {
+        return;
+    }
+    session.lowBandwidthMode = true;
+    setWallYoutubeAdaptiveLiteMode(true);
+    if (session.hostEl) {
+        $(session.hostEl).addClass("is-low-bandwidth");
+    }
+    if (session.mediaEl) {
+        try {
+            session.mediaEl.style.height = "124px";
+            session.mediaEl.height = "124";
+        } catch (mediaResizeErr) {}
+    }
+    if (session.youtubePlayer && typeof session.youtubePlayer.setSize === "function") {
+        try {
+            session.youtubePlayer.setSize(220, 124);
+        } catch (playerSizeErr) {}
+    }
+    emitServerClientTrace("wall_youtube_low_bandwidth_mode", {
+        wallFloating: !!session.wallFloating,
+        reason: String(reason || "buffering")
+    });
+}
 function ensureYoutubeEmbedApiParams(url) {
     var raw = String(url || "").trim();
     var parsed;
@@ -446,6 +493,15 @@ function bindWallYoutubePlayerTrace(session) {
                         var player = event && event.target;
                         var stateLabel = getYoutubeTraceStateLabel(event && event.data);
                         forceLiteYoutubePlaybackQuality(player);
+                        if (stateLabel === "buffering") {
+                            session.bufferingMarks = (session.bufferingMarks || []).filter(function (ts) {
+                                return (Date.now() - ts) < 45000;
+                            });
+                            session.bufferingMarks.push(Date.now());
+                            if (session.bufferingMarks.length >= 2) {
+                                applyWallYoutubeLowBandwidthMode(session, "repeated_buffering");
+                            }
+                        }
                         if (session.lastYoutubeState === stateLabel) {
                             return;
                         }
@@ -8220,10 +8276,15 @@ function mountManagedInlineMedia(triggerEl, mediaEl, kind) {
         wallFloating: wallFloating,
         kind: kind,
         triggerInsideWall: trigger.closest("#wall").length > 0,
-        lastTypingState: false
+        lastTypingState: false,
+        lowBandwidthMode: false,
+        bufferingMarks: []
     };
     built.shell.data("inlineMediaSession", session);
     __activeInlineMediaSession = session;
+    if (session.kind === "youtube" && session.wallFloating && hasWallYoutubeAdaptiveLiteMode()) {
+        applyWallYoutubeLowBandwidthMode(session, "remembered_device");
+    }
     setWallInlineMediaRendering(trigger.closest("#wall").length > 0);
     if (session.kind === "youtube" && session.triggerInsideWall) {
         emitServerClientTrace("wall_youtube_player_open", {
