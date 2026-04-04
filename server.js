@@ -4393,97 +4393,153 @@ function pickYoutubeShortsDiscoveryQuery(seed) {
     return YOUTUBE_SHORTS_DISCOVERY_TERMS[index];
 }
 
+function normalizeYoutubeExcludedIds(input) {
+    if (!Array.isArray(input)) {
+        return [];
+    }
+    var seen = Object.create(null);
+    var result = [];
+    input.forEach(function (value) {
+        var safeId = String(value || "").trim().replace(/[^\w-]/g, "");
+        if (!safeId || seen[safeId]) {
+            return;
+        }
+        seen[safeId] = true;
+        result.push(safeId);
+    });
+    return result.slice(-120);
+}
+
 const search = async function (query, nb, options) {
     var opts = options && typeof options === "object" ? options : {};
     var safeMode = normalizeYoutubeSearchMode(opts.mode);
     var safeQuery = String(query || "").trim();
     var max = Math.max(1, Math.min(12, parseInt(nb, 10) || 3));
-    if (!safeQuery && safeMode === "shorts") {
-        safeQuery = pickYoutubeShortsDiscoveryQuery(opts.seed);
+    var excludedIds = normalizeYoutubeExcludedIds(opts.excludeIds);
+    var excludedMap = Object.create(null);
+    var batchLimit = Math.max(max, Math.min(24, max + excludedIds.length));
+    excludedIds.forEach(function (id) {
+        excludedMap[id] = true;
+    });
+
+    async function fetchYoutubeResultsOnce(rawQuery, limit) {
+        var requestQuery = String(rawQuery || "").trim();
+        if (!requestQuery) {
+            return [];
+        }
+        if (safeMode === "shorts" && !/(^|\s)shorts(\s|$)/i.test(requestQuery) && !/شورت|قصير/.test(requestQuery)) {
+            requestQuery += " shorts";
+        }
+        if (YOUTUBE_DATA_API_KEY) {
+            try {
+                var apiUrl = "https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&maxResults=" + limit + "&q=" + encodeURIComponent(requestQuery) + "&key=" + encodeURIComponent(YOUTUBE_DATA_API_KEY);
+                if (safeMode === "shorts") {
+                    apiUrl += "&videoDuration=short";
+                }
+                var apiRes = await fetch(apiUrl);
+                if (apiRes.ok) {
+                    var apiBody = await apiRes.json();
+                    var items = Array.isArray(apiBody && apiBody.items) ? apiBody.items : [];
+                    var mapped = items.map(function (item) {
+                        var videoId = String(item && item.id && item.id.videoId || "").trim();
+                        if (!videoId) {
+                            return null;
+                        }
+                        var snippet = item && item.snippet ? item.snippet : {};
+                        var thumbnails = snippet.thumbnails || {};
+                        return {
+                            id: videoId,
+                            title: String(snippet.title || "").trim(),
+                            time: "",
+                            link: safeMode === "shorts" ? ("https://www.youtube.com/shorts/" + videoId) : ("https://www.youtube.com/watch?v=" + videoId),
+                            isShort: safeMode === "shorts",
+                            mode: safeMode,
+                            thumbnail: (thumbnails.medium && thumbnails.medium.url) || (thumbnails.high && thumbnails.high.url) || (thumbnails.default && thumbnails.default.url) || ("https://i.ytimg.com/vi/" + videoId + "/hqdefault.jpg")
+                        };
+                    }).filter(Boolean);
+                    if (mapped.length) {
+                        return mapped;
+                    }
+                }
+            } catch (error) {}
+        }
+        var url = "https://www.youtube.com/results?search_query=" + encodeURIComponent(requestQuery);
+        return fetch(url)
+            .then(function (res) { return res.text(); })
+            .then(function (body) {
+                var val1 = body.search('itemSectionRenderer');
+                var val2 = body.search('},{\"continuationItemRenderer');
+                if (val1 === -1 || val2 === -1 || val2 <= val1) {
+                    return [];
+                }
+                body = body.slice(val1, val2);
+                body = "{\"" + body + "}";
+                try {
+                    body = JSON.parse(body);
+                } catch (error) {
+                    return [];
+                }
+                var c = 0;
+                var i = 0;
+                var result = [];
+                while (c < limit && body.itemSectionRenderer && Array.isArray(body.itemSectionRenderer.contents) && i < body.itemSectionRenderer.contents.length) {
+                    if (body.itemSectionRenderer.contents[i] && body.itemSectionRenderer.contents[i].videoRenderer) {
+                        result.push({
+                            id: body.itemSectionRenderer.contents[i].videoRenderer.videoId,
+                            title: body.itemSectionRenderer.contents[i].videoRenderer.title && body.itemSectionRenderer.contents[i].videoRenderer.title.runs && body.itemSectionRenderer.contents[i].videoRenderer.title.runs[0] ? body.itemSectionRenderer.contents[i].videoRenderer.title.runs[0].text : "",
+                            time: body.itemSectionRenderer.contents[i].videoRenderer.lengthText && body.itemSectionRenderer.contents[i].videoRenderer.lengthText.simpleText ? body.itemSectionRenderer.contents[i].videoRenderer.lengthText.simpleText : "",
+                            link: safeMode === "shorts" ? ("https://www.youtube.com/shorts/" + body.itemSectionRenderer.contents[i].videoRenderer.videoId) : ("https://www.youtube.com/watch?v=" + body.itemSectionRenderer.contents[i].videoRenderer.videoId),
+                            isShort: safeMode === "shorts",
+                            mode: safeMode,
+                            thumbnail: "https://i.ytimg.com/vi/" + body.itemSectionRenderer.contents[i].videoRenderer.videoId + "/hqdefault.jpg"
+                        });
+                        i++;
+                        c++;
+                    } else {
+                        i++;
+                    }
+                }
+                return result;
+            })
+            .catch(function () {
+                return [];
+            });
     }
-    if (!safeQuery) {
+
+    var candidateQueries = [];
+    if (safeQuery) {
+        candidateQueries.push(safeQuery);
+    } else if (safeMode === "shorts") {
+        var numericSeed = parseInt(opts.seed, 10);
+        var termsLength = YOUTUBE_SHORTS_DISCOVERY_TERMS.length || 1;
+        if (!isFinite(numericSeed)) {
+            numericSeed = Date.now();
+        }
+        for (var termOffset = 0; termOffset < termsLength; termOffset++) {
+            candidateQueries.push(YOUTUBE_SHORTS_DISCOVERY_TERMS[(Math.abs(numericSeed) + termOffset) % termsLength]);
+        }
+    }
+    if (!candidateQueries.length) {
         return [];
     }
-    var requestQuery = safeQuery;
-    if (safeMode === "shorts" && !/(^|\s)shorts(\s|$)/i.test(requestQuery) && !/شورت|قصير/.test(requestQuery)) {
-        requestQuery += " shorts";
-    }
-    if (YOUTUBE_DATA_API_KEY) {
-        try {
-            var apiUrl = "https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&maxResults=" + max + "&q=" + encodeURIComponent(requestQuery) + "&key=" + encodeURIComponent(YOUTUBE_DATA_API_KEY);
-            if (safeMode === "shorts") {
-                apiUrl += "&videoDuration=short";
+
+    var merged = [];
+    var mergedMap = Object.create(null);
+    for (var queryIndex = 0; queryIndex < candidateQueries.length; queryIndex++) {
+        var batch = await fetchYoutubeResultsOnce(candidateQueries[queryIndex], batchLimit);
+        batch.forEach(function (item) {
+            var videoId = String(item && item.id || "").trim();
+            if (!videoId || excludedMap[videoId] || mergedMap[videoId]) {
+                return;
             }
-            var apiRes = await fetch(apiUrl);
-            if (apiRes.ok) {
-                var apiBody = await apiRes.json();
-                var items = Array.isArray(apiBody && apiBody.items) ? apiBody.items : [];
-                var mapped = items.map(function (item) {
-                    var videoId = String(item && item.id && item.id.videoId || "").trim();
-                    if (!videoId) {
-                        return null;
-                    }
-                    var snippet = item && item.snippet ? item.snippet : {};
-                    var thumbnails = snippet.thumbnails || {};
-                    return {
-                        id: videoId,
-                        title: String(snippet.title || "").trim(),
-                        time: "",
-                        link: safeMode === "shorts" ? ("https://www.youtube.com/shorts/" + videoId) : ("https://www.youtube.com/watch?v=" + videoId),
-                        isShort: safeMode === "shorts",
-                        mode: safeMode,
-                        thumbnail: (thumbnails.medium && thumbnails.medium.url) || (thumbnails.high && thumbnails.high.url) || (thumbnails.default && thumbnails.default.url) || ("https://i.ytimg.com/vi/" + videoId + "/hqdefault.jpg")
-                    };
-                }).filter(Boolean);
-                if (mapped.length) {
-                    return mapped;
-                }
-            }
-        } catch (error) {}
-    }
-    let url = "https://www.youtube.com/results?search_query=" + encodeURIComponent(requestQuery);
-    return fetch(url)
-        .then(res => res.text())
-        .then(body => {
-            let val1 = body.search('itemSectionRenderer');
-            let val2 = body.search('},{\"continuationItemRenderer');
-            if (val1 === -1 || val2 === -1 || val2 <= val1) {
-                return [];
-            }
-            body = body.slice(val1, val2);
-            body = "{\"" + body + "}";
-            try {
-                body = JSON.parse(body);
-            } catch (error) {
-                return [];
-            }
-            let c = 0;
-            let i = 0;
-            var result = [];
-            while (c < max && body.itemSectionRenderer && Array.isArray(body.itemSectionRenderer.contents) && i < body.itemSectionRenderer.contents.length) {
-                if (body.itemSectionRenderer.contents[i] && body.itemSectionRenderer.contents[i].videoRenderer) {
-                    var res =
-                    {
-                        id: body.itemSectionRenderer.contents[i].videoRenderer.videoId,
-                        title: body.itemSectionRenderer.contents[i].videoRenderer.title && body.itemSectionRenderer.contents[i].videoRenderer.title.runs && body.itemSectionRenderer.contents[i].videoRenderer.title.runs[0] ? body.itemSectionRenderer.contents[i].videoRenderer.title.runs[0].text : "",
-                        time: body.itemSectionRenderer.contents[i].videoRenderer.lengthText && body.itemSectionRenderer.contents[i].videoRenderer.lengthText.simpleText ? body.itemSectionRenderer.contents[i].videoRenderer.lengthText.simpleText : "",
-                        link: safeMode === "shorts" ? ("https://www.youtube.com/shorts/" + body.itemSectionRenderer.contents[i].videoRenderer.videoId) : ("https://www.youtube.com/watch?v=" + body.itemSectionRenderer.contents[i].videoRenderer.videoId),
-                        isShort: safeMode === "shorts",
-                        mode: safeMode,
-                        thumbnail: "https://i.ytimg.com/vi/" + body.itemSectionRenderer.contents[i].videoRenderer.videoId + "/hqdefault.jpg"
-                    };
-                    result.push(res);
-                    i++;
-                    c++;
-                } else {
-                    i++;
-                }
-            }
-            return result;
-        })
-        .catch(function () {
-            return [];
+            mergedMap[videoId] = true;
+            merged.push(item);
         });
+        if (merged.length >= max) {
+            break;
+        }
+    }
+    return merged.slice(0, max);
 };
 
 function extractTikTokVideoMetaFromUrl(input) {
@@ -21591,7 +21647,8 @@ io.on("connection", function (socket) {
             if (youtubeSearchText.trim() || youtubeSearchMode === "shorts") {
                 search(youtubeSearchText, youtubeSearchCount, {
                     mode: youtubeSearchMode,
-                    seed: data.data['nonce']
+                    seed: data.data['nonce'],
+                    excludeIds: data.data['excludeIds']
                 }).then(function (result) {
                     socket.emit("msg", {
                         cmd: "youtube_search_results",

@@ -10348,7 +10348,7 @@ function ensureAppSendWallLoaded() {
             return;
         }
         var script = document.createElement("script");
-        script.src = "/js/app-send-wall.js?z5-wall-tiktok-dialog";
+        script.src = "/js/app-send-wall.js?z6-wall-shorts-fresh-feed";
         script.async = true;
         script.defer = true;
         script.setAttribute("data-app-send-wall", "1");

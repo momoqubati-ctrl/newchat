@@ -17,7 +17,8 @@ var wallYoutubeDialogState = {
     lastShortsNavAt: 0,
     shortsLoadMode: "replace",
     pendingShortsStep: 0,
-    shortsBatchSize: 12
+    shortsBatchSize: 12,
+    seenShortIds: []
 };
 var wallTikTokDialogState = {
     selected: null,
@@ -46,6 +47,30 @@ function extractWallYoutubeVideoId(value) {
     }
     var match = raw.match(/(?:youtu\.be\/|youtube\.com\/(?:shorts\/|embed\/|live\/|watch\?(?:[^\s"'<>]*?&)?v=))([A-Za-z0-9_-]{11})/i);
     return match && match[1] ? match[1] : "";
+}
+
+function rememberWallYoutubeShortIds(items) {
+    var nextSeen = Array.isArray(wallYoutubeDialogState.seenShortIds) ? wallYoutubeDialogState.seenShortIds.slice() : [];
+    var seenMap = Object.create(null);
+    nextSeen.forEach(function (id) {
+        var safeId = String(id || "").trim();
+        if (safeId) {
+            seenMap[safeId] = true;
+        }
+    });
+    if (!Array.isArray(items)) {
+        wallYoutubeDialogState.seenShortIds = nextSeen.slice(-72);
+        return;
+    }
+    items.forEach(function (item) {
+        var videoId = extractWallYoutubeVideoId(item && (item.link || item.id || ""));
+        if (!videoId || seenMap[videoId]) {
+            return;
+        }
+        seenMap[videoId] = true;
+        nextSeen.push(videoId);
+    });
+    wallYoutubeDialogState.seenShortIds = nextSeen.slice(-72);
 }
 
 function buildWallYoutubeCanonicalLink(item) {
@@ -232,7 +257,7 @@ function setWallYoutubeDialogTab(tab, options) {
         keepSelection: true,
         preserveStatus: !!opts.preserveStatus
     });
-    if (safeTab === "shorts" && !getWallYoutubeResultsForTab("shorts").length && !wallYoutubeDialogState.loading) {
+    if (safeTab === "shorts" && !wallYoutubeDialogState.loading) {
         loadWallYoutubeShortsFeed();
         return;
     }
@@ -437,6 +462,9 @@ function renderWallYoutubeSearchResults(results) {
         return;
     }
     dialog.find(".wall-youtube-dialog__status").text("اختر مقطعًا من النتائج التالية:");
+    if (tab === "shorts") {
+        rememberWallYoutubeShortIds(wallYoutubeDialogState.results);
+    }
     wallYoutubeDialogState.results.forEach(function (item, index) {
         var card = $('<button type="button" class="wall-youtube-result-card"></button>');
         card.attr("data-index", String(index));
@@ -660,7 +688,8 @@ function loadWallYoutubeShortsFeed(options) {
         search: "",
         mode: "shorts",
         nonce: wallYoutubeDialogState.shortsFeedNonce,
-        count: wallYoutubeDialogState.shortsBatchSize
+        count: wallYoutubeDialogState.shortsBatchSize,
+        excludeIds: wallYoutubeDialogState.seenShortIds.slice(-72)
     });
 }
 
