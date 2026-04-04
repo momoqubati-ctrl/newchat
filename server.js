@@ -4395,21 +4395,23 @@ function pickYoutubeShortsDiscoveryQuery(seed) {
     return YOUTUBE_SHORTS_DISCOVERY_TERMS[index];
 }
 
-function normalizeYoutubeExcludedIds(input) {
-    if (!Array.isArray(input)) {
-        return [];
+function shuffleYoutubeResults(items, seed) {
+    var list = Array.isArray(items) ? items.slice() : [];
+    var numericSeed = parseInt(seed, 10);
+    if (!isFinite(numericSeed)) {
+        numericSeed = Date.now();
     }
-    var seen = Object.create(null);
-    var result = [];
-    input.forEach(function (value) {
-        var safeId = String(value || "").trim().replace(/[^\w-]/g, "");
-        if (!safeId || seen[safeId]) {
-            return;
-        }
-        seen[safeId] = true;
-        result.push(safeId);
-    });
-    return result.slice(-120);
+    function nextRandom() {
+        numericSeed = (numericSeed * 1664525 + 1013904223) % 4294967296;
+        return numericSeed / 4294967296;
+    }
+    for (var i = list.length - 1; i > 0; i--) {
+        var j = Math.floor(nextRandom() * (i + 1));
+        var temp = list[i];
+        list[i] = list[j];
+        list[j] = temp;
+    }
+    return list;
 }
 
 const search = async function (query, nb, options) {
@@ -4418,12 +4420,7 @@ const search = async function (query, nb, options) {
     var safeQuery = String(query || "").trim();
     var max = Math.max(1, Math.min(12, parseInt(nb, 10) || 3));
     var preferArabicDiscovery = safeMode === "shorts" && !safeQuery;
-    var excludedIds = normalizeYoutubeExcludedIds(opts.excludeIds);
-    var excludedMap = Object.create(null);
-    var batchLimit = Math.max(max, Math.min(24, max + excludedIds.length));
-    excludedIds.forEach(function (id) {
-        excludedMap[id] = true;
-    });
+    var batchLimit = Math.max(max, 24);
 
     async function fetchYoutubeResultsOnce(rawQuery, limit) {
         var requestQuery = String(rawQuery || "").trim();
@@ -4538,15 +4535,18 @@ const search = async function (query, nb, options) {
         var batch = await fetchYoutubeResultsOnce(candidateQueries[queryIndex], batchLimit);
         batch.forEach(function (item) {
             var videoId = String(item && item.id || "").trim();
-            if (!videoId || excludedMap[videoId] || mergedMap[videoId]) {
+            if (!videoId || mergedMap[videoId]) {
                 return;
             }
             mergedMap[videoId] = true;
             merged.push(item);
         });
-        if (merged.length >= max) {
+        if (merged.length >= batchLimit) {
             break;
         }
+    }
+    if (safeMode === "shorts" && !safeQuery) {
+        merged = shuffleYoutubeResults(merged, opts.seed);
     }
     return merged.slice(0, max);
 };
@@ -21656,8 +21656,7 @@ io.on("connection", function (socket) {
             if (youtubeSearchText.trim() || youtubeSearchMode === "shorts") {
                 search(youtubeSearchText, youtubeSearchCount, {
                     mode: youtubeSearchMode,
-                    seed: data.data['nonce'],
-                    excludeIds: data.data['excludeIds']
+                    seed: data.data['nonce']
                 }).then(function (result) {
                     socket.emit("msg", {
                         cmd: "youtube_search_results",
@@ -21709,6 +21708,25 @@ io.on("connection", function (socket) {
                     }
                 });
             });
+        } else if (data.cmd == "client_trace") {
+            if (typeof data.data != "object") {
+                return;
+            }
+            try {
+                var traceLabel = String(data.data.label || "").trim().slice(0, 80);
+                var tracePayload = data.data.payload && typeof data.data.payload === "object" ? data.data.payload : {};
+                var traceUser = (typeof UserInfo === "object" && UserInfo && UserInfo[socket.id]) ? UserInfo[socket.id] : null;
+                console.log("[CLIENT_TRACE]", JSON.stringify({
+                    label: traceLabel || "unknown",
+                    socketId: socket.id,
+                    uid: traceUser && traceUser.uid ? String(traceUser.uid) : "",
+                    username: traceUser && (traceUser.u || traceUser.username) ? String(traceUser.u || traceUser.username) : "",
+                    room: traceUser && traceUser.room ? String(traceUser.room) : "",
+                    payload: tracePayload
+                }));
+            } catch (clientTraceErr) {
+                console.log("[CLIENT_TRACE] failed:", clientTraceErr && clientTraceErr.message ? clientTraceErr.message : clientTraceErr);
+            }
         } else if (data.cmd == "reg") {
             if (typeof data.data != "object") {
                 return;

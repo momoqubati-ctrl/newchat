@@ -262,6 +262,30 @@ function appTrace() {
         }
     } catch (e) {}
 }
+function getClientTraceViewportMeta() {
+    var vv = window.visualViewport || null;
+    return {
+        iw: Math.round(window.innerWidth || 0),
+        ih: Math.round(window.innerHeight || 0),
+        vw: vv && vv.width ? Math.round(vv.width) : null,
+        vh: vv && vv.height ? Math.round(vv.height) : null,
+        scale: vv && vv.scale ? Number(vv.scale) : null
+    };
+}
+function emitServerClientTrace(label, payload) {
+    try {
+        if (typeof send !== "function") {
+            return;
+        }
+        send("client_trace", {
+            label: String(label || "").slice(0, 80),
+            payload: Object.assign({
+                href: String(location && location.href || ""),
+                ua: String(navigator && navigator.userAgent || "").slice(0, 180)
+            }, getClientTraceViewportMeta(), payload || {})
+        });
+    } catch (traceErr) {}
+}
 
 function setSettingsToggleState(target, enabled) {
     var toggle = target && target.jquery ? target : $(target);
@@ -7855,6 +7879,7 @@ function bindRoomNewMessagesUi() {
 window.__appCaptureRoomFeedScrollState = captureRoomFeedScrollState;
 window.__appScrollRoomFeedToLatest = scrollRoomFeedToLatest;
 var __activeInlineMediaSession = null;
+var __lastWallFloatingViewportTraceAt = 0;
 function setWallInlineMediaRendering(active) {
     var wall = $("#wall");
     if (!wall.length) {
@@ -7883,6 +7908,13 @@ function syncWallFloatingMediaTypingState() {
     var typing = isWallInputFocused();
     if (session && session.wallFloating && session.hostEl) {
         $(session.hostEl).toggleClass("is-typing", typing);
+        if (session.kind === "youtube" && session.lastTypingState !== typing) {
+            session.lastTypingState = typing;
+            emitServerClientTrace("wall_youtube_typing_state", {
+                typing: !!typing,
+                wallFloating: true
+            });
+        }
     }
     $("#wall").toggleClass("wall-inline-media-typing", !!(session && session.wallFloating && typing));
 }
@@ -7917,6 +7949,12 @@ function closeInlineMediaSession(session, options) {
     }
     if (__activeInlineMediaSession === targetSession) {
         __activeInlineMediaSession = null;
+    }
+    if (targetSession && targetSession.kind === "youtube" && targetSession.triggerInsideWall) {
+        emitServerClientTrace("wall_youtube_player_close", {
+            wallFloating: !!targetSession.wallFloating,
+            typing: !!targetSession.lastTypingState
+        });
     }
     setWallInlineMediaRendering(false);
     syncWallFloatingMediaTypingState();
@@ -7966,16 +8004,57 @@ function mountManagedInlineMedia(triggerEl, mediaEl, kind) {
         triggerEl: trigger[0],
         hostEl: built.shell[0],
         mediaEl: mediaEl,
-        wallFloating: wallFloating
+        wallFloating: wallFloating,
+        kind: kind,
+        triggerInsideWall: trigger.closest("#wall").length > 0,
+        lastTypingState: false
     };
     built.shell.data("inlineMediaSession", session);
     __activeInlineMediaSession = session;
     setWallInlineMediaRendering(trigger.closest("#wall").length > 0);
+    if (session.kind === "youtube" && session.triggerInsideWall) {
+        emitServerClientTrace("wall_youtube_player_open", {
+            wallFloating: !!session.wallFloating,
+            triggerTag: String((trigger[0] && trigger[0].tagName) || "").toLowerCase()
+        });
+    }
     syncWallFloatingMediaTypingState();
 }
 $(document).on("focusin focusout", "#wall input, #wall textarea", function () {
     setTimeout(syncWallFloatingMediaTypingState, 0);
 });
+$(window).on("resize", function () {
+    var session = __activeInlineMediaSession;
+    var now = Date.now();
+    if (!session || session.kind !== "youtube" || !session.wallFloating) {
+        return;
+    }
+    if ((now - __lastWallFloatingViewportTraceAt) < 700) {
+        return;
+    }
+    __lastWallFloatingViewportTraceAt = now;
+    emitServerClientTrace("wall_youtube_window_resize", {
+        wallFloating: true,
+        typing: !!session.lastTypingState
+    });
+});
+if (window.visualViewport && typeof window.visualViewport.addEventListener === "function") {
+    window.visualViewport.addEventListener("resize", function () {
+        var session = __activeInlineMediaSession;
+        var now = Date.now();
+        if (!session || session.kind !== "youtube" || !session.wallFloating) {
+            return;
+        }
+        if ((now - __lastWallFloatingViewportTraceAt) < 700) {
+            return;
+        }
+        __lastWallFloatingViewportTraceAt = now;
+        emitServerClientTrace("wall_youtube_viewport_resize", {
+            wallFloating: true,
+            typing: !!session.lastTypingState
+        });
+    });
+}
 function ytube(lnk, e) {
     var iframe = document.createElement("iframe");
     iframe.width = "95%";
@@ -7987,6 +8066,16 @@ function ytube(lnk, e) {
     iframe.allowFullscreen = true;
     iframe.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen";
     iframe.referrerPolicy = "strict-origin-when-cross-origin";
+    iframe.addEventListener("load", function () {
+        emitServerClientTrace("wall_youtube_iframe_load", {
+            src: String(lnk || "").slice(0, 220)
+        });
+    });
+    iframe.addEventListener("error", function () {
+        emitServerClientTrace("wall_youtube_iframe_error", {
+            src: String(lnk || "").slice(0, 220)
+        });
+    });
     mountManagedInlineMedia(e, iframe, "youtube");
 }
 function shouldPreferLiteYoutubeEmbed() {
