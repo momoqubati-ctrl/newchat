@@ -2599,10 +2599,17 @@ th, td {
 
 #wall {
     position: relative;
-    display: flex;
     flex-direction: column;
     min-height: 0;
     overflow: hidden;
+}
+
+#wall.tab-pane {
+    display: none;
+}
+
+#wall.tab-pane.active {
+    display: flex !important;
 }
 
 #wall > .wall-top-panels,
