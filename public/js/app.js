@@ -3373,6 +3373,16 @@ function openWallYoutubeSearchDialog() {
     });
     return false;
 }
+function openWallTikTokDialog() {
+    ensureAppSendWallLoaded().then(function () {
+        if (typeof window.__openWallTikTokSearchDeferredLoader === "function") {
+            window.__openWallTikTokSearchDeferredLoader();
+        }
+    }).catch(function (err) {
+        appTrace("wall-tiktok:error", err && err.message ? err.message : String(err || ""), "error");
+    });
+    return false;
+}
 function checkTopWall() {
     ensureAppSocialLoaded().then(function () {
         if (checkTopWall !== window.__checkTopWallDeferredLoader) {
@@ -10307,7 +10317,7 @@ function ensureAppSendWallLoaded() {
             return;
         }
         var script = document.createElement("script");
-        script.src = "/js/app-send-wall.js?z4-wall-inline-tiktok-resolve-open";
+        script.src = "/js/app-send-wall.js?z5-wall-tiktok-dialog";
         script.async = true;
         script.defer = true;
         script.setAttribute("data-app-send-wall", "1");

@@ -19,6 +19,13 @@ var wallYoutubeDialogState = {
     pendingShortsStep: 0,
     shortsBatchSize: 12
 };
+var wallTikTokDialogState = {
+    selected: null,
+    results: [],
+    loading: false,
+    pendingRequestId: "",
+    resolveSeq: 0
+};
 
 function normalizeWallYoutubeTab(tab) {
     var safeTab = String(tab || "").trim().toLowerCase();
@@ -726,6 +733,485 @@ function handleWallYoutubeSearchResults(results) {
     });
 }
 
+function extractWallTikTokInfo(value) {
+    if (typeof extractTikTokInfo === "function") {
+        return extractTikTokInfo(value);
+    }
+    var raw = String(value || "").trim();
+    if (!raw) {
+        return null;
+    }
+    var match = raw.match(/((?:https?:\/\/)?(?:www\.|m\.|vm\.|vt\.)?tiktok\.com\/[^\s]+)/i);
+    if (!match || !match[1]) {
+        return null;
+    }
+    var normalizedUrl = String(match[1] || "").trim().replace(/[)\],.!?]+$/g, "");
+    if (normalizedUrl && !/^https?:\/\//i.test(normalizedUrl)) {
+        normalizedUrl = "https://" + normalizedUrl.replace(/^\/+/, "");
+    }
+    var idMatch = normalizedUrl.match(/tiktok\.com\/(?:@[^\/]+\/video\/|v\/|embed\/v2\/)(\d{8,24})/i);
+    return {
+        raw: raw,
+        url: normalizedUrl,
+        id: idMatch && idMatch[1] ? idMatch[1] : "",
+        matchedText: normalizedUrl,
+        handle: "",
+        host: "",
+        isShortLink: /(?:vm|vt)\.tiktok\.com\//i.test(normalizedUrl)
+    };
+}
+
+function buildWallTikTokEmbedUrl(videoInfo) {
+    if (typeof buildTikTokEmbedUrl === "function") {
+        return buildTikTokEmbedUrl(videoInfo);
+    }
+    if (!videoInfo || !videoInfo.id) {
+        return "";
+    }
+    return "https://www.tiktok.com/embed/v2/" + videoInfo.id;
+}
+
+function buildWallTikTokResultKey(videoInfo) {
+    var info = videoInfo || {};
+    if (info.id) {
+        return "id-" + String(info.id);
+    }
+    return "url-" + String(info.url || "")
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-+|-+$/g, "")
+        .slice(0, 120);
+}
+
+function buildWallTikTokCanonicalLink(videoInfo) {
+    var safeInfo = videoInfo || {};
+    var safeUrl = String(safeInfo.url || safeInfo.link || "").trim();
+    if (safeUrl) {
+        if (!/^https?:\/\//i.test(safeUrl)) {
+            safeUrl = "https://" + safeUrl.replace(/^\/+/, "");
+        }
+        return safeUrl;
+    }
+    if (safeInfo.id) {
+        if (safeInfo.handle) {
+            return "https://www.tiktok.com/" + String(safeInfo.handle).replace(/^@?/, "@") + "/video/" + safeInfo.id;
+        }
+        return "https://www.tiktok.com/embed/v2/" + safeInfo.id;
+    }
+    return "";
+}
+
+function getWallTikTokTitle(videoInfo) {
+    var info = videoInfo || {};
+    var handleText = String(info.handle || "").trim();
+    if (handleText) {
+        return handleText + " / TikTok";
+    }
+    if (info.id) {
+        return "مقطع TikTok #" + String(info.id).slice(-6);
+    }
+    if (info.isShortLink) {
+        return "رابط TikTok مختصر";
+    }
+    return "مقطع TikTok";
+}
+
+function getWallTikTokSummary(videoInfo) {
+    var link = buildWallTikTokCanonicalLink(videoInfo);
+    if (!link) {
+        return "اختر المقطع ثم أرسله إلى الحائط.";
+    }
+    return link.replace(/^https?:\/\//i, "");
+}
+
+function collectWallTikTokDialogResults() {
+    var results = [];
+    var seen = Object.create(null);
+    function appendCandidate(value) {
+        var info = extractWallTikTokInfo(value);
+        var key;
+        if (!info) {
+            return;
+        }
+        info.url = buildWallTikTokCanonicalLink(info);
+        key = buildWallTikTokResultKey(info);
+        if (!key || seen[key]) {
+            return;
+        }
+        seen[key] = true;
+        results.push(info);
+    }
+    $("#d2bc .u-msg").each(function () {
+        appendCandidate($(this).html());
+        appendCandidate($(this).text());
+    });
+    $("#d2bc a[href*='tiktok.com']").each(function () {
+        appendCandidate($(this).attr("href"));
+    });
+    return results;
+}
+
+function ensureWallTikTokDialog() {
+    var dialog = $("#wall-tiktok-dialog");
+    if (dialog.length) {
+        return dialog;
+    }
+    dialog = $(
+        '<div id="wall-tiktok-dialog" class="wall-youtube-dialog wall-tiktok-dialog" style="display:none;">' +
+            '<div class="wall-youtube-dialog__panel">' +
+                '<div class="wall-youtube-dialog__head">' +
+                    '<span class="wall-youtube-dialog__title"><i class="fa fa-music"></i> TikTok</span>' +
+                    '<button type="button" class="wall-youtube-dialog__close">×</button>' +
+                '</div>' +
+                '<div class="wall-youtube-dialog__search">' +
+                    '<button type="button" class="wall-youtube-dialog__search-btn wall-tiktok-dialog__search-btn"><span>معاينة</span><i class="fa fa-play"></i></button>' +
+                    '<input type="text" class="wall-youtube-dialog__query wall-tiktok-dialog__query" placeholder="الصق رابط TikTok هنا" />' +
+                '</div>' +
+                '<div class="wall-youtube-dialog__status"></div>' +
+                '<div class="wall-youtube-dialog__viewer wall-tiktok-dialog__viewer"></div>' +
+                '<div class="wall-youtube-dialog__results wall-tiktok-dialog__results"></div>' +
+                '<div class="wall-youtube-dialog__composer">' +
+                    '<textarea class="wall-youtube-dialog__message wall-tiktok-dialog__message" placeholder="اكتب نص الرسالة مع المقطع..."></textarea>' +
+                    '<div class="wall-youtube-dialog__selected wall-tiktok-dialog__selected"></div>' +
+                    '<div class="wall-youtube-dialog__actions">' +
+                        '<button type="button" class="wall-youtube-dialog__cancel btn btn-default">إلغاء</button>' +
+                        '<button type="button" class="wall-youtube-dialog__send btn btn-danger" disabled>إرسال المقطع</button>' +
+                    '</div>' +
+                '</div>' +
+            '</div>' +
+        '</div>'
+    );
+    $("#wall").append(dialog);
+    dialog.on("click", function (ev) {
+        if ($(ev.target).is("#wall-tiktok-dialog")) {
+            closeWallTikTokDialog();
+        }
+    });
+    dialog.find(".wall-youtube-dialog__close, .wall-youtube-dialog__cancel").on("click", function () {
+        closeWallTikTokDialog();
+    });
+    dialog.find(".wall-youtube-dialog__search-btn").on("click", function () {
+        previewWallTikTokFromInput();
+    });
+    dialog.find(".wall-youtube-dialog__query").on("keydown", function (ev) {
+        if (ev.key === "Enter") {
+            ev.preventDefault();
+            previewWallTikTokFromInput();
+        }
+    });
+    dialog.find(".wall-youtube-dialog__message").on("input", function () {
+        $(".tboxbc").val($(this).val());
+    });
+    dialog.on("click", ".wall-tiktok-result-card", function (ev) {
+        if ($(ev.target).closest(".wall-youtube-result-card__actions").length) {
+            return;
+        }
+        var index = parseInt($(this).attr("data-index"), 10);
+        if (isFinite(index)) {
+            selectWallTikTokResultByIndex(index);
+        }
+    });
+    dialog.on("click", ".wall-tiktok-result-card__choose", function (ev) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        var index = parseInt($(this).closest(".wall-tiktok-result-card").attr("data-index"), 10);
+        if (isFinite(index)) {
+            selectWallTikTokResultByIndex(index);
+        }
+    });
+    dialog.on("click", ".wall-tiktok-result-card__send", function (ev) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        var index = parseInt($(this).closest(".wall-tiktok-result-card").attr("data-index"), 10);
+        if (isFinite(index)) {
+            selectWallTikTokResultByIndex(index);
+            sendSelectedWallTikTokResult();
+        }
+    });
+    dialog.find(".wall-youtube-dialog__send").on("click", function () {
+        sendSelectedWallTikTokResult();
+    });
+    return dialog;
+}
+
+function getWallTikTokDialog() {
+    return ensureWallTikTokDialog();
+}
+
+function setWallTikTokDialogLoading(loading, message) {
+    var dialog = getWallTikTokDialog();
+    wallTikTokDialogState.loading = !!loading;
+    dialog.toggleClass("is-loading", !!loading);
+    dialog.find(".wall-youtube-dialog__search-btn").prop("disabled", !!loading);
+    dialog.find(".wall-youtube-dialog__query").prop("disabled", !!loading);
+    dialog.find(".wall-youtube-dialog__status").text(message || "");
+}
+
+function createWallTikTokResultCard(item, index) {
+    var activeKey = buildWallTikTokResultKey(wallTikTokDialogState.selected);
+    var itemKey = buildWallTikTokResultKey(item);
+    var card = $('<button type="button" class="wall-youtube-result-card wall-tiktok-result-card"></button>').attr("data-index", index);
+    var thumb = $('<span class="wall-tiktok-result-card__thumb"></span>').text(String(item.handle || "").trim() || (item.isShortLink ? "رابط مختصر" : "TikTok"));
+    var meta = $('<div class="wall-youtube-result-card__meta"></div>');
+    var actions = $('<div class="wall-youtube-result-card__actions"></div>');
+    if (activeKey && itemKey && activeKey === itemKey) {
+        card.addClass("is-active");
+    }
+    meta.append($('<div class="wall-youtube-result-card__badge wall-tiktok-result-card__badge"></div>').text("TikTok"));
+    meta.append($('<div class="wall-youtube-result-card__title"></div>').text(getWallTikTokTitle(item)));
+    meta.append($('<div class="wall-youtube-result-card__time"></div>').text(getWallTikTokSummary(item)));
+    actions.append('<button type="button" class="btn btn-default wall-tiktok-result-card__choose">اختيار</button>');
+    actions.append('<button type="button" class="btn btn-danger wall-tiktok-result-card__send">إرسال</button>');
+    card.append(thumb, meta, actions);
+    return card;
+}
+
+function renderWallTikTokResults(results, options) {
+    var dialog = getWallTikTokDialog();
+    var opts = options || {};
+    var selectedKey = buildWallTikTokResultKey(wallTikTokDialogState.selected);
+    var box = dialog.find(".wall-youtube-dialog__results");
+    var normalized = Array.isArray(results) ? results.filter(Boolean) : [];
+    box.empty();
+    wallTikTokDialogState.results = normalized;
+    if (!normalized.length) {
+        wallTikTokDialogState.selected = null;
+        updateWallTikTokSelectedPreview();
+        if (!opts.preserveStatus) {
+            dialog.find(".wall-youtube-dialog__status").text("ألصق رابط TikTok أو اختر مقطعًا من المقاطع الظاهرة هنا.");
+        }
+        return;
+    }
+    normalized.forEach(function (item, index) {
+        box.append(createWallTikTokResultCard(item, index));
+    });
+    if (selectedKey) {
+        for (var i = 0; i < normalized.length; i++) {
+            if (buildWallTikTokResultKey(normalized[i]) === selectedKey) {
+                wallTikTokDialogState.selected = normalized[i];
+                updateWallTikTokSelectedPreview();
+                return;
+            }
+        }
+    }
+    wallTikTokDialogState.selected = normalized[0];
+    updateWallTikTokSelectedPreview();
+}
+
+function syncWallTikTokSelectedIntoResults(item) {
+    var safeItem = item || wallTikTokDialogState.selected;
+    var targetKey = buildWallTikTokResultKey(safeItem);
+    var list = Array.isArray(wallTikTokDialogState.results) ? wallTikTokDialogState.results.slice() : [];
+    var replaced = false;
+    if (!targetKey) {
+        return;
+    }
+    for (var i = 0; i < list.length; i++) {
+        if (buildWallTikTokResultKey(list[i]) === targetKey || (safeItem.id && list[i] && list[i].id === safeItem.id)) {
+            list[i] = safeItem;
+            replaced = true;
+            break;
+        }
+    }
+    if (!replaced) {
+        list.unshift(safeItem);
+    }
+    renderWallTikTokResults(list, {
+        preserveStatus: true
+    });
+}
+
+function requestWallTikTokResolution(item) {
+    var safeItem = item || wallTikTokDialogState.selected;
+    if (!safeItem || safeItem.id || !safeItem.url) {
+        return;
+    }
+    safeItem._resolveFailed = false;
+    wallTikTokDialogState.resolveSeq += 1;
+    wallTikTokDialogState.pendingRequestId = "wall_tiktok_" + Date.now().toString(36) + "_" + wallTikTokDialogState.resolveSeq;
+    setWallTikTokDialogLoading(true, "جاري تجهيز مقطع TikTok داخل الحائط...");
+    send("resolve_tiktok", {
+        url: safeItem.url,
+        requestId: wallTikTokDialogState.pendingRequestId
+    });
+}
+
+function updateWallTikTokSelectedPreview() {
+    var dialog = getWallTikTokDialog();
+    var viewerBox = dialog.find(".wall-youtube-dialog__viewer");
+    var selectedBox = dialog.find(".wall-youtube-dialog__selected");
+    var sendBtn = dialog.find(".wall-youtube-dialog__send");
+    var item = wallTikTokDialogState.selected;
+    viewerBox.empty();
+    selectedBox.empty();
+    if (!item) {
+        sendBtn.prop("disabled", true);
+        viewerBox.append('<div class="wall-tiktok-empty-state">ألصق رابط TikTok أو اختر مقطعًا من القائمة.</div>');
+        return;
+    }
+    var embedUrl = buildWallTikTokEmbedUrl(item);
+    var viewerCard = $('<div class="wall-youtube-selected-card wall-youtube-selected-card--shorts wall-tiktok-selected-card"></div>');
+    if (embedUrl) {
+        viewerCard.append(
+            $('<div class="wall-youtube-selected-card__player"></div>').append(
+                $('<iframe class="wall-youtube-selected-card__iframe" allowfullscreen loading="eager" referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; fullscreen"></iframe>').attr("src", embedUrl)
+            )
+        );
+    } else {
+        viewerCard.append(
+            $('<div class="wall-youtube-selected-card__player wall-tiktok-selected-card__placeholder"></div>').append(
+                $('<span class="wall-tiktok-selected-card__placeholder-text"></span>').text("يتم تجهيز المعاينة أو هذا الرابط يحتاج حلًّا أولًا.")
+            )
+        );
+    }
+    viewerCard.append(
+        $('<div class="wall-youtube-selected-card__meta"></div>')
+            .append($('<div class="wall-youtube-selected-card__badge wall-tiktok-result-card__badge"></div>').text("TikTok"))
+            .append($('<div class="wall-youtube-selected-card__title"></div>').text(getWallTikTokTitle(item)))
+            .append($('<div class="wall-youtube-selected-card__time"></div>').text(getWallTikTokSummary(item)))
+    );
+    viewerBox.append(viewerCard);
+    selectedBox.append(
+        $('<div class="wall-youtube-selected-card wall-youtube-selected-card--compact"></div>')
+            .append($('<span class="wall-tiktok-result-card__thumb wall-tiktok-result-card__thumb--compact"></span>').text(String(item.handle || "").trim() || "TikTok"))
+            .append(
+                $('<div class="wall-youtube-selected-card__meta"></div>')
+                    .append($('<div class="wall-youtube-selected-card__badge wall-tiktok-result-card__badge"></div>').text("TikTok"))
+                    .append($('<div class="wall-youtube-selected-card__title"></div>').text(getWallTikTokTitle(item)))
+                    .append($('<div class="wall-youtube-selected-card__time"></div>').text(getWallTikTokSummary(item)))
+            )
+    );
+    sendBtn.prop("disabled", !buildWallTikTokCanonicalLink(item));
+    getWallTikTokDialog().find(".wall-youtube-dialog__results .wall-tiktok-result-card").removeClass("is-active");
+    getWallTikTokDialog().find('.wall-youtube-dialog__results .wall-tiktok-result-card[data-index="' + getWallTikTokSelectedIndex() + '"]').addClass("is-active");
+    if (!embedUrl && item.url && !item._resolveFailed && !wallTikTokDialogState.loading) {
+        requestWallTikTokResolution(item);
+    } else if (!embedUrl && item._resolveFailed && !wallTikTokDialogState.loading) {
+        dialog.find(".wall-youtube-dialog__status").text("تعذر تجهيز هذا الرابط داخل الحائط. جرّب رابط الفيديو الكامل.");
+    } else if (!wallTikTokDialogState.loading) {
+        dialog.find(".wall-youtube-dialog__status").text("يمكنك مشاهدة المقطع ثم إرساله إلى الحائط.");
+    }
+}
+
+function getWallTikTokSelectedIndex() {
+    var selectedKey = buildWallTikTokResultKey(wallTikTokDialogState.selected);
+    if (!selectedKey || !Array.isArray(wallTikTokDialogState.results)) {
+        return -1;
+    }
+    for (var i = 0; i < wallTikTokDialogState.results.length; i++) {
+        if (buildWallTikTokResultKey(wallTikTokDialogState.results[i]) === selectedKey) {
+            return i;
+        }
+    }
+    return -1;
+}
+
+function selectWallTikTokResult(item) {
+    wallTikTokDialogState.selected = item || null;
+    updateWallTikTokSelectedPreview();
+}
+
+function selectWallTikTokResultByIndex(index) {
+    if (!Array.isArray(wallTikTokDialogState.results) || !wallTikTokDialogState.results[index]) {
+        return;
+    }
+    selectWallTikTokResult(wallTikTokDialogState.results[index]);
+}
+
+function previewWallTikTokFromInput() {
+    var dialog = getWallTikTokDialog();
+    var query = String(dialog.find(".wall-youtube-dialog__query").val() || "").trim();
+    var info = extractWallTikTokInfo(query);
+    if (!info) {
+        dialog.find(".wall-youtube-dialog__status").text("ألصق رابط TikTok صالحًا لعرضه داخل الحائط.");
+        dialog.find(".wall-youtube-dialog__query").focus();
+        return;
+    }
+    info.url = buildWallTikTokCanonicalLink(info);
+    wallTikTokDialogState.selected = info;
+    syncWallTikTokSelectedIntoResults(info);
+    dialog.find(".wall-youtube-dialog__status").text("تم تجهيز رابط TikTok للمعاينة.");
+}
+
+function openWallTikTokDialog() {
+    var dialog = getWallTikTokDialog();
+    var currentText = $(".tboxbc").val() || "";
+    var initialInfo = extractWallTikTokInfo(currentText);
+    wallTikTokDialogState.selected = null;
+    wallTikTokDialogState.pendingRequestId = "";
+    dialog.find(".wall-youtube-dialog__message").val(currentText);
+    dialog.find(".wall-youtube-dialog__query").val(initialInfo && initialInfo.url ? initialInfo.url : "");
+    dialog.show();
+    renderWallTikTokResults(collectWallTikTokDialogResults());
+    if (initialInfo) {
+        initialInfo.url = buildWallTikTokCanonicalLink(initialInfo);
+        wallTikTokDialogState.selected = initialInfo;
+        syncWallTikTokSelectedIntoResults(initialInfo);
+    }
+    setWallTikTokDialogLoading(false, wallTikTokDialogState.results.length ? "اختر مقطعًا من الحائط أو الصق رابطًا جديدًا." : "ألصق رابط TikTok لبدء المعاينة.");
+    setTimeout(function () {
+        dialog.find(".wall-youtube-dialog__query").focus();
+    }, 30);
+    return false;
+}
+
+function closeWallTikTokDialog() {
+    var dialog = getWallTikTokDialog();
+    wallTikTokDialogState.loading = false;
+    wallTikTokDialogState.pendingRequestId = "";
+    dialog.hide();
+    dialog.find(".wall-youtube-dialog__viewer").empty();
+    dialog.find(".wall-youtube-dialog__status").empty();
+}
+
+function handleWallTikTokResolveResult(data) {
+    var payload = data && typeof data === "object" ? data : {};
+    var requestId = String(payload.requestId || "").trim();
+    var result = payload.result && typeof payload.result === "object" ? payload.result : null;
+    if (!requestId || requestId !== wallTikTokDialogState.pendingRequestId) {
+        return;
+    }
+    wallTikTokDialogState.pendingRequestId = "";
+    setWallTikTokDialogLoading(false, "");
+    if (!wallTikTokDialogState.selected) {
+        return;
+    }
+    if (!result) {
+        wallTikTokDialogState.selected._resolveFailed = true;
+        getWallTikTokDialog().find(".wall-youtube-dialog__status").text("تعذر تجهيز هذا الرابط داخل الحائط. جرّب رابط الفيديو الكامل.");
+        updateWallTikTokSelectedPreview();
+        return;
+    }
+    wallTikTokDialogState.selected = $.extend({}, wallTikTokDialogState.selected, result || {});
+    if (!wallTikTokDialogState.selected.id) {
+        wallTikTokDialogState.selected._resolveFailed = true;
+        getWallTikTokDialog().find(".wall-youtube-dialog__status").text("تعذر تجهيز هذا الرابط داخل الحائط. جرّب رابط الفيديو الكامل.");
+        syncWallTikTokSelectedIntoResults(wallTikTokDialogState.selected);
+        return;
+    }
+    wallTikTokDialogState.selected._resolveFailed = false;
+    wallTikTokDialogState.selected.url = buildWallTikTokCanonicalLink(wallTikTokDialogState.selected);
+    syncWallTikTokSelectedIntoResults(wallTikTokDialogState.selected);
+    getWallTikTokDialog().find(".wall-youtube-dialog__status").text("أصبحت المعاينة جاهزة داخل الحائط.");
+}
+
+function sendSelectedWallTikTokResult() {
+    if (!wallTikTokDialogState.selected) {
+        return;
+    }
+    var dialog = getWallTikTokDialog();
+    var messageText = dialog.find(".wall-youtube-dialog__message").val() || "";
+    var selectedLink = buildWallTikTokCanonicalLink(wallTikTokDialogState.selected);
+    if (!selectedLink) {
+        dialog.find(".wall-youtube-dialog__status").text("اختر مقطع TikTok صالحًا أولًا.");
+        return;
+    }
+    $(".tboxbc").val(messageText);
+    closeWallTikTokDialog();
+    dispatchWallBroadcastMessage(messageText, selectedLink);
+    $(".tboxbc").val("");
+}
+
 function createWallMessageTraceMeta(msg, link) {
     var cid = "w" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
     pendingWallMsgAcks[cid] = {
@@ -1083,7 +1569,9 @@ window.removePendingWallLocalEcho = removePendingWallLocalEcho;
 window.resolvePendingWallLocalEcho = resolvePendingWallLocalEcho;
 window.__sendbcDeferredLoader = sendbc;
 window.__openWallYoutubeSearchDeferredLoader = openWallYoutubeSearchDialog;
+window.__openWallTikTokSearchDeferredLoader = openWallTikTokDialog;
 window.__handleWallYoutubeSearchResults = handleWallYoutubeSearchResults;
+window.__handleWallTikTokResolveResult = handleWallTikTokResolveResult;
 window.__pmsg1DeferredLoader = pmsg1;
 window.__sendstorDeferredLoader = sendstor;
 window.__pmsgDeferredLoader = pmsg;

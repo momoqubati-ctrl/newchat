@@ -98,6 +98,9 @@ function ondata(cmd, data) {
                 if (myid && typeof window.__handleTikTokResolveResult === "function") {
                     window.__handleTikTokResolveResult(data);
                 }
+                if (myid && typeof window.__handleWallTikTokResolveResult === "function") {
+                    window.__handleWallTikTokResolveResult(data);
+                }
                 break;
             case "typing":
                 if (myid) {

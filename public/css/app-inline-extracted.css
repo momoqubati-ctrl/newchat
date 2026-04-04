@@ -2674,6 +2674,12 @@ th, td {
     border-color: #c62828 !important;
 }
 
+#wall .sndttbc {
+    background: linear-gradient(135deg, #111827 0%, #111827 48%, #ef4444 48%, #ef4444 63%, #22d3ee 63%, #22d3ee 78%, #111827 78%, #111827 100%) !important;
+    border-color: #111827 !important;
+    color: #fff !important;
+}
+
 .wall-youtube-dialog {
     position: absolute;
     inset: 0;
@@ -3307,6 +3313,122 @@ th, td {
 
 .wall-youtube-dialog.is-shorts-tab .wall-youtube-dialog__panel {
     box-shadow: 0 8px 20px rgba(15, 23, 42, 0.12);
+}
+
+.wall-tiktok-dialog .wall-youtube-dialog__head {
+    background: linear-gradient(135deg, #111827 0%, #1f2937 62%, #0f172a 100%);
+}
+
+.wall-tiktok-dialog .wall-youtube-dialog__search-btn {
+    background: linear-gradient(135deg, #111827 0%, #1f2937 62%, #0f172a 100%);
+    box-shadow: 0 10px 22px rgba(17, 24, 39, 0.22);
+}
+
+.wall-tiktok-dialog .wall-youtube-dialog__viewer {
+    display: flex;
+    flex: 0 0 auto;
+    min-height: 0;
+    padding: 0 14px 10px;
+}
+
+.wall-tiktok-dialog .wall-youtube-dialog__results {
+    grid-template-columns: 1fr;
+}
+
+.wall-tiktok-dialog .wall-youtube-dialog__selected {
+    min-height: 0;
+}
+
+.wall-tiktok-dialog .wall-youtube-selected-card {
+    box-shadow: 0 8px 18px rgba(15, 23, 42, 0.1);
+}
+
+.wall-tiktok-dialog .wall-youtube-selected-card__player {
+    width: min(100%, 340px);
+    max-width: min(100%, 340px);
+    margin: 0 auto;
+}
+
+.wall-tiktok-dialog .wall-youtube-selected-card__badge,
+.wall-tiktok-dialog .wall-youtube-result-card__badge {
+    background: rgba(17, 24, 39, 0.08);
+    color: #111827;
+}
+
+.wall-tiktok-result-card {
+    text-align: right;
+}
+
+.wall-tiktok-result-card__thumb {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-height: 82px;
+    padding: 12px;
+    border-radius: 12px;
+    background:
+        linear-gradient(135deg, #111827 0%, #111827 48%, #ef4444 48%, #ef4444 62%, #22d3ee 62%, #22d3ee 76%, #111827 76%, #111827 100%);
+    color: #fff;
+    font-size: 15px;
+    font-weight: 800;
+    line-height: 1.35;
+    text-align: center;
+    direction: ltr;
+    overflow: hidden;
+}
+
+.wall-tiktok-result-card__thumb--compact {
+    width: 86px;
+    min-height: 50px;
+    flex: 0 0 auto;
+    font-size: 12px;
+    padding: 8px;
+}
+
+.wall-tiktok-selected-card__placeholder {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background:
+        radial-gradient(circle at top, rgba(34, 211, 238, 0.26), transparent 30%),
+        linear-gradient(180deg, #0f172a 0%, #111827 100%);
+}
+
+.wall-tiktok-selected-card__placeholder-text {
+    max-width: 210px;
+    color: #fff;
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 1.7;
+    text-align: center;
+}
+
+.wall-tiktok-empty-state {
+    width: 100%;
+    padding: 18px 16px;
+    border: 1px dashed rgba(148, 163, 184, 0.45);
+    border-radius: 16px;
+    background: rgba(255, 255, 255, 0.72);
+    color: #475569;
+    font-size: 13px;
+    font-weight: 700;
+    text-align: center;
+}
+
+@media (max-width: 520px) {
+    .wall-tiktok-dialog .wall-youtube-dialog__viewer {
+        padding: 0 10px 10px;
+    }
+
+    .wall-tiktok-result-card__thumb {
+        min-height: 70px;
+        font-size: 13px;
+    }
+
+    .wall-tiktok-selected-card__placeholder-text {
+        font-size: 12px;
+    }
 }
 
 @media (max-width: 768px) {
