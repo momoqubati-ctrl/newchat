@@ -8159,6 +8159,9 @@ function shouldUseWallFloatingMedia(trigger, kind) {
     }
     return false;
 }
+function shouldDetachWallFloatingMedia(kind) {
+    return kind === "youtube" && shouldPreferLiteYoutubeEmbed();
+}
 function isWallInputFocused() {
     var active = document.activeElement;
     return !!(active && active.closest && active.closest("#wall") && /^(INPUT|TEXTAREA)$/i.test(active.tagName));
@@ -8223,6 +8226,7 @@ function closeInlineMediaSession(session, options) {
     if (targetSession && targetSession.kind === "youtube" && targetSession.triggerInsideWall) {
         emitServerClientTrace("wall_youtube_player_close", {
             wallFloating: !!targetSession.wallFloating,
+            detachedWallFloating: !!targetSession.detachedWallFloating,
             typing: !!targetSession.lastTypingState
         });
     }
@@ -8254,14 +8258,18 @@ function createInlineMediaPlayerShell(kind, options) {
 function mountManagedInlineMedia(triggerEl, mediaEl, kind) {
     var trigger = $(triggerEl);
     var wallFloating = shouldUseWallFloatingMedia(trigger, kind);
+    var detachedWallFloating = !!(wallFloating && shouldDetachWallFloatingMedia(kind));
     var built = createInlineMediaPlayerShell(kind, {
         wallFloating: wallFloating
     });
-    var mountHost = wallFloating ? $("#wall") : $();
+    var mountHost = wallFloating ? (detachedWallFloating ? $(document.body) : $("#wall")) : $();
     if (__activeInlineMediaSession) {
         closeInlineMediaSession(__activeInlineMediaSession, {
             restoreTrigger: true
         });
+    }
+    if (detachedWallFloating) {
+        built.shell.addClass("inline-media-player--wall-detached");
     }
     built.body.append(mediaEl);
     if (wallFloating && mountHost.length) {
@@ -8275,6 +8283,7 @@ function mountManagedInlineMedia(triggerEl, mediaEl, kind) {
         hostEl: built.shell[0],
         mediaEl: mediaEl,
         wallFloating: wallFloating,
+        detachedWallFloating: detachedWallFloating,
         kind: kind,
         triggerInsideWall: trigger.closest("#wall").length > 0,
         lastTypingState: false,
@@ -8286,10 +8295,11 @@ function mountManagedInlineMedia(triggerEl, mediaEl, kind) {
     if (session.kind === "youtube" && session.wallFloating && hasWallYoutubeAdaptiveLiteMode()) {
         applyWallYoutubeLowBandwidthMode(session, "remembered_device");
     }
-    setWallInlineMediaRendering(trigger.closest("#wall").length > 0);
+    setWallInlineMediaRendering(trigger.closest("#wall").length > 0 && !detachedWallFloating);
     if (session.kind === "youtube" && session.triggerInsideWall) {
         emitServerClientTrace("wall_youtube_player_open", {
             wallFloating: !!session.wallFloating,
+            detachedWallFloating: !!session.detachedWallFloating,
             triggerTag: String((trigger[0] && trigger[0].tagName) || "").toLowerCase()
         });
         bindWallYoutubePlayerTrace(session);
@@ -8311,6 +8321,7 @@ $(window).on("resize", function () {
     __lastWallFloatingViewportTraceAt = now;
     emitServerClientTrace("wall_youtube_window_resize", {
         wallFloating: true,
+        detachedWallFloating: !!session.detachedWallFloating,
         typing: !!session.lastTypingState
     });
 });
@@ -8327,6 +8338,7 @@ if (window.visualViewport && typeof window.visualViewport.addEventListener === "
         __lastWallFloatingViewportTraceAt = now;
         emitServerClientTrace("wall_youtube_viewport_resize", {
             wallFloating: true,
+            detachedWallFloating: !!session.detachedWallFloating,
             typing: !!session.lastTypingState
         });
     });
