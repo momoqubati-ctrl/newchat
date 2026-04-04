@@ -3398,6 +3398,26 @@ function ShowTV() {
 }
 $(function () {
     var istogladmin = true;
+    function showFooterTab(btn) {
+        var el = $(btn);
+        var target = String(el.attr("data-target") || "").trim();
+        if (!target || target.charAt(0) !== "#") {
+            return false;
+        }
+        var tabsRoot = $("#dpnl");
+        var pane = tabsRoot.children(target).first();
+        if (!pane.length) {
+            pane = $(target).first();
+        }
+        if (!pane.length) {
+            return false;
+        }
+        tabsRoot.children(".tab-pane").removeClass("active in");
+        pane.addClass("active in");
+        $("#d0 .ae").removeClass("active");
+        el.addClass("active");
+        return true;
+    }
     function footerButtonTitle(btn) {
         var el = $(btn);
         var t = (el.attr("title") || "").trim();
@@ -3422,12 +3442,19 @@ $(function () {
     $(document).off("click.footerLabel", "#d0 .ae").on("click.footerLabel", "#d0 .ae", function () {
         setActiveFooterButtonLabel(this);
     });
+    $(document).off("click.footerTabsFix", "#d0 .ae[data-target]").on("click.footerTabsFix", "#d0 .ae[data-target]", function () {
+        var self = this;
+        setTimeout(function () {
+            showFooterTab(self);
+        }, 0);
+    });
     $(document).off("shown.bs.tab.footerLabel", "#d0 .ae[data-toggle='tab']").on("shown.bs.tab.footerLabel", "#d0 .ae[data-toggle='tab']", function () {
         setActiveFooterButtonLabel(this);
     });
     setTimeout(function () {
         var current = $("#d0 .ae[data-target='#users']").first();
         if (current.length) {
+            showFooterTab(current[0]);
             setActiveFooterButtonLabel(current);
         }
     }, 50);
