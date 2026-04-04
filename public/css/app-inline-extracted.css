@@ -711,6 +711,10 @@ body.entry-split #Hchat {
     overflow-y: hidden;
 }
 
+#wall.wall-inline-media-typing > #d2bc.wall-feed {
+    opacity: 0.98;
+}
+
 body.entry-split .dad > #room,
 body.entry-split .dad > .qzbcx,
 body.entry-split .dad > .pallboll,
@@ -3787,6 +3791,24 @@ th, td {
 .inline-media-player--wall-floating .inline-media-player__body iframe {
     width: 100% !important;
     max-width: 100% !important;
+}
+
+.inline-media-player--wall-floating.is-typing {
+    max-width: 180px;
+    padding-bottom: 4px;
+}
+
+.inline-media-player--wall-floating.is-typing .inline-media-player__body {
+    height: 1px;
+    min-height: 1px;
+    overflow: hidden;
+}
+
+.inline-media-player--wall-floating.is-typing .inline-media-player__body iframe {
+    height: 1px !important;
+    min-height: 1px !important;
+    opacity: 0.01;
+    pointer-events: none;
 }
 
 .uhtml {

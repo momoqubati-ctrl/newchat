@@ -7874,6 +7874,18 @@ function shouldUseWallFloatingMedia(trigger, kind) {
     }
     return false;
 }
+function isWallInputFocused() {
+    var active = document.activeElement;
+    return !!(active && active.closest && active.closest("#wall") && /^(INPUT|TEXTAREA)$/i.test(active.tagName));
+}
+function syncWallFloatingMediaTypingState() {
+    var session = __activeInlineMediaSession;
+    var typing = isWallInputFocused();
+    if (session && session.wallFloating && session.hostEl) {
+        $(session.hostEl).toggleClass("is-typing", typing);
+    }
+    $("#wall").toggleClass("wall-inline-media-typing", !!(session && session.wallFloating && typing));
+}
 function closeInlineMediaSession(session, options) {
     var targetSession = session || __activeInlineMediaSession;
     var opts = options || {};
@@ -7907,6 +7919,7 @@ function closeInlineMediaSession(session, options) {
         __activeInlineMediaSession = null;
     }
     setWallInlineMediaRendering(false);
+    syncWallFloatingMediaTypingState();
 }
 function createInlineMediaPlayerShell(kind, options) {
     var opts = options || {};
@@ -7958,7 +7971,11 @@ function mountManagedInlineMedia(triggerEl, mediaEl, kind) {
     built.shell.data("inlineMediaSession", session);
     __activeInlineMediaSession = session;
     setWallInlineMediaRendering(trigger.closest("#wall").length > 0);
+    syncWallFloatingMediaTypingState();
 }
+$(document).on("focusin focusout", "#wall input, #wall textarea", function () {
+    setTimeout(syncWallFloatingMediaTypingState, 0);
+});
 function ytube(lnk, e) {
     var iframe = document.createElement("iframe");
     iframe.width = "95%";
