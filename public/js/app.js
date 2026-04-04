@@ -7989,12 +7989,43 @@ function ytube(lnk, e) {
     iframe.referrerPolicy = "strict-origin-when-cross-origin";
     mountManagedInlineMedia(e, iframe, "youtube");
 }
+function shouldPreferLiteYoutubeEmbed() {
+    var width = 0;
+    if (window.visualViewport && window.visualViewport.width) {
+        width = Math.round(window.visualViewport.width);
+    } else {
+        width = Math.round(window.innerWidth || $(window).width() || 0);
+    }
+    return !!(width && width <= 768);
+}
+function buildOptimizedYoutubeEmbedUrl(videoId, options) {
+    var params;
+    var opts = options || {};
+    if (!videoId) {
+        return "";
+    }
+    params = [
+        "rel=0",
+        "modestbranding=1",
+        "playsinline=1"
+    ];
+    if (opts.autoplay) {
+        params.unshift("autoplay=1");
+    }
+    if (shouldPreferLiteYoutubeEmbed()) {
+        params.push("vq=small");
+        params.push("html5=1");
+    }
+    return "https://www.youtube.com/embed/" + videoId + "?" + params.join("&");
+}
 function createInlineYoutubeMessageCard(videoInfo) {
     if (!videoInfo || !videoInfo.id) {
         return $();
     }
     var isShort = !!videoInfo.isShort;
-    var embedUrl = "https://www.youtube.com/embed/" + videoInfo.id + "?autoplay=1&rel=0&modestbranding=1&playsinline=1";
+    var embedUrl = buildOptimizedYoutubeEmbedUrl(videoInfo.id, {
+        autoplay: true
+    });
     var thumbUrl = "https://img.youtube.com/vi/" + videoInfo.id + "/hqdefault.jpg";
     var button = $('<button type="button" class="inline-youtube-card btn"></button>');
     button.attr("data-youtube-id", videoInfo.id);
