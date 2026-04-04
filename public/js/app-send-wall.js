@@ -25,7 +25,9 @@ var wallTikTokDialogState = {
     loading: false,
     pendingRequestId: "",
     resolveSeq: 0,
-    resolveMeta: {}
+    resolveMeta: {},
+    lastNavAt: 0,
+    touchStartY: 0
 };
 
 function normalizeWallYoutubeTab(tab) {
@@ -802,6 +804,15 @@ function buildWallTikTokCanonicalLink(videoInfo) {
     return "";
 }
 
+function canStepWallTikTokResult() {
+    var now = Date.now();
+    if ((now - wallTikTokDialogState.lastNavAt) < 240) {
+        return false;
+    }
+    wallTikTokDialogState.lastNavAt = now;
+    return true;
+}
+
 function mergeWallTikTokResultsList(list, item) {
     var nextList = Array.isArray(list) ? list.slice() : [];
     var safeItem = item || null;
@@ -936,6 +947,8 @@ function ensureWallTikTokDialog() {
         '</div>'
     );
     $("#wall").append(dialog);
+    dialog.find(".wall-tiktok-dialog__search-btn span").text("تشغيل");
+    dialog.find(".wall-tiktok-dialog__query").attr("placeholder", "ألصق رابط TikTok أو تصفح مقاطع الشات");
     dialog.on("click", function (ev) {
         if ($(ev.target).is("#wall-tiktok-dialog")) {
             closeWallTikTokDialog();
@@ -955,6 +968,27 @@ function ensureWallTikTokDialog() {
     });
     dialog.find(".wall-youtube-dialog__message").on("input", function () {
         $(".tboxbc").val($(this).val());
+    });
+    dialog.on("wheel", ".wall-youtube-dialog__viewer", function (ev) {
+        var deltaY = ev.originalEvent && typeof ev.originalEvent.deltaY === "number" ? ev.originalEvent.deltaY : 0;
+        if (Math.abs(deltaY) < 20 || !canStepWallTikTokResult()) {
+            return;
+        }
+        ev.preventDefault();
+        stepWallTikTokResult(deltaY > 0 ? 1 : -1);
+    });
+    dialog.on("touchstart", ".wall-youtube-dialog__viewer", function (ev) {
+        var touch = ev.originalEvent && ev.originalEvent.touches && ev.originalEvent.touches[0];
+        wallTikTokDialogState.touchStartY = touch ? touch.clientY : 0;
+    });
+    dialog.on("touchend", ".wall-youtube-dialog__viewer", function (ev) {
+        var touch = ev.originalEvent && ev.originalEvent.changedTouches && ev.originalEvent.changedTouches[0];
+        var endY = touch ? touch.clientY : 0;
+        var deltaY = endY - wallTikTokDialogState.touchStartY;
+        if (Math.abs(deltaY) < 42 || !canStepWallTikTokResult()) {
+            return;
+        }
+        stepWallTikTokResult(deltaY < 0 ? 1 : -1);
     });
     dialog.on("click", ".wall-tiktok-result-card", function (ev) {
         if ($(ev.target).closest(".wall-youtube-result-card__actions").length) {
@@ -1089,6 +1123,22 @@ function requestWallTikTokResolution(item, options) {
     return requestId;
 }
 
+function warmWallTikTokFeed(items, limit) {
+    var queue = Array.isArray(items) ? items : [];
+    var maxItems = Math.max(0, Math.min(parseInt(limit, 10) || 0, queue.length));
+    var requested = 0;
+    for (var i = 0; i < queue.length && requested < maxItems; i++) {
+        if (!queue[i] || queue[i].id || queue[i]._resolveFailed || !queue[i].url) {
+            continue;
+        }
+        requestWallTikTokResolution(queue[i], {
+            silent: true,
+            activate: false
+        });
+        requested += 1;
+    }
+}
+
 function updateWallTikTokSelectedPreview() {
     var dialog = getWallTikTokDialog();
     var viewerBox = dialog.find(".wall-youtube-dialog__viewer");
@@ -1137,6 +1187,7 @@ function updateWallTikTokSelectedPreview() {
             stepWallTikTokResult(-1);
         });
         nav.append(prevBtn, counter, nextBtn);
+        nav.append($('<div class="wall-youtube-selected-card__nav-hint"></div>').text("اسحب لأعلى أو لأسفل للتنقل بين مقاطع الشات"));
         viewerCard.append(nav);
     }
     viewerBox.append(viewerCard);
@@ -1205,6 +1256,11 @@ function stepWallTikTokResult(step) {
         nextIndex = 0;
     }
     selectWallTikTokResult(list[nextIndex]);
+    warmWallTikTokFeed([
+        list[nextIndex],
+        list[(nextIndex + 1) % list.length],
+        list[(nextIndex + 2) % list.length]
+    ], 3);
 }
 
 function previewWallTikTokFromInput() {
@@ -1249,12 +1305,16 @@ function openWallTikTokDialog() {
             syncWallTikTokSelectedIntoResults(prepared);
         }
         setWallTikTokDialogLoading(false, "");
+        dialog.find(".wall-youtube-dialog__status").text(resultList.length ? "تتصفح الآن مقاطع TikTok الموجودة في الشات." : "ألصق رابط TikTok ليظهر هنا داخل الحائط.");
+        warmWallTikTokFeed(resultList, 8);
         setTimeout(function () {
-            dialog.find(".wall-youtube-dialog__query").focus();
+            if (!resultList.length) {
+                dialog.find(".wall-youtube-dialog__query").focus();
+            }
         }, 30);
     }
     if (preferred && preferred.url && !preferred.id) {
-        candidates.slice(0, 3).forEach(function (candidate) {
+        candidates.slice(0, 8).forEach(function (candidate) {
             if (!candidate || candidate.id || !candidate.url) {
                 return;
             }
@@ -1272,7 +1332,7 @@ function openWallTikTokDialog() {
             if (!opened) {
                 finalizeOpen(preferred);
             }
-        }, 1200);
+        }, 1800);
         return false;
     }
     finalizeOpen(preferred);
