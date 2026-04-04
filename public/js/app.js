@@ -7862,6 +7862,18 @@ function setWallInlineMediaRendering(active) {
     }
     wall.toggleClass("wall-inline-media-active", !!active);
 }
+function shouldUseWallFloatingMedia(trigger, kind) {
+    if (!trigger || !trigger.length || !trigger.closest("#wall").length) {
+        return false;
+    }
+    if (kind !== "youtube" && kind !== "tiktok") {
+        return false;
+    }
+    if (window.matchMedia && window.matchMedia("(max-width: 768px)").matches) {
+        return true;
+    }
+    return false;
+}
 function closeInlineMediaSession(session, options) {
     var targetSession = session || __activeInlineMediaSession;
     var opts = options || {};
@@ -7896,11 +7908,15 @@ function closeInlineMediaSession(session, options) {
     }
     setWallInlineMediaRendering(false);
 }
-function createInlineMediaPlayerShell(kind) {
+function createInlineMediaPlayerShell(kind, options) {
+    var opts = options || {};
     var shell = $('<div class="inline-media-player inline-media-player--' + kind + '"></div>');
     var tools = $('<div class="inline-media-player__tools"></div>');
     var closeBtn = $('<button type="button" class="inline-media-player__close fa fa-times" title="إغلاق المشغل"></button>');
     var body = $('<div class="inline-media-player__body"></div>');
+    if (opts.wallFloating) {
+        shell.addClass("inline-media-player--wall-floating");
+    }
     closeBtn.on("click", function () {
         var session = shell.data("inlineMediaSession");
         closeInlineMediaSession(session, {
@@ -7916,19 +7932,28 @@ function createInlineMediaPlayerShell(kind) {
 }
 function mountManagedInlineMedia(triggerEl, mediaEl, kind) {
     var trigger = $(triggerEl);
-    var built = createInlineMediaPlayerShell(kind);
+    var wallFloating = shouldUseWallFloatingMedia(trigger, kind);
+    var built = createInlineMediaPlayerShell(kind, {
+        wallFloating: wallFloating
+    });
+    var mountHost = wallFloating ? $("#wall") : $();
     if (__activeInlineMediaSession) {
         closeInlineMediaSession(__activeInlineMediaSession, {
             restoreTrigger: true
         });
     }
     built.body.append(mediaEl);
-    built.shell.insertAfter(trigger);
+    if (wallFloating && mountHost.length) {
+        mountHost.append(built.shell);
+    } else {
+        built.shell.insertAfter(trigger);
+    }
     trigger.hide();
     var session = {
         triggerEl: trigger[0],
         hostEl: built.shell[0],
-        mediaEl: mediaEl
+        mediaEl: mediaEl,
+        wallFloating: wallFloating
     };
     built.shell.data("inlineMediaSession", session);
     __activeInlineMediaSession = session;
