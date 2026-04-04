@@ -8130,6 +8130,42 @@ function createInlineTikTokMessageCard(videoInfo) {
     });
     return button;
 }
+function getLinkPathnameParts(value) {
+    var raw = String(value || "").trim();
+    var normalized = raw;
+    if (!normalized) {
+        return {
+            path: "",
+            ext: ""
+        };
+    }
+    try {
+        if (/^https?:\/\//i.test(normalized)) {
+            normalized = new URL(normalized, window.location.origin).pathname || "";
+        } else {
+            normalized = new URL(normalized, window.location.origin).pathname || normalized;
+        }
+    } catch (e) {
+        normalized = normalized.split("#")[0].split("?")[0];
+    }
+    var ext = normalized.split(".").pop().toLowerCase();
+    if (ext === normalized.toLowerCase()) {
+        ext = "";
+    }
+    return {
+        path: normalized,
+        ext: ext
+    };
+}
+function isLocalUploadedMediaLink(value) {
+    var raw = String(value || "").trim();
+    var parts = getLinkPathnameParts(raw);
+    var path = String(parts.path || "");
+    if (!path) {
+        return false;
+    }
+    return /(?:^|\/)(?:uploads?|upl)(?:\/|$)/i.test(path) || (!/^https?:\/\//i.test(raw) && /^\/?(?:uploads?|upl)\//i.test(path));
+}
 function extractLooseYoutubeInfo(value) {
     var raw = String(value || "");
     if (!raw) {
@@ -8365,6 +8401,51 @@ function enhanceMessageMediaLinks(msg) {
     links.each(function () {
         var linkEl = $(this);
         var lnk = linkEl.attr("href") || "";
+        var linkParts = getLinkPathnameParts(lnk);
+        var ext = linkParts.ext;
+        var mim = mime[ext] || "";
+        var isLocalUpload = isLocalUploadedMediaLink(lnk);
+        var button = null;
+        if (isLocalUpload && mim.match(/image|video|audio/i)) {
+            if (mim.match(/image/i)) {
+                button = $("<button class='btn fl fa fa-image'>عرض الصورة</button>");
+                button.on("click", function () {
+                    $("<a href='" + lnk + "' target='_blank'><img style='max-width:240px;max-height:200px; margin-bottom:10px; box-shadow:1px 1px 6px 3px #999;' src='" + lnk + "' class='hand fitimg'></a>").insertAfter(button);
+                    button.remove();
+                });
+            } else if (mim.match(/video/i)) {
+                button = $("<button class='btn fl fa fa-file-video-o'>عرض الفيديو</button>");
+                button.on("click", function () {
+                    var video = document.createElement("video");
+                    video.style.width = "95%";
+                    video.style.maxHeight = "220px";
+                    video.controls = true;
+                    video.preload = "metadata";
+                    video.playsInline = true;
+                    video.setAttribute("playsinline", "playsinline");
+                    video.setAttribute("webkit-playsinline", "webkit-playsinline");
+                    video.src = lnk;
+                    mountManagedInlineMedia(button[0], video, "video");
+                    video.play().catch(function () {});
+                });
+            } else if (mim.match(/audio/i)) {
+                button = $("<button class='btn fl fa fa-volume-up'>مقطع صوت</button>");
+                button.on("click", function () {
+                    var audio = document.createElement("audio");
+                    audio.style.width = "100%";
+                    audio.controls = true;
+                    audio.preload = "metadata";
+                    audio.src = lnk;
+                    mountManagedInlineMedia(button[0], audio, "audio");
+                    audio.play().catch(function () {});
+                });
+            }
+            if (button) {
+                button.insertAfter(linkEl);
+                linkEl.remove();
+                return;
+            }
+        }
         var youtubeInfo = extractYoutubeInfo(lnk) ||
             extractLooseYoutubeInfo(linkEl.prop("outerHTML")) ||
             extractLooseYoutubeInfo(linkEl.html()) ||
@@ -8403,9 +8484,6 @@ function enhanceMessageMediaLinks(msg) {
                 return;
             }
         }
-        var ext = lnk.split(".").pop().toLowerCase();
-        var mim = mime[ext] || "";
-        var button = null;
         if (mim.match(/image/i)) {
             button = $("<button class='btn fl fa fa-image'>عرض الصوره</button>");
             button.on("click", function () {
@@ -8413,7 +8491,7 @@ function enhanceMessageMediaLinks(msg) {
                 button.remove();
             });
         } else if (mim.match(/video/i)) {
-            button = $("<button class='btn fl fa fa-youtube-play'>عرض الفيديو</button>");
+            button = $("<button class='btn fl fa fa-file-video-o'>عرض الفيديو</button>");
             button.on("click", function () {
                 var video = document.createElement("video");
                 video.style.width = "95%";
@@ -8428,7 +8506,7 @@ function enhanceMessageMediaLinks(msg) {
                 video.play().catch(function () {});
             });
         } else if (mim.match(/audio/i)) {
-            button = $("<button class='btn fl fa fa-youtube-play'>مقطع صوت</button>");
+            button = $("<button class='btn fl fa fa-volume-up'>مقطع صوت</button>");
             button.on("click", function () {
                 var audio = document.createElement("audio");
                 audio.style.width = "100%";
@@ -10348,7 +10426,7 @@ function ensureAppSendWallLoaded() {
             return;
         }
         var script = document.createElement("script");
-        script.src = "/js/app-send-wall.js?z6-wall-shorts-fresh-feed";
+        script.src = "/js/app-send-wall.js?z7-wall-shorts-random-open";
         script.async = true;
         script.defer = true;
         script.setAttribute("data-app-send-wall", "1");
