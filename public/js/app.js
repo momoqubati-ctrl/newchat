@@ -8186,8 +8186,31 @@ function shouldUseWallFloatingMedia(trigger, kind) {
     }
     return false;
 }
+function shouldUseWallHeaderMedia(trigger, kind) {
+    return !!(trigger && trigger.length && trigger.closest("#wall").length && (kind === "youtube" || kind === "video"));
+}
 function shouldDetachWallFloatingMedia(kind) {
     return kind === "youtube" && shouldPreferLiteYoutubeEmbed();
+}
+function getWallInlineMediaStageHost() {
+    var wall = $("#wall");
+    var stage;
+    var feed;
+    if (!wall.length) {
+        return $();
+    }
+    stage = wall.children(".wall-inline-media-stage").first();
+    if (stage.length) {
+        return stage;
+    }
+    stage = $('<div class="wall-inline-media-stage"></div>');
+    feed = wall.children("#d2bc.wall-feed").first();
+    if (feed.length) {
+        stage.insertBefore(feed);
+    } else {
+        wall.append(stage);
+    }
+    return stage;
 }
 function isWallInputFocused() {
     var active = document.activeElement;
@@ -8253,6 +8276,7 @@ function closeInlineMediaSession(session, options) {
     if (targetSession && targetSession.kind === "youtube" && targetSession.triggerInsideWall) {
         emitServerClientTrace("wall_youtube_player_close", {
             wallFloating: !!targetSession.wallFloating,
+            wallHeader: !!targetSession.wallHeader,
             detachedWallFloating: !!targetSession.detachedWallFloating,
             typing: !!targetSession.lastTypingState
         });
@@ -8269,6 +8293,9 @@ function createInlineMediaPlayerShell(kind, options) {
     if (opts.wallFloating) {
         shell.addClass("inline-media-player--wall-floating");
     }
+    if (opts.wallHeader) {
+        shell.addClass("inline-media-player--wall-head");
+    }
     closeBtn.on("click", function () {
         var session = shell.data("inlineMediaSession");
         closeInlineMediaSession(session, {
@@ -8284,12 +8311,14 @@ function createInlineMediaPlayerShell(kind, options) {
 }
 function mountManagedInlineMedia(triggerEl, mediaEl, kind) {
     var trigger = $(triggerEl);
-    var wallFloating = shouldUseWallFloatingMedia(trigger, kind);
+    var wallHeader = shouldUseWallHeaderMedia(trigger, kind);
+    var wallFloating = !wallHeader && shouldUseWallFloatingMedia(trigger, kind);
     var detachedWallFloating = !!(wallFloating && shouldDetachWallFloatingMedia(kind));
     var built = createInlineMediaPlayerShell(kind, {
-        wallFloating: wallFloating
+        wallFloating: wallFloating,
+        wallHeader: wallHeader
     });
-    var mountHost = wallFloating ? (detachedWallFloating ? $(document.body) : $("#wall")) : $();
+    var mountHost = wallHeader ? getWallInlineMediaStageHost() : (wallFloating ? (detachedWallFloating ? $(document.body) : $("#wall")) : $());
     if (__activeInlineMediaSession) {
         closeInlineMediaSession(__activeInlineMediaSession, {
             restoreTrigger: true
@@ -8310,6 +8339,7 @@ function mountManagedInlineMedia(triggerEl, mediaEl, kind) {
         hostEl: built.shell[0],
         mediaEl: mediaEl,
         wallFloating: wallFloating,
+        wallHeader: wallHeader,
         detachedWallFloating: detachedWallFloating,
         kind: kind,
         triggerInsideWall: trigger.closest("#wall").length > 0,
@@ -8322,10 +8352,11 @@ function mountManagedInlineMedia(triggerEl, mediaEl, kind) {
     if (session.kind === "youtube" && session.wallFloating && hasWallYoutubeAdaptiveLiteMode()) {
         applyWallYoutubeLowBandwidthMode(session, "remembered_device");
     }
-    setWallInlineMediaRendering(trigger.closest("#wall").length > 0 && !detachedWallFloating);
+    setWallInlineMediaRendering(trigger.closest("#wall").length > 0 && (!detachedWallFloating || wallHeader));
     if (session.kind === "youtube" && session.triggerInsideWall) {
         emitServerClientTrace("wall_youtube_player_open", {
             wallFloating: !!session.wallFloating,
+            wallHeader: !!session.wallHeader,
             detachedWallFloating: !!session.detachedWallFloating,
             triggerTag: String((trigger[0] && trigger[0].tagName) || "").toLowerCase()
         });
