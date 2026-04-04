@@ -17,15 +17,15 @@ var wallYoutubeDialogState = {
     lastShortsNavAt: 0,
     shortsLoadMode: "replace",
     pendingShortsStep: 0,
-    shortsBatchSize: 12,
-    seenShortIds: []
+    shortsBatchSize: 12
 };
 var wallTikTokDialogState = {
     selected: null,
     results: [],
     loading: false,
     pendingRequestId: "",
-    resolveSeq: 0
+    resolveSeq: 0,
+    resolveMeta: {}
 };
 
 function normalizeWallYoutubeTab(tab) {
@@ -47,30 +47,6 @@ function extractWallYoutubeVideoId(value) {
     }
     var match = raw.match(/(?:youtu\.be\/|youtube\.com\/(?:shorts\/|embed\/|live\/|watch\?(?:[^\s"'<>]*?&)?v=))([A-Za-z0-9_-]{11})/i);
     return match && match[1] ? match[1] : "";
-}
-
-function rememberWallYoutubeShortIds(items) {
-    var nextSeen = Array.isArray(wallYoutubeDialogState.seenShortIds) ? wallYoutubeDialogState.seenShortIds.slice() : [];
-    var seenMap = Object.create(null);
-    nextSeen.forEach(function (id) {
-        var safeId = String(id || "").trim();
-        if (safeId) {
-            seenMap[safeId] = true;
-        }
-    });
-    if (!Array.isArray(items)) {
-        wallYoutubeDialogState.seenShortIds = nextSeen.slice(-72);
-        return;
-    }
-    items.forEach(function (item) {
-        var videoId = extractWallYoutubeVideoId(item && (item.link || item.id || ""));
-        if (!videoId || seenMap[videoId]) {
-            return;
-        }
-        seenMap[videoId] = true;
-        nextSeen.push(videoId);
-    });
-    wallYoutubeDialogState.seenShortIds = nextSeen.slice(-72);
 }
 
 function buildWallYoutubeCanonicalLink(item) {
@@ -462,9 +438,6 @@ function renderWallYoutubeSearchResults(results) {
         return;
     }
     dialog.find(".wall-youtube-dialog__status").text("اختر مقطعًا من النتائج التالية:");
-    if (tab === "shorts") {
-        rememberWallYoutubeShortIds(wallYoutubeDialogState.results);
-    }
     wallYoutubeDialogState.results.forEach(function (item, index) {
         var card = $('<button type="button" class="wall-youtube-result-card"></button>');
         card.attr("data-index", String(index));
@@ -688,8 +661,7 @@ function loadWallYoutubeShortsFeed(options) {
         search: "",
         mode: "shorts",
         nonce: wallYoutubeDialogState.shortsFeedNonce,
-        count: wallYoutubeDialogState.shortsBatchSize,
-        excludeIds: wallYoutubeDialogState.seenShortIds.slice(-72)
+        count: wallYoutubeDialogState.shortsBatchSize
     });
 }
 
@@ -828,6 +800,27 @@ function buildWallTikTokCanonicalLink(videoInfo) {
         return "https://www.tiktok.com/embed/v2/" + safeInfo.id;
     }
     return "";
+}
+
+function mergeWallTikTokResultsList(list, item) {
+    var nextList = Array.isArray(list) ? list.slice() : [];
+    var safeItem = item || null;
+    var safeKey = buildWallTikTokResultKey(safeItem);
+    var replaced = false;
+    if (!safeItem || !safeKey) {
+        return nextList;
+    }
+    for (var i = 0; i < nextList.length; i++) {
+        if (buildWallTikTokResultKey(nextList[i]) === safeKey || (safeItem.id && nextList[i] && nextList[i].id === safeItem.id)) {
+            nextList[i] = safeItem;
+            replaced = true;
+            break;
+        }
+    }
+    if (!replaced) {
+        nextList.unshift(safeItem);
+    }
+    return nextList;
 }
 
 function getWallTikTokTitle(videoInfo) {
@@ -1029,40 +1022,39 @@ function renderWallTikTokResults(results, options) {
 
 function syncWallTikTokSelectedIntoResults(item) {
     var safeItem = item || wallTikTokDialogState.selected;
-    var targetKey = buildWallTikTokResultKey(safeItem);
-    var list = Array.isArray(wallTikTokDialogState.results) ? wallTikTokDialogState.results.slice() : [];
-    var replaced = false;
-    if (!targetKey) {
+    if (!buildWallTikTokResultKey(safeItem)) {
         return;
     }
-    for (var i = 0; i < list.length; i++) {
-        if (buildWallTikTokResultKey(list[i]) === targetKey || (safeItem.id && list[i] && list[i].id === safeItem.id)) {
-            list[i] = safeItem;
-            replaced = true;
-            break;
-        }
-    }
-    if (!replaced) {
-        list.unshift(safeItem);
-    }
-    renderWallTikTokResults(list, {
+    renderWallTikTokResults(mergeWallTikTokResultsList(wallTikTokDialogState.results, safeItem), {
         preserveStatus: true
     });
 }
 
-function requestWallTikTokResolution(item) {
+function requestWallTikTokResolution(item, options) {
     var safeItem = item || wallTikTokDialogState.selected;
+    var opts = options || {};
+    var requestId;
     if (!safeItem || safeItem.id || !safeItem.url) {
-        return;
+        return "";
     }
     safeItem._resolveFailed = false;
     wallTikTokDialogState.resolveSeq += 1;
-    wallTikTokDialogState.pendingRequestId = "wall_tiktok_" + Date.now().toString(36) + "_" + wallTikTokDialogState.resolveSeq;
-    setWallTikTokDialogLoading(true, "جاري تجهيز مقطع TikTok داخل الحائط...");
+    requestId = "wall_tiktok_" + Date.now().toString(36) + "_" + wallTikTokDialogState.resolveSeq;
+    wallTikTokDialogState.pendingRequestId = requestId;
+    wallTikTokDialogState.resolveMeta[requestId] = {
+        key: buildWallTikTokResultKey(safeItem),
+        silent: !!opts.silent,
+        activate: opts.activate !== false,
+        callback: typeof opts.callback === "function" ? opts.callback : null
+    };
+    if (!opts.silent) {
+        setWallTikTokDialogLoading(true, "جاري تجهيز مقطع TikTok داخل الحائط...");
+    }
     send("resolve_tiktok", {
         url: safeItem.url,
-        requestId: wallTikTokDialogState.pendingRequestId
+        requestId: requestId
     });
+    return requestId;
 }
 
 function updateWallTikTokSelectedPreview() {
@@ -1166,21 +1158,50 @@ function openWallTikTokDialog() {
     var dialog = getWallTikTokDialog();
     var currentText = $(".tboxbc").val() || "";
     var initialInfo = extractWallTikTokInfo(currentText);
-    wallTikTokDialogState.selected = null;
-    wallTikTokDialogState.pendingRequestId = "";
-    dialog.find(".wall-youtube-dialog__message").val(currentText);
-    dialog.find(".wall-youtube-dialog__query").val(initialInfo && initialInfo.url ? initialInfo.url : "");
-    dialog.show();
-    renderWallTikTokResults(collectWallTikTokDialogResults());
-    if (initialInfo) {
-        initialInfo.url = buildWallTikTokCanonicalLink(initialInfo);
-        wallTikTokDialogState.selected = initialInfo;
-        syncWallTikTokSelectedIntoResults(initialInfo);
+    var collected = collectWallTikTokDialogResults();
+    var preferred = initialInfo ? $.extend({}, initialInfo) : (collected[0] ? $.extend({}, collected[0]) : null);
+    var opened = false;
+    function finalizeOpen(preparedItem) {
+        var prepared = preparedItem ? $.extend({}, preparedItem) : null;
+        var resultList = collected.slice();
+        if (prepared) {
+            prepared.url = buildWallTikTokCanonicalLink(prepared);
+            resultList = mergeWallTikTokResultsList(resultList, prepared);
+        }
+        wallTikTokDialogState.selected = null;
+        wallTikTokDialogState.pendingRequestId = "";
+        dialog.find(".wall-youtube-dialog__message").val(currentText);
+        dialog.find(".wall-youtube-dialog__query").val(prepared && prepared.url ? prepared.url : (initialInfo && initialInfo.url ? initialInfo.url : ""));
+        dialog.show();
+        opened = true;
+        renderWallTikTokResults(resultList);
+        if (prepared) {
+            wallTikTokDialogState.selected = prepared;
+            syncWallTikTokSelectedIntoResults(prepared);
+        }
+        setWallTikTokDialogLoading(false, "");
+        setTimeout(function () {
+            dialog.find(".wall-youtube-dialog__query").focus();
+        }, 30);
     }
-    setWallTikTokDialogLoading(false, wallTikTokDialogState.results.length ? "اختر مقطعًا من الحائط أو الصق رابطًا جديدًا." : "ألصق رابط TikTok لبدء المعاينة.");
-    setTimeout(function () {
-        dialog.find(".wall-youtube-dialog__query").focus();
-    }, 30);
+    if (preferred && preferred.url && !preferred.id) {
+        requestWallTikTokResolution(preferred, {
+            silent: true,
+            activate: false,
+            callback: function (resolvedItem) {
+                if (!opened) {
+                    finalizeOpen(resolvedItem || preferred);
+                }
+            }
+        });
+        setTimeout(function () {
+            if (!opened) {
+                finalizeOpen(preferred);
+            }
+        }, 450);
+        return false;
+    }
+    finalizeOpen(preferred);
     return false;
 }
 
@@ -1197,31 +1218,78 @@ function handleWallTikTokResolveResult(data) {
     var payload = data && typeof data === "object" ? data : {};
     var requestId = String(payload.requestId || "").trim();
     var result = payload.result && typeof payload.result === "object" ? payload.result : null;
-    if (!requestId || requestId !== wallTikTokDialogState.pendingRequestId) {
+    var meta = requestId ? wallTikTokDialogState.resolveMeta[requestId] : null;
+    var selectedKey = buildWallTikTokResultKey(wallTikTokDialogState.selected);
+    var merged = null;
+    if (!requestId || !meta) {
         return;
     }
-    wallTikTokDialogState.pendingRequestId = "";
-    setWallTikTokDialogLoading(false, "");
-    if (!wallTikTokDialogState.selected) {
-        return;
+    delete wallTikTokDialogState.resolveMeta[requestId];
+    if (requestId === wallTikTokDialogState.pendingRequestId) {
+        wallTikTokDialogState.pendingRequestId = "";
+        if (!meta.silent) {
+            setWallTikTokDialogLoading(false, "");
+        }
+    }
+    if (selectedKey && meta.key && selectedKey === meta.key && wallTikTokDialogState.selected) {
+        merged = $.extend({}, wallTikTokDialogState.selected, result || {});
+    } else {
+        for (var i = 0; i < wallTikTokDialogState.results.length; i++) {
+            if (buildWallTikTokResultKey(wallTikTokDialogState.results[i]) === meta.key) {
+                merged = $.extend({}, wallTikTokDialogState.results[i], result || {});
+                break;
+            }
+        }
+    }
+    if (!merged) {
+        merged = $.extend({}, result || {});
     }
     if (!result) {
-        wallTikTokDialogState.selected._resolveFailed = true;
-        getWallTikTokDialog().find(".wall-youtube-dialog__status").text("تعذر تجهيز هذا الرابط داخل الحائط. جرّب رابط الفيديو الكامل.");
-        updateWallTikTokSelectedPreview();
+        merged._resolveFailed = true;
+        if (meta.activate !== false) {
+            wallTikTokDialogState.selected = merged;
+            getWallTikTokDialog().find(".wall-youtube-dialog__status").text("تعذر تجهيز هذا الرابط داخل الحائط. جرّب رابط الفيديو الكامل.");
+            updateWallTikTokSelectedPreview();
+        } else {
+            renderWallTikTokResults(mergeWallTikTokResultsList(wallTikTokDialogState.results, merged), {
+                preserveStatus: true
+            });
+        }
+        if (meta.callback) {
+            meta.callback(null);
+        }
         return;
     }
-    wallTikTokDialogState.selected = $.extend({}, wallTikTokDialogState.selected, result || {});
-    if (!wallTikTokDialogState.selected.id) {
-        wallTikTokDialogState.selected._resolveFailed = true;
-        getWallTikTokDialog().find(".wall-youtube-dialog__status").text("تعذر تجهيز هذا الرابط داخل الحائط. جرّب رابط الفيديو الكامل.");
-        syncWallTikTokSelectedIntoResults(wallTikTokDialogState.selected);
+    if (!merged.id) {
+        merged._resolveFailed = true;
+        if (meta.activate !== false) {
+            wallTikTokDialogState.selected = merged;
+            getWallTikTokDialog().find(".wall-youtube-dialog__status").text("تعذر تجهيز هذا الرابط داخل الحائط. جرّب رابط الفيديو الكامل.");
+            syncWallTikTokSelectedIntoResults(merged);
+        } else {
+            renderWallTikTokResults(mergeWallTikTokResultsList(wallTikTokDialogState.results, merged), {
+                preserveStatus: true
+            });
+        }
+        if (meta.callback) {
+            meta.callback(null);
+        }
         return;
     }
-    wallTikTokDialogState.selected._resolveFailed = false;
-    wallTikTokDialogState.selected.url = buildWallTikTokCanonicalLink(wallTikTokDialogState.selected);
-    syncWallTikTokSelectedIntoResults(wallTikTokDialogState.selected);
-    getWallTikTokDialog().find(".wall-youtube-dialog__status").text("أصبحت المعاينة جاهزة داخل الحائط.");
+    merged._resolveFailed = false;
+    merged.url = buildWallTikTokCanonicalLink(merged);
+    if (meta.activate !== false) {
+        wallTikTokDialogState.selected = merged;
+        syncWallTikTokSelectedIntoResults(merged);
+        getWallTikTokDialog().find(".wall-youtube-dialog__status").text("أصبحت المعاينة جاهزة داخل الحائط.");
+    } else {
+        renderWallTikTokResults(mergeWallTikTokResultsList(wallTikTokDialogState.results, merged), {
+            preserveStatus: true
+        });
+    }
+    if (meta.callback) {
+        meta.callback(merged);
+    }
 }
 
 function sendSelectedWallTikTokResult() {
