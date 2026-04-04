@@ -10437,7 +10437,7 @@ function ensureAppSendWallLoaded() {
             return;
         }
         var script = document.createElement("script");
-        script.src = "/js/app-send-wall.js?z8-wall-tiktok-open-preload";
+        script.src = "/js/app-send-wall.js?z9-wall-tiktok-shorts-viewer";
         script.async = true;
         script.defer = true;
         script.setAttribute("data-app-send-wall", "1");

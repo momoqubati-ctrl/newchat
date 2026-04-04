@@ -823,6 +823,38 @@ function mergeWallTikTokResultsList(list, item) {
     return nextList;
 }
 
+function collectWallTikTokOpenCandidates(initialInfo, collected) {
+    var candidates = [];
+    var seen = Object.create(null);
+    function add(item) {
+        var safeItem = item ? $.extend({}, item) : null;
+        var key = buildWallTikTokResultKey(safeItem);
+        if (!safeItem || !key || seen[key]) {
+            return;
+        }
+        seen[key] = true;
+        candidates.push(safeItem);
+    }
+    add(initialInfo);
+    (Array.isArray(collected) ? collected : []).forEach(add);
+    candidates.sort(function (a, b) {
+        function score(item) {
+            if (!item) {
+                return 0;
+            }
+            if (item.id) {
+                return 3;
+            }
+            if (!item.isShortLink) {
+                return 2;
+            }
+            return 1;
+        }
+        return score(b) - score(a);
+    });
+    return candidates;
+}
+
 function getWallTikTokTitle(videoInfo) {
     var info = videoInfo || {};
     var handleText = String(info.handle || "").trim();
@@ -1063,6 +1095,8 @@ function updateWallTikTokSelectedPreview() {
     var selectedBox = dialog.find(".wall-youtube-dialog__selected");
     var sendBtn = dialog.find(".wall-youtube-dialog__send");
     var item = wallTikTokDialogState.selected;
+    var totalResults = Array.isArray(wallTikTokDialogState.results) ? wallTikTokDialogState.results.length : 0;
+    var selectedIndex = getWallTikTokSelectedIndex();
     viewerBox.empty();
     selectedBox.empty();
     if (!item) {
@@ -1091,6 +1125,20 @@ function updateWallTikTokSelectedPreview() {
             .append($('<div class="wall-youtube-selected-card__title"></div>').text(getWallTikTokTitle(item)))
             .append($('<div class="wall-youtube-selected-card__time"></div>').text(getWallTikTokSummary(item)))
     );
+    if (totalResults > 1 && selectedIndex > -1) {
+        var nav = $('<div class="wall-youtube-selected-card__nav"></div>');
+        var nextBtn = $('<button type="button" class="wall-youtube-selected-card__nav-btn is-next btn btn-danger"></button>').text("التالي");
+        var prevBtn = $('<button type="button" class="wall-youtube-selected-card__nav-btn is-prev btn btn-default"></button>').text("السابق");
+        var counter = $('<div class="wall-youtube-selected-card__nav-count"></div>').text((selectedIndex + 1) + " / " + totalResults);
+        nextBtn.on("click", function () {
+            stepWallTikTokResult(1);
+        });
+        prevBtn.on("click", function () {
+            stepWallTikTokResult(-1);
+        });
+        nav.append(prevBtn, counter, nextBtn);
+        viewerCard.append(nav);
+    }
     viewerBox.append(viewerCard);
     selectedBox.append(
         $('<div class="wall-youtube-selected-card wall-youtube-selected-card--compact"></div>')
@@ -1139,6 +1187,26 @@ function selectWallTikTokResultByIndex(index) {
     selectWallTikTokResult(wallTikTokDialogState.results[index]);
 }
 
+function stepWallTikTokResult(step) {
+    var list = Array.isArray(wallTikTokDialogState.results) ? wallTikTokDialogState.results : [];
+    var currentIndex = getWallTikTokSelectedIndex();
+    var nextIndex;
+    if (!list.length) {
+        return;
+    }
+    if (currentIndex < 0) {
+        selectWallTikTokResult(list[0]);
+        return;
+    }
+    nextIndex = currentIndex + (step > 0 ? 1 : -1);
+    if (nextIndex < 0) {
+        nextIndex = list.length - 1;
+    } else if (nextIndex >= list.length) {
+        nextIndex = 0;
+    }
+    selectWallTikTokResult(list[nextIndex]);
+}
+
 function previewWallTikTokFromInput() {
     var dialog = getWallTikTokDialog();
     var query = String(dialog.find(".wall-youtube-dialog__query").val() || "").trim();
@@ -1159,7 +1227,8 @@ function openWallTikTokDialog() {
     var currentText = $(".tboxbc").val() || "";
     var initialInfo = extractWallTikTokInfo(currentText);
     var collected = collectWallTikTokDialogResults();
-    var preferred = initialInfo ? $.extend({}, initialInfo) : (collected[0] ? $.extend({}, collected[0]) : null);
+    var candidates = collectWallTikTokOpenCandidates(initialInfo, collected);
+    var preferred = candidates[0] ? $.extend({}, candidates[0]) : null;
     var opened = false;
     function finalizeOpen(preparedItem) {
         var prepared = preparedItem ? $.extend({}, preparedItem) : null;
@@ -1185,20 +1254,25 @@ function openWallTikTokDialog() {
         }, 30);
     }
     if (preferred && preferred.url && !preferred.id) {
-        requestWallTikTokResolution(preferred, {
-            silent: true,
-            activate: false,
-            callback: function (resolvedItem) {
-                if (!opened) {
-                    finalizeOpen(resolvedItem || preferred);
-                }
+        candidates.slice(0, 3).forEach(function (candidate) {
+            if (!candidate || candidate.id || !candidate.url) {
+                return;
             }
+            requestWallTikTokResolution(candidate, {
+                silent: true,
+                activate: false,
+                callback: function (resolvedItem) {
+                    if (!opened && resolvedItem && resolvedItem.id) {
+                        finalizeOpen(resolvedItem);
+                    }
+                }
+            });
         });
         setTimeout(function () {
             if (!opened) {
                 finalizeOpen(preferred);
             }
-        }, 450);
+        }, 1200);
         return false;
     }
     finalizeOpen(preferred);
@@ -1221,6 +1295,7 @@ function handleWallTikTokResolveResult(data) {
     var meta = requestId ? wallTikTokDialogState.resolveMeta[requestId] : null;
     var selectedKey = buildWallTikTokResultKey(wallTikTokDialogState.selected);
     var merged = null;
+    var shouldActivate = false;
     if (!requestId || !meta) {
         return;
     }
@@ -1244,9 +1319,10 @@ function handleWallTikTokResolveResult(data) {
     if (!merged) {
         merged = $.extend({}, result || {});
     }
+    shouldActivate = meta.activate !== false || (!!selectedKey && !!meta.key && selectedKey === meta.key);
     if (!result) {
         merged._resolveFailed = true;
-        if (meta.activate !== false) {
+        if (shouldActivate) {
             wallTikTokDialogState.selected = merged;
             getWallTikTokDialog().find(".wall-youtube-dialog__status").text("تعذر تجهيز هذا الرابط داخل الحائط. جرّب رابط الفيديو الكامل.");
             updateWallTikTokSelectedPreview();
@@ -1262,7 +1338,7 @@ function handleWallTikTokResolveResult(data) {
     }
     if (!merged.id) {
         merged._resolveFailed = true;
-        if (meta.activate !== false) {
+        if (shouldActivate) {
             wallTikTokDialogState.selected = merged;
             getWallTikTokDialog().find(".wall-youtube-dialog__status").text("تعذر تجهيز هذا الرابط داخل الحائط. جرّب رابط الفيديو الكامل.");
             syncWallTikTokSelectedIntoResults(merged);
@@ -1278,7 +1354,7 @@ function handleWallTikTokResolveResult(data) {
     }
     merged._resolveFailed = false;
     merged.url = buildWallTikTokCanonicalLink(merged);
-    if (meta.activate !== false) {
+    if (shouldActivate) {
         wallTikTokDialogState.selected = merged;
         syncWallTikTokSelectedIntoResults(merged);
         getWallTikTokDialog().find(".wall-youtube-dialog__status").text("أصبحت المعاينة جاهزة داخل الحائط.");
