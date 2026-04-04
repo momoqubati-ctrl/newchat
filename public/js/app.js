@@ -8166,8 +8166,9 @@ function isWallInputFocused() {
 function syncWallFloatingMediaTypingState() {
     var session = __activeInlineMediaSession;
     var typing = isWallInputFocused();
+    var shouldCompactWhileTyping = !!(session && session.wallFloating && session.kind !== "youtube");
     if (session && session.wallFloating && session.hostEl) {
-        $(session.hostEl).toggleClass("is-typing", typing);
+        $(session.hostEl).toggleClass("is-typing", !!(typing && shouldCompactWhileTyping));
         if (session.kind === "youtube" && session.lastTypingState !== typing) {
             session.lastTypingState = typing;
             emitServerClientTrace("wall_youtube_typing_state", {
@@ -8176,7 +8177,7 @@ function syncWallFloatingMediaTypingState() {
             });
         }
     }
-    $("#wall").toggleClass("wall-inline-media-typing", !!(session && session.wallFloating && typing));
+    $("#wall").toggleClass("wall-inline-media-typing", !!(typing && shouldCompactWhileTyping));
 }
 function closeInlineMediaSession(session, options) {
     var targetSession = session || __activeInlineMediaSession;
