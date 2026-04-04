@@ -4369,12 +4369,14 @@ function resetDir(dirPath, done) {
 }
 
 const YOUTUBE_SHORTS_DISCOVERY_TERMS = [
-    "arabic shorts",
-    "trending shorts",
-    "music shorts",
-    "مقاطع قصيرة",
     "شورت عربي",
-    "viral shorts"
+    "مقاطع قصيرة عربية",
+    "شورتات عربية",
+    "اغاني عربية shorts",
+    "ترند عربي shorts",
+    "مقاطع مضحكة عربية shorts",
+    "منوعات عربية shorts",
+    "shorts arabic"
 ];
 
 function normalizeYoutubeSearchMode(mode) {
@@ -4415,6 +4417,7 @@ const search = async function (query, nb, options) {
     var safeMode = normalizeYoutubeSearchMode(opts.mode);
     var safeQuery = String(query || "").trim();
     var max = Math.max(1, Math.min(12, parseInt(nb, 10) || 3));
+    var preferArabicDiscovery = safeMode === "shorts" && !safeQuery;
     var excludedIds = normalizeYoutubeExcludedIds(opts.excludeIds);
     var excludedMap = Object.create(null);
     var batchLimit = Math.max(max, Math.min(24, max + excludedIds.length));
@@ -4435,6 +4438,9 @@ const search = async function (query, nb, options) {
                 var apiUrl = "https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&maxResults=" + limit + "&q=" + encodeURIComponent(requestQuery) + "&key=" + encodeURIComponent(YOUTUBE_DATA_API_KEY);
                 if (safeMode === "shorts") {
                     apiUrl += "&videoDuration=short";
+                    if (preferArabicDiscovery) {
+                        apiUrl += "&relevanceLanguage=ar&regionCode=SA";
+                    }
                 }
                 var apiRes = await fetch(apiUrl);
                 if (apiRes.ok) {
@@ -4464,6 +4470,9 @@ const search = async function (query, nb, options) {
             } catch (error) {}
         }
         var url = "https://www.youtube.com/results?search_query=" + encodeURIComponent(requestQuery);
+        if (preferArabicDiscovery) {
+            url += "&hl=ar&gl=SA";
+        }
         return fetch(url)
             .then(function (res) { return res.text(); })
             .then(function (body) {
