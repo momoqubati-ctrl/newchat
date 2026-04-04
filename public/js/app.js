@@ -3383,6 +3383,37 @@ function openWallTikTokDialog() {
     });
     return false;
 }
+function closeWallComposerMenu() {
+    var menu = $(".wall-composer-menu");
+    menu.removeClass("is-open");
+    menu.find(".wall-composer-menu__panel").hide();
+    menu.find(".wall-composer-menu__toggle").attr("aria-expanded", "false");
+}
+function toggleWallComposerMenu() {
+    var menu = $(".wall-composer-menu");
+    if (!menu.length) {
+        return false;
+    }
+    if (menu.hasClass("is-open")) {
+        closeWallComposerMenu();
+        return false;
+    }
+    closeWallComposerMenu();
+    menu.addClass("is-open");
+    menu.find(".wall-composer-menu__panel").show();
+    menu.find(".wall-composer-menu__toggle").attr("aria-expanded", "true");
+    return false;
+}
+$(document).on("click", function (ev) {
+    if (!$(ev.target).closest(".wall-composer-menu").length) {
+        closeWallComposerMenu();
+    }
+});
+$(document).on("keydown", function (ev) {
+    if (ev.key === "Escape") {
+        closeWallComposerMenu();
+    }
+});
 function checkTopWall() {
     ensureAppSocialLoaded().then(function () {
         if (checkTopWall !== window.__checkTopWallDeferredLoader) {
