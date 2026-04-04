@@ -347,6 +347,21 @@ function getYoutubeTraceStateLabel(value) {
         default: return "unknown";
     }
 }
+function forceLiteYoutubePlaybackQuality(player) {
+    if (!player || !shouldPreferLiteYoutubeEmbed()) {
+        return;
+    }
+    try {
+        if (typeof player.setPlaybackQuality === "function") {
+            player.setPlaybackQuality("small");
+        }
+    } catch (qualityErr) {}
+    try {
+        if (typeof player.setPlaybackQualityRange === "function") {
+            player.setPlaybackQualityRange("small");
+        }
+    } catch (qualityRangeErr) {}
+}
 function ensureYoutubeEmbedApiParams(url) {
     var raw = String(url || "").trim();
     var parsed;
@@ -387,6 +402,7 @@ function bindWallYoutubePlayerTrace(session) {
             session.youtubePlayer = new window.YT.Player(session.mediaEl.id, {
                 events: {
                     onReady: function (event) {
+                        forceLiteYoutubePlaybackQuality(event && event.target);
                         emitServerClientTrace("wall_youtube_player_ready", {
                             wallFloating: !!session.wallFloating,
                             quality: event && event.target && typeof event.target.getPlaybackQuality === "function" ? event.target.getPlaybackQuality() : ""
@@ -395,6 +411,7 @@ function bindWallYoutubePlayerTrace(session) {
                     onStateChange: function (event) {
                         var player = event && event.target;
                         var stateLabel = getYoutubeTraceStateLabel(event && event.data);
+                        forceLiteYoutubePlaybackQuality(player);
                         if (session.lastYoutubeState === stateLabel) {
                             return;
                         }
