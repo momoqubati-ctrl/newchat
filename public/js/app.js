@@ -7855,6 +7855,13 @@ function bindRoomNewMessagesUi() {
 window.__appCaptureRoomFeedScrollState = captureRoomFeedScrollState;
 window.__appScrollRoomFeedToLatest = scrollRoomFeedToLatest;
 var __activeInlineMediaSession = null;
+function setWallInlineMediaRendering(active) {
+    var wall = $("#wall");
+    if (!wall.length) {
+        return;
+    }
+    wall.toggleClass("wall-inline-media-active", !!active);
+}
 function closeInlineMediaSession(session, options) {
     var targetSession = session || __activeInlineMediaSession;
     var opts = options || {};
@@ -7887,6 +7894,7 @@ function closeInlineMediaSession(session, options) {
     if (__activeInlineMediaSession === targetSession) {
         __activeInlineMediaSession = null;
     }
+    setWallInlineMediaRendering(false);
 }
 function createInlineMediaPlayerShell(kind) {
     var shell = $('<div class="inline-media-player inline-media-player--' + kind + '"></div>');
@@ -7924,6 +7932,7 @@ function mountManagedInlineMedia(triggerEl, mediaEl, kind) {
     };
     built.shell.data("inlineMediaSession", session);
     __activeInlineMediaSession = session;
+    setWallInlineMediaRendering(trigger.closest("#wall").length > 0);
 }
 function ytube(lnk, e) {
     var iframe = document.createElement("iframe");

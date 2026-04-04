@@ -702,6 +702,11 @@ body.entry-split #Hchat {
     contain-intrinsic-size: 600px;
 }
 
+#wall.wall-inline-media-active {
+    content-visibility: visible;
+    contain-intrinsic-size: auto;
+}
+
 body.entry-split .dad > #room,
 body.entry-split .dad > .qzbcx,
 body.entry-split .dad > .pallboll,
