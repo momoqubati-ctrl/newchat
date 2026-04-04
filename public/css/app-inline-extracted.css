@@ -2623,10 +2623,15 @@ th, td {
 }
 
 #wall > .tablebox.wall-composer > .wall-composer-btn,
-#wall > .tablebox.wall-composer > .wall-composer-emoji {
+#wall > .tablebox.wall-composer > .wall-composer-emoji,
+#wall > .tablebox.wall-composer > .wall-composer-menu {
     flex: 0 0 auto;
     float: none !important;
     margin: 0 !important;
+}
+
+#wall > .tablebox.wall-composer > .wall-composer-menu {
+    position: relative;
 }
 
 #wall > .tablebox.wall-composer > .wall-composer-btn-icon {
@@ -2636,6 +2641,87 @@ th, td {
     display: inline-flex !important;
     align-items: center;
     justify-content: center;
+}
+
+#wall > .tablebox.wall-composer > .wall-composer-menu > .wall-composer-menu__toggle {
+    margin: 0 !important;
+    background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%) !important;
+    border: 1px solid rgba(148, 163, 184, 0.45) !important;
+    color: #475569 !important;
+}
+
+#wall > .tablebox.wall-composer > .wall-composer-menu.is-open > .wall-composer-menu__toggle {
+    background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%) !important;
+    border-color: rgba(59, 130, 246, 0.38) !important;
+    color: #1d4ed8 !important;
+}
+
+#wall > .tablebox.wall-composer > .wall-composer-menu > .wall-composer-menu__panel {
+    position: absolute;
+    bottom: calc(100% + 10px);
+    left: 0;
+    min-width: 176px;
+    padding: 8px 0;
+    border: 1px solid rgba(203, 213, 225, 0.95);
+    border-radius: 16px;
+    background: rgba(255, 255, 255, 0.98);
+    box-shadow: 0 18px 42px rgba(15, 23, 42, 0.18);
+    backdrop-filter: blur(10px);
+    overflow: hidden;
+    z-index: 9;
+}
+
+#wall > .tablebox.wall-composer > .wall-composer-menu > .wall-composer-menu__panel::after {
+    content: "";
+    position: absolute;
+    left: 14px;
+    bottom: -7px;
+    width: 14px;
+    height: 14px;
+    background: rgba(255, 255, 255, 0.98);
+    border-right: 1px solid rgba(203, 213, 225, 0.95);
+    border-bottom: 1px solid rgba(203, 213, 225, 0.95);
+    transform: rotate(45deg);
+}
+
+#wall > .tablebox.wall-composer > .wall-composer-menu .wall-composer-menu__item {
+    width: 100%;
+    min-height: 48px;
+    padding: 0 14px;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    color: #6b7280;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    direction: rtl;
+    text-align: right;
+    font-size: 16px;
+    font-weight: 700;
+    transition: background .16s ease, color .16s ease;
+}
+
+#wall > .tablebox.wall-composer > .wall-composer-menu .wall-composer-menu__item + .wall-composer-menu__item {
+    border-top: 1px solid rgba(226, 232, 240, 0.95);
+}
+
+#wall > .tablebox.wall-composer > .wall-composer-menu .wall-composer-menu__item:hover,
+#wall > .tablebox.wall-composer > .wall-composer-menu .wall-composer-menu__item:focus {
+    background: rgba(248, 250, 252, 0.96);
+    color: #334155;
+}
+
+#wall > .tablebox.wall-composer > .wall-composer-menu .wall-composer-menu__item i {
+    width: 24px;
+    text-align: center;
+    font-size: 24px;
+    color: inherit;
+}
+
+#wall > .tablebox.wall-composer > .wall-composer-menu .wall-composer-menu__item--tiktok i {
+    color: #111827;
 }
 
 #wall > .tablebox.wall-composer > .wall-composer-emoji {
@@ -2678,6 +2764,23 @@ th, td {
     background: linear-gradient(135deg, #111827 0%, #111827 48%, #ef4444 48%, #ef4444 63%, #22d3ee 63%, #22d3ee 78%, #111827 78%, #111827 100%) !important;
     border-color: #111827 !important;
     color: #fff !important;
+}
+
+@media (max-width: 520px) {
+    #wall > .tablebox.wall-composer > .wall-composer-menu > .wall-composer-menu__panel {
+        min-width: 164px;
+        left: -2px;
+    }
+
+    #wall > .tablebox.wall-composer > .wall-composer-menu .wall-composer-menu__item {
+        min-height: 44px;
+        padding: 0 12px;
+        font-size: 14px;
+    }
+
+    #wall > .tablebox.wall-composer > .wall-composer-menu .wall-composer-menu__item i {
+        font-size: 21px;
+    }
 }
 
 .wall-youtube-dialog {
@@ -3223,16 +3326,11 @@ th, td {
 }
 
 .wall-youtube-dialog.is-shorts-tab .wall-youtube-dialog__results {
-    display: flex;
-    flex: 0 0 114px;
-    overflow-x: auto;
-    overflow-y: hidden;
-    padding: 0 14px 10px;
-    gap: 10px;
-    grid-template-columns: none;
-    align-items: stretch;
-    align-content: stretch;
-    scroll-snap-type: x proximity;
+    display: none;
+    flex: 0 0 auto;
+    overflow: hidden;
+    padding: 0;
+    gap: 0;
 }
 
 .wall-youtube-dialog.is-shorts-tab .wall-youtube-dialog__viewer {
@@ -3258,6 +3356,10 @@ th, td {
     max-width: none;
     min-height: 0;
     flex: 1 1 auto;
+}
+
+.wall-youtube-dialog.is-shorts-tab .wall-youtube-selected-card__nav-hint {
+    display: none;
 }
 
 .wall-youtube-dialog.is-shorts-tab .wall-youtube-dialog__composer {
