@@ -2612,14 +2612,13 @@ th, td {
     display: flex !important;
 }
 
-#wall > .wall-top-panels,
-#wall > .wall-youtube-legacy-search {
-    flex: 0 0 auto;
-    width: 100%;
-    float: none !important;
+#dpnl.dpnl--wall-media-stage-active {
+    display: flex !important;
+    flex-direction: column;
+    min-height: 0;
 }
 
-#wall > .wall-inline-media-stage {
+#dpnl > .wall-inline-media-stage {
     display: none;
     flex: 0 0 auto;
     width: 100%;
@@ -2629,8 +2628,21 @@ th, td {
     box-sizing: border-box;
 }
 
-#wall > .wall-inline-media-stage:not(:empty) {
+#dpnl > .wall-inline-media-stage:not(:empty) {
     display: block;
+}
+
+#dpnl.dpnl--wall-media-stage-active > #wall.tab-pane.active {
+    flex: 1 1 auto;
+    min-height: 0;
+    height: auto !important;
+}
+
+#wall > .wall-top-panels,
+#wall > .wall-youtube-legacy-search {
+    flex: 0 0 auto;
+    width: 100%;
+    float: none !important;
 }
 
 #wall > #d2bc.wall-feed {

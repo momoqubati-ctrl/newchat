@@ -8167,12 +8167,18 @@ window.__appCaptureRoomFeedScrollState = captureRoomFeedScrollState;
 window.__appScrollRoomFeedToLatest = scrollRoomFeedToLatest;
 var __activeInlineMediaSession = null;
 var __lastWallFloatingViewportTraceAt = 0;
-function setWallInlineMediaRendering(active) {
+function setWallInlineMediaRendering(active, options) {
     var wall = $("#wall");
+    var dpnl = $("#dpnl");
+    var opts = options || {};
     if (!wall.length) {
         return;
     }
     wall.toggleClass("wall-inline-media-active", !!active);
+    wall.toggleClass("wall-inline-media-external-stage", !!(active && opts.externalStage));
+    if (dpnl.length) {
+        dpnl.toggleClass("dpnl--wall-media-stage-active", !!(active && opts.externalStage));
+    }
 }
 function shouldUseWallFloatingMedia(trigger, kind) {
     if (!trigger || !trigger.length || !trigger.closest("#wall").length) {
@@ -8194,22 +8200,18 @@ function shouldDetachWallFloatingMedia(kind) {
 }
 function getWallInlineMediaStageHost() {
     var wall = $("#wall");
+    var parent;
     var stage;
-    var feed;
-    if (!wall.length) {
+    if (!wall.length || !wall.parent().length) {
         return $();
     }
-    stage = wall.children(".wall-inline-media-stage").first();
+    parent = wall.parent();
+    stage = parent.children(".wall-inline-media-stage").first();
     if (stage.length) {
         return stage;
     }
     stage = $('<div class="wall-inline-media-stage"></div>');
-    feed = wall.children("#d2bc.wall-feed").first();
-    if (feed.length) {
-        stage.insertBefore(feed);
-    } else {
-        wall.append(stage);
-    }
+    stage.insertBefore(wall);
     return stage;
 }
 function isWallInputFocused() {
@@ -8281,7 +8283,9 @@ function closeInlineMediaSession(session, options) {
             typing: !!targetSession.lastTypingState
         });
     }
-    setWallInlineMediaRendering(false);
+    setWallInlineMediaRendering(false, {
+        externalStage: !!targetSession.wallHeader
+    });
     syncWallFloatingMediaTypingState();
 }
 function createInlineMediaPlayerShell(kind, options) {
@@ -8352,7 +8356,9 @@ function mountManagedInlineMedia(triggerEl, mediaEl, kind) {
     if (session.kind === "youtube" && session.wallFloating && hasWallYoutubeAdaptiveLiteMode()) {
         applyWallYoutubeLowBandwidthMode(session, "remembered_device");
     }
-    setWallInlineMediaRendering(trigger.closest("#wall").length > 0 && (!detachedWallFloating || wallHeader));
+    setWallInlineMediaRendering(trigger.closest("#wall").length > 0 && (!detachedWallFloating || wallHeader), {
+        externalStage: !!wallHeader
+    });
     if (session.kind === "youtube" && session.triggerInsideWall) {
         emitServerClientTrace("wall_youtube_player_open", {
             wallFloating: !!session.wallFloating,
