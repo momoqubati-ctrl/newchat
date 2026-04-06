@@ -8221,24 +8221,29 @@ function shouldDetachWallFloatingMedia(kind) {
 }
 function getWallInlineMediaStageHost() {
     var panel = getWallDetachedMediaHost();
-    var stage;
     if (!panel.length) {
         return $();
     }
     return panel;
 }
 function getWallDetachedMediaHost() {
-    var host = $("#wallDetachedMediaRoot").filter(function () {
-        return !$(this).closest("#uhtml").length;
-    }).first();
+    var wall = $("#wall");
+    var host = $("#wall > #wallDetachedMediaRoot").first();
     if (host.length) {
         return host;
     }
     $("#wallDetachedMediaRoot").filter(function () {
-        return !!$(this).closest("#uhtml").length;
+        return !$(this).closest("#wall").length;
     }).remove();
-    host = $('<div id="wallDetachedMediaRoot" aria-live="polite"></div>');
-    $(document.body).append(host);
+    if (!wall.length) {
+        return $();
+    }
+    host = $('<div id="wallDetachedMediaRoot" class="wall-inline-media-stage" aria-live="polite"></div>');
+    if (wall.children("#d2bc").length) {
+        host.insertBefore(wall.children("#d2bc").first());
+    } else {
+        wall.append(host);
+    }
     return host;
 }
 function shouldUseDetachedWallMedia(trigger, kind) {
@@ -8303,7 +8308,11 @@ function closeInlineMediaSession(session, options) {
         targetSession.hostEl.parentNode.removeChild(targetSession.hostEl);
     }
     if (opts.restoreTrigger && targetSession.triggerEl) {
-        $(targetSession.triggerEl).show();
+        if (targetSession.wallPortal) {
+            $(targetSession.triggerEl).removeClass("is-media-open");
+        } else {
+            $(targetSession.triggerEl).show();
+        }
     }
     if (__activeInlineMediaSession === targetSession) {
         __activeInlineMediaSession = null;
@@ -8375,7 +8384,11 @@ function mountManagedInlineMedia(triggerEl, mediaEl, kind) {
     } else {
         built.shell.insertAfter(trigger);
     }
-    trigger.hide();
+    if (detachedWallPortal) {
+        trigger.addClass("is-media-open");
+    } else {
+        trigger.hide();
+    }
     var session = {
         triggerEl: trigger[0],
         hostEl: built.shell[0],
@@ -8515,13 +8528,29 @@ function createInlineYoutubeMessageCard(videoInfo) {
     });
     var thumbUrl = "https://img.youtube.com/vi/" + videoInfo.id + "/hqdefault.jpg";
     var button = $('<button type="button" class="inline-youtube-card btn"></button>');
+    var meta = $('<span class="inline-youtube-card__meta"></span>');
+    var thumbWrap = $('<span class="inline-youtube-card__thumb-wrap"></span>');
+    var titleText = "";
+    var rawText = String(videoInfo.raw || "").trim();
+    var matchedText = String(videoInfo.matchedText || "").trim();
+    if (rawText && matchedText && rawText !== matchedText) {
+        titleText = rawText.replace(matchedText, "").replace(/\s+/g, " ").trim();
+    }
+    if (!titleText) {
+        titleText = isShort ? "مقطع Shorts من يوتيوب" : "فيديو من يوتيوب";
+    }
     button.attr("data-youtube-id", videoInfo.id);
     if (isShort) {
         button.addClass("inline-youtube-card--shorts");
     }
-    button.attr("title", isShort ? "تشغيل الشورت داخل الشات" : "تشغيل المقطع داخل الشات");
-    button.append('<span class="inline-youtube-card__brand' + (isShort ? ' is-shorts' : '') + '"><i class="fa ' + (isShort ? 'fa-bolt' : 'fa-youtube-play') + '"></i><span>' + (isShort ? 'Shorts' : 'YouTube') + '</span></span>');
-    button.append($('<img class="inline-youtube-card__thumb" alt="[YouTube]">').attr("src", thumbUrl));
+    button.attr("title", isShort ? "تشغيل الشورت أعلى الحائط" : "تشغيل الفيديو أعلى الحائط");
+    meta.append('<span class="inline-youtube-card__eyebrow' + (isShort ? ' is-shorts' : '') + '">' + (isShort ? 'YouTube Shorts' : 'YouTube') + '</span>');
+    meta.append($('<span class="inline-youtube-card__title"></span>').text(titleText));
+    meta.append($('<span class="inline-youtube-card__hint"></span>').text(isShort ? "اضغط لتشغيل الشورت أعلى الحائط" : "اضغط لتشغيل الفيديو أعلى الحائط"));
+    thumbWrap.append($('<img class="inline-youtube-card__thumb" alt="[YouTube]">').attr("src", thumbUrl));
+    thumbWrap.append('<span class="inline-youtube-card__play fa fa-play"></span>');
+    button.append(meta);
+    button.append(thumbWrap);
     button.on("click", function () {
         ytube(embedUrl, this);
     });
