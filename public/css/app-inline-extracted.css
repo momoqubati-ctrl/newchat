@@ -2599,9 +2599,11 @@ th, td {
 
 #wall {
     position: relative;
+    display: flex;
     flex-direction: column;
     min-height: 0;
     overflow: hidden;
+    align-self: stretch;
 }
 
 #wall.tab-pane {
@@ -2610,6 +2612,24 @@ th, td {
 
 #wall.tab-pane.active {
     display: flex !important;
+    flex: 1 1 auto;
+    min-height: 0;
+    align-self: stretch;
+}
+
+#dpnl {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    align-content: flex-start !important;
+    justify-content: flex-start !important;
+    overflow: hidden !important;
+}
+
+#dpnl > .tab-pane {
+    width: 100% !important;
+    min-height: 0;
+    align-self: stretch;
 }
 
 #wall > .wall-top-panels,
@@ -2624,7 +2644,7 @@ th, td {
 #wall > #d2bc.wall-feed {
     flex: 1 1 auto;
     min-height: 0;
-    height: 100%;
+    height: auto !important;
     width: 100% !important;
     float: none !important;
     overflow-y: auto;
@@ -2645,6 +2665,8 @@ th, td {
     background: #fff;
     box-sizing: border-box;
     z-index: 9;
+    margin-top: auto;
+    position: relative;
 }
 
 #wall > .tablebox.wall-composer > .wall-composer-btn,
