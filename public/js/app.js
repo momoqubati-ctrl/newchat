@@ -8199,19 +8199,19 @@ function shouldDetachWallFloatingMedia(kind) {
     return kind === "youtube" && shouldPreferLiteYoutubeEmbed();
 }
 function getWallInlineMediaStageHost() {
-    var wall = $("#wall");
+    var dpnl = $("#dpnl");
     var parent;
     var stage;
-    if (!wall.length || !wall.parent().length) {
+    if (!dpnl.length || !dpnl.parent().length) {
         return $();
     }
-    parent = wall.parent();
+    parent = dpnl.parent();
     stage = parent.children(".wall-inline-media-stage").first();
     if (stage.length) {
         return stage;
     }
     stage = $('<div class="wall-inline-media-stage"></div>');
-    stage.insertBefore(wall);
+    stage.insertBefore(dpnl);
     return stage;
 }
 function isWallInputFocused() {
