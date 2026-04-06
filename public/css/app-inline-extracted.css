@@ -2614,10 +2614,10 @@ th, td {
 
 .wall-inline-media-stage {
     display: none;
-    position: absolute;
-    top: 36px;
-    right: 0;
-    width: 315px;
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 0;
     height: 172px;
     padding: 0;
     border-radius: 0;
@@ -2635,17 +2635,12 @@ th, td {
 
 @media only screen and (min-width: 380px) {
     .wall-inline-media-stage {
-        width: 73% !important;
+        width: 0;
     }
 }
 
 #dpnl.dpnl--wall-media-stage-active > #wall.tab-pane.active {
-    height: calc(100% - 180px) !important;
-}
-
-#dpnl.dpnl--wall-media-stage-active,
-.dpnl.dpnl--wall-media-stage-active {
-    top: 216px !important;
+    height: 100% !important;
 }
 
 #wall > .wall-top-panels,

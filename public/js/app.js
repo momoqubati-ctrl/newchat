@@ -8167,6 +8167,36 @@ window.__appCaptureRoomFeedScrollState = captureRoomFeedScrollState;
 window.__appScrollRoomFeedToLatest = scrollRoomFeedToLatest;
 var __activeInlineMediaSession = null;
 var __lastWallFloatingViewportTraceAt = 0;
+var __wallInlineMediaStageGap = 8;
+function syncWallInlineMediaStageLayout() {
+    var session = __activeInlineMediaSession;
+    var dpnl = $("#dpnl");
+    var stage = $(".wall-inline-media-stage").first();
+    var rect;
+    var stageHeight = 172;
+    if (!session || !session.wallHeader || !dpnl.length || !stage.length || !dpnl.is(":visible")) {
+        if (dpnl.length) {
+            dpnl.css("margin-top", "");
+        }
+        if (stage.length) {
+            stage.css({
+                top: "",
+                left: "",
+                width: "",
+                height: ""
+            });
+        }
+        return;
+    }
+    rect = dpnl[0].getBoundingClientRect();
+    stage.css({
+        top: Math.max(0, Math.round(rect.top)) + "px",
+        left: Math.max(0, Math.round(rect.left)) + "px",
+        width: Math.max(0, Math.round(rect.width)) + "px",
+        height: stageHeight + "px"
+    });
+    dpnl.css("margin-top", (stageHeight + __wallInlineMediaStageGap) + "px");
+}
 function setWallInlineMediaRendering(active, options) {
     var wall = $("#wall");
     var dpnl = $("#dpnl");
@@ -8178,6 +8208,11 @@ function setWallInlineMediaRendering(active, options) {
     wall.toggleClass("wall-inline-media-external-stage", !!(active && opts.externalStage));
     if (dpnl.length) {
         dpnl.toggleClass("dpnl--wall-media-stage-active", !!(active && opts.externalStage));
+    }
+    if (active && opts.externalStage) {
+        setTimeout(syncWallInlineMediaStageLayout, 0);
+    } else {
+        syncWallInlineMediaStageLayout();
     }
 }
 function shouldUseWallFloatingMedia(trigger, kind) {
@@ -8376,6 +8411,7 @@ $(document).on("focusin focusout", "#wall input, #wall textarea", function () {
 $(window).on("resize", function () {
     var session = __activeInlineMediaSession;
     var now = Date.now();
+    syncWallInlineMediaStageLayout();
     if (!session || session.kind !== "youtube" || !session.wallFloating) {
         return;
     }
@@ -8393,6 +8429,7 @@ if (window.visualViewport && typeof window.visualViewport.addEventListener === "
     window.visualViewport.addEventListener("resize", function () {
         var session = __activeInlineMediaSession;
         var now = Date.now();
+        syncWallInlineMediaStageLayout();
         if (!session || session.kind !== "youtube" || !session.wallFloating) {
             return;
         }
