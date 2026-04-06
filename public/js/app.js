@@ -8185,13 +8185,31 @@ function syncWallInlineMediaStageLayout() {
     if (dpnl.length) {
         dpnl.css("margin-top", "");
     }
-    if (stage.length) {
+    if (!stage.length) {
+        return;
+    }
+    if (!dpnl.length || !stage.children().length || dpnl.css("display") === "none") {
         stage.css({
             top: "",
             left: "",
             width: "",
             height: ""
         });
+        return;
+    }
+    var rect = dpnl[0].getBoundingClientRect();
+    var stageTop = Math.max(Math.round(rect.top), 0);
+    var stageLeft = Math.max(Math.round(rect.left), 0);
+    var stageWidth = Math.max(Math.round(rect.width), 0);
+    stage.css({
+        top: stageTop + "px",
+        left: stageLeft + "px",
+        width: stageWidth + "px",
+        height: ""
+    });
+    var stageHeight = Math.ceil(stage.outerHeight() || 0);
+    if (stageHeight > 0) {
+        dpnl.css("margin-top", (stageHeight + __wallInlineMediaStageGap) + "px");
     }
 }
 function setWallInlineMediaRendering(active, options) {
@@ -8205,7 +8223,6 @@ function setWallInlineMediaRendering(active, options) {
     wall.toggleClass("wall-inline-media-external-stage", !!(active && opts.externalStage));
     if (dpnl.length) {
         dpnl.toggleClass("dpnl--wall-media-stage-active", !!(active && opts.externalStage));
-        dpnl.toggleClass("dpnl--wall-media-header-active", !!(active && opts.externalStage));
     }
     if (active && opts.externalStage) {
         setTimeout(syncWallInlineMediaStageLayout, 0);
@@ -8239,23 +8256,15 @@ function getWallInlineMediaStageHost() {
     return panel;
 }
 function getWallDetachedMediaHost() {
-    var dpnl = $("#dpnl");
-    var host = $("#dpnl > #wallDetachedMediaRoot").first();
+    var host = $("body > #wallDetachedMediaRoot").first();
     if (host.length) {
         return host;
     }
     $("#wallDetachedMediaRoot").filter(function () {
-        return !$(this).closest("#dpnl").length;
+        return this.parentNode !== document.body;
     }).remove();
-    if (!dpnl.length) {
-        return $();
-    }
     host = $('<div id="wallDetachedMediaRoot" class="wall-panel-media-stage" aria-live="polite"></div>');
-    if (dpnl.children(".pnhead").length) {
-        host.insertBefore(dpnl.children(".pnhead").first());
-    } else {
-        dpnl.append(host);
-    }
+    $(document.body).append(host);
     return host;
 }
 function shouldUseDetachedWallMedia(trigger, kind) {
@@ -8338,7 +8347,7 @@ function closeInlineMediaSession(session, options) {
         });
     }
     setWallInlineMediaRendering(false, {
-        externalStage: !!targetSession.wallHeader
+        externalStage: !!(targetSession.wallHeader || targetSession.wallPortal)
     });
     syncWallFloatingMediaTypingState();
 }
