@@ -707,13 +707,12 @@ body.entry-split #Hchat {
     contain-intrinsic-size: auto;
 }
 
-#wall.wall-inline-media-active:not(.wall-inline-media-external-stage) .wall-feed-shell > #d2bc.wall-feed {
-    padding-bottom: 188px;
+#wall.wall-inline-media-active:not(.wall-inline-media-external-stage) > #d2bc.wall-feed {
+    overflow-y: auto;
 }
 
-#wall.wall-inline-media-typing .wall-feed-shell > #d2bc.wall-feed {
-    opacity: 0.98;
-    padding-bottom: 104px;
+#wall.wall-inline-media-typing > #d2bc.wall-feed {
+    opacity: 1;
 }
 
 body.entry-split .dad > #room,
@@ -2613,86 +2612,26 @@ th, td {
     display: flex !important;
 }
 
-.wall-inline-media-stage {
-    display: block;
-    position: relative;
-    width: 100%;
-    height: 0;
-    min-height: 0;
-    padding: 0;
-    border-radius: 0;
-    background: #020617;
-    box-shadow: none;
-    border: 0;
-    box-sizing: border-box;
-    z-index: 4;
-    overflow: hidden;
-}
-
-.wall-inline-media-stage:not(:empty) {
-    height: 172px;
-    min-height: 172px;
-}
-
-@media only screen and (min-width: 380px) {
-    .wall-inline-media-stage {
-        width: 100%;
-    }
-}
-
-#dpnl.dpnl--wall-media-stage-active > #wall.tab-pane.active {
-    height: 100% !important;
-}
-
-#dpnl > .wall-inline-media-stage {
-    width: 100%;
-    float: none !important;
-    margin: -20px 0 8px;
-}
-
 #wall > .wall-top-panels,
 #wall > .wall-youtube-legacy-search,
-#wall > .wall-main {
+#wall > #d2bc.wall-feed,
+#wall > .tablebox.wall-composer {
     flex: 0 0 auto;
     width: 100%;
     float: none !important;
 }
 
-#wall > .wall-main {
-    flex: 1 1 auto;
-    min-height: 0;
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
-}
-
-#wall > .wall-main > .wall-feed-shell {
-    position: relative;
-    flex: 1 1 auto;
-    min-height: 0;
-    width: 100%;
-    overflow: hidden;
-}
-
-#wall > .wall-main > .wall-feed-shell > #d2bc.wall-feed {
+#wall > #d2bc.wall-feed {
     flex: 1 1 auto;
     min-height: 0;
     height: 100%;
     width: 100% !important;
     float: none !important;
     overflow-y: auto;
-    padding-bottom: 0;
-    transition: padding-bottom .18s ease, opacity .18s ease;
+    transition: opacity .18s ease;
 }
 
-#wall > .wall-main > .wall-feed-shell > .wall-media-dock {
-    position: absolute;
-    inset: 0;
-    z-index: 8;
-    pointer-events: none;
-}
-
-#wall > .wall-main > .tablebox.wall-composer {
+#wall > .tablebox.wall-composer {
     display: flex !important;
     align-items: center;
     gap: 6px;
@@ -2705,24 +2644,22 @@ th, td {
     border-top: 1px solid rgba(15, 23, 42, 0.08);
     background: #fff;
     box-sizing: border-box;
-    position: sticky;
-    bottom: 0;
     z-index: 9;
 }
 
-#wall > .wall-main > .tablebox.wall-composer > .wall-composer-btn,
-#wall > .wall-main > .tablebox.wall-composer > .wall-composer-emoji,
-#wall > .wall-main > .tablebox.wall-composer > .wall-composer-menu {
+#wall > .tablebox.wall-composer > .wall-composer-btn,
+#wall > .tablebox.wall-composer > .wall-composer-emoji,
+#wall > .tablebox.wall-composer > .wall-composer-menu {
     flex: 0 0 auto;
     float: none !important;
     margin: 0 !important;
 }
 
-#wall > .wall-main > .tablebox.wall-composer > .wall-composer-menu {
+#wall > .tablebox.wall-composer > .wall-composer-menu {
     position: relative;
 }
 
-#wall > .wall-main > .tablebox.wall-composer > .wall-composer-btn-icon {
+#wall > .tablebox.wall-composer > .wall-composer-btn-icon {
     width: 36px;
     height: 36px;
     padding: 0 !important;
@@ -2731,20 +2668,20 @@ th, td {
     justify-content: center;
 }
 
-#wall > .wall-main > .tablebox.wall-composer > .wall-composer-menu > .wall-composer-menu__toggle {
+#wall > .tablebox.wall-composer > .wall-composer-menu > .wall-composer-menu__toggle {
     margin: 0 !important;
     background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%) !important;
     border: 1px solid rgba(148, 163, 184, 0.45) !important;
     color: #475569 !important;
 }
 
-#wall > .wall-main > .tablebox.wall-composer > .wall-composer-menu.is-open > .wall-composer-menu__toggle {
+#wall > .tablebox.wall-composer > .wall-composer-menu.is-open > .wall-composer-menu__toggle {
     background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%) !important;
     border-color: rgba(59, 130, 246, 0.38) !important;
     color: #1d4ed8 !important;
 }
 
-#wall > .wall-main > .tablebox.wall-composer > .wall-composer-menu > .wall-composer-menu__panel {
+#wall > .tablebox.wall-composer > .wall-composer-menu > .wall-composer-menu__panel {
     position: absolute;
     bottom: calc(100% + 10px);
     left: 0;
@@ -2759,7 +2696,7 @@ th, td {
     z-index: 9;
 }
 
-#wall > .wall-main > .tablebox.wall-composer > .wall-composer-menu > .wall-composer-menu__panel::after {
+#wall > .tablebox.wall-composer > .wall-composer-menu > .wall-composer-menu__panel::after {
     content: "";
     position: absolute;
     left: 14px;
@@ -2772,7 +2709,7 @@ th, td {
     transform: rotate(45deg);
 }
 
-#wall > .wall-main > .tablebox.wall-composer > .wall-composer-menu .wall-composer-menu__item {
+#wall > .tablebox.wall-composer > .wall-composer-menu .wall-composer-menu__item {
     width: 100%;
     min-height: 48px;
     padding: 0 14px;
@@ -2791,28 +2728,28 @@ th, td {
     transition: background .16s ease, color .16s ease;
 }
 
-#wall > .wall-main > .tablebox.wall-composer > .wall-composer-menu .wall-composer-menu__item + .wall-composer-menu__item {
+#wall > .tablebox.wall-composer > .wall-composer-menu .wall-composer-menu__item + .wall-composer-menu__item {
     border-top: 1px solid rgba(226, 232, 240, 0.95);
 }
 
-#wall > .wall-main > .tablebox.wall-composer > .wall-composer-menu .wall-composer-menu__item:hover,
-#wall > .wall-main > .tablebox.wall-composer > .wall-composer-menu .wall-composer-menu__item:focus {
+#wall > .tablebox.wall-composer > .wall-composer-menu .wall-composer-menu__item:hover,
+#wall > .tablebox.wall-composer > .wall-composer-menu .wall-composer-menu__item:focus {
     background: rgba(248, 250, 252, 0.96);
     color: #334155;
 }
 
-#wall > .wall-main > .tablebox.wall-composer > .wall-composer-menu .wall-composer-menu__item i {
+#wall > .tablebox.wall-composer > .wall-composer-menu .wall-composer-menu__item i {
     width: 24px;
     text-align: center;
     font-size: 24px;
     color: inherit;
 }
 
-#wall > .wall-main > .tablebox.wall-composer > .wall-composer-menu .wall-composer-menu__item--tiktok i {
+#wall > .tablebox.wall-composer > .wall-composer-menu .wall-composer-menu__item--tiktok i {
     color: #111827;
 }
 
-#wall > .wall-main > .tablebox.wall-composer > .wall-composer-emoji {
+#wall > .tablebox.wall-composer > .wall-composer-emoji {
     width: 34px !important;
     height: 34px;
     padding: 5px !important;
@@ -2820,7 +2757,7 @@ th, td {
     cursor: pointer;
 }
 
-#wall > .wall-main > .tablebox.wall-composer > .wall-composer-input.tboxbc {
+#wall > .tablebox.wall-composer > .wall-composer-input.tboxbc {
     flex: 1 1 auto;
     width: auto !important;
     min-width: 0;
@@ -2833,7 +2770,7 @@ th, td {
     resize: none;
 }
 
-#wall > .wall-main > .tablebox.wall-composer > .wall-composer-send {
+#wall > .tablebox.wall-composer > .wall-composer-send {
     min-width: 60px;
     height: 36px;
     padding: 0 12px !important;
@@ -2843,12 +2780,51 @@ th, td {
     white-space: nowrap;
 }
 
-#wall > .wall-main > .wall-feed-shell > .wall-media-dock .inline-media-player--wall-floating {
-    pointer-events: auto;
-    left: 8px;
+#wallDetachedMediaRoot {
+    position: fixed;
+    top: 92px;
     right: 8px;
-    bottom: 8px;
-    margin: 0 auto;
+    width: min(360px, calc(100vw - 16px));
+    z-index: 10021;
+    pointer-events: none;
+}
+
+#wallDetachedMediaRoot:empty {
+    display: none;
+}
+
+#wallDetachedMediaRoot .inline-media-player--wall-portal {
+    width: 100%;
+    max-width: 100%;
+    margin: 0;
+    pointer-events: auto;
+    background: rgba(255, 255, 255, 0.99);
+}
+
+#wallDetachedMediaRoot .inline-media-player--wall-portal .inline-media-player__body {
+    width: 100%;
+}
+
+#wallDetachedMediaRoot .inline-media-player--wall-portal .inline-media-player__body iframe,
+#wallDetachedMediaRoot .inline-media-player--wall-portal .inline-media-player__body video,
+#wallDetachedMediaRoot .inline-media-player--wall-portal .inline-media-player__body audio {
+    width: 100% !important;
+    max-width: 100% !important;
+}
+
+#wallDetachedMediaRoot .inline-media-player--wall-portal .inline-media-player__body iframe,
+#wallDetachedMediaRoot .inline-media-player--wall-portal .inline-media-player__body video {
+    max-height: min(52vh, 420px) !important;
+    background: #020617;
+}
+
+@media (max-width: 768px) {
+    #wallDetachedMediaRoot {
+        top: 86px;
+        right: 8px;
+        left: 8px;
+        width: auto;
+    }
 }
 
 #wall .sndytbc {
@@ -2863,18 +2839,18 @@ th, td {
 }
 
 @media (max-width: 520px) {
-    #wall > .wall-main > .tablebox.wall-composer > .wall-composer-menu > .wall-composer-menu__panel {
+    #wall > .tablebox.wall-composer > .wall-composer-menu > .wall-composer-menu__panel {
         min-width: 164px;
         left: -2px;
     }
 
-    #wall > .wall-main > .tablebox.wall-composer > .wall-composer-menu .wall-composer-menu__item {
+    #wall > .tablebox.wall-composer > .wall-composer-menu .wall-composer-menu__item {
         min-height: 44px;
         padding: 0 12px;
         font-size: 14px;
     }
 
-    #wall > .wall-main > .tablebox.wall-composer > .wall-composer-menu .wall-composer-menu__item i {
+    #wall > .tablebox.wall-composer > .wall-composer-menu .wall-composer-menu__item i {
         font-size: 21px;
     }
 }
@@ -7756,23 +7732,23 @@ body > div.center-block.bg.dad > div > div.break.fl > img {
             margin-top: 8px
         }
 
-        #wall > .wall-main > .tablebox.wall-composer {
+        #wall > .tablebox.wall-composer {
             gap: 5px;
             padding: 4px !important;
         }
 
-        #wall > .wall-main > .tablebox.wall-composer > .wall-composer-btn-icon {
+        #wall > .tablebox.wall-composer > .wall-composer-btn-icon {
             width: 34px;
             height: 34px;
         }
 
-        #wall > .wall-main > .tablebox.wall-composer > .wall-composer-send {
+        #wall > .tablebox.wall-composer > .wall-composer-send {
             min-width: 56px;
             height: 34px;
             padding: 0 10px !important;
         }
 
-        #wall > .wall-main > .tablebox.wall-composer > .wall-composer-input.tboxbc {
+        #wall > .tablebox.wall-composer > .wall-composer-input.tboxbc {
             width: auto !important;
         }
 

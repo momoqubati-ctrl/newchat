@@ -1492,7 +1492,6 @@ background: linear-gradient(180deg, #FAFAFA, #9E9E9E) !important;
         </div>
         <div id="dpnl" class="dpnl bg tab-content"
             style="display: none; border: 1px solid; border-top-left-radius: 0.5em; width: 315px; padding-top: 20px; padding-bottom: 8px; position: absolute; top: 36px;">
-            <div class="wall-inline-media-stage"></div>
             <label onclick="$(this).parent().hide();" data-toggle="tab" data-target="#settings"
                 class="label label-danger border chroo fa fa-close fr"
                 style="margin-top: -18px; margin-bottom: 0px; margin-right: 2px; border: 1px solid black; border-radius: 6px; padding: 6px 8px;">
@@ -1622,42 +1621,37 @@ background: linear-gradient(180deg, #FAFAFA, #9E9E9E) !important;
                     </div>
                 </div>
 
-                <div class="wall-main">
-                    <div class="wall-feed-shell">
-                        <div id="d2bc" class="d2 light fl d2bc filh break wall-feed" style="width: 100%;"></div>
-                        <div class="wall-media-dock" aria-hidden="true"></div>
-                    </div>
-                    <div class="tablebox fl light wall-composer" style="width: 100%; padding: 4px;">
-                        <div class="wall-composer-menu">
-                            <button type="button" onclick="toggleWallComposerMenu(); return false;" style="margin-left: 2px; margin-right: 3px; margin-top: 2px;"
-                                class="fr fa fa-plus wall-composer-btn wall-composer-btn-icon wall-composer-menu__toggle" title="خيارات الحائط" aria-expanded="false"></button>
-                            <div class="wall-composer-menu__panel" id="wall-composer-menu-panel" style="display:none;">
-                                <button type="button" onclick="closeWallComposerMenu(); sendbc(true); return false;"
-                                    class="wall-composer-menu__item">
-                                    <span>إرفاق ملفات</span>
-                                    <i class="fa fa-paperclip"></i>
-                                </button>
-                                <button type="button" onclick="closeWallComposerMenu(); openWallYoutubeSearchDialog(); return false;"
-                                    class="wall-composer-menu__item">
-                                    <span>بحث يوتيوب</span>
-                                    <i class="fa fa-youtube-play"></i>
-                                </button>
-                                <button type="button" onclick="closeWallComposerMenu(); openWallTikTokDialog(); return false;"
-                                    class="wall-composer-menu__item wall-composer-menu__item--tiktok">
-                                    <span>TikTok</span>
-                                    <i class="fa fa-music"></i>
-                                </button>
-                            </div>
+                <div id="d2bc" class="d2 light fl d2bc filh break wall-feed" style="width: 100%;"></div>
+                <div class="tablebox fl light wall-composer" style="width: 100%; padding: 4px;">
+                    <div class="wall-composer-menu">
+                        <button type="button" onclick="toggleWallComposerMenu(); return false;" style="margin-left: 2px; margin-right: 3px; margin-top: 2px;"
+                            class="fr fa fa-plus wall-composer-btn wall-composer-btn-icon wall-composer-menu__toggle" title="خيارات الحائط" aria-expanded="false"></button>
+                        <div class="wall-composer-menu__panel" id="wall-composer-menu-panel" style="display:none;">
+                            <button type="button" onclick="closeWallComposerMenu(); sendbc(true); return false;"
+                                class="wall-composer-menu__item">
+                                <span>إرفاق ملفات</span>
+                                <i class="fa fa-paperclip"></i>
+                            </button>
+                            <button type="button" onclick="closeWallComposerMenu(); openWallYoutubeSearchDialog(); return false;"
+                                class="wall-composer-menu__item">
+                                <span>بحث يوتيوب</span>
+                                <i class="fa fa-youtube-play"></i>
+                            </button>
+                            <button type="button" onclick="closeWallComposerMenu(); openWallTikTokDialog(); return false;"
+                                class="wall-composer-menu__item wall-composer-menu__item--tiktok">
+                                <span>TikTok</span>
+                                <i class="fa fa-music"></i>
+                            </button>
                         </div>
-                        <img tabindex="0" role="button" data-toggle="popover" data-trigger="focus" class="fl emobc wall-composer-emoji"
-                            style="padding: 5px; width: 34px;" src="imgs/emoii.gif" />
-                        <textarea placeholder="اكتب رسالتك هنا" class="fl tbox corner tboxbc filw wall-composer-input"
-                            style="width: 49px; direction: rtl; text-align: left;"></textarea>
-                        <button onclick="sendbc();" style="margin-top: 2px; margin-left: 2px;"
-                            class="fa fa-send sndbc fl btn btn-primary wall-composer-btn wall-composer-send">
-                            إرسال
-                        </button>
                     </div>
+                    <img tabindex="0" role="button" data-toggle="popover" data-trigger="focus" class="fl emobc wall-composer-emoji"
+                        style="padding: 5px; width: 34px;" src="imgs/emoii.gif" />
+                    <textarea placeholder="اكتب رسالتك هنا" class="fl tbox corner tboxbc filw wall-composer-input"
+                        style="width: 49px; direction: rtl; text-align: left;"></textarea>
+                    <button onclick="sendbc();" style="margin-top: 2px; margin-left: 2px;"
+                        class="fa fa-send sndbc fl btn btn-primary wall-composer-btn wall-composer-send">
+                        إرسال
+                    </button>
                 </div>
             </div>
             <div id="rooms" style="height: 100%; width: 100%;" class="light border break tab-pane">
@@ -2502,6 +2496,7 @@ data-toggle="tab" data-target="#topWall3" class="border btn fl" aria-expanded="t
         <img class="fl u-ico" style="object-fit: contain; min-height: 14px;" />
         <div class="fl" style="width: auto; max-width: 100%; min-width:0; flex:1 1 auto;"><span style="margin-top: 1px; padding: 0px 2px; max-width: 100%; border-radius: 3px;" class="corner u-topic dots"></span></div>
         </div>
+        <div id="wallDetachedMediaRoot" aria-live="polite"></div>
         <div class="fr u-side-meta" style="display:flex; flex-direction:row; align-items:center; justify-content:flex-start; gap:6px; width:auto; margin:0; flex:0 0 auto;">
         <div class="u-card-meta" style="display:flex; flex-direction:row; align-items:center; justify-content:flex-start; gap:6px; margin:0; width:auto;">
         <img class="co" style="width: 18px; height: 13px; border-radius: 2px; display:none;" />
