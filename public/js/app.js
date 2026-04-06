@@ -8332,7 +8332,7 @@ function mountManagedInlineMedia(triggerEl, mediaEl, kind) {
         built.shell.addClass("inline-media-player--wall-detached");
     }
     built.body.append(mediaEl);
-    if (wallFloating && mountHost.length) {
+    if ((wallHeader || wallFloating) && mountHost.length) {
         mountHost.append(built.shell);
     } else {
         built.shell.insertAfter(trigger);
