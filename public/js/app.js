@@ -8183,7 +8183,10 @@ function syncWallInlineMediaStageLayout() {
     var dpnl = $("#dpnl");
     var stage = getWallInlineMediaStageHost();
     if (dpnl.length) {
-        dpnl.css("margin-top", "");
+        dpnl.css({
+            "margin-top": "",
+            "max-height": ""
+        });
     }
     if (!stage.length) {
         return;
@@ -8210,6 +8213,9 @@ function syncWallInlineMediaStageLayout() {
     var stageHeight = Math.ceil(stage.outerHeight() || 0);
     if (stageHeight > 0) {
         dpnl.css("margin-top", (stageHeight + __wallInlineMediaStageGap) + "px");
+        var viewportHeight = Math.max(window.innerHeight || 0, document.documentElement.clientHeight || 0);
+        var availableHeight = Math.max(viewportHeight - stageTop - stageHeight - __wallInlineMediaStageGap - 8, 220);
+        dpnl.css("max-height", availableHeight + "px");
     }
 }
 function setWallInlineMediaRendering(active, options) {

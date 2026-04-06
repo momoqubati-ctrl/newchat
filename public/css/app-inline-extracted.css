@@ -2616,6 +2616,27 @@ th, td {
     height: 100% !important;
 }
 
+#dpnl.dpnl--wall-media-stage-active {
+    display: flex !important;
+    flex-direction: column !important;
+    flex-wrap: nowrap !important;
+    align-items: stretch !important;
+    justify-content: flex-start !important;
+    overflow: hidden !important;
+}
+
+#dpnl.dpnl--wall-media-stage-active > .label-danger.chroo,
+#dpnl.dpnl--wall-media-stage-active > .pnhead {
+    flex: 0 0 auto;
+}
+
+#dpnl.dpnl--wall-media-stage-active > #wall.tab-pane.active {
+    flex: 1 1 auto;
+    min-height: 0;
+    height: auto !important;
+    width: 100% !important;
+}
+
 #wall > .wall-top-panels,
 #wall > .wall-youtube-legacy-search,
 #wall > #d2bc.wall-feed,
