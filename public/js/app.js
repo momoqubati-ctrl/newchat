@@ -8230,7 +8230,7 @@ function getWallInlineMediaStageHost() {
         return stage;
     }
     stage = $('<div class="wall-inline-media-stage"></div>');
-    wall.children(".wall-main").first().before(stage);
+    wall.prepend(stage);
     return stage;
 }
 function getWallFloatingMediaHost() {
