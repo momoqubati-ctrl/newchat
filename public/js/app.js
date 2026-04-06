@@ -3725,6 +3725,17 @@ $(document).on("keydown", function (ev) {
         closeWallComposerMenu();
     }
 });
+$(document).on("click", '#d0 .ae[data-target]', function () {
+    var target = String($(this).attr("data-target") || "").trim();
+    if (target === "#wall") {
+        return;
+    }
+    if (__activeInlineMediaSession && __activeInlineMediaSession.wallPortal) {
+        closeInlineMediaSession(__activeInlineMediaSession, {
+            restoreTrigger: true
+        });
+    }
+});
 function checkTopWall() {
     ensureAppSocialLoaded().then(function () {
         if (checkTopWall !== window.__checkTopWallDeferredLoader) {
@@ -8194,6 +8205,7 @@ function setWallInlineMediaRendering(active, options) {
     wall.toggleClass("wall-inline-media-external-stage", !!(active && opts.externalStage));
     if (dpnl.length) {
         dpnl.toggleClass("dpnl--wall-media-stage-active", !!(active && opts.externalStage));
+        dpnl.toggleClass("dpnl--wall-media-header-active", !!(active && opts.externalStage));
     }
     if (active && opts.externalStage) {
         setTimeout(syncWallInlineMediaStageLayout, 0);
@@ -8227,22 +8239,22 @@ function getWallInlineMediaStageHost() {
     return panel;
 }
 function getWallDetachedMediaHost() {
-    var wall = $("#wall");
-    var host = $("#wall > #wallDetachedMediaRoot").first();
+    var dpnl = $("#dpnl");
+    var host = $("#dpnl > #wallDetachedMediaRoot").first();
     if (host.length) {
         return host;
     }
     $("#wallDetachedMediaRoot").filter(function () {
-        return !$(this).closest("#wall").length;
+        return !$(this).closest("#dpnl").length;
     }).remove();
-    if (!wall.length) {
+    if (!dpnl.length) {
         return $();
     }
-    host = $('<div id="wallDetachedMediaRoot" class="wall-inline-media-stage" aria-live="polite"></div>');
-    if (wall.children("#d2bc").length) {
-        host.insertBefore(wall.children("#d2bc").first());
+    host = $('<div id="wallDetachedMediaRoot" class="wall-panel-media-stage" aria-live="polite"></div>');
+    if (dpnl.children(".pnhead").length) {
+        host.insertBefore(dpnl.children(".pnhead").first());
     } else {
-        wall.append(host);
+        dpnl.append(host);
     }
     return host;
 }
@@ -8408,11 +8420,9 @@ function mountManagedInlineMedia(triggerEl, mediaEl, kind) {
     if (session.kind === "youtube" && session.wallFloating && hasWallYoutubeAdaptiveLiteMode()) {
         applyWallYoutubeLowBandwidthMode(session, "remembered_device");
     }
-    if (!detachedWallPortal) {
-        setWallInlineMediaRendering(trigger.closest("#wall").length > 0 && (!detachedWallFloating || wallHeader), {
-            externalStage: false
-        });
-    }
+    setWallInlineMediaRendering(trigger.closest("#wall").length > 0 && (!detachedWallFloating || wallHeader || detachedWallPortal), {
+        externalStage: !!detachedWallPortal
+    });
     if (session.kind === "youtube" && session.triggerInsideWall) {
         emitServerClientTrace("wall_youtube_player_open", {
             wallFloating: !!session.wallFloating,
