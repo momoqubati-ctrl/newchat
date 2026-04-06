@@ -8220,7 +8220,7 @@ function shouldDetachWallFloatingMedia(kind) {
     return kind === "youtube" && shouldPreferLiteYoutubeEmbed();
 }
 function getWallInlineMediaStageHost() {
-    var panel = $("#wallDetachedMediaRoot");
+    var panel = getWallDetachedMediaHost();
     var stage;
     if (!panel.length) {
         return $();
@@ -8228,10 +8228,15 @@ function getWallInlineMediaStageHost() {
     return panel;
 }
 function getWallDetachedMediaHost() {
-    var host = $("#wallDetachedMediaRoot");
+    var host = $("#wallDetachedMediaRoot").filter(function () {
+        return !$(this).closest("#uhtml").length;
+    }).first();
     if (host.length) {
         return host;
     }
+    $("#wallDetachedMediaRoot").filter(function () {
+        return !!$(this).closest("#uhtml").length;
+    }).remove();
     host = $('<div id="wallDetachedMediaRoot" aria-live="polite"></div>');
     $(document.body).append(host);
     return host;
