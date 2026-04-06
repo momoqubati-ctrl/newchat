@@ -2644,9 +2644,14 @@ th, td {
     height: 100% !important;
 }
 
+#dpnl > .wall-inline-media-stage {
+    width: 100%;
+    float: none !important;
+    margin: -20px 0 8px;
+}
+
 #wall > .wall-top-panels,
 #wall > .wall-youtube-legacy-search,
-#wall > .wall-inline-media-stage,
 #wall > .wall-main {
     flex: 0 0 auto;
     width: 100%;

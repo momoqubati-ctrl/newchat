@@ -8220,17 +8220,17 @@ function shouldDetachWallFloatingMedia(kind) {
     return kind === "youtube" && shouldPreferLiteYoutubeEmbed();
 }
 function getWallInlineMediaStageHost() {
-    var wall = $("#wall");
+    var panel = $("#dpnl");
     var stage;
-    if (!wall.length) {
+    if (!panel.length) {
         return $();
     }
-    stage = wall.children(".wall-inline-media-stage").first();
+    stage = panel.children(".wall-inline-media-stage").first();
     if (stage.length) {
         return stage;
     }
     stage = $('<div class="wall-inline-media-stage"></div>');
-    wall.prepend(stage);
+    panel.prepend(stage);
     return stage;
 }
 function getWallFloatingMediaHost() {
