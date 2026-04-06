@@ -8169,33 +8169,19 @@ var __activeInlineMediaSession = null;
 var __lastWallFloatingViewportTraceAt = 0;
 var __wallInlineMediaStageGap = 8;
 function syncWallInlineMediaStageLayout() {
-    var session = __activeInlineMediaSession;
     var dpnl = $("#dpnl");
-    var stage = $(".wall-inline-media-stage").first();
-    var rect;
-    var stageHeight = 172;
-    if (!session || !session.wallHeader || !dpnl.length || !stage.length || !dpnl.is(":visible")) {
-        if (dpnl.length) {
-            dpnl.css("margin-top", "");
-        }
-        if (stage.length) {
-            stage.css({
-                top: "",
-                left: "",
-                width: "",
-                height: ""
-            });
-        }
-        return;
+    var stage = getWallInlineMediaStageHost();
+    if (dpnl.length) {
+        dpnl.css("margin-top", "");
     }
-    rect = dpnl[0].getBoundingClientRect();
-    stage.css({
-        top: Math.max(0, Math.round(rect.top)) + "px",
-        left: Math.max(0, Math.round(rect.left)) + "px",
-        width: Math.max(0, Math.round(rect.width)) + "px",
-        height: stageHeight + "px"
-    });
-    dpnl.css("margin-top", (stageHeight + __wallInlineMediaStageGap) + "px");
+    if (stage.length) {
+        stage.css({
+            top: "",
+            left: "",
+            width: "",
+            height: ""
+        });
+    }
 }
 function setWallInlineMediaRendering(active, options) {
     var wall = $("#wall");
@@ -8234,20 +8220,37 @@ function shouldDetachWallFloatingMedia(kind) {
     return kind === "youtube" && shouldPreferLiteYoutubeEmbed();
 }
 function getWallInlineMediaStageHost() {
-    var dpnl = $("#dpnl");
-    var parent;
+    var wall = $("#wall");
     var stage;
-    if (!dpnl.length || !dpnl.parent().length) {
+    if (!wall.length) {
         return $();
     }
-    parent = dpnl.parent();
-    stage = parent.children(".wall-inline-media-stage").first();
+    stage = wall.children(".wall-inline-media-stage").first();
     if (stage.length) {
         return stage;
     }
     stage = $('<div class="wall-inline-media-stage"></div>');
-    stage.insertBefore(dpnl);
+    wall.children(".wall-main").first().before(stage);
     return stage;
+}
+function getWallFloatingMediaHost() {
+    var wall = $("#wall");
+    var shell;
+    var dock;
+    if (!wall.length) {
+        return $();
+    }
+    shell = wall.find(".wall-feed-shell").first();
+    if (!shell.length) {
+        return wall;
+    }
+    dock = shell.children(".wall-media-dock").first();
+    if (dock.length) {
+        return dock;
+    }
+    dock = $('<div class="wall-media-dock" aria-hidden="true"></div>');
+    shell.append(dock);
+    return dock;
 }
 function isWallInputFocused() {
     var active = document.activeElement;
@@ -8357,7 +8360,7 @@ function mountManagedInlineMedia(triggerEl, mediaEl, kind) {
         wallFloating: wallFloating,
         wallHeader: wallHeader
     });
-    var mountHost = wallHeader ? getWallInlineMediaStageHost() : (wallFloating ? (detachedWallFloating ? $(document.body) : $("#wall")) : $());
+    var mountHost = wallHeader ? getWallInlineMediaStageHost() : (wallFloating ? (detachedWallFloating ? $(document.body) : getWallFloatingMediaHost()) : $());
     if (__activeInlineMediaSession) {
         closeInlineMediaSession(__activeInlineMediaSession, {
             restoreTrigger: true
@@ -8392,7 +8395,7 @@ function mountManagedInlineMedia(triggerEl, mediaEl, kind) {
         applyWallYoutubeLowBandwidthMode(session, "remembered_device");
     }
     setWallInlineMediaRendering(trigger.closest("#wall").length > 0 && (!detachedWallFloating || wallHeader), {
-        externalStage: !!wallHeader
+        externalStage: false
     });
     if (session.kind === "youtube" && session.triggerInsideWall) {
         emitServerClientTrace("wall_youtube_player_open", {
