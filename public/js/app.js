@@ -8227,22 +8227,22 @@ function getWallInlineMediaStageHost() {
     return panel;
 }
 function getWallDetachedMediaHost() {
-    var wall = $("#wall");
-    var host = $("#wall > #wallDetachedMediaRoot").first();
+    var room = $("#room");
+    var host = $("#room > #wallDetachedMediaRoot").first();
     if (host.length) {
         return host;
     }
     $("#wallDetachedMediaRoot").filter(function () {
-        return !$(this).closest("#wall").length;
+        return !$(this).closest("#room").length;
     }).remove();
-    if (!wall.length) {
+    if (!room.length) {
         return $();
     }
-    host = $('<div id="wallDetachedMediaRoot" class="wall-inline-media-stage" aria-live="polite"></div>');
-    if (wall.children("#d2bc").length) {
-        host.insertBefore(wall.children("#d2bc").first());
+    host = $('<div id="wallDetachedMediaRoot" class="wall-room-media-stage" aria-live="polite"></div>');
+    if (room.children(".qzbcx").length) {
+        host.insertBefore(room.children(".qzbcx").first());
     } else {
-        wall.append(host);
+        room.append(host);
     }
     return host;
 }
