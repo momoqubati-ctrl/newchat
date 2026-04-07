@@ -1667,6 +1667,204 @@ function sendWallAudioRecord() {
         mode: "audio-record"
     });
 }
+var wallVoiceRecorderState = {
+    stream: null,
+    recorder: null,
+    chunks: [],
+    startedAt: 0,
+    timerId: null,
+    mimeType: "",
+    active: false
+};
+function getWallVoiceRecorderRoot() {
+    return $("#wallVoiceRecorder");
+}
+function formatWallVoiceRecorderDuration(ms) {
+    var totalSeconds = Math.max(0, Math.floor((parseInt(ms, 10) || 0) / 1000));
+    var minutes = Math.floor(totalSeconds / 60);
+    var seconds = totalSeconds % 60;
+    return minutes + ":" + (seconds < 10 ? "0" : "") + seconds;
+}
+function updateWallVoiceRecorderClock() {
+    var root = getWallVoiceRecorderRoot();
+    if (!root.length) {
+        return;
+    }
+    root.find(".wall-voice-recorder__time").text(formatWallVoiceRecorderDuration(Date.now() - (wallVoiceRecorderState.startedAt || Date.now())));
+}
+function stopWallVoiceRecorderStream() {
+    if (wallVoiceRecorderState.stream) {
+        try {
+            wallVoiceRecorderState.stream.getTracks().forEach(function (track) {
+                track.stop();
+            });
+        } catch (e) {}
+    }
+    wallVoiceRecorderState.stream = null;
+}
+function resetWallVoiceRecorderUi() {
+    clearInterval(wallVoiceRecorderState.timerId);
+    wallVoiceRecorderState.timerId = null;
+    wallVoiceRecorderState.startedAt = 0;
+    wallVoiceRecorderState.active = false;
+    $("#wall").removeClass("wall-voice-recording");
+    getWallVoiceRecorderRoot().find(".wall-voice-recorder__time").text("0:00");
+}
+function cancelWallVoiceRecorder() {
+    try {
+        if (wallVoiceRecorderState.recorder && wallVoiceRecorderState.recorder.state !== "inactive") {
+            wallVoiceRecorderState.recorder.onstop = null;
+            wallVoiceRecorderState.recorder.stop();
+        }
+    } catch (e) {}
+    wallVoiceRecorderState.recorder = null;
+    wallVoiceRecorderState.chunks = [];
+    stopWallVoiceRecorderStream();
+    resetWallVoiceRecorderUi();
+}
+function resolveWallVoiceMimeType() {
+    if (typeof MediaRecorder === "undefined" || typeof MediaRecorder.isTypeSupported !== "function") {
+        return "";
+    }
+    var candidates = [
+        "audio/webm;codecs=opus",
+        "audio/webm",
+        "audio/mp4",
+        "audio/ogg;codecs=opus"
+    ];
+    for (var i = 0; i < candidates.length; i++) {
+        if (MediaRecorder.isTypeSupported(candidates[i])) {
+            return candidates[i];
+        }
+    }
+    return "";
+}
+function uploadWallVoiceBlob(blob, mimeType) {
+    var deferred = $.Deferred();
+    var wallProgress = $("#wallUploadProgress");
+    var extension = "webm";
+    var safeMimeType = String(mimeType || blob.type || "").toLowerCase();
+    var fileName;
+    if (safeMimeType.indexOf("mp4") !== -1 || safeMimeType.indexOf("m4a") !== -1) {
+        extension = "m4a";
+    } else if (safeMimeType.indexOf("ogg") !== -1) {
+        extension = "ogg";
+    }
+    fileName = "wall-voice-" + Date.now() + "." + extension;
+    function updateProgress(percent) {
+        var safePercent = Math.max(0, Math.min(100, parseInt(percent, 10) || 0));
+        wallProgress.addClass("is-active").show();
+        wallProgress.find(".wall-upload-progress__name").text("جاري رفع التسجيل الصوتي...");
+        wallProgress.find(".wall-upload-progress__fill").css("width", safePercent + "%");
+        wallProgress.find(".wall-upload-progress__value").text(safePercent + "%");
+    }
+    function resetProgress() {
+        wallProgress.removeClass("is-active").hide();
+        wallProgress.find(".wall-upload-progress__name").text("جاري رفع الملف...");
+        wallProgress.find(".wall-upload-progress__fill").css("width", "0%");
+        wallProgress.find(".wall-upload-progress__value").text("0%");
+        wallProgress.find(".wall-upload-progress__cancel").off("click");
+    }
+    var formData = new FormData();
+    formData.append("photo", blob, fileName);
+    var request = $.ajax({
+        xhr: function () {
+            var xhr = new window.XMLHttpRequest();
+            xhr.upload.addEventListener("progress", function (evt) {
+                if (evt.lengthComputable) {
+                    updateProgress(parseInt((evt.loaded / evt.total) * 100));
+                }
+            }, false);
+            return xhr;
+        },
+        timeout: 0,
+        url: "upload?secid=u&token=" + token + "&fn=" + extension,
+        type: "POST",
+        data: formData,
+        cache: false,
+        processData: false,
+        contentType: false,
+        success: function (data) {
+            resetProgress();
+            deferred.resolve(data);
+        },
+        error: function () {
+            resetProgress();
+            deferred.reject();
+        }
+    });
+    wallProgress.find(".wall-upload-progress__cancel").off("click").on("click", function () {
+        try {
+            request.abort();
+        } catch (e) {}
+        resetProgress();
+        deferred.reject();
+    });
+    updateProgress(0);
+    return deferred.promise();
+}
+function finishWallVoiceRecorderAndSend() {
+    if (!wallVoiceRecorderState.recorder || wallVoiceRecorderState.recorder.state === "inactive") {
+        return;
+    }
+    var recorder = wallVoiceRecorderState.recorder;
+    recorder.onstop = function () {
+        var blob = new Blob(wallVoiceRecorderState.chunks, {
+            type: wallVoiceRecorderState.mimeType || "audio/webm"
+        });
+        wallVoiceRecorderState.recorder = null;
+        wallVoiceRecorderState.chunks = [];
+        stopWallVoiceRecorderStream();
+        resetWallVoiceRecorderUi();
+        uploadWallVoiceBlob(blob, wallVoiceRecorderState.mimeType).done(function (link) {
+            dispatchWallBroadcastMessage("", link);
+        }).fail(function () {});
+    };
+    try {
+        recorder.stop();
+    } catch (e) {
+        cancelWallVoiceRecorder();
+    }
+}
+function startWallVoiceRecorder() {
+    if (wallVoiceRecorderState.active) {
+        return;
+    }
+    if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== "function" || typeof MediaRecorder === "undefined") {
+        alert("التسجيل الصوتي غير مدعوم في هذا المتصفح");
+        return;
+    }
+    navigator.mediaDevices.getUserMedia({
+        audio: true
+    }).then(function (stream) {
+        var mimeType = resolveWallVoiceMimeType();
+        var recorder = mimeType ? new MediaRecorder(stream, {
+            mimeType: mimeType
+        }) : new MediaRecorder(stream);
+        wallVoiceRecorderState.stream = stream;
+        wallVoiceRecorderState.recorder = recorder;
+        wallVoiceRecorderState.chunks = [];
+        wallVoiceRecorderState.mimeType = mimeType || recorder.mimeType || "audio/webm";
+        wallVoiceRecorderState.startedAt = Date.now();
+        wallVoiceRecorderState.active = true;
+        $("#wall").addClass("wall-voice-recording");
+        updateWallVoiceRecorderClock();
+        clearInterval(wallVoiceRecorderState.timerId);
+        wallVoiceRecorderState.timerId = setInterval(updateWallVoiceRecorderClock, 250);
+        recorder.ondataavailable = function (evt) {
+            if (evt.data && evt.data.size > 0) {
+                wallVoiceRecorderState.chunks.push(evt.data);
+            }
+        };
+        recorder.onstop = function () {
+            stopWallVoiceRecorderStream();
+        };
+        recorder.start();
+    }).catch(function () {
+        alert("تعذر الوصول إلى الميكروفون");
+        cancelWallVoiceRecorder();
+    });
+}
 
 function pmsg1() {
     var ht = $("#mnot");

@@ -1638,6 +1638,18 @@ background: linear-gradient(180deg, #FAFAFA, #9E9E9E) !important;
                     <div class="wall-upload-progress__value">0%</div>
                 </div>
                 <div class="tablebox fl light wall-composer" style="width: 100%; padding: 4px;">
+                    <div class="wall-voice-recorder" id="wallVoiceRecorder" style="display:none;">
+                        <button type="button" class="wall-voice-recorder__cancel" onclick="cancelWallVoiceRecorder(); return false;" title="إلغاء التسجيل">
+                            <i class="fa fa-trash"></i>
+                        </button>
+                        <div class="wall-voice-recorder__status">
+                            <span class="wall-voice-recorder__dot"></span>
+                            <span class="wall-voice-recorder__time" id="wallVoiceRecorderTime">0:00</span>
+                        </div>
+                        <button type="button" class="wall-voice-recorder__send" onclick="finishWallVoiceRecorderAndSend(); return false;" title="إرسال التسجيل">
+                            <i class="fa fa-send"></i>
+                        </button>
+                    </div>
                     <div class="wall-composer-menu">
                         <button type="button" onclick="toggleWallComposerMenu(); return false;" style="margin-left: 2px; margin-right: 3px; margin-top: 2px;"
                             class="fr fa fa-plus wall-composer-btn wall-composer-btn-icon wall-composer-menu__toggle" title="خيارات الحائط" aria-expanded="false"></button>
@@ -1668,6 +1680,9 @@ background: linear-gradient(180deg, #FAFAFA, #9E9E9E) !important;
                         style="padding: 5px; width: 34px;" src="imgs/emoii.gif" />
                     <textarea placeholder="اكتب رسالتك هنا" class="fl tbox corner tboxbc filw wall-composer-input"
                         style="width: 49px; direction: rtl; text-align: left;"></textarea>
+                    <button type="button" onclick="startWallVoiceRecorder(); return false;" style="margin-top: 2px; margin-left: 2px;"
+                        class="fa fa-microphone wall-composer-btn wall-composer-record">
+                    </button>
                     <button onclick="sendbc();" style="margin-top: 2px; margin-left: 2px;"
                         class="fa fa-send sndbc fl btn btn-primary wall-composer-btn wall-composer-send">
                         إرسال

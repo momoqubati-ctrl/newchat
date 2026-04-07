@@ -2815,6 +2815,119 @@ th, td {
     box-shadow: 0 -6px 18px rgba(15, 23, 42, 0.08);
 }
 
+#wall.wall-voice-recording > .tablebox.wall-composer {
+    gap: 0;
+}
+
+#wall > .tablebox.wall-composer > .wall-voice-recorder {
+    display: none;
+    align-items: center;
+    gap: 12px;
+    flex: 1 1 auto;
+    min-width: 0;
+    direction: ltr;
+    padding: 4px 0;
+}
+
+#wall.wall-voice-recording > .tablebox.wall-composer > .wall-voice-recorder {
+    display: flex !important;
+}
+
+#wall.wall-voice-recording > .tablebox.wall-composer > .wall-composer-menu,
+#wall.wall-voice-recording > .tablebox.wall-composer > .wall-composer-emoji,
+#wall.wall-voice-recording > .tablebox.wall-composer > .wall-composer-input,
+#wall.wall-voice-recording > .tablebox.wall-composer > .wall-composer-record,
+#wall.wall-voice-recording > .tablebox.wall-composer > .wall-composer-send {
+    display: none !important;
+}
+
+#wall > .tablebox.wall-composer > .wall-composer-record {
+    width: 38px;
+    height: 38px;
+    padding: 0 !important;
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    border: 0 !important;
+    border-radius: 999px !important;
+    background: linear-gradient(135deg, #22c55e 0%, #14b8a6 100%) !important;
+    color: #fff !important;
+    box-shadow: 0 10px 20px rgba(20, 184, 166, 0.22);
+    font-size: 17px !important;
+}
+
+#wall > .tablebox.wall-composer > .wall-composer-record:hover,
+#wall > .tablebox.wall-composer > .wall-composer-record:focus {
+    filter: brightness(1.04);
+    transform: translateY(-1px);
+}
+
+#wall > .tablebox.wall-composer > .wall-voice-recorder .wall-voice-recorder__cancel,
+#wall > .tablebox.wall-composer > .wall-voice-recorder .wall-voice-recorder__send {
+    width: 42px;
+    height: 42px;
+    padding: 0 !important;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 999px;
+    border: 0;
+    color: #fff;
+    font-size: 17px !important;
+}
+
+#wall > .tablebox.wall-composer > .wall-voice-recorder .wall-voice-recorder__cancel {
+    background: rgba(239, 68, 68, 0.12);
+    color: #dc2626;
+    box-shadow: inset 0 0 0 1px rgba(239, 68, 68, 0.15);
+}
+
+#wall > .tablebox.wall-composer > .wall-voice-recorder .wall-voice-recorder__send {
+    background: linear-gradient(135deg, #22c55e 0%, #16a34a 100%);
+    box-shadow: 0 10px 20px rgba(22, 163, 74, 0.22);
+}
+
+#wall > .tablebox.wall-composer > .wall-voice-recorder .wall-voice-recorder__status {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 10px 14px;
+    border-radius: 999px;
+    background: linear-gradient(180deg, #f8fafc 0%, #eef6ff 100%);
+    box-shadow: inset 0 0 0 1px rgba(148, 163, 184, 0.16);
+}
+
+#wall > .tablebox.wall-composer > .wall-voice-recorder .wall-voice-recorder__dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 999px;
+    background: #ef4444;
+    box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.55);
+    animation: wallVoicePulse 1.2s infinite;
+}
+
+#wall > .tablebox.wall-composer > .wall-voice-recorder .wall-voice-recorder__time {
+    color: #0f172a;
+    font-size: 15px;
+    font-weight: 800;
+    letter-spacing: .03em;
+}
+
+@keyframes wallVoicePulse {
+    0% {
+        box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.45);
+    }
+    70% {
+        box-shadow: 0 0 0 10px rgba(239, 68, 68, 0);
+    }
+    100% {
+        box-shadow: 0 0 0 0 rgba(239, 68, 68, 0);
+    }
+}
+
 #wall > .tablebox.wall-composer > .wall-composer-btn,
 #wall > .tablebox.wall-composer > .wall-composer-emoji,
 #wall > .tablebox.wall-composer > .wall-composer-menu {
