@@ -9126,6 +9126,47 @@ function createInlineImagePreviewCard(src) {
     card.append(imageButton).append(actions);
     return card;
 }
+function createInlineLocalMediaCard(kind, src) {
+    var safeKind = String(kind || "").trim().toLowerCase();
+    var safeSrc = String(src || "").trim();
+    if (!safeSrc) {
+        return $();
+    }
+    var titleMap = {
+        image: "صورة",
+        video: "فيديو",
+        audio: "صوت"
+    };
+    var hintMap = {
+        image: "اضغط لعرض الصورة",
+        video: "اضغط لتشغيل الفيديو",
+        audio: "اضغط لتشغيل المقطع"
+    };
+    var iconMap = {
+        image: "fa-image",
+        video: "fa-play",
+        audio: "fa-volume-up"
+    };
+    var card = $('<button type="button" class="inline-local-media-card inline-local-media-card--' + safeKind + ' btn"></button>');
+    var preview = $('<span class="inline-local-media-card__preview"></span>');
+    var meta = $('<span class="inline-local-media-card__meta"></span>');
+    var fileName = safeSrc.split("/").pop().split("?")[0] || titleMap[safeKind] || "ملف";
+    var action = $('<span class="inline-local-media-card__action"><i class="fa ' + (iconMap[safeKind] || "fa-file") + '"></i></span>');
+    if (safeKind === "image") {
+        preview.append($('<img class="inline-local-media-card__image fitimg" alt="">').attr("src", safeSrc));
+    } else if (safeKind === "video") {
+        preview.append('<span class="inline-local-media-card__video-bg"></span>');
+        preview.append('<span class="inline-local-media-card__video-icon fa fa-play-circle"></span>');
+    } else {
+        preview.append('<span class="inline-local-media-card__audio-bg"></span>');
+        preview.append('<span class="inline-local-media-card__audio-icon fa fa-music"></span>');
+    }
+    meta.append($('<span class="inline-local-media-card__title"></span>').text(titleMap[safeKind] || "ملف"));
+    meta.append($('<span class="inline-local-media-card__name"></span>').text(fileName));
+    meta.append($('<span class="inline-local-media-card__hint"></span>').text(hintMap[safeKind] || "اضغط للفتح"));
+    card.append(preview).append(meta).append(action);
+    return card;
+}
 function enhanceMessageMediaLinks(msg) {
     var msgBody = msg.find(".u-msg").first();
     var cleanupHost = msgBody.length ? msgBody : msg;
@@ -9181,15 +9222,15 @@ function enhanceMessageMediaLinks(msg) {
         var mim = mime[ext] || "";
         var isLocalUpload = isLocalUploadedMediaLink(lnk);
         var button = null;
-            if (isLocalUpload && mim.match(/image|video|audio/i)) {
+        if (isLocalUpload && mim.match(/image|video|audio/i)) {
             if (mim.match(/image/i)) {
-                button = $("<button class='btn fl fa fa-image'>عرض الصورة</button>");
+                button = createInlineLocalMediaCard("image", lnk);
                 button.on("click", function () {
                     createInlineImagePreviewCard(lnk).insertAfter(button);
                     button.remove();
                 });
             } else if (mim.match(/video/i)) {
-                button = $("<button class='btn fl fa fa-file-video-o'>عرض الفيديو</button>");
+                button = createInlineLocalMediaCard("video", lnk);
                 button.on("click", function () {
                     var video = document.createElement("video");
                     video.style.width = "95%";
@@ -9204,7 +9245,7 @@ function enhanceMessageMediaLinks(msg) {
                     video.play().catch(function () {});
                 });
             } else if (mim.match(/audio/i)) {
-                button = $("<button class='btn fl fa fa-volume-up'>مقطع صوت</button>");
+                button = createInlineLocalMediaCard("audio", lnk);
                 button.on("click", function () {
                     var audio = document.createElement("audio");
                     audio.style.width = "100%";
@@ -9263,13 +9304,13 @@ function enhanceMessageMediaLinks(msg) {
             }
         }
         if (mim.match(/image/i)) {
-            button = $("<button class='btn fl fa fa-image'>عرض الصوره</button>");
+            button = createInlineLocalMediaCard("image", lnk);
             button.on("click", function () {
                 createInlineImagePreviewCard(lnk).insertAfter(button);
                 button.remove();
             });
         } else if (mim.match(/video/i)) {
-            button = $("<button class='btn fl fa fa-file-video-o'>عرض الفيديو</button>");
+            button = createInlineLocalMediaCard("video", lnk);
             button.on("click", function () {
                 var video = document.createElement("video");
                 video.style.width = "95%";
@@ -9284,7 +9325,7 @@ function enhanceMessageMediaLinks(msg) {
                 video.play().catch(function () {});
             });
         } else if (mim.match(/audio/i)) {
-            button = $("<button class='btn fl fa fa-volume-up'>مقطع صوت</button>");
+            button = createInlineLocalMediaCard("audio", lnk);
             button.on("click", function () {
                 var audio = document.createElement("audio");
                 audio.style.width = "100%";
