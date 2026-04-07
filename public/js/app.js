@@ -8211,6 +8211,7 @@ var __activeInlineMediaSession = null;
 var __lastWallFloatingViewportTraceAt = 0;
 var __wallInlineMediaStageGap = 8;
 var __wallMediaVisibilitySyncTimer = null;
+var __lastTabTargetSelector = "";
 function syncWallInlineMediaStageLayout() {
     var stage = getWallInlineMediaStageHost();
     var detachedHost = getWallDetachedMediaHost();
@@ -8297,6 +8298,9 @@ function isWallInputFocused() {
 function isWallTabVisible() {
     var wall = $("#wall");
     if (!wall.length || !wall.hasClass("active") || !wall.is(":visible")) {
+        return false;
+    }
+    if (__lastTabTargetSelector && __lastTabTargetSelector !== "#wall") {
         return false;
     }
     var panel = wall.closest(".dpnl");
@@ -8530,6 +8534,7 @@ $(document).on("focusin focusout", "#wall input, #wall textarea", function () {
     setTimeout(syncWallFloatingMediaTypingState, 0);
 });
 $(document).on("click", '[data-toggle="tab"]', function () {
+    __lastTabTargetSelector = String($(this).attr("data-target") || "").trim();
     scheduleWallMediaSessionVisibilitySync();
 });
 $(window).on("resize", function () {
