@@ -8044,6 +8044,38 @@ function scrollRoomFeedToLatest(feed, options) {
     }
     return true;
 }
+function captureWallFeedScrollState(feed) {
+    if (!feed || !feed.length || !feed[0]) {
+        return {
+            stickToTop: true,
+            scrollTop: 0,
+            scrollHeight: 0
+        };
+    }
+    var el = feed[0];
+    return {
+        stickToTop: (el.scrollTop || 0) <= 12,
+        scrollTop: el.scrollTop || 0,
+        scrollHeight: el.scrollHeight || 0
+    };
+}
+function keepWallFeedViewportStable(feed, options) {
+    options = options || {};
+    if (!feed || !feed.length || !feed[0]) {
+        return;
+    }
+    var el = feed[0];
+    var scrollState = options.preCapturedScrollState || captureWallFeedScrollState(feed);
+    var nextScrollHeight = el.scrollHeight || 0;
+    if (scrollState.stickToTop) {
+        el.scrollTop = 0;
+        return;
+    }
+    var delta = Math.max(0, nextScrollHeight - (scrollState.scrollHeight || 0));
+    if (delta > 0) {
+        el.scrollTop = (scrollState.scrollTop || 0) + delta;
+    }
+}
 function getRoomNewMessagesIndicator() {
     if (cachedRoomNewMessagesIndicator && cachedRoomNewMessagesIndicator.length && document.documentElement.contains(cachedRoomNewMessagesIndicator[0])) {
         return cachedRoomNewMessagesIndicator;
@@ -8107,6 +8139,8 @@ function bindRoomNewMessagesUi() {
     });
 }
 window.__appCaptureRoomFeedScrollState = captureRoomFeedScrollState;
+window.__appCaptureWallFeedScrollState = captureWallFeedScrollState;
+window.__appKeepWallFeedViewportStable = keepWallFeedViewportStable;
 window.__appScrollRoomFeedToLatest = scrollRoomFeedToLatest;
 var __activeInlineMediaSession = null;
 var __lastWallFloatingViewportTraceAt = 0;
@@ -9063,10 +9097,9 @@ function trimMessageList(container, isBroadcast) {
 function keepMessageViewportStable(container, msg, isBroadcast, options) {
     options = options || {};
     if (isBroadcast) {
-        if (container[0].scrollTop === 0) {
-            container.scrollTop(msg.innerHeight());
-        }
-        container[0].scrollTop = 0;
+        keepWallFeedViewportStable(container, {
+            preCapturedScrollState: options.preCapturedScrollState || null
+        });
         return;
     }
     var didScroll = scrollRoomFeedToLatest(container, {

@@ -770,9 +770,12 @@ function scheduleDeferredMessageEnhancements(ctx, wid, data, options) {
 function appendMessageToContainer(ctx, wid, data, options) {
     var isBroadcast = wid == ".d2bc";
     var container = resolveMessageContainer(wid);
-    var preCapturedScrollState = !isBroadcast && typeof captureRoomFeedScrollState === "function"
-        ? captureRoomFeedScrollState(container, options)
-        : null;
+    var preCapturedScrollState = null;
+    if (isBroadcast && typeof captureWallFeedScrollState === "function") {
+        preCapturedScrollState = captureWallFeedScrollState(container);
+    } else if (!isBroadcast && typeof captureRoomFeedScrollState === "function") {
+        preCapturedScrollState = captureRoomFeedScrollState(container, options);
+    }
     if (!shouldDeferMessageEnhancements(wid, data, options) && typeof data.msg === "string" && data.msg.indexOf("uplink") !== -1) {
         enhanceMessageMediaLinks(ctx.msg);
     }
