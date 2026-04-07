@@ -2635,6 +2635,9 @@ th, td {
     min-height: 0;
     height: auto !important;
     width: 100% !important;
+    display: flex !important;
+    flex-direction: column !important;
+    overflow: hidden !important;
 }
 
 #wall > .wall-top-panels,
@@ -2654,6 +2657,8 @@ th, td {
     float: none !important;
     overflow-y: auto;
     transition: opacity .18s ease;
+    padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+    box-sizing: border-box;
 }
 
 #wall > .tablebox.wall-composer {
@@ -2670,8 +2675,10 @@ th, td {
     background: #fff;
     box-sizing: border-box;
     z-index: 9;
-    margin-top: auto;
-    position: relative;
+    margin-top: 0;
+    position: sticky;
+    bottom: 0;
+    box-shadow: 0 -6px 18px rgba(15, 23, 42, 0.08);
 }
 
 #wall > .tablebox.wall-composer > .wall-composer-btn,
