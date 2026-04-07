@@ -367,80 +367,23 @@ function getYoutubeTraceStateLabel(value) {
     }
 }
 function forceLiteYoutubePlaybackQuality(player) {
-    if (!player || !shouldPreferLiteYoutubeEmbed()) {
-        return;
-    }
-    try {
-        if (typeof player.setPlaybackQuality === "function") {
-            player.setPlaybackQuality("small");
-        }
-    } catch (qualityErr) {}
-    try {
-        if (typeof player.setPlaybackQualityRange === "function") {
-            player.setPlaybackQualityRange("small");
-        }
-    } catch (qualityRangeErr) {}
+    return;
 }
 function scheduleLiteYoutubeQualityEnforcement(session) {
-    if (!session || !session.youtubePlayer || !shouldPreferLiteYoutubeEmbed()) {
+    if (!session) {
         return;
     }
     if (session.youtubeQualityTimer) {
         clearInterval(session.youtubeQualityTimer);
         session.youtubeQualityTimer = null;
     }
-    session.youtubeQualityTimer = setInterval(function () {
-        var player = session.youtubePlayer;
-        var quality = "";
-        if (!player || __activeInlineMediaSession !== session) {
-            if (session.youtubeQualityTimer) {
-                clearInterval(session.youtubeQualityTimer);
-                session.youtubeQualityTimer = null;
-            }
-            return;
-        }
-        try {
-            quality = typeof player.getPlaybackQuality === "function" ? String(player.getPlaybackQuality() || "") : "";
-        } catch (qualityErr) {
-            quality = "";
-        }
-        if (quality && quality !== "small" && quality !== "tiny") {
-            forceLiteYoutubePlaybackQuality(player);
-            emitServerClientTrace("wall_youtube_player_force_quality", {
-                wallFloating: !!session.wallFloating,
-                from: quality,
-                to: "small"
-            });
-        }
-    }, 1500);
 }
 function applyWallYoutubeLowBandwidthMode(session, reason) {
-    if (!session || !session.wallFloating || session.kind !== "youtube") {
+    if (!session || session.kind !== "youtube") {
         return;
     }
-    if (session.lowBandwidthMode) {
-        return;
-    }
-    session.lowBandwidthMode = true;
-    setWallYoutubeAdaptiveLiteMode(true);
-    if (session.hostEl) {
-        $(session.hostEl).addClass("is-low-bandwidth");
-    }
-    if (session.mediaEl) {
-        try {
-            session.mediaEl.style.height = "124px";
-            session.mediaEl.height = "124";
-        } catch (mediaResizeErr) {}
-    }
-    if (session.youtubePlayer && typeof session.youtubePlayer.setSize === "function") {
-        try {
-            session.youtubePlayer.setSize(220, 124);
-        } catch (playerSizeErr) {}
-    }
-    emitServerClientTrace("wall_youtube_low_bandwidth_mode", {
-        wallFloating: !!session.wallFloating,
-        reason: String(reason || "buffering")
-    });
+    session.lowBandwidthMode = false;
+    setWallYoutubeAdaptiveLiteMode(false);
 }
 function ensureYoutubeEmbedApiParams(url) {
     var raw = String(url || "").trim();
@@ -482,7 +425,6 @@ function bindWallYoutubePlayerTrace(session) {
             session.youtubePlayer = new window.YT.Player(session.mediaEl.id, {
                 events: {
                     onReady: function (event) {
-                        forceLiteYoutubePlaybackQuality(event && event.target);
                         scheduleLiteYoutubeQualityEnforcement(session);
                         emitServerClientTrace("wall_youtube_player_ready", {
                             wallFloating: !!session.wallFloating,
@@ -492,15 +434,11 @@ function bindWallYoutubePlayerTrace(session) {
                     onStateChange: function (event) {
                         var player = event && event.target;
                         var stateLabel = getYoutubeTraceStateLabel(event && event.data);
-                        forceLiteYoutubePlaybackQuality(player);
                         if (stateLabel === "buffering") {
                             session.bufferingMarks = (session.bufferingMarks || []).filter(function (ts) {
                                 return (Date.now() - ts) < 45000;
                             });
                             session.bufferingMarks.push(Date.now());
-                            if (session.bufferingMarks.length >= 2) {
-                                applyWallYoutubeLowBandwidthMode(session, "repeated_buffering");
-                            }
                         }
                         if (session.lastYoutubeState === stateLabel) {
                             return;
@@ -522,12 +460,6 @@ function bindWallYoutubePlayerTrace(session) {
                         });
                     },
                     onPlaybackQualityChange: function (event) {
-                        if (String(event && event.data || "") !== "small" && String(event && event.data || "") !== "tiny") {
-                            forceLiteYoutubePlaybackQuality(event && event.target);
-                            setTimeout(function () {
-                                forceLiteYoutubePlaybackQuality(event && event.target);
-                            }, 250);
-                        }
                         emitServerClientTrace("wall_youtube_player_quality", {
                             wallFloating: !!session.wallFloating,
                             quality: event && typeof event.data !== "undefined" ? String(event.data) : ""
@@ -8388,8 +8320,8 @@ function mountManagedInlineMedia(triggerEl, mediaEl, kind) {
     };
     built.shell.data("inlineMediaSession", session);
     __activeInlineMediaSession = session;
-    if (session.kind === "youtube" && session.wallFloating && hasWallYoutubeAdaptiveLiteMode()) {
-        applyWallYoutubeLowBandwidthMode(session, "remembered_device");
+    if (session.kind === "youtube") {
+        setWallYoutubeAdaptiveLiteMode(false);
     }
     setWallInlineMediaRendering(trigger.closest("#wall").length > 0 && (!detachedWallFloating || wallHeader || detachedWallPortal), {
         externalStage: !!detachedWallPortal
@@ -8493,10 +8425,6 @@ function buildOptimizedYoutubeEmbedUrl(videoId, options) {
     }
     params.push("enablejsapi=1");
     params.push("origin=" + encodeURIComponent(location.origin));
-    if (shouldPreferLiteYoutubeEmbed()) {
-        params.push("vq=small");
-        params.push("html5=1");
-    }
     return "https://www.youtube.com/embed/" + videoId + "?" + params.join("&");
 }
 function createInlineYoutubeMessageCard(videoInfo) {
