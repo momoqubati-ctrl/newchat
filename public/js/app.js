@@ -3619,6 +3619,16 @@ function openWallYoutubeSearchDialog() {
     });
     return false;
 }
+function openRoomYoutubeSearchDialog() {
+    ensureAppSendWallLoaded().then(function () {
+        if (typeof window.__openWallYoutubeSearchDeferredLoader === "function") {
+            window.__openWallYoutubeSearchDeferredLoader("room");
+        }
+    }).catch(function (err) {
+        appTrace("room-youtube:error", err && err.message ? err.message : String(err || ""), "error");
+    });
+    return false;
+}
 function openWallTikTokDialog() {
     ensureAppSendWallLoaded().then(function () {
         if (typeof window.__openWallTikTokSearchDeferredLoader === "function") {

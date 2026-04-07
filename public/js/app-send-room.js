@@ -1312,6 +1312,370 @@ function Tsend() {
     norpl();
 }
 
+function closeRoomComposerMenu() {
+    var menu = $(".room-composer-menu");
+    menu.removeClass("is-open");
+    menu.find(".room-composer-menu__panel").hide();
+    menu.find(".room-composer-menu__toggle").attr("aria-expanded", "false");
+}
+
+function toggleRoomComposerMenu() {
+    var menu = $(".room-composer-menu");
+    if (!menu.length) {
+        return false;
+    }
+    if (menu.hasClass("is-open")) {
+        closeRoomComposerMenu();
+        return false;
+    }
+    closeRoomComposerMenu();
+    menu.addClass("is-open");
+    menu.find(".room-composer-menu__panel").show();
+    menu.find(".room-composer-menu__toggle").attr("aria-expanded", "true");
+    return false;
+}
+
+function getRoomUploadProgressRoot() {
+    return $("#roomUploadProgress");
+}
+
+function setRoomMessageInputValue(value) {
+    var inputEl = getRoomMessageInputElement();
+    if (!inputEl) {
+        return;
+    }
+    inputEl.value = String(value || "");
+    try {
+        inputEl.focus();
+    } catch (e) {}
+}
+
+function readRoomMessageInputValue() {
+    var inputEl = getRoomMessageInputElement();
+    return inputEl ? String(inputEl.value || "") : "";
+}
+
+function buildRoomComposerLinkedMessage(messageText, link) {
+    var safeMessage = String(messageText || "").trim();
+    var safeLink = String(link || "").trim();
+    if (!safeLink) {
+        return safeMessage;
+    }
+    if (!/^https?:\/\//i.test(safeLink)) {
+        safeLink = "https://" + safeLink.replace(/^\/+/, "");
+    }
+    var escapedLink = safeLink
+        .replace(/&/g, "&amp;")
+        .replace(/"/g, "&quot;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+    return (safeMessage ? safeMessage + " " : "") + '<a href="' + escapedLink + '" class="uplink">' + escapedLink + "</a>";
+}
+
+function dispatchRoomComposerMessage(messageText, link) {
+    var outgoingMsg = buildRoomComposerLinkedMessage(messageText, link);
+    if (outgoingMsg == "%0A" || outgoingMsg == "%0a" || outgoingMsg == "" || outgoingMsg == "\n") {
+        return;
+    }
+    var payload = {
+        msg: toEnglishDigits(outgoingMsg),
+        reply: isreplydone
+    };
+    var shouldOptimisticEcho = shouldUseOptimisticRoomEcho(myroom);
+    var traceMeta = (window.__roomMessageTraceEnabled || shouldOptimisticEcho)
+        ? createRoomMessageTraceMeta(outgoingMsg, outgoingMsg)
+        : null;
+    if (traceMeta && traceMeta._cid) {
+        payload._cid = traceMeta._cid;
+    }
+    if (traceMeta && traceMeta._cts) {
+        payload._cts = traceMeta._cts;
+    }
+    if (shouldOptimisticEcho && traceMeta) {
+        renderPendingRoomLocalEcho(outgoingMsg, traceMeta);
+        scheduleRoomMessageSend(function () {
+            send("msg", payload);
+        });
+    } else {
+        send("msg", payload);
+    }
+    norpl();
+}
+
+function updateRoomUploadProgress(percent, labelText) {
+    var progress = getRoomUploadProgressRoot();
+    if (!progress.length) {
+        return;
+    }
+    var safePercent = Math.max(0, Math.min(100, parseInt(percent, 10) || 0));
+    progress.addClass("is-active").show();
+    progress.find(".wall-upload-progress__name").text(labelText || "جاري رفع الملف...");
+    progress.find(".wall-upload-progress__fill").css("width", safePercent + "%");
+    progress.find(".wall-upload-progress__value").text(safePercent + "%");
+}
+
+function resetRoomUploadProgress() {
+    var progress = getRoomUploadProgressRoot();
+    if (!progress.length) {
+        return;
+    }
+    progress.removeClass("is-active").hide();
+    progress.find(".wall-upload-progress__name").text("جاري رفع الملف...");
+    progress.find(".wall-upload-progress__fill").css("width", "0%");
+    progress.find(".wall-upload-progress__value").text("0%");
+    progress.find(".wall-upload-progress__cancel").off("click");
+}
+
+function uploadRoomComposerBlob(blob, options) {
+    var deferred = $.Deferred();
+    var opts = options || {};
+    var extension = String(opts.extension || "").replace(/^\./, "").toLowerCase();
+    var fileName = String(opts.fileName || "");
+    var labelText = String(opts.labelText || "جاري رفع الملف...");
+    if (!extension) {
+        if (blob && blob.name && String(blob.name).indexOf(".") !== -1) {
+            extension = String(blob.name).split(".").pop().toLowerCase();
+        } else {
+            var mimeType = String((opts.mimeType || (blob && blob.type) || "")).toLowerCase();
+            if (mimeType.indexOf("mp4") !== -1 || mimeType.indexOf("m4a") !== -1) {
+                extension = "m4a";
+            } else if (mimeType.indexOf("ogg") !== -1) {
+                extension = "ogg";
+            } else if (mimeType.indexOf("webm") !== -1) {
+                extension = "webm";
+            } else if (mimeType.indexOf("png") !== -1) {
+                extension = "png";
+            } else if (mimeType.indexOf("jpeg") !== -1 || mimeType.indexOf("jpg") !== -1) {
+                extension = "jpg";
+            } else if (mimeType.indexOf("gif") !== -1) {
+                extension = "gif";
+            } else if (mimeType.indexOf("video") !== -1) {
+                extension = "mp4";
+            } else if (mimeType.indexOf("audio") !== -1) {
+                extension = "webm";
+            } else {
+                extension = "bin";
+            }
+        }
+    }
+    if (!fileName) {
+        fileName = "room-upload-" + Date.now() + "." + extension;
+    }
+    var formData = new FormData();
+    formData.append("photo", blob, fileName);
+    var request = $.ajax({
+        xhr: function () {
+            var xhr = new window.XMLHttpRequest();
+            xhr.upload.addEventListener("progress", function (evt) {
+                if (evt.lengthComputable) {
+                    updateRoomUploadProgress(parseInt((evt.loaded / evt.total) * 100, 10), labelText);
+                }
+            }, false);
+            return xhr;
+        },
+        timeout: 0,
+        url: "upload?secid=u&token=" + token + "&fn=" + extension,
+        type: "POST",
+        data: formData,
+        cache: false,
+        processData: false,
+        contentType: false,
+        success: function (data) {
+            resetRoomUploadProgress();
+            deferred.resolve(data);
+        },
+        error: function () {
+            resetRoomUploadProgress();
+            deferred.reject();
+        }
+    });
+    getRoomUploadProgressRoot().find(".wall-upload-progress__cancel").off("click").on("click", function () {
+        try {
+            request.abort();
+        } catch (e) {}
+        resetRoomUploadProgress();
+        deferred.reject();
+    });
+    updateRoomUploadProgress(0, labelText);
+    return deferred.promise();
+}
+
+function openRoomComposerFilePicker() {
+    closeRoomComposerMenu();
+    var picker = $("<input type='file' accept='image/*, video/*, audio/*' style='display:none;' />");
+    $("body").append(picker);
+    picker.on("change", function () {
+        var file = picker.prop("files") && picker.prop("files")[0];
+        var messageText = readRoomMessageInputValue();
+        if (!file) {
+            picker.remove();
+            return;
+        }
+        uploadRoomComposerBlob(file, {
+            fileName: file.name || "",
+            mimeType: file.type || "",
+            labelText: "جاري رفع الوسائط إلى الغرفة..."
+        }).done(function (link) {
+            setRoomMessageInputValue("");
+            dispatchRoomComposerMessage(messageText, link);
+        }).always(function () {
+            picker.remove();
+        });
+    });
+    picker.trigger("click");
+}
+
+var roomVoiceRecorderState = {
+    stream: null,
+    recorder: null,
+    chunks: [],
+    startedAt: 0,
+    timerId: null,
+    mimeType: "",
+    active: false
+};
+
+function getRoomVoiceRecorderRoot() {
+    return $("#roomVoiceRecorder");
+}
+
+function formatRoomVoiceRecorderDuration(ms) {
+    var totalSeconds = Math.max(0, Math.floor((parseInt(ms, 10) || 0) / 1000));
+    var minutes = Math.floor(totalSeconds / 60);
+    var seconds = totalSeconds % 60;
+    return minutes + ":" + (seconds < 10 ? "0" : "") + seconds;
+}
+
+function updateRoomVoiceRecorderClock() {
+    var root = getRoomVoiceRecorderRoot();
+    if (!root.length) {
+        return;
+    }
+    root.find(".wall-voice-recorder__time").text(formatRoomVoiceRecorderDuration(Date.now() - (roomVoiceRecorderState.startedAt || Date.now())));
+}
+
+function stopRoomVoiceRecorderStream() {
+    if (roomVoiceRecorderState.stream) {
+        try {
+            roomVoiceRecorderState.stream.getTracks().forEach(function (track) {
+                track.stop();
+            });
+        } catch (e) {}
+    }
+    roomVoiceRecorderState.stream = null;
+}
+
+function resetRoomVoiceRecorderUi() {
+    clearInterval(roomVoiceRecorderState.timerId);
+    roomVoiceRecorderState.timerId = null;
+    roomVoiceRecorderState.startedAt = 0;
+    roomVoiceRecorderState.active = false;
+    $("#room > .tablebox.footer").removeClass("room-voice-recording");
+    getRoomVoiceRecorderRoot().find(".wall-voice-recorder__time").text("0:00");
+}
+
+function cancelRoomVoiceRecorder() {
+    try {
+        if (roomVoiceRecorderState.recorder && roomVoiceRecorderState.recorder.state !== "inactive") {
+            roomVoiceRecorderState.recorder.onstop = null;
+            roomVoiceRecorderState.recorder.stop();
+        }
+    } catch (e) {}
+    roomVoiceRecorderState.recorder = null;
+    roomVoiceRecorderState.chunks = [];
+    stopRoomVoiceRecorderStream();
+    resetRoomVoiceRecorderUi();
+}
+
+function resolveRoomVoiceMimeType() {
+    if (typeof MediaRecorder === "undefined" || typeof MediaRecorder.isTypeSupported !== "function") {
+        return "";
+    }
+    var candidates = [
+        "audio/webm;codecs=opus",
+        "audio/webm",
+        "audio/mp4",
+        "audio/ogg;codecs=opus"
+    ];
+    for (var i = 0; i < candidates.length; i++) {
+        if (MediaRecorder.isTypeSupported(candidates[i])) {
+            return candidates[i];
+        }
+    }
+    return "";
+}
+
+function finishRoomVoiceRecorderAndSend() {
+    if (!roomVoiceRecorderState.recorder || roomVoiceRecorderState.recorder.state === "inactive") {
+        return;
+    }
+    var typedMessage = readRoomMessageInputValue();
+    var recorder = roomVoiceRecorderState.recorder;
+    recorder.onstop = function () {
+        var blob = new Blob(roomVoiceRecorderState.chunks, {
+            type: roomVoiceRecorderState.mimeType || "audio/webm"
+        });
+        roomVoiceRecorderState.recorder = null;
+        roomVoiceRecorderState.chunks = [];
+        stopRoomVoiceRecorderStream();
+        resetRoomVoiceRecorderUi();
+        uploadRoomComposerBlob(blob, {
+            fileName: "room-voice-" + Date.now() + ".webm",
+            mimeType: roomVoiceRecorderState.mimeType,
+            labelText: "جاري رفع التسجيل الصوتي..."
+        }).done(function (link) {
+            setRoomMessageInputValue("");
+            dispatchRoomComposerMessage(typedMessage, link);
+        }).fail(function () {});
+    };
+    try {
+        recorder.stop();
+    } catch (e) {
+        cancelRoomVoiceRecorder();
+    }
+}
+
+function startRoomVoiceRecorder() {
+    closeRoomComposerMenu();
+    if (roomVoiceRecorderState.active) {
+        return;
+    }
+    if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== "function" || typeof MediaRecorder === "undefined") {
+        alert("التسجيل الصوتي غير مدعوم في هذا المتصفح");
+        return;
+    }
+    navigator.mediaDevices.getUserMedia({
+        audio: true
+    }).then(function (stream) {
+        var mimeType = resolveRoomVoiceMimeType();
+        var recorder = mimeType ? new MediaRecorder(stream, {
+            mimeType: mimeType
+        }) : new MediaRecorder(stream);
+        roomVoiceRecorderState.stream = stream;
+        roomVoiceRecorderState.recorder = recorder;
+        roomVoiceRecorderState.chunks = [];
+        roomVoiceRecorderState.mimeType = mimeType || recorder.mimeType || "audio/webm";
+        roomVoiceRecorderState.startedAt = Date.now();
+        roomVoiceRecorderState.active = true;
+        $("#room > .tablebox.footer").addClass("room-voice-recording");
+        updateRoomVoiceRecorderClock();
+        clearInterval(roomVoiceRecorderState.timerId);
+        roomVoiceRecorderState.timerId = setInterval(updateRoomVoiceRecorderClock, 250);
+        recorder.ondataavailable = function (evt) {
+            if (evt.data && evt.data.size > 0) {
+                roomVoiceRecorderState.chunks.push(evt.data);
+            }
+        };
+        recorder.onstop = function () {
+            stopRoomVoiceRecorderStream();
+        };
+        recorder.start();
+    }).catch(function () {
+        alert("تعذر الوصول إلى الميكروفون");
+        cancelRoomVoiceRecorder();
+    });
+}
+
 window.removePendingRoomLocalEcho = removePendingRoomLocalEcho;
 window.finalizePendingRoomLocalEcho = finalizePendingRoomLocalEcho;
 window.hasRenderedPendingRoomLocalEcho = hasRenderedPendingRoomLocalEcho;
@@ -1320,13 +1684,30 @@ window.__noteRoomMessageAckDeferredLoader = noteRoomMessageAck;
 window.__noteRoomMessageRenderCompleteDeferredLoader = noteRoomMessageRenderComplete;
 window.__TsendDeferredLoader = Tsend;
 window.triggerRoomSendFromUi = triggerRoomSendFromUi;
+window.dispatchRoomComposerMessage = dispatchRoomComposerMessage;
+window.toggleRoomComposerMenu = toggleRoomComposerMenu;
+window.closeRoomComposerMenu = closeRoomComposerMenu;
+window.openRoomComposerFilePicker = openRoomComposerFilePicker;
+window.startRoomVoiceRecorder = startRoomVoiceRecorder;
+window.cancelRoomVoiceRecorder = cancelRoomVoiceRecorder;
+window.finishRoomVoiceRecorderAndSend = finishRoomVoiceRecorderAndSend;
 window.__appSendRoomReady = true;
 $(function () {
     if (!window.__roomMessageTraceEnabled) {
         $("#room-latency-panel").remove();
-        return;
+    } else {
+        ensureRoomLatencyPanel();
+        renderRoomLatencyPanel();
+        startRoomLatencySocketProbeLoop();
     }
-    ensureRoomLatencyPanel();
-    renderRoomLatencyPanel();
-    startRoomLatencySocketProbeLoop();
+    $(document).off("click.roomComposerMenu").on("click.roomComposerMenu", function (ev) {
+        if (!$(ev.target).closest(".room-composer-menu").length) {
+            closeRoomComposerMenu();
+        }
+    });
+    $(document).off("keydown.roomComposerMenu").on("keydown.roomComposerMenu", function (ev) {
+        if (ev.key === "Escape") {
+            closeRoomComposerMenu();
+        }
+    });
 });

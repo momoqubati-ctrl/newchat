@@ -1419,6 +1419,28 @@ background: linear-gradient(180deg, #FAFAFA, #9E9E9E) !important;
             <div class="isreply" class="fl hid" style="background: aliceblue;"></div>
             <div onclick="$('.dpnl').hide();" class="tablebox footer fl light room-footer"
                 style="border-bottom-right-radius: 1em; width: 100%; background-color: #e8e8e8 !important;">
+                <div class="wall-upload-progress room-upload-progress" id="roomUploadProgress" style="display:none;">
+                    <div class="wall-upload-progress__meta">
+                        <span class="wall-upload-progress__name">جاري رفع الملف...</span>
+                        <button type="button" class="wall-upload-progress__cancel" title="إلغاء الرفع">إلغاء</button>
+                    </div>
+                    <div class="wall-upload-progress__bar">
+                        <span class="wall-upload-progress__fill"></span>
+                    </div>
+                    <div class="wall-upload-progress__value">0%</div>
+                </div>
+                <div class="wall-voice-recorder room-voice-recorder" id="roomVoiceRecorder" style="display:none;">
+                    <button type="button" class="wall-voice-recorder__cancel" onclick="cancelRoomVoiceRecorder(); return false;" title="إلغاء التسجيل">
+                        <i class="fa fa-trash"></i>
+                    </button>
+                    <div class="wall-voice-recorder__status">
+                        <span class="wall-voice-recorder__dot"></span>
+                        <span class="wall-voice-recorder__time" id="roomVoiceRecorderTime">0:00</span>
+                    </div>
+                    <button type="button" class="wall-voice-recorder__send" onclick="finishRoomVoiceRecorderAndSend(); return false;" title="إرسال التسجيل">
+                        <i class="fa fa-send"></i>
+                    </button>
+                </div>
                 <div class="room-footer-tools room-footer-tools-left">
                 <i class="fa fa-sign-out room-footer-icon-btn room-footer-leave-btn" onclick="leaveCurrentRoomWithAudioCleanup();"></i>
                 <!-- <button onclick="send('rleave',{});" style="margin-left: 2px; margin-top: 2px;     padding: 8px 5px;"
@@ -1436,6 +1458,25 @@ background: linear-gradient(180deg, #FAFAFA, #9E9E9E) !important;
                     style="direction: rtl; text-align: left; background-color: rgb(170, 170, 175);"></textarea>
                 <div class="room-footer-tools room-footer-tools-right">
                 <button id="room-send-btn" onclick="return triggerRoomSendFromUi(event,'click');" onpointerdown="return triggerRoomSendFromUi(event,'pointer');" class="fl btn btn-primary room-footer-action-btn room-footer-send-btn"><i class="fa fa-send"></i></button>
+                <div class="room-composer-menu">
+                    <button type="button" onclick="toggleRoomComposerMenu(); return false;" class="fl btn btn-primary room-footer-action-btn room-composer-menu__toggle" title="خيارات الغرفة" aria-expanded="false">
+                        <i class="fa fa-plus"></i>
+                    </button>
+                    <div class="room-composer-menu__panel" style="display:none;">
+                        <button type="button" onclick="closeRoomComposerMenu(); openRoomComposerFilePicker(); return false;" class="room-composer-menu__item room-composer-menu__item--files">
+                            <span>إرفاق ملفات</span>
+                            <i class="fa fa-paperclip"></i>
+                        </button>
+                        <button type="button" onclick="closeRoomComposerMenu(); openRoomYoutubeSearchDialog(); return false;" class="room-composer-menu__item room-composer-menu__item--youtube">
+                            <span>بحث يوتيوب</span>
+                            <i class="fa fa-youtube-play"></i>
+                        </button>
+                        <button type="button" onclick="closeRoomComposerMenu(); startRoomVoiceRecorder(); return false;" class="room-composer-menu__item room-composer-menu__item--audio">
+                            <span>تسجيل صوتي</span>
+                            <i class="fa fa-microphone"></i>
+                        </button>
+                    </div>
+                </div>
                 <button id="carrom-btn" class="fl btn btn-primary carrom-trigger-btn room-footer-action-btn" onclick="openCarromModal();"
                     title="لعبة الكيرم">
                     <i class="fa fa-circle-o"></i>

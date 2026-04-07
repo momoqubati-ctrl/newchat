@@ -94,6 +94,7 @@
     min-height: 48px;
     height: auto !important;
     flex-wrap: nowrap;
+    position: relative;
 }
 
 #room > .tablebox.footer > #tbox,
@@ -172,6 +173,118 @@
 #room > .tablebox.footer .room-footer-brb-btn {
     background-color: #f0ad4e !important;
     border-color: #f0ad4e !important;
+}
+
+#room > .tablebox.footer .room-upload-progress {
+    position: absolute;
+    right: 10px;
+    left: 10px;
+    bottom: calc(100% + 8px);
+    z-index: 16;
+    width: auto;
+    margin: 0;
+}
+
+#room > .tablebox.footer .room-composer-menu {
+    position: relative;
+    flex: 0 0 auto;
+}
+
+#room > .tablebox.footer .room-composer-menu__toggle {
+    background: linear-gradient(135deg, #0f766e, #14b8a6) !important;
+    border-color: #0f766e !important;
+    color: #fff !important;
+}
+
+#room > .tablebox.footer .room-composer-menu__panel {
+    position: absolute;
+    bottom: calc(100% + 10px);
+    right: 0;
+    min-width: 182px;
+    padding: 8px 0;
+    border: 1px solid rgba(203, 213, 225, 0.95);
+    border-radius: 16px;
+    background: rgba(255, 255, 255, 0.99);
+    box-shadow: 0 18px 42px rgba(15, 23, 42, 0.18);
+    backdrop-filter: blur(10px);
+    overflow: hidden;
+    z-index: 18;
+}
+
+#room > .tablebox.footer .room-composer-menu__panel::after {
+    content: "";
+    position: absolute;
+    right: 14px;
+    bottom: -7px;
+    width: 14px;
+    height: 14px;
+    background: rgba(255, 255, 255, 0.99);
+    border-right: 1px solid rgba(203, 213, 225, 0.95);
+    border-bottom: 1px solid rgba(203, 213, 225, 0.95);
+    transform: rotate(45deg);
+}
+
+#room > .tablebox.footer .room-composer-menu__item {
+    width: 100%;
+    min-height: 48px;
+    padding: 0 14px;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    color: #6b7280;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    direction: rtl;
+    text-align: right;
+    font-size: 15px;
+    font-weight: 700;
+    transition: background .16s ease, color .16s ease;
+}
+
+#room > .tablebox.footer .room-composer-menu__item + .room-composer-menu__item {
+    border-top: 1px solid rgba(226, 232, 240, 0.95);
+}
+
+#room > .tablebox.footer .room-composer-menu__item:hover,
+#room > .tablebox.footer .room-composer-menu__item:focus {
+    background: rgba(248, 250, 252, 0.96);
+    color: #334155;
+}
+
+#room > .tablebox.footer .room-composer-menu__item i {
+    width: 24px;
+    text-align: center;
+    font-size: 24px;
+    color: inherit;
+}
+
+#room > .tablebox.footer .room-composer-menu__item--files i {
+    color: #2563eb;
+}
+
+#room > .tablebox.footer .room-composer-menu__item--youtube i {
+    color: #dc2626;
+}
+
+#room > .tablebox.footer .room-composer-menu__item--audio i {
+    color: #059669;
+}
+
+#room > .tablebox.footer .room-voice-recorder {
+    flex: 1 1 auto;
+    min-width: 0;
+    margin: 0;
+}
+
+#room > .tablebox.footer.room-voice-recording .room-footer-tools,
+#room > .tablebox.footer.room-voice-recording .room-footer-input {
+    display: none !important;
+}
+
+#room > .tablebox.footer.room-voice-recording .room-voice-recorder {
+    display: flex !important;
 }
 
 #room > #d0 {

@@ -4,6 +4,7 @@ var wallYoutubeDialogState = {
     selected: null,
     results: [],
     loading: false,
+    composerTarget: "wall",
     activeTab: "videos",
     resultsByTab: {
         videos: [],
@@ -19,6 +20,34 @@ var wallYoutubeDialogState = {
     pendingShortsStep: 0,
     shortsBatchSize: 12
 };
+
+function normalizeWallYoutubeComposerTarget(target) {
+    return String(target || "").toLowerCase() === "room" ? "room" : "wall";
+}
+
+function getWallYoutubeComposerInputValue() {
+    return normalizeWallYoutubeComposerTarget(wallYoutubeDialogState.composerTarget) === "room"
+        ? ($("#tbox").val() || "")
+        : ($(".tboxbc").val() || "");
+}
+
+function setWallYoutubeComposerInputValue(value) {
+    if (normalizeWallYoutubeComposerTarget(wallYoutubeDialogState.composerTarget) === "room") {
+        $("#tbox").val(value || "");
+    } else {
+        $(".tboxbc").val(value || "");
+    }
+}
+
+function updateWallYoutubeDialogSendLabel(dialog, tab) {
+    var safeTab = normalizeWallYoutubeTab(tab || wallYoutubeDialogState.activeTab);
+    var safeTarget = normalizeWallYoutubeComposerTarget(wallYoutubeDialogState.composerTarget);
+    var sendText = safeTab === "shorts" ? "إرسال الشورت" : "إرسال المقطع";
+    if (safeTarget === "room") {
+        sendText += " إلى الغرفة";
+    }
+    dialog.find(".wall-youtube-dialog__send").text(sendText);
+}
 var wallTikTokDialogState = {
     selected: null,
     results: [],
@@ -1856,6 +1885,70 @@ function startWallVoiceRecorder() {
         cancelWallVoiceRecorder();
     });
 }
+
+setWallYoutubeDialogTab = function (tab, options) {
+    var dialog = getWallYoutubeDialog();
+    var safeTab = normalizeWallYoutubeTab(tab);
+    var opts = options || {};
+    var queryInput = dialog.find(".wall-youtube-dialog__query");
+    wallYoutubeDialogState.activeTab = safeTab;
+    dialog.toggleClass("is-shorts-tab", safeTab === "shorts");
+    dialog.find(".wall-youtube-dialog__tab").removeClass("is-active");
+    dialog.find('.wall-youtube-dialog__tab[data-tab="' + safeTab + '"]').addClass("is-active");
+    dialog.find(".wall-youtube-dialog__search").toggle(safeTab !== "shorts");
+    dialog.find(".wall-youtube-dialog__title").html('<i class="fa fa-youtube-play"></i> ' + (safeTab === "shorts" ? "استكشاف الشورت" : "يوتيوب"));
+    updateWallYoutubeDialogSendLabel(dialog, safeTab);
+    queryInput.val(wallYoutubeDialogState.lastQueryByTab[safeTab] || "");
+    renderWallYoutubeSearchResults(getWallYoutubeResultsForTab(safeTab), {
+        tab: safeTab,
+        keepSelection: true,
+        preserveStatus: !!opts.preserveStatus
+    });
+    if (safeTab === "shorts" && !wallYoutubeDialogState.loading) {
+        loadWallYoutubeShortsFeed();
+        return;
+    }
+    if (safeTab === "videos" && !getWallYoutubeResultsForTab("videos").length && !opts.preserveStatus) {
+        dialog.find(".wall-youtube-dialog__status").text("ابحث ثم اختر المقطع الذي تريد إرساله.");
+    } else if (safeTab === "shorts" && !wallYoutubeDialogState.loading && !opts.preserveStatus) {
+        dialog.find(".wall-youtube-dialog__status").text("تصفّح الشورت، اختر مقطعًا للمعاينة أو شاركه مباشرة.");
+    }
+};
+
+openWallYoutubeSearchDialog = function (targetMode) {
+    var dialog = getWallYoutubeDialog();
+    wallYoutubeDialogState.composerTarget = normalizeWallYoutubeComposerTarget(targetMode);
+    wallYoutubeDialogState.selected = null;
+    wallYoutubeDialogState.results = [];
+    wallYoutubeDialogState.activeTab = "videos";
+    dialog.find(".wall-youtube-dialog__results").empty().removeClass("is-shorts-feed");
+    dialog.find(".wall-youtube-dialog__message").val(getWallYoutubeComposerInputValue());
+    dialog.find(".wall-youtube-dialog__query").val(wallYoutubeDialogState.lastQueryByTab.videos || "");
+    updateWallYoutubeSelectedPreview();
+    dialog.show();
+    setWallYoutubeDialogTab("videos");
+    setTimeout(function () {
+        dialog.find(".wall-youtube-dialog__query").focus();
+    }, 30);
+};
+
+sendSelectedWallYoutubeResult = function () {
+    if (!wallYoutubeDialogState.selected || !wallYoutubeDialogState.selected.link) {
+        return;
+    }
+    var dialog = getWallYoutubeDialog();
+    var messageText = dialog.find(".wall-youtube-dialog__message").val() || "";
+    setWallYoutubeComposerInputValue(messageText);
+    var selectedLink = buildWallYoutubeCanonicalLink(wallYoutubeDialogState.selected);
+    closeWallYoutubeSearchDialog();
+    if (normalizeWallYoutubeComposerTarget(wallYoutubeDialogState.composerTarget) === "room" && typeof window.dispatchRoomComposerMessage === "function") {
+        window.dispatchRoomComposerMessage(messageText, selectedLink);
+    } else {
+        dispatchWallBroadcastMessage(messageText, selectedLink);
+    }
+    setWallYoutubeComposerInputValue("");
+};
+window.__openWallYoutubeSearchDeferredLoader = openWallYoutubeSearchDialog;
 
 function pmsg1() {
     var ht = $("#mnot");
