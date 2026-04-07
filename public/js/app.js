@@ -8653,7 +8653,12 @@ function createInlineYoutubeMessageCard(videoInfo) {
         button.addClass("inline-youtube-card--shorts");
     }
     button.attr("title", isShort ? "تشغيل الشورت أعلى الحائط" : "تشغيل الفيديو أعلى الحائط");
-    meta.append('<span class="inline-youtube-card__eyebrow' + (isShort ? ' is-shorts' : '') + '">' + (isShort ? 'YouTube Shorts' : 'YouTube') + '</span>');
+    meta.append(
+        '<span class="inline-youtube-card__eyebrow' + (isShort ? ' is-shorts' : '') + '">' +
+            (isShort ? '<span class="inline-youtube-card__shorts-icon" aria-hidden="true"></span>' : '') +
+            (isShort ? 'YouTube Shorts' : 'YouTube') +
+        '</span>'
+    );
     meta.append($('<span class="inline-youtube-card__title"></span>').text(titleText));
     meta.append($('<span class="inline-youtube-card__hint"></span>').text(isShort ? "اضغط لتشغيل الشورت أعلى الحائط" : "اضغط لتشغيل الفيديو أعلى الحائط"));
     thumbWrap.append($('<img class="inline-youtube-card__thumb" alt="[YouTube]">').attr("src", thumbUrl));
