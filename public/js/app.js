@@ -9066,6 +9066,66 @@ function removeRoomMessageMetaForElements(elements) {
         }
     });
 }
+function ensureInlineImagePreviewModal() {
+    var modal = $("#inlineImagePreviewModal");
+    if (modal.length) {
+        return modal;
+    }
+    modal = $(
+        '<div class="modal" id="inlineImagePreviewModal" role="dialog" style="z-index:100120 !important;">' +
+            '<div class="modal-dialog inline-image-preview-modal__dialog">' +
+                '<div class="modal-content inline-image-preview-modal__content">' +
+                    '<div class="modal-header inline-image-preview-modal__header">' +
+                        '<button type="button" class="close" data-dismiss="modal" aria-label="Close">&times;</button>' +
+                        '<label class="modal-title">معاينة الصورة</label>' +
+                    '</div>' +
+                    '<div class="modal-body inline-image-preview-modal__body">' +
+                        '<img class="inline-image-preview-modal__image" src="" alt="معاينة الصورة" />' +
+                    '</div>' +
+                    '<div class="modal-footer inline-image-preview-modal__footer">' +
+                        '<a class="btn btn-primary inline-image-preview-modal__download" href="#" download target="_blank" rel="noopener">تحميل الصورة</a>' +
+                    '</div>' +
+                '</div>' +
+            '</div>' +
+        '</div>'
+    );
+    $("body").append(modal);
+    return modal;
+}
+function openInlineImagePreviewModal(src) {
+    var safeSrc = String(src || "").trim();
+    if (!safeSrc) {
+        return;
+    }
+    var modal = ensureInlineImagePreviewModal();
+    modal.find(".inline-image-preview-modal__image").attr("src", safeSrc);
+    modal.find(".inline-image-preview-modal__download").attr({
+        href: safeSrc,
+        download: safeSrc.split("/").pop().split("?")[0] || "image"
+    });
+    modal.modal("show");
+}
+function createInlineImagePreviewCard(src) {
+    var safeSrc = String(src || "").trim();
+    if (!safeSrc) {
+        return $();
+    }
+    var card = $('<div class="inline-image-preview-card"></div>');
+    var imageButton = $('<button type="button" class="inline-image-preview-card__image-btn" title="عرض الصورة بحجم أكبر"></button>');
+    var image = $('<img class="inline-image-preview-card__image fitimg" alt="معاينة الصورة" />').attr("src", safeSrc);
+    var actions = $('<div class="inline-image-preview-card__actions"></div>');
+    var downloadLink = $('<a class="btn btn-primary inline-image-preview-card__download" target="_blank" rel="noopener">تحميل الصورة</a>');
+    imageButton.append(image).on("click", function () {
+        openInlineImagePreviewModal(safeSrc);
+    });
+    downloadLink.attr({
+        href: safeSrc,
+        download: safeSrc.split("/").pop().split("?")[0] || "image"
+    });
+    actions.append(downloadLink);
+    card.append(imageButton).append(actions);
+    return card;
+}
 function enhanceMessageMediaLinks(msg) {
     var msgBody = msg.find(".u-msg").first();
     var cleanupHost = msgBody.length ? msgBody : msg;
@@ -9121,11 +9181,11 @@ function enhanceMessageMediaLinks(msg) {
         var mim = mime[ext] || "";
         var isLocalUpload = isLocalUploadedMediaLink(lnk);
         var button = null;
-        if (isLocalUpload && mim.match(/image|video|audio/i)) {
+            if (isLocalUpload && mim.match(/image|video|audio/i)) {
             if (mim.match(/image/i)) {
                 button = $("<button class='btn fl fa fa-image'>عرض الصورة</button>");
                 button.on("click", function () {
-                    $("<img style='max-width:240px;max-height:200px; margin-bottom:10px; box-shadow:1px 1px 6px 3px #999;' src='" + lnk + "' class='hand fitimg'>").insertAfter(button);
+                    createInlineImagePreviewCard(lnk).insertAfter(button);
                     button.remove();
                 });
             } else if (mim.match(/video/i)) {
@@ -9205,7 +9265,7 @@ function enhanceMessageMediaLinks(msg) {
         if (mim.match(/image/i)) {
             button = $("<button class='btn fl fa fa-image'>عرض الصوره</button>");
             button.on("click", function () {
-                $("<img style='max-width:240px;max-height:200px; margin-bottom:10px; box-shadow:1px 1px 6px 3px #999;' src='" + lnk + "' class='hand fitimg'>").insertAfter(button);
+                createInlineImagePreviewCard(lnk).insertAfter(button);
                 button.remove();
             });
         } else if (mim.match(/video/i)) {
