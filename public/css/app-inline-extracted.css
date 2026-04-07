@@ -5318,13 +5318,16 @@ div.uzr.d-flex.Welcome_user .u-ico {
     display: inline-flex;
     flex-direction: column;
     gap: 8px;
-    max-width: 260px;
-    margin: 0 0 10px;
-    padding: 8px;
-    background: #fff;
-    border: 1px solid rgba(148, 163, 184, 0.28);
-    border-radius: 14px;
-    box-shadow: 0 10px 24px rgba(15, 23, 42, 0.12);
+    max-width: 272px;
+    margin: 2px 0 12px;
+    padding: 10px;
+    background:
+        radial-gradient(circle at top left, rgba(59, 130, 246, 0.12), transparent 42%),
+        linear-gradient(180deg, #ffffff 0%, #f8fbff 100%);
+    border: 1px solid rgba(148, 163, 184, 0.22);
+    border-radius: 18px;
+    box-shadow: 0 16px 38px rgba(15, 23, 42, 0.12);
+    backdrop-filter: blur(10px);
 }
 
 .inline-image-preview-card__image-btn {
@@ -5333,58 +5336,109 @@ div.uzr.d-flex.Welcome_user .u-ico {
     border: 0;
     background: transparent;
     cursor: zoom-in;
+    border-radius: 14px;
+    overflow: hidden;
+    position: relative;
+    transition: transform .18s ease, box-shadow .18s ease;
+}
+
+.inline-image-preview-card__image-btn:hover,
+.inline-image-preview-card__image-btn:focus {
+    transform: translateY(-2px);
+    box-shadow: 0 14px 30px rgba(37, 99, 235, 0.18);
 }
 
 .inline-image-preview-card__image {
     display: block;
     width: 100%;
-    max-width: 244px;
-    max-height: 220px;
-    border-radius: 10px;
-    box-shadow: 1px 1px 6px 3px #999;
+    max-width: 252px;
+    max-height: 228px;
+    border-radius: 14px;
+    box-shadow: 0 10px 24px rgba(15, 23, 42, 0.18);
+    transition: transform .22s ease, filter .22s ease;
+}
+
+.inline-image-preview-card__image-btn:hover .inline-image-preview-card__image,
+.inline-image-preview-card__image-btn:focus .inline-image-preview-card__image {
+    transform: scale(1.02);
+    filter: saturate(1.04);
 }
 
 .inline-image-preview-card__actions {
     display: flex;
-    justify-content: flex-start;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+}
+
+.inline-image-preview-card__download {
+    border: 0 !important;
+    border-radius: 999px !important;
+    padding: 7px 14px !important;
+    background: linear-gradient(135deg, #2563eb 0%, #0ea5e9 100%) !important;
+    box-shadow: 0 10px 18px rgba(37, 99, 235, 0.24);
+    font-weight: 700;
+}
+
+.inline-image-preview-card__download:hover,
+.inline-image-preview-card__download:focus {
+    transform: translateY(-1px);
+    filter: brightness(1.03);
 }
 
 .inline-image-preview-modal__dialog {
     width: min(92vw, 880px);
-    margin: 30px auto;
+    margin: 22px auto;
 }
 
 .inline-image-preview-modal__content {
-    background: #0f172a;
-    border-radius: 18px;
+    background:
+        radial-gradient(circle at top, rgba(14, 165, 233, 0.16), transparent 34%),
+        linear-gradient(180deg, #0f172a 0%, #020617 100%);
+    border-radius: 22px;
     overflow: hidden;
+    border: 1px solid rgba(148, 163, 184, 0.18);
+    box-shadow: 0 24px 70px rgba(2, 6, 23, 0.55);
 }
 
 .inline-image-preview-modal__header,
 .inline-image-preview-modal__footer {
-    background: rgba(15, 23, 42, 0.96);
+    background: rgba(15, 23, 42, 0.72);
     color: #fff;
     border: 0;
+    backdrop-filter: blur(14px);
 }
 
 .inline-image-preview-modal__header .close {
     color: #fff;
     opacity: 1;
+    text-shadow: none;
 }
 
 .inline-image-preview-modal__body {
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: 12px;
-    background: #020617;
+    padding: 16px;
+    background:
+        linear-gradient(180deg, rgba(2, 6, 23, 0.82) 0%, rgba(15, 23, 42, 0.96) 100%);
 }
 
 .inline-image-preview-modal__image {
     display: block;
     max-width: 100%;
     max-height: 78vh;
-    border-radius: 12px;
+    border-radius: 16px;
+    box-shadow: 0 18px 44px rgba(0, 0, 0, 0.38);
+}
+
+.inline-image-preview-modal__download {
+    border: 0 !important;
+    border-radius: 999px !important;
+    padding: 9px 16px !important;
+    background: linear-gradient(135deg, #2563eb 0%, #06b6d4 100%) !important;
+    box-shadow: 0 10px 20px rgba(14, 165, 233, 0.24);
+    font-weight: 700;
 }
 
 :root {
