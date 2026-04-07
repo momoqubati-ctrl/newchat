@@ -8537,6 +8537,9 @@ $(document).on("click", '[data-toggle="tab"]', function () {
     __lastTabTargetSelector = String($(this).attr("data-target") || "").trim();
     scheduleWallMediaSessionVisibilitySync();
 });
+$(document).on("click", "#d2, .room-footer", function () {
+    setTimeout(scheduleWallMediaSessionVisibilitySync, 0);
+});
 $(window).on("resize", function () {
     var session = __activeInlineMediaSession;
     var now = Date.now();
