@@ -1608,7 +1608,7 @@ function bansIs(){
 				$('#bans').append(h);
 				$.each(data,function(i,e){
 					// <!-- var adfse = e.decoderDans ? 'فك التشفير':' تشفير ' -->
-					var btn="<a class='btn btn-danger fa fa-times' onclick='unban(\""+e.id+"\");'>";
+					var btn="<a class='btn btn-danger fa fa-times' href='javascript:void(0)' data-unban-id='"+e.id+"' onclick='return unban(\""+e.id+"\");'></a>";
 					// <!-- var btn2="<a style='"+(e.decoderDans?'background: #258c05;border-color: #258c05;':'')+"' class='dec btn btn-danger fa fa-times' onclick='decoderDans({id:\""+e.id+"\",decoderDans:"+ e.decoderDans+"});'>"+adfse+"</a></a>"; -->
 					tableAdd(h,[e.name_band, e.device_band || e.country_band || e.decoderDans, e.ip_band,e.type,new Date(Number(e.date)).toDateString()],e.id,btn); 
 					// <!-- tableAdd(h,['*', e.device_band || e.ip_band || e.country_band,new Date(Number(e.date)).toDateString()],e.id,btn);  -->
@@ -1660,11 +1660,34 @@ function bansIs(){
 
 		}
 		function unban(id){
-			$.get('cp.nd?id='+id+'&cmd=unban&token='+token,function(d){
-				$('#bans>.tablesorter>tbody>#'+id).remove()
-				$('#bans>.tablesorter').trigger('update');
-				refreshAdminDataTable($('#bans>.tablesorter'));
-			});  
+			var safeId = String(id || '').trim();
+			if(!safeId){
+				return false;
+			}
+			if(!confirm('هل تريد فك الحظر عن هذا السجل؟')){
+				return false;
+			}
+			var row = $('#bans .tablesorter tbody tr#'+safeId);
+			var btn = row.find('[data-unban-id="'+safeId+'"]');
+			btn.addClass('disabled').css('pointer-events','none');
+			$.get('cp.nd?id='+encodeURIComponent(safeId)+'&cmd=unban&token='+token,function(d){
+				var data = null;
+				try{
+					data = JSON.parse(d);
+				}catch(err){
+					data = { err: false, id: String(d || '').trim() };
+				}
+				if(!data || data.err){
+					btn.removeClass('disabled').css('pointer-events','');
+					alert((data && data.msg) ? data.msg : 'تعذر فك الحظر');
+					return;
+				}
+				bansIs();
+			}).fail(function(){
+				btn.removeClass('disabled').css('pointer-events','');
+				alert('تعذر الاتصال بالسيرفر');
+			});
+			return false;
 		}
 		
 		function fltr(){
