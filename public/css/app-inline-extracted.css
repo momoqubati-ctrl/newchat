@@ -2647,6 +2647,7 @@ th, td {
 #wall > .wall-top-panels,
 #wall > .wall-youtube-legacy-search,
 #wall > #d2bc.wall-feed,
+#wall > .wall-upload-progress,
 #wall > .tablebox.wall-composer {
     flex: 0 0 auto;
     width: 100%;
@@ -2725,6 +2726,72 @@ th, td {
     box-shadow: 0 6px 16px rgba(0,0,0,.24);
     font-size: 13px;
     line-height: 18px;
+}
+
+#wall > .wall-upload-progress {
+    display: none;
+    margin: 0;
+    padding: 8px 10px;
+    background: #f8fbff;
+    border-top: 1px solid rgba(37, 99, 235, 0.12);
+    border-bottom: 1px solid rgba(37, 99, 235, 0.12);
+}
+
+#wall > .wall-upload-progress.is-active {
+    display: block !important;
+}
+
+#wall > .wall-upload-progress .wall-upload-progress__meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 6px;
+}
+
+#wall > .wall-upload-progress .wall-upload-progress__name {
+    color: #0f172a;
+    font-size: 12px;
+    line-height: 1.4;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+#wall > .wall-upload-progress .wall-upload-progress__cancel {
+    border: 1px solid rgba(220, 38, 38, 0.28);
+    background: #fff;
+    color: #dc2626;
+    border-radius: 999px;
+    padding: 3px 10px;
+    font-size: 11px;
+    line-height: 1.4;
+}
+
+#wall > .wall-upload-progress .wall-upload-progress__bar {
+    position: relative;
+    width: 100%;
+    height: 8px;
+    border-radius: 999px;
+    background: rgba(148, 163, 184, 0.22);
+    overflow: hidden;
+}
+
+#wall > .wall-upload-progress .wall-upload-progress__fill {
+    display: block;
+    width: 0%;
+    height: 100%;
+    border-radius: inherit;
+    background: linear-gradient(90deg, #2563eb 0%, #0ea5e9 100%);
+    transition: width .16s ease;
+}
+
+#wall > .wall-upload-progress .wall-upload-progress__value {
+    margin-top: 6px;
+    color: #2563eb;
+    font-size: 12px;
+    font-weight: 700;
+    text-align: left;
 }
 
 #wall > .tablebox.wall-composer {
