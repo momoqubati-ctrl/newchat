@@ -1656,16 +1656,7 @@ function sendbc(wfile) {
     dispatchWallBroadcastMessage(msg, link);
 }
 function sendWallAudioRecord() {
-    pickedfile = null;
-    sendfile("d2bc", function () {
-        var msg = $(".tboxbc").val();
-        $(".tboxbc").val("");
-        var link = pickedfile;
-        pickedfile = "";
-        dispatchWallBroadcastMessage(msg, link);
-    }, {
-        mode: "audio-record"
-    });
+    startWallVoiceRecorder();
 }
 var wallVoiceRecorderState = {
     stream: null,
