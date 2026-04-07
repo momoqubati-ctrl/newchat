@@ -8230,7 +8230,20 @@ function isWallInputFocused() {
     return !!(active && active.closest && active.closest("#wall") && /^(INPUT|TEXTAREA)$/i.test(active.tagName));
 }
 function isWallTabVisible() {
-    return !!($("#wall").hasClass("active") && $(".dpnl:visible").length);
+    var wall = $("#wall");
+    if (!wall.length || !wall.hasClass("active") || !wall.is(":visible")) {
+        return false;
+    }
+    var panel = wall.closest(".dpnl");
+    if (panel.length && !panel.is(":visible")) {
+        return false;
+    }
+    var wallNode = wall[0];
+    if (!wallNode || !wallNode.getBoundingClientRect) {
+        return false;
+    }
+    var rect = wallNode.getBoundingClientRect();
+    return rect.width > 0 && rect.height > 0;
 }
 function setWallMediaSessionSuspended(session, suspended) {
     if (!session || !session.triggerInsideWall) {
