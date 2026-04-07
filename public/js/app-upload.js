@@ -113,10 +113,12 @@ function sendpicroom(id) {
         });
     });
 }
-function sendfile(id, onsend) {
+function sendfile(id, onsend, options) {
     pickedfile = null;
     var e = $("<div></div>").first();
-    if (onsend == "startrecorder") {
+    var opts = options || {};
+    var audioRecordMode = onsend == "startrecorder" || String(opts.mode || "").toLowerCase() === "audio-record";
+    if (audioRecordMode) {
         e.append("<input type='file' accept='audio/*' capture style='display:none;'/>");
     } else {
         e.append("<input type='file'  accept='image/*, video/*, audio/*' style='display:none;'/>");
@@ -195,7 +197,7 @@ function sendfile(id, onsend) {
             contentType: false,
             success: function (data) {
                 pickedfile = data;
-                if (onsend != null && onsend != "startrecorder") {
+                if (onsend != null && !audioRecordMode) {
                     onsend(data);
                 } else {
                     send("pm", {
@@ -215,10 +217,12 @@ function sendfile(id, onsend) {
         });
     });
 }
-function sendfile2(id, onsend) {
+function sendfile2(id, onsend, options) {
     pickedfile = null;
     var e = $("<div></div>").first();
-    if (onsend == "startrecorder") {
+    var opts = options || {};
+    var audioRecordMode = onsend == "startrecorder" || String(opts.mode || "").toLowerCase() === "audio-record";
+    if (audioRecordMode) {
         e.append("<input type='file' accept='audio/*' capture style='display:none;'/>");
     } else {
         e.append("<input type='file'  accept='image/*, video/*, audio/*' style='display:none;'/>");
@@ -254,7 +258,7 @@ function sendfile2(id, onsend) {
             contentType: false,
             success: function (data) {
                 pickedfile = data;
-                if (onsend != null && onsend != "startrecorder") {
+                if (onsend != null && !audioRecordMode) {
                     onsend(data);
                 } else {
                     send("sevf", {

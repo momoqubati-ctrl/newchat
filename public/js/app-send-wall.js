@@ -1655,6 +1655,18 @@ function sendbc(wfile) {
     pickedfile = "";
     dispatchWallBroadcastMessage(msg, link);
 }
+function sendWallAudioRecord() {
+    pickedfile = null;
+    sendfile("d2bc", function () {
+        var msg = $(".tboxbc").val();
+        $(".tboxbc").val("");
+        var link = pickedfile;
+        pickedfile = "";
+        dispatchWallBroadcastMessage(msg, link);
+    }, {
+        mode: "audio-record"
+    });
+}
 
 function pmsg1() {
     var ht = $("#mnot");

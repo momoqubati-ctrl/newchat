@@ -2917,6 +2917,10 @@ th, td {
     color: #111827;
 }
 
+#wall > .tablebox.wall-composer > .wall-composer-menu .wall-composer-menu__item--audio i {
+    color: #059669;
+}
+
 #wall > .tablebox.wall-composer > .wall-composer-emoji {
     width: 34px !important;
     height: 34px;

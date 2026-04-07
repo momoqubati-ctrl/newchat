@@ -10386,18 +10386,18 @@ function sendpicroom(id) {
     }).catch(function () {});
 }
 
-function sendfile(id, onsend) {
+function sendfile(id, onsend, options) {
     ensureAppUploadLoaded().then(function () {
         if (typeof window.__appRealSendFile === "function") {
-            window.__appRealSendFile(id, onsend);
+            window.__appRealSendFile(id, onsend, options);
         }
     }).catch(function () {});
 }
 
-function sendfile2(id, onsend) {
+function sendfile2(id, onsend, options) {
     ensureAppUploadLoaded().then(function () {
         if (typeof window.__appRealSendFile2 === "function") {
-            window.__appRealSendFile2(id, onsend);
+            window.__appRealSendFile2(id, onsend, options);
         }
     }).catch(function () {});
 }
