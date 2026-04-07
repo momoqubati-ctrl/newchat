@@ -1534,6 +1534,7 @@ background: linear-gradient(180deg, #FAFAFA, #9E9E9E) !important;
             </div>
             <div id="chats" style="height: 100%; width: 100%;" class="break light tab-pane border"></div>
             <div id="wall" style="height: 100%; width: 100%;" class="break tab-pane border">
+                <div class="wall-inline-media-stage" aria-live="polite"></div>
                 <div class="wall-top-panels" style="position: relative;float: right;width: 100%;top: 0;">
 
                     <label title="الاكثر نقاط" href="#"
@@ -1554,7 +1555,7 @@ background: linear-gradient(180deg, #FAFAFA, #9E9E9E) !important;
                     -webkit-text-fill-color: #fff;
                     animation: textclip 2s linear infinite;
                     display: inline-block;
-                    " class="border btn fl" aria-expanded="true"><span><span class="fa fa-paint-brush"
+                    " class="border btn fl wall-top-action wall-top-action--points" aria-expanded="true"><span><span class="fa fa-paint-brush"
                                 style="margin-right: 5px;"></span>الاكثر نقاط</span></label>
                     <label title="مبدع الحائط" href="#"
                         onclick="send('topbarref',{});checkTopWall() ;$('.pnhead').html($(this).attr('title'));$('.pnhead').html($(this).attr('title'));"
@@ -1574,7 +1575,7 @@ background: linear-gradient(180deg, #FAFAFA, #9E9E9E) !important;
                         -webkit-text-fill-color: #fff;
                         animation: textclip 2s linear infinite;
                         display: inline-block;
-                        " class="border btn fl" aria-expanded="true"><span><span class="fa fa-paint-brush"
+                        " class="border btn fl wall-top-action wall-top-action--creator" aria-expanded="true"><span><span class="fa fa-paint-brush"
                                 style="margin-right: 5px;"></span>مبدع الحائط</span></label>
                     <label title="القصص" href="#"
                         onclick="send('topbarref',{});checkTopWall();$('.pnhead').html($(this).attr('title'));$('.pnhead').html($(this).attr('title'));"
@@ -1588,7 +1589,7 @@ background: linear-gradient(180deg, #FAFAFA, #9E9E9E) !important;
                         -webkit-text-fill-color: #fff;
                         animation: textclip 2s linear infinite;
                         display: inline-block;
-                        " class="border btn fl" aria-expanded="true"><span><span class="fa fa-history"
+                        " class="border btn fl wall-top-action wall-top-action--stories" aria-expanded="true"><span><span class="fa fa-history"
                                 style="margin-right: 5px;"></span>القصص</span></label>
                 </div>
 
