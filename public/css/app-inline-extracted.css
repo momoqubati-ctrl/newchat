@@ -3026,8 +3026,12 @@ th, td {
     color: inherit;
 }
 
-#wall > .tablebox.wall-composer > .wall-composer-menu .wall-composer-menu__item--tiktok i {
-    color: #111827;
+#wall > .tablebox.wall-composer > .wall-composer-menu .wall-composer-menu__item--files i {
+    color: #2563eb;
+}
+
+#wall > .tablebox.wall-composer > .wall-composer-menu .wall-composer-menu__item--youtube i {
+    color: #dc2626;
 }
 
 #wall > .tablebox.wall-composer > .wall-composer-menu .wall-composer-menu__item--audio i {

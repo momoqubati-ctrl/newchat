@@ -1654,20 +1654,20 @@ background: linear-gradient(180deg, #FAFAFA, #9E9E9E) !important;
                         <button type="button" onclick="toggleWallComposerMenu(); return false;" style="margin-left: 2px; margin-right: 3px; margin-top: 2px;"
                             class="fr fa fa-plus wall-composer-btn wall-composer-btn-icon wall-composer-menu__toggle" title="خيارات الحائط" aria-expanded="false"></button>
                         <div class="wall-composer-menu__panel" id="wall-composer-menu-panel" style="display:none;">
-                            <button type="button" onclick="closeWallComposerMenu(); startWallVoiceRecorder(); return false;"
-                                class="wall-composer-menu__item wall-composer-menu__item--audio">
-                                <span>تسجيل صوتي</span>
-                                <i class="fa fa-microphone"></i>
-                            </button>
                             <button type="button" onclick="closeWallComposerMenu(); sendbc(true); return false;"
-                                class="wall-composer-menu__item">
+                                class="wall-composer-menu__item wall-composer-menu__item--files">
                                 <span>إرفاق ملفات</span>
                                 <i class="fa fa-paperclip"></i>
                             </button>
                             <button type="button" onclick="closeWallComposerMenu(); openWallYoutubeSearchDialog(); return false;"
-                                class="wall-composer-menu__item">
+                                class="wall-composer-menu__item wall-composer-menu__item--youtube">
                                 <span>بحث يوتيوب</span>
                                 <i class="fa fa-youtube-play"></i>
+                            </button>
+                            <button type="button" onclick="closeWallComposerMenu(); startWallVoiceRecorder(); return false;"
+                                class="wall-composer-menu__item wall-composer-menu__item--audio">
+                                <span>تسجيل صوتي</span>
+                                <i class="fa fa-microphone"></i>
                             </button>
                         </div>
                     </div>
