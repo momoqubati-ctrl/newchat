@@ -9076,14 +9076,14 @@ function ensureInlineImagePreviewModal() {
             '<div class="modal-dialog inline-image-preview-modal__dialog">' +
                 '<div class="modal-content inline-image-preview-modal__content">' +
                     '<div class="modal-header inline-image-preview-modal__header">' +
-                        '<button type="button" class="close" data-dismiss="modal" aria-label="Close">&times;</button>' +
                         '<label class="modal-title">معاينة الصورة</label>' +
+                        '<div class="inline-image-preview-modal__header-actions">' +
+                            '<a class="btn btn-primary inline-image-preview-modal__download" href="#" download target="_blank" rel="noopener" title="تحميل الصورة" aria-label="تحميل الصورة"><i class="fa fa-download"></i></a>' +
+                            '<button type="button" class="inline-image-preview-modal__close" data-dismiss="modal" aria-label="إغلاق"><i class="fa fa-times"></i></button>' +
+                        '</div>' +
                     '</div>' +
                     '<div class="modal-body inline-image-preview-modal__body">' +
                         '<img class="inline-image-preview-modal__image" src="" alt="معاينة الصورة" />' +
-                    '</div>' +
-                    '<div class="modal-footer inline-image-preview-modal__footer">' +
-                        '<a class="btn btn-primary inline-image-preview-modal__download" href="#" download target="_blank" rel="noopener">تحميل الصورة</a>' +
                     '</div>' +
                 '</div>' +
             '</div>' +
@@ -9114,7 +9114,7 @@ function createInlineImagePreviewCard(src) {
     var imageButton = $('<button type="button" class="inline-image-preview-card__image-btn" title="عرض الصورة بحجم أكبر"></button>');
     var image = $('<img class="inline-image-preview-card__image fitimg" alt="معاينة الصورة" />').attr("src", safeSrc);
     var actions = $('<div class="inline-image-preview-card__actions"></div>');
-    var downloadLink = $('<a class="btn btn-primary inline-image-preview-card__download" target="_blank" rel="noopener">تحميل الصورة</a>');
+    var downloadLink = $('<a class="btn btn-primary inline-image-preview-card__download" target="_blank" rel="noopener" title="تحميل الصورة" aria-label="تحميل الصورة"><i class="fa fa-download"></i></a>');
     imageButton.append(image).on("click", function () {
         openInlineImagePreviewModal(safeSrc);
     });
