@@ -8262,6 +8262,7 @@ function syncWallMediaSessionVisibility() {
     syncWallInlineMediaStageLayout();
 }
 function scheduleWallMediaSessionVisibilitySync() {
+    // Re-run after tab switches because the wall stage can report zero size briefly.
     var delays = [0, 40, 120, 260, 420];
     if (__wallMediaVisibilitySyncTimer) {
         clearTimeout(__wallMediaVisibilitySyncTimer);
