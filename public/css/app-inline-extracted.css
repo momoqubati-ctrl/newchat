@@ -2661,6 +2661,10 @@ th, td {
     background: #050505;
     overflow: hidden;
     border-bottom: 1px solid rgba(15, 23, 42, 0.12);
+    isolation: isolate;
+    contain: layout paint;
+    transform: translateZ(0);
+    backface-visibility: hidden;
 }
 
 #wall > .wall-inline-media-stage.is-active {
@@ -4127,6 +4131,10 @@ th, td {
     background: #050505;
     box-shadow: none;
     position: relative;
+    isolation: isolate;
+    contain: layout paint;
+    transform: translateZ(0);
+    backface-visibility: hidden;
 }
 
 .wall-inline-media-stage .inline-media-player--wall-head .inline-media-player__tools {
@@ -4150,6 +4158,9 @@ th, td {
     background: #020617;
     align-items: stretch;
     aspect-ratio: 16 / 9;
+    contain: strict;
+    transform: translateZ(0);
+    backface-visibility: hidden;
 }
 
 .wall-inline-media-stage .inline-media-player--wall-head .inline-media-player__body > iframe,
@@ -4160,6 +4171,10 @@ th, td {
     max-height: 100% !important;
     border: 0;
     background: #020617;
+    display: block;
+    transform: translateZ(0);
+    backface-visibility: hidden;
+    will-change: transform;
 }
 
 .wall-inline-media-stage .inline-media-player--wall-head .inline-media-player__body > video {
