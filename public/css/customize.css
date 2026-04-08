@@ -286,16 +286,36 @@ body.entry-split #Hchat .entry-login-btn:active {
 
 @media only screen and (max-width: 420px) {
     body.entry-split #Hchat .entry-login-row {
-        flex-wrap: wrap !important;
+        flex-wrap: nowrap !important;
+        gap: 6px !important;
     }
 
     body.entry-split #Hchat .entry-login-row-fields #u2,
-    body.entry-split #Hchat .entry-login-row-fields #pass1,
-    body.entry-split #Hchat .entry-login-row-actions .entry-login-btn,
+    body.entry-split #Hchat .entry-login-row-fields #pass1 {
+        width: calc(50% - 3px) !important;
+        max-width: calc(50% - 3px) !important;
+        flex: 0 0 calc(50% - 3px) !important;
+        padding: 0 8px !important;
+        font-size: 13px !important;
+    }
+
     body.entry-split #Hchat .entry-login-row-actions .entry-login-checkbox {
-        width: calc(100% - 18px) !important;
-        max-width: calc(100% - 18px) !important;
-        flex: 0 0 calc(100% - 18px) !important;
+        width: 52% !important;
+        max-width: 52% !important;
+        flex: 0 0 52% !important;
+        padding: 0 4px !important;
+    }
+
+    body.entry-split #Hchat .entry-login-row-actions .entry-login-btn {
+        width: 48% !important;
+        max-width: 48% !important;
+        flex: 0 0 48% !important;
+    }
+
+    body.entry-split #Hchat .entry-login-checkbox label {
+        gap: 5px !important;
+        font-size: 13px !important;
+        white-space: nowrap !important;
     }
 }
 
