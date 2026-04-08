@@ -283,10 +283,19 @@ body.entry-split #Hchat .entry-login-checkbox label input[type="checkbox"] {
     font-size: 11px !important;
 }
 
-#roomHeader #roomHeaderAbout,
 #roomHeader #roomHeaderOwnerWrap,
 #roomHeader #roomHeaderMicProviderWrap {
     display: none !important;
+}
+
+#roomHeader #roomHeaderAbout {
+    display: block !important;
+    margin-top: 2px !important;
+    line-height: 1.35 !important;
+    opacity: .92 !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
 }
 
 #roomHeader #roomHeaderMessageModeWrap {
@@ -303,6 +312,21 @@ body.entry-split #Hchat .entry-login-checkbox label input[type="checkbox"] {
 #roomHeader .xqv-rh-a8 {
     display: flex !important;
     align-items: center !important;
+}
+
+#roomHeader .xqv-rh-chip,
+#roomHeader #roomMicToggle.xqv-mt-k4 {
+    min-height: 30px !important;
+    border-radius: 999px !important;
+}
+
+#roomHeader .xqv-rh-chip-icon,
+#roomHeader #roomMicToggle.xqv-mt-k4 .fa {
+    width: 16px !important;
+    min-width: 16px !important;
+    text-align: center !important;
+    font-size: 13px !important;
+    line-height: 1 !important;
 }
 
 #roomHeader #roomMicToggle.xqv-mt-k4 {
