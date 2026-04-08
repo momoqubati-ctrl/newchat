@@ -693,7 +693,7 @@ div#Hchat .lonline .u-pic,
 }
 
 #d2bc a#giftbc {
-    color: #6b7280 !important;
+    color: #16a34a !important;
     width: 18px !important;
     min-width: 18px !important;
     padding: 0 !important;
@@ -762,6 +762,9 @@ a#remove::before,
     top: calc(100% + 1px) !important;
     left: 50% !important;
     transform: translateX(-50%) !important;
+    display: block !important;
+    min-width: 28px !important;
+    text-align: center !important;
     font-size: 9px !important;
     line-height: 1 !important;
     font-weight: 600 !important;
