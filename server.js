@@ -16167,6 +16167,7 @@ io.on("connection", function (socket) {
             UserInfo[socket.id] = {
                 ucol: data.ucol,
                 mcol: data.mcol,
+                gcol: data.gcol || "#FFFFFF",
                 tikroom: 0,
                 tikmsg: 0,
                 tiktok: 0,
@@ -16268,6 +16269,7 @@ io.on("connection", function (socket) {
                 if (isStealthPresence) {
                     online.push({
                         bg: data.bg,
+                        gcol: data.gcol || "#FFFFFF",
                         co: data.code,
                         evaluation: data.eva,
                         ico: data.ico,
@@ -16306,6 +16308,7 @@ io.on("connection", function (socket) {
                         cmd: "u+",
                         data: {
                             bg: data.bg,
+                            gcol: data.gcol || "#FFFFFF",
                             co: data.code,
                             evaluation: data.eva,
                             ico: data.ico || "",
@@ -16344,6 +16347,7 @@ io.on("connection", function (socket) {
                 } else {
                     online.push({
                         bg: data.bg,
+                        gcol: data.gcol || "#FFFFFF",
                         co: data.code,
                         evaluation: data.eva,
                         ico: data.ico,
@@ -16384,6 +16388,7 @@ io.on("connection", function (socket) {
                         cmd: "u+",
                         data: {
                             bg: data.bg,
+                            gcol: data.gcol || "#FFFFFF",
                             co: data.code,
                             // username: data.username.split("<").join("&#x3C;"),
                             evaluation: data.eva,
@@ -16424,6 +16429,7 @@ io.on("connection", function (socket) {
             } else {
                 const refreshedOnlineRow = Object.assign({}, online[index0], {
                     bg: data.bg,
+                    gcol: data.gcol || "#FFFFFF",
                     co: data.code,
                     evaluation: data.eva,
                     ico: data.ico,

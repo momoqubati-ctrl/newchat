@@ -352,6 +352,7 @@ function ondata(cmd, data) {
                         });
                         $('.ispoint').text(' ' + abbreviateNumber(data.point || 0));
                         $('.iscoin').text(formatCoinNumber(data.coin || 0));
+                        $(".gcolor").val(data.gcol || "#FFFFFF").css("background-color", data.gcol || "#FFFFFF");
                     
                         $(".spic").attr("src", data.pic);
                         $(".spic2").attr("src", data.pich);
