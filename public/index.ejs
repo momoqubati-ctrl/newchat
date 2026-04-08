@@ -924,22 +924,26 @@
                 #room > [data-micbar="live"] {
                     height: 108px !important;
                     min-height: 108px !important;
+                    width: min(calc(100% - 44px), 860px) !important;
+                    max-width: 860px !important;
+                    margin: 0 auto !important;
                     padding: 8px 10px 6px !important;
                     display: flex !important;
                     align-items: center !important;
-                    justify-content: space-around !important;
+                    justify-content: center !important;
                     overflow: visible !important;
+                    border-radius: 28px !important;
                 }
 
                 #room > .qzbcx > .xqv-stage-shell,
                 #room > .xqv-micbar > .xqv-stage-shell,
                 #room > [data-micbar="live"] > .xqv-stage-shell {
-                    width: min(100%, 492px) !important;
-                    max-width: 492px !important;
+                    width: min(100%, 620px) !important;
+                    max-width: 620px !important;
                     display: grid !important;
                     grid-template-columns: minmax(0, 1fr) auto !important;
                     align-items: center !important;
-                    column-gap: 12px !important;
+                    column-gap: 18px !important;
                     position: relative !important;
                     direction: ltr !important;
                 }
@@ -1293,7 +1297,11 @@ background: linear-gradient(180deg, #FAFAFA, #9E9E9E) !important;
                     #room > [data-micbar="live"] {
                         height: 96px !important;
                         min-height: 96px !important;
+                        width: 100% !important;
+                        max-width: none !important;
+                        margin: 0 !important;
                         padding: 6px 6px 2px !important;
+                        border-radius: 0 !important;
                     }
 
                     #room > .qzbcx > .xqv-stage-shell,
