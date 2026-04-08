@@ -135,7 +135,7 @@
     <script type="text/javascript" src="/js/zuck-runtime.js?z1" defer data-cfasync="false"></script>
     <script type="text/javascript" src="/js/app.js?v=20260407-wall-external-stage-3" defer data-cfasync="false"></script>
     <link rel="stylesheet" href="/css/app-inline-extracted.css?z39-wall-external-stage-dynamic-1" />
-    <link rel="stylesheet" href="/css/customize.css?z22" />
+    <link rel="stylesheet" href="/css/customize.css?z23" />
     <style>
         .room-msg-theme-bubble {
             background: transparent !important;
@@ -881,10 +881,13 @@
         </div>
         <div id="room" style="height: 100%; width: 100%;" class="break fr">
             <div id="roomHeader" class="xqv-rh-a93">
-                    <img id="roomHeaderPic" width="84" height="84" class="xqv-rh-p2" src="room.png" alt="room">
-                <div class="xqv-rh-m7">
-                    <div class="xqv-rh-t2">
-                        <div id="roomHeaderName" class="xqv-rh-n3">اسم الغرفة</div>
+                <img id="roomHeaderPic" width="84" height="84" class="xqv-rh-p2" src="room.png" alt="room">
+                <div class="xqv-rh-layout">
+                    <div class="xqv-rh-m7">
+                        <div class="xqv-rh-t2">
+                            <div id="roomHeaderName" class="xqv-rh-n3">اسم الغرفة</div>
+                        </div>
+                        <div id="roomHeaderAbout" class="xqv-rh-b5">لا يوجد تعريف للغرفة</div>
                     </div>
                     <div class="xqv-rh-m9">
                         <span class="xqv-rh-chip xqv-rh-chip-count" title="عدد أعضاء الغرفة">
@@ -905,7 +908,6 @@
                             <span id="roomHeaderMicProvider" class="xqv-rh-c6">مزود الخدمة الصوتية: غير معروف</span>
                         </span>
                     </div>
-                    <div id="roomHeaderAbout" class="xqv-rh-b5">لا يوجد تعريف للغرفة</div>
                     <div id="roomHeaderOwnerWrap" class="xqv-rh-o1" style="display:none;">
                         <span id="roomHeaderOwnerText">مالك الغرفة: system</span>
                         <span id="roomOwnerBadge" class="xqv-rh-ob" style="display:none;">
@@ -1415,12 +1417,22 @@ background: linear-gradient(180deg, #FAFAFA, #9E9E9E) !important;
                     padding: 4px 8px !important;
                     gap: 8px !important;
                     min-height: 0 !important;
+                    align-items: center !important;
                 }
 
                 #roomHeader .xqv-rh-p2 {
                     width: 48px !important;
                     height: 48px !important;
                     border-radius: 8px !important;
+                }
+
+                #roomHeader .xqv-rh-layout {
+                    min-width: 0 !important;
+                    flex: 1 1 auto !important;
+                    display: flex !important;
+                    align-items: center !important;
+                    justify-content: space-between !important;
+                    gap: 10px !important;
                 }
 
                 #roomHeader .xqv-rh-t2 {
@@ -1430,10 +1442,12 @@ background: linear-gradient(180deg, #FAFAFA, #9E9E9E) !important;
                 }
 
                 #roomHeader .xqv-rh-m9 {
-                    margin-top: 2px !important;
+                    margin-top: 0 !important;
                     gap: 4px !important;
-                    justify-content: flex-start !important;
+                    justify-content: flex-end !important;
                     flex-wrap: nowrap !important;
+                    flex: 0 0 auto !important;
+                    align-items: center !important;
                 }
 
                 #roomHeader .xqv-rh-chip,
@@ -1515,6 +1529,9 @@ background: linear-gradient(180deg, #FAFAFA, #9E9E9E) !important;
                     display: flex !important;
                     flex-direction: column !important;
                     justify-content: center !important;
+                    align-items: flex-start !important;
+                    min-width: 0 !important;
+                    flex: 1 1 auto !important;
                 }
 
                 #roomHeader .xqv-rh-n3 {
