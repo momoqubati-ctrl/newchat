@@ -135,7 +135,7 @@
     <script type="text/javascript" src="/js/zuck-runtime.js?z1" defer data-cfasync="false"></script>
     <script type="text/javascript" src="/js/app.js?v=20260407-wall-external-stage-3" defer data-cfasync="false"></script>
     <link rel="stylesheet" href="/css/app-inline-extracted.css?z39-wall-external-stage-dynamic-1" />
-    <link rel="stylesheet" href="/css/customize.css?z21" />
+    <link rel="stylesheet" href="/css/customize.css?z22" />
     <style>
         .room-msg-theme-bubble {
             background: transparent !important;
@@ -885,15 +885,20 @@
                 <div class="xqv-rh-m7">
                     <div class="xqv-rh-t2">
                         <div id="roomHeaderName" class="xqv-rh-n3">اسم الغرفة</div>
-                        <span id="roomHeaderMessageModeWrap" class="xqv-rh-chip xqv-rh-mm is-real" title="إرسال حقيقي من السيرفر">
-                            <i id="roomHeaderMessageModeIcon" class="fa fa-server xqv-rh-chip-icon"></i>
-                            <span id="roomHeaderMessageModeText">من السيرفر</span>
-                        </span>
                     </div>
                     <div class="xqv-rh-m9">
                         <span class="xqv-rh-chip xqv-rh-chip-count" title="عدد أعضاء الغرفة">
                             <i class="fa fa-users xqv-rh-chip-icon"></i>
                             <span id="roomHeaderCount" class="xqv-rh-c6">0 عضو</span>
+                        </span>
+                        <button id="roomMicToggle" class="xqv-mt-k4" type="button" title="إخفاء المايكات"
+                            onclick="toggleRoomMics(); return false;">
+                            <i class="fa fa-microphone"></i>
+                            <span class="xqv-mt-t1">إخفاء المايكات</span>
+                        </button>
+                        <span id="roomHeaderMessageModeWrap" class="xqv-rh-chip xqv-rh-mm is-real" title="إرسال حقيقي من السيرفر">
+                            <i id="roomHeaderMessageModeIcon" class="fa fa-server xqv-rh-chip-icon"></i>
+                            <span id="roomHeaderMessageModeText">من السيرفر</span>
                         </span>
                         <span id="roomHeaderMicProviderWrap" class="xqv-rh-chip xqv-rh-chip-provider" title="مزود الخدمة الصوتية: غير معروف">
                             <i class="fa fa-microphone xqv-rh-chip-icon"></i>
@@ -908,13 +913,6 @@
                             <span id="roomOwnerBadgeName" class="xqv-rh-obn"></span>
                         </span>
                     </div>
-                </div>
-                <div class="xqv-rh-a8">
-                    <button id="roomMicToggle" class="xqv-mt-k4" type="button" title="إخفاء المايكات"
-                        onclick="toggleRoomMics(); return false;">
-                        <i class="fa fa-microphone"></i>
-                        <span class="xqv-mt-t1">إخفاء المايكات</span>
-                    </button>
                 </div>
             </div>
             <div class="qzbcx xqv-micbar" data-micbar="live"></div>
@@ -1428,15 +1426,19 @@ background: linear-gradient(180deg, #FAFAFA, #9E9E9E) !important;
                 #roomHeader .xqv-rh-t2 {
                     gap: 6px !important;
                     align-items: center !important;
+                    justify-content: flex-start !important;
                 }
 
                 #roomHeader .xqv-rh-m9 {
                     margin-top: 2px !important;
                     gap: 4px !important;
+                    justify-content: flex-start !important;
+                    flex-wrap: nowrap !important;
                 }
 
                 #roomHeader .xqv-rh-chip,
                 #roomHeader #roomMicToggle.xqv-mt-k4 {
+                    height: 30px !important;
                     min-height: 30px !important;
                     border-radius: 999px !important;
                 }
@@ -1473,7 +1475,8 @@ background: linear-gradient(180deg, #FAFAFA, #9E9E9E) !important;
 
                 #roomHeader #roomHeaderMessageModeWrap {
                     min-width: 30px !important;
-                    padding: 3px 7px !important;
+                    width: 30px !important;
+                    padding: 0 !important;
                     justify-content: center !important;
                 }
 
@@ -1487,20 +1490,39 @@ background: linear-gradient(180deg, #FAFAFA, #9E9E9E) !important;
                     align-items: center !important;
                 }
 
+                #roomHeader .xqv-rh-chip-count {
+                    padding: 3px 8px 3px 10px !important;
+                }
+
                 #roomHeader .xqv-rh-chip-icon,
                 #roomHeader #roomMicToggle.xqv-mt-k4 .fa {
-                    width: 16px !important;
-                    min-width: 16px !important;
+                    width: 14px !important;
+                    min-width: 14px !important;
                     text-align: center !important;
                     font-size: 13px !important;
                     line-height: 1 !important;
                 }
 
                 #roomHeader #roomMicToggle.xqv-mt-k4 {
-                    min-width: 34px !important;
-                    padding: 4px 7px !important;
+                    width: 30px !important;
+                    min-width: 30px !important;
+                    padding: 0 !important;
                     gap: 0 !important;
                     justify-content: center !important;
+                }
+
+                #roomHeader .xqv-rh-m7 {
+                    display: flex !important;
+                    flex-direction: column !important;
+                    justify-content: center !important;
+                }
+
+                #roomHeader .xqv-rh-n3 {
+                    flex: 0 1 auto !important;
+                }
+
+                #roomHeader .xqv-rh-c6 {
+                    white-space: nowrap !important;
                 }
             </style>
             <div id="d2" onclick="$('.dpnl').hide();" class="d2 light filh break"></div>
