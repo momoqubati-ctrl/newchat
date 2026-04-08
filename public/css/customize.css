@@ -666,7 +666,8 @@ div#Hchat .lonline .u-pic,
 #d2bc a.like2,
 #d2bc a#giftbc,
 #d2bc a#cooment,
-#d2bc a.wall-comment-toggle {
+#d2bc a.wall-comment-toggle,
+#d2bc a#remove {
     width: auto !important;
     min-width: 18px !important;
     height: 18px !important;
@@ -703,10 +704,15 @@ div#Hchat .lonline .u-pic,
     color: #64748b !important;
 }
 
+#d2bc a#remove {
+    color: #c1121f !important;
+}
+
 #d2bc a.like2::before,
 #d2bc a#giftbc::before,
 #d2bc a#cooment::before,
-#d2bc a.wall-comment-toggle::before {
+#d2bc a.wall-comment-toggle::before,
+#d2bc a#remove::before {
     font-size: 15px !important;
     line-height: 1 !important;
 }
