@@ -164,6 +164,21 @@ body.entry-split #Hchat .entry-login-pane.active {
     gap: 8px !important;
 }
 
+body.entry-split #Hchat .entry-login-row {
+    display: flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+    width: 100% !important;
+}
+
+body.entry-split #Hchat .entry-login-row-fields {
+    justify-content: space-between !important;
+}
+
+body.entry-split #Hchat .entry-login-row-actions {
+    justify-content: space-between !important;
+}
+
 body.entry-split #Hchat #u1,
 body.entry-split #Hchat #u2,
 body.entry-split #Hchat #u3,
@@ -182,6 +197,13 @@ body.entry-split #Hchat #pass2 {
     font-size: inherit !important;
     transition: border-color .18s ease, box-shadow .18s ease, background-color .18s ease !important;
     text-align: right !important;
+}
+
+body.entry-split #Hchat .entry-login-row-fields #u2,
+body.entry-split #Hchat .entry-login-row-fields #pass1 {
+    width: calc(50% - 4px) !important;
+    max-width: calc(50% - 4px) !important;
+    min-width: 0 !important;
 }
 
 body.entry-split #Hchat #u1:focus,
@@ -205,6 +227,9 @@ body.entry-split #Hchat .entry-login-checkbox {
     min-height: 24px !important;
     padding: 0 10px !important;
     color: #5f4953 !important;
+    margin: 0 !important;
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
 }
 
 body.entry-split #Hchat .entry-login-checkbox label {
@@ -234,6 +259,18 @@ body.entry-split #Hchat .entry-login-btn {
     transition: transform .15s ease, box-shadow .15s ease, filter .15s ease !important;
 }
 
+body.entry-split #Hchat .entry-login-row-actions .entry-login-btn {
+    width: 44% !important;
+    max-width: 44% !important;
+    margin: 0 !important;
+    flex: 0 0 44% !important;
+}
+
+body.entry-split #Hchat .entry-login-row-actions .entry-login-checkbox {
+    width: auto !important;
+    flex: 1 1 auto !important;
+}
+
 body.entry-split #Hchat .entry-login-btn:hover,
 body.entry-split #Hchat .entry-login-btn:focus {
     transform: translateY(-1px) !important;
@@ -245,6 +282,21 @@ body.entry-split #Hchat .entry-login-btn:active {
     transform: translateY(0) !important;
     box-shadow: 0 5px 10px rgba(0, 0, 0, .14) !important;
     filter: brightness(.96) !important;
+}
+
+@media only screen and (max-width: 420px) {
+    body.entry-split #Hchat .entry-login-row {
+        flex-wrap: wrap !important;
+    }
+
+    body.entry-split #Hchat .entry-login-row-fields #u2,
+    body.entry-split #Hchat .entry-login-row-fields #pass1,
+    body.entry-split #Hchat .entry-login-row-actions .entry-login-btn,
+    body.entry-split #Hchat .entry-login-row-actions .entry-login-checkbox {
+        width: calc(100% - 18px) !important;
+        max-width: calc(100% - 18px) !important;
+        flex: 0 0 calc(100% - 18px) !important;
+    }
 }
 
 body.entry-split #Hchat .label.mini.fl.label-primary .loginstat {
