@@ -1040,3 +1040,87 @@ a#remove::before,
     text-align: center;
     letter-spacing: .02em;
 }
+
+/* Refine inline audio card appearance in room messages */
+.inline-local-media-card.inline-local-media-card--audio,
+#d2 .inline-local-media-card.inline-local-media-card--audio {
+    align-items: stretch !important;
+    gap: 10px !important;
+    width: min(100%, 332px) !important;
+    padding: 10px !important;
+    border-radius: 22px !important;
+    border: 1px solid rgba(15, 23, 42, 0.14) !important;
+    background:
+        radial-gradient(circle at top right, rgba(59, 130, 246, 0.10), transparent 34%),
+        linear-gradient(180deg, #ffffff 0%, #f8fbff 100%) !important;
+    box-shadow: 0 12px 28px rgba(15, 23, 42, 0.12) !important;
+}
+
+.inline-local-media-card.inline-local-media-card--audio .inline-local-media-card__preview,
+#d2 .inline-local-media-card.inline-local-media-card--audio .inline-local-media-card__preview {
+    flex: 0 0 78px !important;
+    width: 78px !important;
+    height: 78px !important;
+    border-radius: 18px !important;
+    background: linear-gradient(135deg, #19b36b 0%, #15aabf 100%) !important;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.35);
+}
+
+.inline-local-media-card.inline-local-media-card--audio .inline-local-media-card__audio-bg,
+#d2 .inline-local-media-card.inline-local-media-card--audio .inline-local-media-card__audio-bg {
+    background:
+        linear-gradient(135deg, rgba(34, 197, 94, 0.96), rgba(20, 184, 166, 0.92)),
+        linear-gradient(180deg, #0f766e 0%, #115e59 100%) !important;
+}
+
+.inline-local-media-card.inline-local-media-card--audio .inline-local-media-card__audio-icon,
+#d2 .inline-local-media-card.inline-local-media-card--audio .inline-local-media-card__audio-icon {
+    font-size: 34px !important;
+    color: #ffffff !important;
+    text-shadow: 0 6px 18px rgba(0, 0, 0, 0.18) !important;
+}
+
+.inline-local-media-card.inline-local-media-card--audio .inline-local-media-card__meta,
+#d2 .inline-local-media-card.inline-local-media-card--audio .inline-local-media-card__meta {
+    justify-content: center !important;
+    gap: 5px !important;
+    padding: 4px 0 !important;
+}
+
+.inline-local-media-card.inline-local-media-card--audio .inline-local-media-card__title,
+#d2 .inline-local-media-card.inline-local-media-card--audio .inline-local-media-card__title {
+    font-size: 16px !important;
+    font-weight: 800 !important;
+    color: #0f172a !important;
+}
+
+.inline-local-media-card.inline-local-media-card--audio .inline-local-media-card__name,
+#d2 .inline-local-media-card.inline-local-media-card--audio .inline-local-media-card__name {
+    font-size: 12px !important;
+    font-weight: 700 !important;
+    color: #475569 !important;
+}
+
+.inline-local-media-card.inline-local-media-card--audio .inline-local-media-card__hint,
+#d2 .inline-local-media-card.inline-local-media-card--audio .inline-local-media-card__hint {
+    font-size: 11px !important;
+    color: #64748b !important;
+}
+
+.inline-local-media-card.inline-local-media-card--audio .inline-local-media-card__action,
+#d2 .inline-local-media-card.inline-local-media-card--audio .inline-local-media-card__action {
+    align-self: center !important;
+    width: 46px !important;
+    height: 46px !important;
+    border-radius: 999px !important;
+    background: linear-gradient(135deg, #3b82f6 0%, #0ea5e9 100%) !important;
+    box-shadow: 0 10px 22px rgba(59, 130, 246, 0.24) !important;
+    font-size: 16px !important;
+}
+
+.inline-local-media-card.inline-local-media-card--audio:hover .inline-local-media-card__action,
+.inline-local-media-card.inline-local-media-card--audio:focus .inline-local-media-card__action,
+#d2 .inline-local-media-card.inline-local-media-card--audio:hover .inline-local-media-card__action,
+#d2 .inline-local-media-card.inline-local-media-card--audio:focus .inline-local-media-card__action {
+    transform: scale(1.04) !important;
+}
