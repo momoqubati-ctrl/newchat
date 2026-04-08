@@ -9186,6 +9186,73 @@ function enhanceMessageMediaLinks(msg) {
     var msgBody = msg.find(".u-msg").first();
     var cleanupHost = msgBody.length ? msgBody : msg;
     var brokenYoutubeTextPattern = /(?:^|[\s"'<>])(clas|class|targe|target|onclick)(?:[\s"'<>]|$)|youtube\.com\/embed|img\.youtube\.com/i;
+    function replaceBareLocalUploadUrlsWithAnchors(host) {
+        var root = host && host.length ? host[0] : null;
+        if (!root) {
+            return;
+        }
+        function shouldSkipNode(parentNode) {
+            if (!parentNode || parentNode.nodeType !== 1) {
+                return false;
+            }
+            var tagName = String(parentNode.tagName || "").toLowerCase();
+            return tagName === "a" || tagName === "button" || tagName === "script" || tagName === "style";
+        }
+        function walk(node) {
+            if (!node) {
+                return;
+            }
+            if (node.nodeType === 3) {
+                if (shouldSkipNode(node.parentNode)) {
+                    return;
+                }
+                var text = String(node.nodeValue || "");
+                if (!text || text.indexOf("http") === -1) {
+                    return;
+                }
+                var urlPattern = /https?:\/\/[^\s<>"']+/gi;
+                var match;
+                var lastIndex = 0;
+                var found = false;
+                var fragment = document.createDocumentFragment();
+                while ((match = urlPattern.exec(text)) !== null) {
+                    var rawUrl = String(match[0] || "").trim();
+                    var parts = getLinkPathnameParts(rawUrl);
+                    var ext = parts.ext;
+                    var mim = mime[ext] || "";
+                    if (!isLocalUploadedMediaLink(rawUrl) || !mim.match(/image|video|audio/i)) {
+                        continue;
+                    }
+                    found = true;
+                    if (match.index > lastIndex) {
+                        fragment.appendChild(document.createTextNode(text.slice(lastIndex, match.index)));
+                    }
+                    var anchor = document.createElement("a");
+                    anchor.setAttribute("href", rawUrl);
+                    anchor.setAttribute("class", "uplink");
+                    anchor.appendChild(document.createTextNode(rawUrl));
+                    fragment.appendChild(anchor);
+                    lastIndex = match.index + rawUrl.length;
+                }
+                if (!found) {
+                    return;
+                }
+                if (lastIndex < text.length) {
+                    fragment.appendChild(document.createTextNode(text.slice(lastIndex)));
+                }
+                if (node.parentNode) {
+                    node.parentNode.replaceChild(fragment, node);
+                }
+                return;
+            }
+            if (node.nodeType !== 1 || shouldSkipNode(node)) {
+                return;
+            }
+            var children = Array.prototype.slice.call(node.childNodes || []);
+            children.forEach(walk);
+        }
+        walk(root);
+    }
     function cleanupBrokenYoutubeArtifacts(host) {
         var root = host && host.length ? host : cleanupHost;
         root.contents().filter(function () {
@@ -9224,6 +9291,7 @@ function enhanceMessageMediaLinks(msg) {
         modernCard.insertAfter(legacyBtn);
         legacyBtn.remove();
     });
+    replaceBareLocalUploadUrlsWithAnchors(cleanupHost);
     var links = cleanupHost.find("a");
     if (!links.length) {
         cleanupBrokenYoutubeArtifacts(cleanupHost);
