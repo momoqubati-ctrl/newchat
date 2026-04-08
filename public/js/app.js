@@ -9531,7 +9531,7 @@ function syncWallCommentControls() {
 
         if (cooment) {
             if (!toggle.length) {
-                toggle = $('<a id="cooment" onclick="$(this).parent().children(\'.sco\').toggle();return false;" style="min-width:24px;height:20px;padding:0 5px;border:0;background:#4f78d7 !important;border-radius:6px;margin:1px 0 0 1px;display:inline-flex;align-items:center;justify-content:center;gap:3px;font-size:10px;line-height:1;color:#fff;box-shadow:0 4px 10px rgba(79,120,215,.24);font-weight:700;text-shadow:none;" class="wall-comment-toggle btn minix btn-primary fa fa-comment fr"></a>');
+                toggle = $('<a id="cooment" title="التعليقات: 0" onclick="$(this).parent().children(\'.sco\').toggle();return false;" style="min-width:30px;height:24px;padding:0 5px;border:1px solid #d7dde5;background:#f8fafc !important;border-radius:999px;margin:1px 0 0 1px;display:inline-flex;align-items:center;justify-content:center;gap:3px;font-size:10px;line-height:1;color:#64748b;box-shadow:none;text-shadow:none;font-weight:700;" class="wall-comment-toggle btn minix btn-primary fa fa-comment fr"></a>');
                 if (giftButton.length) {
                     giftButton.after(toggle);
                 } else {
@@ -10827,7 +10827,7 @@ function ensureAppMessageRenderLoaded() {
             return;
         }
         var script = document.createElement("script");
-        script.src = "/js/app-message-render.js?v=20260409-wall-actions-modern-4";
+        script.src = "/js/app-message-render.js?v=20260409-wall-actions-icon-1";
         script.async = true;
         script.defer = true;
         script.setAttribute("data-app-message-render", "1");
