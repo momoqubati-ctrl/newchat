@@ -662,3 +662,75 @@ div#Hchat .lonline .u-pic,
     padding: 0 !important;
     text-align: left !important;
 }
+
+#d2 a.like2.btn.minix,
+#d2 a#giftbc.btn.minix,
+#d2 a#cooment.btn.minix {
+    width: 30px !important;
+    min-width: 30px !important;
+    height: 30px !important;
+    min-height: 30px !important;
+    padding: 0 !important;
+    margin: 2px 0 0 4px !important;
+    border-width: 1px !important;
+    border-radius: 8px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    font-size: 14px !important;
+    line-height: 1 !important;
+    box-shadow: none !important;
+    opacity: .92 !important;
+    transition: background-color .16s ease, border-color .16s ease, opacity .16s ease !important;
+}
+
+#d2 a.like2.btn.minix {
+    background: #e98b8b !important;
+    border-color: #e98b8b !important;
+    color: #fff !important;
+}
+
+#d2 a#giftbc.btn.minix {
+    background: #7aa98b !important;
+    border-color: #7aa98b !important;
+    color: #fff !important;
+}
+
+#d2 a#cooment.btn.minix {
+    background: #7c8896 !important;
+    border-color: #7c8896 !important;
+    color: #fff !important;
+}
+
+#d2 a.like2.btn.minix:hover,
+#d2 a#giftbc.btn.minix:hover,
+#d2 a#cooment.btn.minix:hover {
+    opacity: 1 !important;
+    filter: none !important;
+}
+
+#d2 a.like2.btn.minix::before,
+#d2 a#giftbc.btn.minix::before,
+#d2 a#cooment.btn.minix::before {
+    font-size: 14px !important;
+    line-height: 1 !important;
+}
+
+#d2 a.like2.btn.minix,
+#d2 a#cooment.btn.minix {
+    font-family: inherit !important;
+}
+
+#d2 a.like2.btn.minix {
+    gap: 3px !important;
+    padding-inline: 6px !important;
+    width: auto !important;
+    min-width: 34px !important;
+}
+
+#d2 a#cooment.btn.minix {
+    gap: 3px !important;
+    padding-inline: 6px !important;
+    width: auto !important;
+    min-width: 34px !important;
+}
