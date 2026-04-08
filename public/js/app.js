@@ -8281,11 +8281,17 @@ function shouldUseWallFloatingMedia(trigger, kind) {
 function shouldUseWallHeaderMedia(trigger, kind) {
     return !!(trigger && trigger.length && trigger.closest("#wall").length && ["youtube", "video", "tiktok", "audio"].indexOf(String(kind || "").toLowerCase()) !== -1);
 }
+function shouldUseRoomHeaderMedia(trigger, kind) {
+    return !!(trigger && trigger.length && trigger.closest("#d2").length && ["youtube", "video"].indexOf(String(kind || "").toLowerCase()) !== -1);
+}
 function shouldDetachWallFloatingMedia(kind) {
     return false;
 }
 function getWallInlineMediaStageHost() {
     return $("#wall > .wall-inline-media-stage").first();
+}
+function getRoomInlineMediaStageHost() {
+    return $("#room > .room-inline-media-stage").first();
 }
 function getWallDetachedMediaHost() {
     var host = $("body > #wallDetachedMediaRoot").first();
@@ -8483,14 +8489,15 @@ function mountManagedInlineMedia(triggerEl, mediaEl, kind) {
     var trigger = $(triggerEl);
     var detachedWallPortal = shouldUseDetachedWallMedia(trigger, kind);
     var wallHeader = !detachedWallPortal && shouldUseWallHeaderMedia(trigger, kind);
-    var wallFloating = !detachedWallPortal && !wallHeader && shouldUseWallFloatingMedia(trigger, kind);
+    var roomHeader = !detachedWallPortal && !wallHeader && shouldUseRoomHeaderMedia(trigger, kind);
+    var wallFloating = !detachedWallPortal && !wallHeader && !roomHeader && shouldUseWallFloatingMedia(trigger, kind);
     var detachedWallFloating = !detachedWallPortal && !!(wallFloating && shouldDetachWallFloatingMedia(kind));
     var built = createInlineMediaPlayerShell(kind, {
         wallFloating: wallFloating,
         wallHeader: wallHeader,
         wallPortal: detachedWallPortal
     });
-    var mountHost = detachedWallPortal ? getWallDetachedMediaHost() : (wallHeader ? getWallInlineMediaStageHost() : (wallFloating ? (detachedWallFloating ? $(document.body) : $()) : $()));
+    var mountHost = detachedWallPortal ? getWallDetachedMediaHost() : (wallHeader ? getWallInlineMediaStageHost() : (roomHeader ? getRoomInlineMediaStageHost() : (wallFloating ? (detachedWallFloating ? $(document.body) : $()) : $())));
     if (__activeInlineMediaSession) {
         closeInlineMediaSession(__activeInlineMediaSession, {
             restoreTrigger: true
@@ -8516,6 +8523,7 @@ function mountManagedInlineMedia(triggerEl, mediaEl, kind) {
         mediaEl: mediaEl,
         wallFloating: wallFloating,
         wallHeader: wallHeader,
+        roomHeader: roomHeader,
         wallPortal: detachedWallPortal,
         detachedWallFloating: detachedWallFloating,
         kind: kind,

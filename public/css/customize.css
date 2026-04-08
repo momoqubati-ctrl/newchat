@@ -1170,3 +1170,72 @@ a#remove::before,
     width: min(100%, 332px) !important;
     max-width: min(100%, 332px) !important;
 }
+
+/* Room header media stage for room message video/youtube */
+#room > .room-inline-media-stage {
+    display: none;
+    width: 100%;
+    background: #050505;
+    overflow: hidden;
+}
+
+#room > .room-inline-media-stage:not(:empty) {
+    display: block;
+}
+
+#room > .room-inline-media-stage .inline-media-player {
+    width: 100%;
+    max-width: 100%;
+    margin: 0;
+    padding: 0;
+    border-radius: 0;
+    background: #050505;
+    box-shadow: none;
+}
+
+#room > .room-inline-media-stage .inline-media-player__tools {
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    right: 8px;
+    z-index: 3;
+    margin: 0;
+    display: flex;
+    justify-content: flex-start;
+    pointer-events: none;
+}
+
+#room > .room-inline-media-stage .inline-media-player__close {
+    pointer-events: auto;
+    width: 34px;
+    height: 34px;
+    background: rgba(241, 245, 249, 0.92);
+    color: #0f172a;
+    box-shadow: 0 8px 18px rgba(15, 23, 42, 0.26);
+}
+
+#room > .room-inline-media-stage .inline-media-player__body {
+    width: 100%;
+    min-height: 160px;
+    aspect-ratio: 16 / 9;
+    background: #020617;
+    overflow: hidden;
+    display: flex;
+    align-items: stretch;
+    justify-content: center;
+}
+
+#room > .room-inline-media-stage .inline-media-player__body > iframe,
+#room > .room-inline-media-stage .inline-media-player__body > video {
+    width: 100% !important;
+    height: 100% !important;
+    max-width: 100% !important;
+    max-height: 100% !important;
+    border: 0;
+    background: #020617;
+    display: block;
+}
+
+#room > .room-inline-media-stage .inline-media-player__body > video {
+    object-fit: contain;
+}
