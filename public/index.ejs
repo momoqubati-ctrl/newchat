@@ -928,8 +928,8 @@
                 #room > [data-micbar="live"] {
                     height: 108px !important;
                     min-height: 108px !important;
-                    width: min(calc(100% - 44px), 860px) !important;
-                    max-width: 860px !important;
+                    width: fit-content !important;
+                    max-width: calc(100% - 44px) !important;
                     margin: 0 auto !important;
                     padding: 8px 10px 6px !important;
                     display: flex !important;
@@ -940,6 +940,7 @@
                     background: transparent !important;
                     box-shadow: none !important;
                     border: none !important;
+                    align-self: center !important;
                 }
 
                 #roomHeader.xqv-rh-a93 {
