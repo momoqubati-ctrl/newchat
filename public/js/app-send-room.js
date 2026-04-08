@@ -1364,12 +1364,7 @@ function buildRoomComposerLinkedMessage(messageText, link) {
     if (!/^https?:\/\//i.test(safeLink)) {
         safeLink = "https://" + safeLink.replace(/^\/+/, "");
     }
-    var escapedLink = safeLink
-        .replace(/&/g, "&amp;")
-        .replace(/"/g, "&quot;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;");
-    return (safeMessage ? safeMessage + " " : "") + '<a href="' + escapedLink + '" class="uplink">' + escapedLink + "</a>";
+    return (safeMessage ? safeMessage + " " : "") + safeLink;
 }
 
 function dispatchRoomComposerMessage(messageText, link) {
