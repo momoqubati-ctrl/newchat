@@ -1355,14 +1355,36 @@ function readRoomMessageInputValue() {
     return inputEl ? String(inputEl.value || "") : "";
 }
 
-function buildRoomComposerLinkedMessage(messageText, link) {
-    var safeMessage = String(messageText || "").trim();
+function normalizeRoomComposerLink(link) {
     var safeLink = String(link || "").trim();
     if (!safeLink) {
-        return safeMessage;
+        return "";
     }
-    if (!/^https?:\/\//i.test(safeLink)) {
-        safeLink = "https://" + safeLink.replace(/^\/+/, "");
+    if (/^https?:\/\//i.test(safeLink)) {
+        return safeLink;
+    }
+    if (/^(sendfile|uploads)\//i.test(safeLink)) {
+        try {
+            return window.location.origin.replace(/\/+$/, "") + "/" + safeLink.replace(/^\/+/, "");
+        } catch (e) {
+            return "/" + safeLink.replace(/^\/+/, "");
+        }
+    }
+    if (/^\//.test(safeLink)) {
+        try {
+            return window.location.origin.replace(/\/+$/, "") + safeLink;
+        } catch (e2) {
+            return safeLink;
+        }
+    }
+    return safeLink;
+}
+
+function buildRoomComposerLinkedMessage(messageText, link) {
+    var safeMessage = String(messageText || "").trim();
+    var safeLink = normalizeRoomComposerLink(link);
+    if (!safeLink) {
+        return safeMessage;
     }
     return (safeMessage ? safeMessage + " " : "") + safeLink;
 }
