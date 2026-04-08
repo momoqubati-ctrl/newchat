@@ -639,11 +639,12 @@ function performWallYoutubeSearch() {
 
 function openWallYoutubeSearchDialog() {
     var dialog = getWallYoutubeDialog();
+    wallYoutubeDialogState.composerTarget = normalizeWallYoutubeComposerTarget(arguments[0]);
     wallYoutubeDialogState.selected = null;
     wallYoutubeDialogState.results = [];
     wallYoutubeDialogState.activeTab = "videos";
     dialog.find(".wall-youtube-dialog__results").empty().removeClass("is-shorts-feed");
-    dialog.find(".wall-youtube-dialog__message").val($(".tboxbc").val() || "");
+    dialog.find(".wall-youtube-dialog__message").val(getWallYoutubeComposerInputValue());
     dialog.find(".wall-youtube-dialog__query").val(wallYoutubeDialogState.lastQueryByTab.videos || "");
     updateWallYoutubeSelectedPreview();
     dialog.show();
@@ -659,11 +660,15 @@ function sendSelectedWallYoutubeResult() {
     }
     var dialog = getWallYoutubeDialog();
     var messageText = dialog.find(".wall-youtube-dialog__message").val() || "";
-    $(".tboxbc").val(messageText);
+    setWallYoutubeComposerInputValue(messageText);
     var selectedLink = buildWallYoutubeCanonicalLink(wallYoutubeDialogState.selected);
     closeWallYoutubeSearchDialog();
-    dispatchWallBroadcastMessage(messageText, selectedLink);
-    $(".tboxbc").val("");
+    if (normalizeWallYoutubeComposerTarget(wallYoutubeDialogState.composerTarget) === "room" && typeof window.dispatchRoomComposerMessage === "function") {
+        window.dispatchRoomComposerMessage(messageText, selectedLink);
+    } else {
+        dispatchWallBroadcastMessage(messageText, selectedLink);
+    }
+    setWallYoutubeComposerInputValue("");
 }
 
 function handleWallYoutubeSearchResults(results) {
