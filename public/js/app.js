@@ -8282,7 +8282,14 @@ function shouldUseWallHeaderMedia(trigger, kind) {
     return !!(trigger && trigger.length && trigger.closest("#wall").length && ["youtube", "video", "tiktok", "audio"].indexOf(String(kind || "").toLowerCase()) !== -1);
 }
 function shouldUseRoomHeaderMedia(trigger, kind) {
-    return !!(trigger && trigger.length && trigger.closest("#d2").length && ["youtube", "video"].indexOf(String(kind || "").toLowerCase()) !== -1);
+    var safeKind = String(kind || "").toLowerCase();
+    return !!(
+        trigger &&
+        trigger.length &&
+        trigger.closest("#room").length &&
+        !trigger.closest("#wall").length &&
+        ["youtube", "video"].indexOf(safeKind) !== -1
+    );
 }
 function shouldDetachWallFloatingMedia(kind) {
     return false;
@@ -8291,7 +8298,22 @@ function getWallInlineMediaStageHost() {
     return $("#wall > .wall-inline-media-stage").first();
 }
 function getRoomInlineMediaStageHost() {
-    return $("#room > .room-inline-media-stage").first();
+    var host = $("#room > .room-inline-media-stage").first();
+    if (host.length) {
+        return host;
+    }
+    var room = $("#room").first();
+    if (!room.length) {
+        return $();
+    }
+    host = $('<div class="room-inline-media-stage" aria-live="polite"></div>');
+    var roomHeader = room.children("#roomHeader").first();
+    if (roomHeader.length) {
+        host.insertBefore(roomHeader);
+    } else {
+        room.prepend(host);
+    }
+    return host;
 }
 function getWallDetachedMediaHost() {
     var host = $("body > #wallDetachedMediaRoot").first();
