@@ -22,6 +22,21 @@ function setprofile() {
     }else if(xxx.includes("https") ||xxx.includes("http")  ){
         d.yp="";
     }
+    if (u) {
+        u.topic = d.topic;
+        u.msg = d.msg;
+        u.ucol = d.ucol;
+        u.mcol = d.mcol;
+        u.bg = d.bg;
+        u.gcol = d.gcol;
+        u.yp = d.yp;
+        if (typeof updateu === "function") {
+            updateu(u.id, u);
+        }
+        if (typeof schedulePresencePanelsRefresh === "function") {
+            schedulePresencePanelsRefresh(true);
+        }
+    }
     setv("uprofile", JSON.stringify(d));
     send("setprofile", d);
 }

@@ -15474,7 +15474,7 @@ io.on("connection", function (socket) {
                             }, 500);
                             socket.emit("msg", { cmd: "ok", data: {} });
                             reconnectmuc();
-                            socket.emit("msg", { cmd: "sagin", data: { uid: sagin.uid, point: sagin.evaluation, rep: Math.max(0, parseInt(sagin.rep, 10) || 0), coin: Math.max(0, parseInt(sagin.coins, 10) || 0), id: socket.id, room: MyRoom(sagin.fp), msg: "ok", profile_msg: sagin.msg || "", ttoken: sagin.token, pic: sagin.pic,pich: sagin.pich,yp:sagin.youtub,them:sagin.them,cover:sagin.cover,documents: !!(sagin.documents || sagin.documentationc), documentationc: !!(sagin.documentationc || sagin.documents), site_badge_id: sagin.site_badge_id || "", site_badge: sagin.site_badge || "", nopm: !!(UserInfo[socket.id] && UserInfo[socket.id].busy), alerts: !!(UserInfo[socket.id] && UserInfo[socket.id].alerts), nopmcall: !!(UserInfo[socket.id] && UserInfo[socket.id].nopmcall), nopmvideocall: !!(UserInfo[socket.id] && UserInfo[socket.id].nopmvideocall) } });
+                            socket.emit("msg", { cmd: "sagin", data: { uid: sagin.uid, point: sagin.evaluation, rep: Math.max(0, parseInt(sagin.rep, 10) || 0), coin: Math.max(0, parseInt(sagin.coins, 10) || 0), id: socket.id, room: MyRoom(sagin.fp), msg: "ok", profile_msg: sagin.msg || "", ttoken: sagin.token, pic: sagin.pic,pich: sagin.pich,yp:sagin.youtub,them:sagin.them,cover:sagin.cover,gcol: sagin.gcol || "#FFFFFF",documents: !!(sagin.documents || sagin.documentationc), documentationc: !!(sagin.documentationc || sagin.documents), site_badge_id: sagin.site_badge_id || "", site_badge: sagin.site_badge || "", nopm: !!(UserInfo[socket.id] && UserInfo[socket.id].busy), alerts: !!(UserInfo[socket.id] && UserInfo[socket.id].alerts), nopmcall: !!(UserInfo[socket.id] && UserInfo[socket.id].nopmcall), nopmvideocall: !!(UserInfo[socket.id] && UserInfo[socket.id].nopmvideocall) } });
                             emitUnreadGiftNotifications(socket, sagin);
                         }, 150);
                     } else {
@@ -23308,7 +23308,7 @@ io.on("connection", function (socket) {
                                                 return;				
                                             };*/
                                         });
-                                        socket.emit("msg", { cmd: "sagin", data: { uid: sagin.uid, point: sagin.evaluation, rep: Math.max(0, parseInt(sagin.rep, 10) || 0), coin: Math.max(0, parseInt(sagin.coins, 10) || 0), id: socket.id, room: MyRoom(myserails), msg: "ok", profile_msg: sagin.msg || "", ttoken: sagin.token, pic: sagin.pic,pich: sagin.pich,yp:sagin.youtub,them:sagin.them,cover:sagin.cover,documents: !!(sagin.documents || sagin.documentationc), documentationc: !!(sagin.documentationc || sagin.documents), site_badge_id: sagin.site_badge_id || "", site_badge: sagin.site_badge || "", nopm: !!sagin.busy, alerts: !!sagin.alerts, nopmcall: !!sagin.nopmcall, nopmvideocall: !!sagin.nopmvideocall} });
+                                        socket.emit("msg", { cmd: "sagin", data: { uid: sagin.uid, point: sagin.evaluation, rep: Math.max(0, parseInt(sagin.rep, 10) || 0), coin: Math.max(0, parseInt(sagin.coins, 10) || 0), id: socket.id, room: MyRoom(myserails), msg: "ok", profile_msg: sagin.msg || "", ttoken: sagin.token, pic: sagin.pic,pich: sagin.pich,yp:sagin.youtub,them:sagin.them,cover:sagin.cover,gcol: sagin.gcol || "#FFFFFF",documents: !!(sagin.documents || sagin.documentationc), documentationc: !!(sagin.documentationc || sagin.documents), site_badge_id: sagin.site_badge_id || "", site_badge: sagin.site_badge || "", nopm: !!sagin.busy, alerts: !!sagin.alerts, nopmcall: !!sagin.nopmcall, nopmvideocall: !!sagin.nopmvideocall} });
                                         emitUnreadGiftNotifications(socket, sagin);
                                         save_names({ iduser: sagin.idreg, fp: myserails, ip: MyIp(), topic: sagin.topic, username: sagin.username });
                                         EnterUserGust({
@@ -23321,6 +23321,7 @@ io.on("connection", function (socket) {
                                             ucol: sagin.ucol,
                                             mcol: sagin.mcol,
                                             bg: sagin.bg,
+                                            gcol: sagin.gcol || "#FFFFFF",
                                             rep: Math.max(0, parseInt(sagin.rep, 10) || 0),
                                             coin: Math.max(0, parseInt(sagin.coins, 10) || 0),
                                             ico: sagin.ico || "",

@@ -120,6 +120,7 @@ function buildLoginOnlineUserSignature(user) {
         String(user.msg || ""),
         String(user.pic || ""),
         String(user.bg || ""),
+        String(user.gcol || ""),
         String(user.ucol || ""),
         String(user.co || ""),
         String(user.power || ""),
@@ -165,7 +166,7 @@ function looksLikeCssColor(value) {
     return /^(#|rgb|rgba|hsl|hsla)/i.test(safe) || /^[a-z]+$/i.test(safe);
 }
 function getLoginOnlinePlainCardBackground(user) {
-    var bg = String(user && user.bg || "").trim();
+    var bg = String(user && (user.gcol || user.bg) || "").trim();
     if (looksLikeCssColor(bg) && bg.toLowerCase() !== "transparent") {
         return bg;
     }

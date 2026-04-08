@@ -6323,7 +6323,7 @@ function presenceLooksLikeCssColor(value) {
     return /^(#|rgb|rgba|hsl|hsla)/i.test(safe) || /^[a-z]+$/i.test(safe);
 }
 function getPresencePlainCardBackground(user) {
-    var bg = String(user && user.bg || "").trim();
+    var bg = String(user && (user.gcol || user.bg) || "").trim();
     if (presenceLooksLikeCssColor(bg) && bg.toLowerCase() !== "transparent") {
         return bg;
     }
@@ -7118,6 +7118,7 @@ function buildPresenceUserCardSignature(u, computed) {
         String(u.msg || ""),
         String(u.pic || ""),
         String(u.bg || ""),
+        String(u.gcol || ""),
         String(u.ucol || ""),
         String(u.co || ""),
         String(u.yp || ""),
@@ -7141,6 +7142,7 @@ function buildPresenceUserChatSignature(u, computed) {
         computed.them,
         String(u.topic || ""),
         String(u.bg || ""),
+        String(u.gcol || ""),
         String(u.ucol || ""),
         String(u.pic || ""),
         String(u.site_badge_id || u.siteBadgeId || ""),
@@ -7157,6 +7159,7 @@ function buildPresenceSelfSignature(u) {
         String(u.ucol || ""),
         String(u.mcol || ""),
         String(u.bg || ""),
+        String(u.gcol || ""),
         String(u.yp || ""),
         String(u.coin || 0)
     ].join("\u001f");
@@ -11213,7 +11216,7 @@ function ensureAppUsersLoaded() {
             return;
         }
         var script = document.createElement("script");
-        script.src = "/js/app-users.js?v=20260409-profile-gcol-1";
+        script.src = "/js/app-users.js?v=20260409-profile-gcol-render-2";
         script.async = true;
         script.defer = true;
         script.setAttribute("data-app-users", "1");
