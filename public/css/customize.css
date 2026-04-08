@@ -1174,6 +1174,8 @@ a#remove::before,
 /* Room header media stage for room message video/youtube */
 #room > .room-inline-media-stage {
     display: none;
+    order: 0;
+    flex: 0 0 auto;
     width: 100%;
     background: #050505;
     overflow: hidden;

@@ -8491,6 +8491,9 @@ function createInlineMediaPlayerShell(kind, options) {
     if (opts.wallHeader) {
         shell.addClass("inline-media-player--wall-head");
     }
+    if (opts.roomHeader) {
+        shell.addClass("inline-media-player--room-head");
+    }
     if (opts.wallPortal) {
         shell.addClass("inline-media-player--wall-portal");
     }
@@ -8517,6 +8520,7 @@ function mountManagedInlineMedia(triggerEl, mediaEl, kind) {
     var built = createInlineMediaPlayerShell(kind, {
         wallFloating: wallFloating,
         wallHeader: wallHeader,
+        roomHeader: roomHeader,
         wallPortal: detachedWallPortal
     });
     var mountHost = detachedWallPortal ? getWallDetachedMediaHost() : (wallHeader ? getWallInlineMediaStageHost() : (roomHeader ? getRoomInlineMediaStageHost() : (wallFloating ? (detachedWallFloating ? $(document.body) : $()) : $())));
@@ -8529,7 +8533,7 @@ function mountManagedInlineMedia(triggerEl, mediaEl, kind) {
         built.shell.addClass("inline-media-player--wall-detached");
     }
     built.body.append(mediaEl);
-    if ((detachedWallPortal || wallHeader || wallFloating) && mountHost.length) {
+    if ((detachedWallPortal || wallHeader || roomHeader || wallFloating) && mountHost.length) {
         mountHost.append(built.shell);
     } else {
         built.shell.insertAfter(trigger);
