@@ -154,23 +154,6 @@ body.entry-split #Hchat .entry-login-tabs {
     border-top: 0 !important;
 }
 
-body.entry-split #Hchat + .fr.borderg.bg {
-    background: var(--bg-primary, #40404f) !important;
-    border-color: color-mix(in srgb, var(--bg-primary, #40404f) 65%, #ffffff 35%) !important;
-    color: var(--hi-primary, #ffffff) !important;
-}
-
-body.entry-split #Hchat + .fr.borderg.bg a {
-    color: var(--hi-primary, #ffffff) !important;
-    color: color-mix(in srgb, var(--hi-primary, #ffffff) 82%, var(--bt-primary, #40404f) 18%) !important;
-}
-
-body.entry-split #Hchat + .fr.borderg.bg a:hover,
-body.entry-split #Hchat + .fr.borderg.bg a:focus {
-    color: var(--hi-primary, #ffffff) !important;
-    filter: brightness(1.04) !important;
-}
-
 body.entry-split #Hchat .entry-login-pane {
     padding: 0 2px 4px !important;
 }
@@ -305,18 +288,36 @@ body.entry-split #Hchat .lonline {
     outline: 1px solid lightgray !important;
 }
 
-body.entry-split #Hchat .fr.borderg.bg {
+body.entry-split .homeTop > .fr.borderg.bg {
     height: 24px !important;
     padding: 2px 6px !important;
-    color: #6f7d90 !important;
-    background: #fff !important;
+    color: var(--hi-primary, #ffffff) !important;
+    background: var(--bg-primary, #40404f) !important;
+    background-image: none !important;
     border: 0 !important;
-    border-top: 1px solid #d9d9d9 !important;
+    border-top: 1px solid color-mix(in srgb, var(--bg-primary, #40404f) 65%, #ffffff 35%) !important;
     font-size: small !important;
 }
 
-body.entry-split #Hchat .fr.borderg.bg a {
-    color: #4f6ea0 !important;
+body.entry-split .homeTop > .fr.borderg.bg a {
+    color: var(--hi-primary, #ffffff) !important;
+    color: color-mix(in srgb, var(--hi-primary, #ffffff) 82%, var(--bt-primary, #40404f) 18%) !important;
+}
+
+body.entry-split .homeTop > .fr.borderg.bg a:hover,
+body.entry-split .homeTop > .fr.borderg.bg a:focus {
+    color: var(--hi-primary, #ffffff) !important;
+    filter: brightness(1.04) !important;
+}
+
+body.entry-split #Hchat ul.nav.nav-tabs > li.active > a,
+body.entry-split #Hchat ul.nav.nav-tabs > li.active > a:hover,
+body.entry-split #Hchat ul.nav.nav-tabs > li.active > a:focus {
+    color: var(--hi-primary, #ffffff) !important;
+    background: var(--bt-primary, #40404f) !important;
+    background-image: none !important;
+    border-color: transparent !important;
+    box-shadow: inset 0 -2px 0 rgba(255,255,255,.18), 0 6px 12px rgba(0, 0, 0, .12) !important;
 }
 
 div#Hchat .lonline .uhtml,
