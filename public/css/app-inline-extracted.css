@@ -8661,7 +8661,27 @@ body > div.center-block.bg.dad > div > div.break.fl > img {
             height: 40px;
             text-align: center;
             line-height: 40px;
-            padding: 0
+            padding: 0;
+            color: #8f6a7c;
+            background: rgba(255, 255, 255, 0.92);
+            border: 1px solid rgba(170, 126, 146, 0.22);
+            transition: background .18s ease, color .18s ease, box-shadow .18s ease
+        }
+
+        div#Hchat ul.nav.nav-tabs>li.active>a,
+        div#Hchat ul.nav.nav-tabs>li.active>a:hover,
+        div#Hchat ul.nav.nav-tabs>li.active>a:focus {
+            color: #fff !important;
+            background: linear-gradient(135deg, #7d2d3f, #9f566b) !important;
+            border-color: #7d2d3f !important;
+            box-shadow: inset 0 -2px 0 rgba(255, 255, 255, .12)
+        }
+
+        div#Hchat ul.nav.nav-tabs>li>a:hover,
+        div#Hchat ul.nav.nav-tabs>li>a:focus {
+            color: #7d2d3f;
+            background: rgba(255, 245, 248, 0.98);
+            border-color: rgba(125, 45, 63, 0.24)
         }
 
         div#l1,
