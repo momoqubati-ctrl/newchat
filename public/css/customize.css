@@ -243,11 +243,11 @@ body.entry-split #Hchat .entry-login-checkbox label {
 }
 
 body.entry-split #Hchat .entry-login-checkbox label input[type="checkbox"] {
-    margin: 0 0 0 4px !important;
+    margin: 0 0 0 12px !important;
 }
 
 body.entry-split #Hchat .entry-login-checkbox label .fa-eye-slash {
-    margin-right: 2px !important;
+    margin-right: 6px !important;
 }
 
 body.entry-split #Hchat .entry-login-checkbox label .fa-eye-slash {
