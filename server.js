@@ -6149,6 +6149,7 @@ function buildLoginOnlinePreview(onlineSnapshot, limit) {
             msg: u.msg,
             power: u.power,
             bg: u.bg,
+            gcol: u.gcol,
             ucol: u.ucol,
             mcol: u.mcol,
             stat: u.stat,
