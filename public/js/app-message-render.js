@@ -696,7 +696,7 @@ function applyDeferredMessageEnhancements(ctx, wid, data, options) {
         ctx.msgBodyEl.style.color = data.mcol || "";
     }
     applyMessageDecorations(ctx, wid, data);
-    if (typeof data.msg === "string" && data.msg.indexOf("uplink") !== -1) {
+    if (shouldEnhanceInlineMediaMessage(data)) {
         enhanceMessageMediaLinks(ctx.msg);
     }
     ctx.msg.removeAttr("data-room-enhance-pending");
@@ -776,7 +776,7 @@ function appendMessageToContainer(ctx, wid, data, options) {
     } else if (!isBroadcast && typeof captureRoomFeedScrollState === "function") {
         preCapturedScrollState = captureRoomFeedScrollState(container, options);
     }
-    if (!shouldDeferMessageEnhancements(wid, data, options) && typeof data.msg === "string" && data.msg.indexOf("uplink") !== -1) {
+    if (!shouldDeferMessageEnhancements(wid, data, options) && shouldEnhanceInlineMediaMessage(data)) {
         enhanceMessageMediaLinks(ctx.msg);
     }
     if (isBroadcast) {
@@ -801,6 +801,17 @@ function appendMessageToContainer(ctx, wid, data, options) {
         }));
     }
     return ctx.msg;
+}
+
+function shouldEnhanceInlineMediaMessage(data) {
+    var raw = String(data && data.msg || "");
+    if (!raw) {
+        return false;
+    }
+    if (raw.indexOf("uplink") !== -1) {
+        return true;
+    }
+    return /https?:\/\/[^\s"'<>]*sendfile\/[^\s"'<>]+/i.test(raw);
 }
 
 function AddMsg(wid, data, options) {
