@@ -652,7 +652,7 @@ function applyWallMessageFeatures(ctx, data) {
     var likesPayload = parseArrayPayload(data.likes);
     ctx.myUser = ctx.myUser || getuser(myid);
     if (power.delbc || (ctx.myUser && data.lid == ctx.myUser.lid)) {
-        ctx.msg.append('<a id="remove" title="حذف" onclick="send(\'delbc\',{bid:\'' + data.bid + '\'})" style="width:18px;height:18px;padding:0;border:0;background:transparent !important;border-radius:0;margin:1px 4px 0 1px;display:inline-flex;align-items:center;justify-content:center;font-size:0;line-height:1;color:#c1121f;box-shadow:none;" class="btn minix btn-primary fa fa-times ' + (dbcb == false ? "fl" : "fr") + '">&nbsp;</a>');
+        ctx.msg.append('<a id="remove" title="حذف" onclick="send(\'delbc\',{bid:\'' + data.bid + '\'})" style="width:18px;height:18px;padding:0;border:0;background:transparent !important;border-radius:0;margin:1px 4px 0 1px;display:inline-flex;align-items:center;justify-content:center;font-size:0;line-height:1;color:#c1121f;box-shadow:none;" class="btn minix fa fa-times ' + (dbcb == false ? "fl" : "fr") + '">&nbsp;</a>');
     }
     var initialLikeCount = resolveWallHeartCount(data, likesPayload);
     ctx.msg.append("<a id='like' title='الإعجابات: " + initialLikeCount + "' onclick=\"return wallLikeClick(this,'" + data.bid + "',2,event)\" style=\"min-width:22px;height:18px;padding:0 3px;border:0;background:transparent;border-radius:0;margin:1px 4px 0 1px;display:inline-flex;align-items:center;justify-content:center;gap:3px;font-size:10px;line-height:1;color:#e11d48;box-shadow:none;text-shadow:none;font-weight:700;\" class=\"like2 btn minix btn-danger fa fa-heart fr\">" + (initialLikeCount > 0 ? initialLikeCount : "&nbsp;") + "</a>");
