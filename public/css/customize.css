@@ -963,3 +963,80 @@ a#remove::before,
     font-weight: 800;
     letter-spacing: .03em;
 }
+
+/* Match upload progress styling in room and wall */
+#room > .tablebox.footer .room-upload-progress,
+#wall > .wall-upload-progress {
+    display: none;
+    width: 100%;
+    margin: 0 !important;
+    padding: 10px 12px !important;
+    border-radius: 16px;
+    background: linear-gradient(180deg, #ffffff 0%, #f8fbff 100%);
+    box-shadow: 0 10px 26px rgba(15, 23, 42, 0.10), inset 0 0 0 1px rgba(148, 163, 184, 0.14);
+}
+
+#room > .tablebox.footer .room-upload-progress.is-active,
+#wall > .wall-upload-progress.is-active {
+    display: block !important;
+}
+
+#room > .tablebox.footer .room-upload-progress .wall-upload-progress__meta,
+#wall > .wall-upload-progress .wall-upload-progress__meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 8px;
+}
+
+#room > .tablebox.footer .room-upload-progress .wall-upload-progress__name,
+#wall > .wall-upload-progress .wall-upload-progress__name {
+    color: #0f172a;
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.35;
+}
+
+#room > .tablebox.footer .room-upload-progress .wall-upload-progress__cancel,
+#wall > .wall-upload-progress .wall-upload-progress__cancel {
+    border: 0;
+    border-radius: 999px;
+    padding: 6px 12px;
+    background: rgba(15, 23, 42, 0.08);
+    color: #334155;
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1;
+    box-shadow: none;
+}
+
+#room > .tablebox.footer .room-upload-progress .wall-upload-progress__bar,
+#wall > .wall-upload-progress .wall-upload-progress__bar {
+    height: 10px;
+    border-radius: 999px;
+    background: linear-gradient(180deg, #e8eef8 0%, #dbe7f5 100%);
+    overflow: hidden;
+    box-shadow: inset 0 0 0 1px rgba(148, 163, 184, 0.16);
+}
+
+#room > .tablebox.footer .room-upload-progress .wall-upload-progress__fill,
+#wall > .wall-upload-progress .wall-upload-progress__fill {
+    display: block;
+    width: 0%;
+    height: 100%;
+    border-radius: inherit;
+    background: linear-gradient(90deg, #22c55e 0%, #16a34a 45%, #0ea5e9 100%);
+    box-shadow: 0 0 12px rgba(14, 165, 233, 0.22);
+    transition: width .16s ease;
+}
+
+#room > .tablebox.footer .room-upload-progress .wall-upload-progress__value,
+#wall > .wall-upload-progress .wall-upload-progress__value {
+    margin-top: 7px;
+    color: #0f172a;
+    font-size: 12px;
+    font-weight: 800;
+    text-align: center;
+    letter-spacing: .02em;
+}
