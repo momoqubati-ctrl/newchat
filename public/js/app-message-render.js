@@ -522,6 +522,12 @@ function buildRenderedMessageHtml(wid, data) {
             return prefix + '<a href="' + url + '" class="uplink">' + url + "</a>";
         });
     }
+    if (typeof renderedMsg === "string" && /(?:youtube\.com|youtu\.be)/i.test(renderedMsg)) {
+        renderedMsg = renderedMsg.replace(/(^|[\s>])((?:https?:\/\/)?(?:www\.|m\.)?(?:youtube\.com\/(?:watch\?[^\s<>"']*v=|shorts\/|live\/|embed\/)|youtu\.be\/)[^\s<>"']+)(?=$|[\s<])/gi, function (match, prefix, url) {
+            var safeUrl = /^https?:\/\//i.test(url) ? url : ("https://" + url.replace(/^\/+/, ""));
+            return prefix + '<a href="' + safeUrl + '" class="uplink">' + safeUrl + "</a>";
+        });
+    }
     return setCachedRoomMessageHtml(cacheKey, renderedMsg);
 }
 function shouldDeferMessageEnhancements(wid, data, options) {
