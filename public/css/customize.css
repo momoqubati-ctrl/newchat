@@ -708,6 +708,16 @@ a#remove,
 #d2bc a#remove,
 #wall a#remove,
 #d2 a#remove {
+    all: unset !important;
+    display: inline-flex !important;
+    width: 18px !important;
+    min-width: 18px !important;
+    height: 18px !important;
+    min-height: 18px !important;
+    align-items: center !important;
+    justify-content: center !important;
+    margin: 1px 4px 0 1px !important;
+    cursor: pointer !important;
     color: #c1121f !important;
     background: transparent !important;
     background-color: transparent !important;
