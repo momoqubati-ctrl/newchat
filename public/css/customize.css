@@ -706,6 +706,11 @@ div#Hchat .lonline .u-pic,
 
 #d2bc a#remove {
     color: #c1121f !important;
+    background: transparent !important;
+    background-color: transparent !important;
+    background-image: none !important;
+    border: 0 !important;
+    box-shadow: none !important;
 }
 
 #d2bc a.like2::before,
