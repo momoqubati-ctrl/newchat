@@ -173,6 +173,7 @@ body.entry-split #Hchat .entry-login-row {
 
 body.entry-split #Hchat .entry-login-row-fields {
     justify-content: space-between !important;
+    flex-direction: row-reverse !important;
 }
 
 body.entry-split #Hchat .entry-login-row-actions {
@@ -239,6 +240,12 @@ body.entry-split #Hchat .entry-login-checkbox label {
     margin: 0 !important;
     color: #5f4953 !important;
     font-size: inherit !important;
+}
+
+body.entry-split #Hchat .entry-login-checkbox label .fa-eye-slash {
+    font-size: 16px !important;
+    line-height: 1 !important;
+    color: var(--bt-primary, #40404f) !important;
 }
 
 body.entry-split #Hchat .entry-login-checkbox input[type="checkbox"] {
