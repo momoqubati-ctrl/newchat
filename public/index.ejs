@@ -920,6 +920,7 @@
             <div class="qzbcx xqv-micbar" data-micbar="live"></div>
             <style>
                 #room {
+                    position: relative !important;
                     background: transparent !important;
                 }
 
@@ -930,7 +931,7 @@
                     min-height: 108px !important;
                     width: fit-content !important;
                     max-width: calc(100% - 44px) !important;
-                    margin: 0 auto !important;
+                    margin: 0 !important;
                     padding: 8px 10px 6px !important;
                     display: flex !important;
                     align-items: center !important;
@@ -940,7 +941,12 @@
                     background: transparent !important;
                     box-shadow: none !important;
                     border: none !important;
-                    align-self: center !important;
+                    align-self: auto !important;
+                    position: absolute !important;
+                    top: 64px !important;
+                    left: 50% !important;
+                    transform: translateX(-50%) !important;
+                    z-index: 3 !important;
                 }
 
                 #room > .qzbcx > .xqv-stage-shell,
@@ -1310,6 +1316,11 @@ background: linear-gradient(180deg, #FAFAFA, #9E9E9E) !important;
                         margin: 0 !important;
                         padding: 6px 6px 2px !important;
                         border-radius: 0 !important;
+                        position: static !important;
+                        top: auto !important;
+                        left: auto !important;
+                        transform: none !important;
+                        z-index: 0 !important;
                     }
 
                     #room > .qzbcx > .xqv-stage-shell,
