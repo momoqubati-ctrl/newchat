@@ -1218,8 +1218,9 @@ a#remove::before,
 
 #room > .room-inline-media-stage .inline-media-player__body {
     width: 100%;
-    min-height: 160px;
-    aspect-ratio: 16 / 9;
+    min-height: 120px;
+    aspect-ratio: 16 / 7;
+    max-height: 220px;
     background: #020617;
     overflow: hidden;
     display: flex;
