@@ -512,6 +512,16 @@ function buildRenderedMessageHtml(wid, data) {
     if (data.brbWinner) {
         renderedMsg = renderBrbWinnerMarkup(data.brbWinner, renderedMsg || "فائز بوت برب");
     }
+    if (typeof renderedMsg === "string" && renderedMsg.indexOf("sendfile/") !== -1) {
+        renderedMsg = renderedMsg.replace(/(^|[\s>])(https?:\/\/[^\s<>"']*sendfile\/[^\s<>"']+)(?=$|[\s<])/gi, function (match, prefix, url) {
+            return prefix + '<a href="' + url + '" class="uplink">' + url + "</a>";
+        });
+    }
+    if (typeof renderedMsg === "string" && renderedMsg.indexOf("uploads/") !== -1) {
+        renderedMsg = renderedMsg.replace(/(^|[\s>])(https?:\/\/[^\s<>"']*uploads\/[^\s<>"']+)(?=$|[\s<])/gi, function (match, prefix, url) {
+            return prefix + '<a href="' + url + '" class="uplink">' + url + "</a>";
+        });
+    }
     return setCachedRoomMessageHtml(cacheKey, renderedMsg);
 }
 function shouldDeferMessageEnhancements(wid, data, options) {
