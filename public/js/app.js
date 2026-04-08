@@ -10827,7 +10827,7 @@ function ensureAppMessageRenderLoaded() {
             return;
         }
         var script = document.createElement("script");
-        script.src = "/js/app-message-render.js?v=20260409-wall-actions-facebook-1";
+        script.src = "/js/app-message-render.js?v=20260409-wall-actions-modern-2";
         script.async = true;
         script.defer = true;
         script.setAttribute("data-app-message-render", "1");
