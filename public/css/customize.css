@@ -246,6 +246,27 @@ body.entry-split #Hchat .entry-login-checkbox label input[type="checkbox"] {
     margin: 0 0 0 18px !important;
 }
 
+button,
+.btn,
+a.btn,
+[role="button"],
+label.btn,
+.ae,
+.room-footer-icon-btn,
+.xqv-rh-chip,
+.xqv-mt-k4,
+.wall-composer-btn,
+.brb-bot-panel-btn,
+.carrom-trigger-btn,
+.w3-button,
+.tablink {
+    cursor: pointer !important;
+    -webkit-user-select: none !important;
+    -moz-user-select: none !important;
+    -ms-user-select: none !important;
+    user-select: none !important;
+}
+
 #roomHeader.xqv-rh-a93 {
     padding: 4px 8px !important;
     gap: 8px !important;
