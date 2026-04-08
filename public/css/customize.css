@@ -719,11 +719,22 @@ a#remove,
     margin: 1px 4px 0 1px !important;
     cursor: pointer !important;
     color: #c1121f !important;
+    font-family: FontAwesome !important;
+    font-size: 0 !important;
     background: transparent !important;
     background-color: transparent !important;
     background-image: none !important;
     border: 0 !important;
     box-shadow: none !important;
+}
+
+a#remove::before,
+#d2bc a#remove::before,
+#wall a#remove::before,
+#d2 a#remove::before {
+    font-family: FontAwesome !important;
+    font-size: 15px !important;
+    line-height: 1 !important;
 }
 
 #d2bc a.like2::before,
