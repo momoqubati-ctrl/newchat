@@ -7187,6 +7187,7 @@ function renderUserUiNow(id, uuu) {
         $(".scolor").val(u.ucol).css("background-color", u.ucol).trigger("change");
         $(".mcolor").val(u.mcol || "#000").css("background-color", u.mcol || "#000");
         $(".sbg").val(u.bg).css("background-color", u.bg);
+        $(".gcolor").val(u.gcol || "#FFFFFF").css("background-color", u.gcol || "#FFFFFF");
         $(".yp").val(gettext($("<div>" + u.yp + "</div>")));
         $(".iscoin").text(formatCoinNumber(u.coin || 0));
     }
@@ -11212,7 +11213,7 @@ function ensureAppUsersLoaded() {
             return;
         }
         var script = document.createElement("script");
-        script.src = "/js/app-users.js?v=20260320-presence-fix-2";
+        script.src = "/js/app-users.js?v=20260409-profile-gcol-1";
         script.async = true;
         script.defer = true;
         script.setAttribute("data-app-users", "1");

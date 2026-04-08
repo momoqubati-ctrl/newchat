@@ -3218,6 +3218,7 @@ async function getDistributedPresenceMeta(socketId) {
 
 const DISTRIBUTED_PRESENCE_PATCH_FIELDS = Object.freeze({
     bg: true,
+    gcol: true,
     co: true,
     documents: true,
     documentationc: true,
@@ -5447,6 +5448,7 @@ function buildPresenceMetaFromUserRow(userRow) {
     const metaTs = Math.max(0, parseInt(userRow.meta_ts, 10) || 0) || Date.now();
     return {
         bg: userRow.bg,
+        gcol: userRow.gcol,
         co: userRow.co,
         evaluation: userRow.evaluation,
         ico: userRow.ico,
@@ -5515,6 +5517,7 @@ function buildUserSessionMeta(userRow) {
         ip: String(userRow.ip || ""),
         islogin: String(userRow.islogin || ""),
         bg: String(userRow.bg || ""),
+        gcol: String(userRow.gcol || ""),
         ucol: String(userRow.ucol || ""),
         mcol: String(userRow.mcol || ""),
         stat: userRow.stat == null ? 0 : parseInt(userRow.stat, 10) || 0,
@@ -6027,6 +6030,7 @@ function mergeResolvedPresenceRow(rawRow, sessionMeta) {
             : (rawRow.roomid == null || rawRow.roomid === "" ? null : String(rawRow.roomid)),
         islogin: String((mergedSessionMeta && mergedSessionMeta.islogin) || rawRow.islogin || ""),
         bg: String((mergedSessionMeta && mergedSessionMeta.bg) || rawRow.bg || ""),
+        gcol: String((mergedSessionMeta && mergedSessionMeta.gcol) || rawRow.gcol || ""),
         ucol: String((mergedSessionMeta && mergedSessionMeta.ucol) || rawRow.ucol || ""),
         mcol: String((mergedSessionMeta && mergedSessionMeta.mcol) || rawRow.mcol || ""),
         stat: mergedSessionMeta && mergedSessionMeta.stat != null
@@ -20156,6 +20160,7 @@ io.on("connection", function (socket) {
                                         UserInfo[socket.id].ucol = data.data["ucol"];
                                         UserInfo[socket.id].mcol = data.data["mcol"];
                                         UserInfo[socket.id].bg = data.data["bg"];
+                                        UserInfo[socket.id].gcol = String(data.data["gcol"] || "#FFFFFF");
                                         UserInfo[socket.id].pic = data.data["pic"];
                                         UserInfo[socket.id].msg = data.data["msg"].split("<").join("&#x3C;");
                                         UserInfo[socket.id].yp = data.data["yp"].split("<").join("&#x3C;");
@@ -20171,6 +20176,7 @@ io.on("connection", function (socket) {
                                         if (indexa != -1) {
                                             online[indexa].meta_ts = UserInfo[socket.id].meta_ts;
                                             online[indexa].bg = data.data["bg"];
+                                            online[indexa].gcol = String(data.data["gcol"] || "#FFFFFF");
                                             online[indexa].ucol = data.data["ucol"];
                                             online[indexa].topic = data.data["topic"].split("<").join("&#x3C;");
                                             online[indexa].mcol = data.data["mcol"];
@@ -20187,6 +20193,7 @@ io.on("connection", function (socket) {
                                             UsersRepo.updateprofile({
                                                 uid: UserInfo[socket.id].uid,
                                                 bg: data.data["bg"],
+                                                gcol: String(data.data["gcol"] || "#FFFFFF"),
                                                 ucol: data.data["ucol"],
                                                 topic: data.data["topic"],
                                                 mcol: data.data["mcol"],

@@ -44,6 +44,7 @@ class GetUsers {
     CREATE TABLE IF NOT EXISTS users (
       idreg INTEGER PRIMARY KEY AUTO_INCREMENT,
       bg VARCHAR(255) DEFAULT "#FFFFFF",
+      gcol VARCHAR(255) DEFAULT "#FFFFFF",
       mcol VARCHAR(255) DEFAULT "#000000",
       ucol VARCHAR(255) DEFAULT "#000000",
       evaluation INT DEFAULT 0,
@@ -75,6 +76,8 @@ class GetUsers {
             return this.ensureColumnExists("site_badge_id", "VARCHAR(255) DEFAULT ''").then(() => {
                 return this.ensureColumnExists("site_badge", "TEXT");
             }).then(() => {
+                return this.ensureColumnExists("gcol", "VARCHAR(255) DEFAULT '#FFFFFF'");
+            }).then(() => {
                 return this.ensureColumnExists("coins", "BIGINT DEFAULT 0");
             }).then(() => {
                 return this.ensureColumnExists("gift_ico", "VARCHAR(255) DEFAULT ''");
@@ -82,6 +85,8 @@ class GetUsers {
                 return this.dao.run("UPDATE users SET site_badge_id = '' WHERE site_badge_id IS NULL");
             }).then(() => {
                 return this.dao.run("UPDATE users SET site_badge = '' WHERE site_badge IS NULL");
+            }).then(() => {
+                return this.dao.run("UPDATE users SET gcol = '#FFFFFF' WHERE gcol IS NULL OR gcol = ''");
             }).then(() => {
                 return this.dao.run("UPDATE users SET coins = 0 WHERE coins IS NULL");
             }).then(() => {
@@ -231,9 +236,18 @@ class GetUsers {
 								
 	updateprofile(data) {
         if (data) {
-            return this.dao.run(`UPDATE users SET bg = ? , ucol = ? , topic = ? , mcol = ? , pic = ? , msg = ? , youtub = ? WHERE uid = ?`, 
-			[data.bg,data.ucol,data.topic,data.mcol,data.pic,data.msg,data.yp,data.uid]
-			);
+            return this.dao.run(`UPDATE users SET bg = ? , gcol = ? , ucol = ? , topic = ? , mcol = ? , pic = ? , msg = ? , youtub = ? WHERE uid = ?`, 
+			[data.bg,data.gcol,data.ucol,data.topic,data.mcol,data.pic,data.msg,data.yp,data.uid]
+			).catch((err) => {
+                if (err && (err.code === "ER_BAD_FIELD_ERROR" || Number(err.errno) === 1054)) {
+                    return this.ensureColumnExists("gcol", "VARCHAR(255) DEFAULT '#FFFFFF'").then(() => {
+                        return this.dao.run(`UPDATE users SET bg = ? , gcol = ? , ucol = ? , topic = ? , mcol = ? , pic = ? , msg = ? , youtub = ? WHERE uid = ?`, 
+			                [data.bg,data.gcol,data.ucol,data.topic,data.mcol,data.pic,data.msg,data.yp,data.uid]
+			            );
+                    });
+                }
+                throw err;
+            });
         }
     }
     updateSiteBadge(data) {

@@ -6,6 +6,7 @@ function setprofile() {
     d.ucol = "#" + $(".scolor").val().split("#").join("");
     d.mcol = "#" + $(".mcolor").val().split("#").join("");
     d.bg = "#" + $(".sbg").val().split("#").join("");
+    d.gcol = "#" + $(".gcolor").val().split("#").join("");
     var u = getuser(myid);
     d.pic = u.pic;
     d.pich = u.pich;
