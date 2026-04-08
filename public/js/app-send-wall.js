@@ -309,7 +309,7 @@ function ensureWallYoutubeDialog() {
             '</div>' +
         '</div>'
     );
-    $("#wall").append(dialog);
+    $("body").append(dialog);
     dialog.on("click", function (ev) {
         if ($(ev.target).is("#wall-youtube-dialog")) {
             closeWallYoutubeSearchDialog();
@@ -347,7 +347,7 @@ function ensureWallYoutubeDialog() {
         }
     });
     dialog.find(".wall-youtube-dialog__message").on("input", function () {
-        $(".tboxbc").val($(this).val());
+        setWallYoutubeComposerInputValue($(this).val());
     });
     dialog.find(".wall-youtube-dialog__send").on("click", function () {
         sendSelectedWallYoutubeResult();
