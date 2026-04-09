@@ -2016,8 +2016,10 @@ a#remove::before,
     margin: 0 !important;
     border: 0 !important;
     border-radius: 28px !important;
-    background: #f8fafc !important;
-    box-shadow: 0 28px 70px rgba(15, 23, 42, 0.36) !important;
+    background:
+        radial-gradient(circle at top, rgba(124, 58, 237, 0.05), transparent 30%),
+        linear-gradient(180deg, #f8fbff 0%, #f2f6fc 100%) !important;
+    box-shadow: 0 30px 80px rgba(15, 23, 42, 0.42), 0 8px 24px rgba(37, 99, 235, 0.08) !important;
     overflow: hidden;
 }
 
@@ -2071,8 +2073,8 @@ a#remove::before,
     border-radius: 0 !important;
     background-color: #0f172a !important;
     background-image:
-        linear-gradient(180deg, rgba(15, 23, 42, 0.18), rgba(15, 23, 42, 0.88)),
-        linear-gradient(135deg, #0f172a 0%, #1e293b 100%) !important;
+        linear-gradient(180deg, rgba(15, 23, 42, 0.10), rgba(15, 23, 42, 0.92)),
+        linear-gradient(135deg, #0f172a 0%, #1e293b 48%, #312e81 100%) !important;
     overflow: hidden;
 }
 
@@ -2080,7 +2082,10 @@ a#remove::before,
     content: "";
     position: absolute;
     inset: 0;
-    background: linear-gradient(180deg, rgba(15,23,42,0.08) 0%, rgba(15,23,42,0.82) 100%);
+    background:
+        radial-gradient(circle at top right, rgba(124, 58, 237, 0.32), transparent 34%),
+        linear-gradient(180deg, rgba(15,23,42,0.04) 0%, rgba(15,23,42,0.86) 100%);
+    backdrop-filter: blur(2px);
 }
 
 #upro .u-pic.upro-hero__avatar {
@@ -2089,7 +2094,7 @@ a#remove::before,
     top: 146px !important;
     left: 22px !important;
     border: 4px solid rgba(255,255,255,0.96) !important;
-    box-shadow: 0 16px 40px rgba(15, 23, 42, 0.30) !important;
+    box-shadow: 0 18px 42px rgba(15, 23, 42, 0.36), 0 0 0 8px rgba(255,255,255,0.05) !important;
     z-index: 3;
 }
 
@@ -2107,9 +2112,11 @@ a#remove::before,
 #upro .user-name.upro-hero__name {
     margin: 0;
     color: #fff;
-    font-size: 28px;
-    font-weight: 800;
+    font-size: 30px;
+    font-weight: 900;
     line-height: 1.1;
+    letter-spacing: -0.02em;
+    text-shadow: 0 2px 14px rgba(0,0,0,0.28);
 }
 
 #upro .upro-membership-badge {
@@ -2118,11 +2125,12 @@ a#remove::before,
     margin-top: 10px;
     padding: 6px 12px;
     border-radius: 999px;
-    background: rgba(124, 58, 237, 0.22);
-    color: #ede9fe;
+    background: linear-gradient(135deg, rgba(124, 58, 237, 0.42), rgba(37, 99, 235, 0.28));
+    color: #f5f3ff;
     font-size: 12px;
-    font-weight: 700;
-    border: 1px solid rgba(196, 181, 253, 0.28);
+    font-weight: 800;
+    border: 1px solid rgba(196, 181, 253, 0.34);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.18);
 }
 
 #upro .upro-hero-status-block {
@@ -2132,9 +2140,10 @@ a#remove::before,
 
 #upro .upro-hero__status {
     margin: 0;
-    color: #cbd5e1;
+    color: #dbe4f1;
     font-size: 14px;
-    font-weight: 600;
+    font-weight: 700;
+    text-shadow: 0 1px 10px rgba(0,0,0,0.18);
 }
 
 #upro .upro-hero-counters {
@@ -2151,11 +2160,12 @@ a#remove::before,
 #upro .upro-counter {
     display: grid;
     gap: 4px;
-    padding: 10px 12px;
-    border-radius: 16px;
-    background: rgba(255,255,255,0.10);
-    border: 1px solid rgba(255,255,255,0.10);
-    backdrop-filter: blur(10px);
+    padding: 12px 12px;
+    border-radius: 18px;
+    background: linear-gradient(180deg, rgba(255,255,255,0.16), rgba(255,255,255,0.08));
+    border: 1px solid rgba(255,255,255,0.14);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.14), 0 10px 24px rgba(0,0,0,0.14);
+    backdrop-filter: blur(14px);
     text-align: center;
 }
 
@@ -2169,8 +2179,8 @@ a#remove::before,
 
 #upro .upro-counter__value {
     color: #fff !important;
-    font-size: 18px;
-    font-weight: 800;
+    font-size: 20px;
+    font-weight: 900;
     line-height: 1;
 }
 
@@ -2184,7 +2194,8 @@ a#remove::before,
     padding-right: 18px;
     padding-left: 18px;
     padding-bottom: 0;
-    background: #f8fafc;
+    background:
+        linear-gradient(180deg, rgba(248, 250, 255, 0.92), rgba(242, 246, 252, 1));
 }
 
 #upro .upro-quick-stats {
@@ -2198,10 +2209,17 @@ a#remove::before,
 #upro .upro-quick-stat {
     padding: 12px 10px;
     border-radius: 18px;
-    background: #fff;
+    background: linear-gradient(180deg, #ffffff 0%, #f8fbff 100%);
     border: 1px solid #e7eaf3;
-    box-shadow: 0 10px 24px rgba(15, 23, 42, 0.05);
+    box-shadow: 0 12px 26px rgba(15, 23, 42, 0.06), inset 0 1px 0 rgba(255,255,255,0.8);
     text-align: center;
+    transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+}
+
+#upro .upro-quick-stat:hover {
+    transform: translateY(-2px);
+    border-color: rgba(37, 99, 235, 0.18);
+    box-shadow: 0 16px 30px rgba(15, 23, 42, 0.08);
 }
 
 #upro .upro-quick-stat__label {
@@ -2215,8 +2233,8 @@ a#remove::before,
 #upro .upro-quick-stat__value {
     display: block;
     color: #0f172a;
-    font-size: 13px;
-    font-weight: 800;
+    font-size: 14px;
+    font-weight: 900;
     line-height: 1.45;
     word-break: break-word;
 }
@@ -2238,13 +2256,21 @@ a#remove::before,
     width: 52px !important;
     height: 52px !important;
     border-radius: 999px !important;
-    border: 1px solid #e7eaf3 !important;
-    background: #fff !important;
+    border: 1px solid rgba(226, 232, 240, 0.95) !important;
+    background: linear-gradient(180deg, #ffffff 0%, #f7faff 100%) !important;
     display: inline-flex !important;
     align-items: center !important;
     justify-content: center !important;
     padding: 0 !important;
-    box-shadow: 0 10px 22px rgba(15, 23, 42, 0.06) !important;
+    box-shadow: 0 14px 28px rgba(15, 23, 42, 0.08), inset 0 1px 0 rgba(255,255,255,0.9) !important;
+    transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease !important;
+}
+
+#upro .prf:hover .bx,
+#upro .prf:hover .ffff {
+    transform: translateY(-2px);
+    border-color: rgba(37, 99, 235, 0.16) !important;
+    box-shadow: 0 18px 32px rgba(15, 23, 42, 0.10) !important;
 }
 
 #upro .prf > span.borderg,
@@ -2256,7 +2282,7 @@ a#remove::before,
 #upro .upro-tabs {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 8px;
+    gap: 10px;
     margin-bottom: 18px;
     padding: 0 18px 0;
     background: transparent !important;
@@ -2266,18 +2292,27 @@ a#remove::before,
 #upro .upro-tabs .tablink {
     min-height: 46px;
     border: 1px solid #e7eaf3 !important;
-    border-radius: 14px !important;
-    background: #fff !important;
+    border-radius: 999px !important;
+    background: linear-gradient(180deg, #ffffff 0%, #f8fbff 100%) !important;
     color: #64748b !important;
     font-size: 14px !important;
     font-weight: 800 !important;
+    box-shadow: 0 8px 20px rgba(15, 23, 42, 0.05) !important;
+    transition: transform .18s ease, box-shadow .18s ease, color .18s ease, border-color .18s ease !important;
+}
+
+#upro .upro-tabs .tablink:hover {
+    transform: translateY(-1px);
+    color: #334155 !important;
+    border-color: rgba(37, 99, 235, 0.16) !important;
+    box-shadow: 0 12px 24px rgba(15, 23, 42, 0.07) !important;
 }
 
 #upro .upro-tabs .tablink.w3-red {
     background: linear-gradient(135deg, #2563EB 0%, #7C3AED 100%) !important;
     color: #fff !important;
     border-color: transparent !important;
-    box-shadow: 0 14px 28px rgba(37, 99, 235, 0.18) !important;
+    box-shadow: 0 18px 34px rgba(37, 99, 235, 0.22), inset 0 1px 0 rgba(255,255,255,0.18) !important;
 }
 
 #upro .city {
@@ -2314,10 +2349,17 @@ a#remove::before,
     gap: 14px;
     padding: 16px;
     border-radius: 18px;
-    background: #fff;
+    background: linear-gradient(180deg, #ffffff 0%, #fbfcff 100%);
     border: 1px solid #e7eaf3;
-    box-shadow: 0 10px 22px rgba(15, 23, 42, 0.05);
+    box-shadow: 0 12px 26px rgba(15, 23, 42, 0.06), inset 0 1px 0 rgba(255,255,255,0.86);
     text-align: right;
+    transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+}
+
+#upro .upro-info-row:hover {
+    transform: translateY(-2px);
+    border-color: rgba(124, 58, 237, 0.14);
+    box-shadow: 0 16px 30px rgba(15, 23, 42, 0.08);
 }
 
 #upro .upro-info-row__icon {
@@ -2331,7 +2373,7 @@ a#remove::before,
     background: linear-gradient(135deg, #2563EB 0%, #7C3AED 100%);
     color: #fff;
     font-size: 16px;
-    box-shadow: 0 12px 24px rgba(37, 99, 235, 0.18);
+    box-shadow: 0 14px 28px rgba(37, 99, 235, 0.20);
 }
 
 #upro .upro-info-row__meta {
@@ -2414,16 +2456,63 @@ a#remove::before,
     align-items: center;
     justify-content: center;
     gap: 8px;
-    min-height: 46px;
+    min-height: 48px;
     padding: 10px 14px !important;
     border-radius: 14px !important;
-    background: #f8faff !important;
+    background: linear-gradient(180deg, #ffffff 0%, #f8fbff 100%) !important;
     border: 1px solid #e7eaf3 !important;
     color: #0f172a !important;
-    font-weight: 700 !important;
+    font-weight: 800 !important;
     text-align: center !important;
-    box-shadow: none !important;
+    box-shadow: 0 10px 22px rgba(15, 23, 42, 0.05) !important;
     width: 100% !important;
+    transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease, filter .18s ease !important;
+}
+
+#upro #London a:hover,
+#upro #Tokyo .u-nickc:hover,
+#upro #Tokyo .ulikec:hover,
+#upro #Tokyo .usmsgs:hover,
+#upro #Tokyo .usitebadge:hover,
+#upro #Tokyo .upower:hover,
+#upro #Tokyo .uroomz:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 14px 28px rgba(15, 23, 42, 0.08) !important;
+}
+
+#upro #London .ugift,
+#upro #Tokyo .u-nickc,
+#upro #Tokyo .ulikec,
+#upro #Tokyo .usmsgs,
+#upro #Tokyo .usitebadge,
+#upro #Tokyo .upower,
+#upro #Tokyo .uroomz {
+    background: linear-gradient(135deg, #2563EB 0%, #7C3AED 100%) !important;
+    color: #fff !important;
+    border-color: transparent !important;
+    box-shadow: 0 16px 30px rgba(37, 99, 235, 0.20) !important;
+}
+
+#upro #London .uthem,
+#upro #London .ugiftico,
+#upro #London .ucover,
+#upro #London .ubnr,
+#upro #London .uh {
+    background: linear-gradient(180deg, #ffffff 0%, #f4f7ff 100%) !important;
+    color: #334155 !important;
+}
+
+#upro #London .udelpic,
+#upro #London .urkick,
+#upro #London .ukick,
+#upro #London .uban,
+#upro #London .ureport,
+#upro #London .meiut,
+#upro #London .umute,
+#upro #London .uunmute {
+    background: linear-gradient(180deg, #fff5f5 0%, #fff0f0 100%) !important;
+    border-color: rgba(239, 68, 68, 0.14) !important;
+    color: #b91c1c !important;
 }
 
 #upro #Tokyo input,
