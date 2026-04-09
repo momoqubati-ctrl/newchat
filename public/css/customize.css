@@ -2061,6 +2061,64 @@ a#remove::before,
     border: 0 !important;
     margin: 0 !important;
     background: transparent !important;
+    border-radius: 28px;
+    overflow: hidden;
+    box-shadow: 0 26px 80px rgba(15, 23, 42, 0.18);
+    background: linear-gradient(180deg, rgba(248,250,255,0.95), rgba(240,246,252,0.96));
+    border: 1px solid rgba(148,163,184,0.22);
+}
+
+#upro .light.fl.pro.center.break.upro-profile-legacy .safarihost.spic2 {
+    position: relative;
+    height: 238px;
+    border-radius: 0 !important;
+    background-color: transparent !important;
+    background-image:
+        radial-gradient(circle at top right, rgba(99,102,241,0.26), transparent 32%),
+        linear-gradient(135deg, rgba(15,23,42,0.86) 0%, rgba(30,41,59,0.74) 48%, rgba(49,46,129,0.92) 100%) !important;
+}
+
+#upro .light.fl.pro.center.break.upro-profile-legacy .safarihost.spic2::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background:
+        radial-gradient(circle at 10% 20%, rgba(255,255,255,0.16), transparent 28%),
+        radial-gradient(circle at 85% 15%, rgba(124,58,237,0.30), transparent 32%);
+    pointer-events: none;
+}
+
+#upro .light.fl.pro.center.break.upro-profile-legacy .fitimg.u-pic.lazy {
+    width: 108px !important;
+    height: 108px !important;
+    top: 144px !important;
+    left: 18px !important;
+    position: absolute !important;
+    border-radius: 999px !important;
+    object-fit: cover !important;
+    border: 4px solid rgba(255,255,255,0.96) !important;
+    box-shadow: 0 18px 42px rgba(15, 23, 42, 0.32) !important;
+    z-index: 3 !important;
+}
+
+#upro .user-name,
+#upro .user-name.upro-hero__name {
+    margin: 0;
+    color: #ffffff;
+    font-size: 28px;
+    font-weight: 900;
+    line-height: 1.05;
+    letter-spacing: -0.02em;
+    text-shadow: 0 2px 16px rgba(0,0,0,0.28);
+}
+
+#upro .user-st,
+#upro .upro-hero__status {
+    margin: 0;
+    color: #dbe4f1;
+    font-size: 14px;
+    font-weight: 700;
+    text-shadow: 0 1px 10px rgba(0,0,0,0.18);
 }
 
 #upro .notadmin > center {
@@ -2104,19 +2162,20 @@ a#remove::before,
 }
 
 #upro .upro-hero-name-block {
-    top: 150px !important;
-    right: 144px !important;
-    max-width: 230px;
+    top: 146px !important;
+    right: 24px !important;
+    max-width: 220px;
 }
 
-#upro .user-name.upro-hero__name {
+#upro .user-name.upro-hero__name,
+#upro .user-name {
     margin: 0;
     color: #fff;
-    font-size: 30px;
+    font-size: 28px;
     font-weight: 900;
-    line-height: 1.1;
+    line-height: 1.05;
     letter-spacing: -0.02em;
-    text-shadow: 0 2px 14px rgba(0,0,0,0.28);
+    text-shadow: 0 2px 16px rgba(0,0,0,0.28);
 }
 
 #upro .upro-membership-badge {
@@ -2134,11 +2193,12 @@ a#remove::before,
 }
 
 #upro .upro-hero-status-block {
-    top: 209px !important;
-    right: 144px !important;
+    top: 198px !important;
+    right: 24px !important;
 }
 
-#upro .upro-hero__status {
+#upro .upro-hero__status,
+#upro .user-st {
     margin: 0;
     color: #dbe4f1;
     font-size: 14px;
