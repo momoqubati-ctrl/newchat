@@ -1252,6 +1252,96 @@ a#remove::before,
     overflow-y: auto !important;
 }
 
+#settings .settings-profile-hero {
+    display: flex;
+    align-items: stretch;
+    justify-content: space-between;
+    gap: 0;
+    margin: 0 0 14px !important;
+    border-radius: 22px !important;
+    overflow: hidden;
+    background: linear-gradient(180deg, rgba(255,255,255,0.92) 0%, rgba(244,245,251,0.96) 100%) !important;
+    box-shadow: 0 16px 30px rgba(15, 23, 42, 0.10) !important;
+}
+
+#settings .settings-profile-hero__main {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 14px 12px;
+}
+
+#settings .settings-profile-avatar {
+    width: 72px !important;
+    height: 72px !important;
+    min-width: 72px !important;
+    border-radius: 20px !important;
+    border: 3px solid rgba(255,255,255,0.92) !important;
+    box-shadow: 0 10px 20px rgba(15, 23, 42, 0.10) !important;
+    background-color: #e5e7eb !important;
+    background-size: cover !important;
+    background-position: center center !important;
+    background-repeat: no-repeat !important;
+}
+
+#settings .settings-profile-hero__meta {
+    min-width: 0;
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 8px;
+}
+
+#settings .settings-profile-name {
+    color: #111827;
+    font-size: 15px;
+    font-weight: 800;
+    line-height: 1.2;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+#settings .settings-profile-stats {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+#settings .settings-profile-stat {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: #374151;
+    font-size: 14px;
+    font-weight: 700;
+}
+
+#settings .settings-profile-stat--coin .fa {
+    width: 22px;
+    height: 22px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 7px;
+    background: linear-gradient(135deg, #f6c744 0%, #f0b90b 100%);
+    color: #fff;
+    font-size: 12px !important;
+}
+
+#settings .settings-profile-hero__menu {
+    flex: 0 0 86px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(17, 24, 39, 0.04);
+    color: #4b5563;
+    font-size: 26px;
+}
+
 #settings .settings-pane__title {
     float: none !important;
     display: inline-flex !important;

@@ -7185,6 +7185,7 @@ function renderUserUiNow(id, uuu) {
     if (u.id == myid) {
         $(".spic").css("background-image", 'url("' + u.pic + '")');
         $(".spic2").css("background-image", 'url("' + u.pich + '")');
+        $(".settings-profile-name").text(gettext($("<div>" + (u.topic || "") + "</div>")) || "بدون اسم");
         $(".stopic").val(gettext($("<div>" + u.topic + "</div>")));
         $(".smsg").val(gettext($("<div>" + u.msg + "</div>")));
         $(".scolor").val(u.ucol).css("background-color", u.ucol).trigger("change");
