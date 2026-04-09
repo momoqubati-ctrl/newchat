@@ -69,6 +69,10 @@ function upro(id) {
     var ht = $("#upro");
     ht.attr("data-profile-user-id", id);
     ht.attr("data-profile-user-lid", String((u && u.lid) || ""));
+    ht.find(".city").hide();
+    ht.find("#Paris").show();
+    ht.find(".tablink").removeClass("w3-red");
+    ht.find(".tablink").eq(0).addClass("w3-red");
     var upic = u.pic.split(".");
     if (u.pic.split("/").pop().split(".").length > 2) {
         upic.splice(upic.length - 1, 1);
@@ -79,7 +83,7 @@ function upro(id) {
     istogladmin = true;
     $(".isadmin").hide();
     $(".notadmin").show();
-    $("#myadmin").text("أدوات إداريه");
+    $("#myadmin").text("شخصيتي");
     if (u.evaluation >= 0 && u.evaluation < 2000) {
         ht.find(".star").html('<i class="fa fa-star"></i><i class="fa fa-star"></i><i class="fa fa-star"></i><i class="fa fa-star"></i><i class="fa fa-star"></i>');
     } else if (u.evaluation >= 2000 && u.evaluation < 4000) {
@@ -110,6 +114,7 @@ function upro(id) {
     }
     ht.find(".user-name").text(u.topic);
     ht.find(".user-pow").text(u.power);
+    ht.find(".upro-membership-badge").text(u.power || "عضو");
     if(u.offline === true || parseInt(u.stat, 10) === 3){
         ht.find(".user-st").text("غير متصل");
         ht.find(".stat-s").css("color","gray");
@@ -122,6 +127,11 @@ function upro(id) {
         ht.find(".stat-s").css("color","#f0ad4e");
     }
     ht.find(".user-pow").text(u.power);
+    var plainStatus = $("<div>" + (u.msg || "") + "</div>").text().trim();
+    ht.find(".upro-points-value").text(abbreviateNumber(u.evaluation || 0));
+    ht.find(".upro-coins-value").text(formatCoinNumber(u.coin || 0));
+    ht.find(".upro-quick-views").text(abbreviateNumber(u.rep || 0));
+    ht.find(".upro-quick-message").text(plainStatus || "لا توجد رسالة حالة");
     ht.find('.pointtop').text(u.evaluation + ' : النقاط');
     ht.find(".u-msg").html(u.msg);
     if (uf[(u.co || "").toLocaleLowerCase()] != null) {
@@ -414,6 +424,7 @@ function upro(id) {
             btn.removeAttr("data-like-pending");
         }, 1200);
     }).text(abbreviateNumber(u.rep || 0) + "");
+    ht.find(".upro-likes-value").text(abbreviateNumber(u.rep || 0) + "");
     ht.find(".pointtop").text((u.evaluation || 0) + " : النقاط | " + (u.rep || 0) + " : اللايكات | " + formatCoinNumber(u.coin || 0) + " : كوين");
     ht.find(".ureport").css("background-color", "").off().click(function () {
         $(this).css("background-color", "indianred");

@@ -9666,6 +9666,7 @@ function applyOptimisticProfileLike(targetId) {
     var profileModal = $("#upro");
     if (profileModal.length && String(profileModal.attr("data-profile-user-id") || "") === String(targetId)) {
         profileModal.find(".ulike").text(abbreviateNumber(user.rep || 0) + "");
+        profileModal.find(".upro-likes-value").text(abbreviateNumber(user.rep || 0) + "");
         profileModal.find(".pointtop").text((user.evaluation || 0) + " : النقاط | " + (user.rep || 0) + " : اللايكات | " + formatCoinNumber(user.coin || 0) + " : كوين");
     }
 }
@@ -11397,7 +11398,7 @@ function ensureAppUsersLoaded() {
             return;
         }
         var script = document.createElement("script");
-        script.src = "/js/app-users.js?v=20260409-profile-gcol-render-2";
+        script.src = "/js/app-users.js?v=20260410-profile-dialog-premium-1";
         script.async = true;
         script.defer = true;
         script.setAttribute("data-app-users", "1");

@@ -36,7 +36,7 @@
     <script type="text/javascript" src="/jscolor/jscolor.js?z200" defer data-cfasync="false"></script>
     <script src="/js/huebee.pkgd.min.js?z1" type="text/javascript" defer data-cfasync="false"></script>
     <script data-cfasync="false">
-        window.APP_BUNDLE_VERSION = "20260410-settings-sections-reordered-1";
+        window.APP_BUNDLE_VERSION = "20260410-profile-dialog-premium-1";
         window.DAILY_ROOM_URL = <%- JSON.stringify(typeof dailyRoomUrl !== "undefined" ? dailyRoomUrl : "") %>;
         window.JITSI_MEETING_URL = <%- JSON.stringify(typeof jitsiMeetingUrl !== "undefined" ? jitsiMeetingUrl : "") %>;
         window.LIVEKIT_WS_URL = <%- JSON.stringify(typeof liveKitWsUrl !== "undefined" ? liveKitWsUrl : "") %>;
@@ -133,9 +133,9 @@
         })();
     </script>
     <script type="text/javascript" src="/js/zuck-runtime.js?z1" defer data-cfasync="false"></script>
-    <script type="text/javascript" src="/js/app.js?v=20260410-settings-sections-reordered-1" defer data-cfasync="false"></script>
+    <script type="text/javascript" src="/js/app.js?v=20260410-profile-dialog-premium-1" defer data-cfasync="false"></script>
     <link rel="stylesheet" href="/css/app-inline-extracted.css?z39-wall-external-stage-dynamic-1" />
-    <link rel="stylesheet" href="/css/customize.css?z57" />
+    <link rel="stylesheet" href="/css/customize.css?z58" />
     <style>
         .room-msg-theme-bubble {
             background: transparent !important;
@@ -2495,16 +2495,16 @@ data-toggle="tab" data-target="#topWall3" class="border btn fl" aria-expanded="t
         </div>
 
         <div class="modal" id="upro" role="dialog" style="z-index: 2100;">
-            <div class="modal-dialog">
-                <div class="modal-content" style="width: 340px; margin: -1px;">
+            <div class="modal-dialog upro-dialog">
+                <div class="modal-content upro-profile-modal" style="width: 340px; margin: -1px;">
                     <div style="color: white; margin-top: -1px;"
-                        onclick="$(this).parent().parent().parent().modal('hide');" class="modal-header label-primary">
+                        onclick="$(this).parent().parent().parent().modal('hide');" class="modal-header label-primary upro-profile-modal__header">
                         <span class="pull-right clickable badge"><i class="fa fa-times"></i></span>
                         <label style="margin: 1px; max-width: 90%;" class="mini dots chroo modal-title">إنشاء غرفه
                             جديدة</label>
                     </div>
-                    <div class="modal-body" style="padding: 1px;">
-                        <div class="light fl pro center break"
+                    <div class="modal-body upro-body-shell" style="padding: 1px;">
+                        <div class="light fl pro center break upro-profile-legacy"
                             style="width: 100%; border: 1px solid lightgrey; padding: 0px; margin: 0px;">
                             <div class="notadmin">
                                 <center>
@@ -2525,21 +2525,14 @@ data-toggle="tab" data-target="#topWall3" class="border btn fl" aria-expanded="t
                                         top: 131px;
                                         margin: auto;
                                         border: 3px solid #fcf8e3;">
-                                        <div class="mt-auto p-3" style="
+                                        <div class="mt-auto p-3 upro-hero-name-block" style="
                                         position: absolute;
                                         right: 16px;
                                         color: rgb(255 255 255);
                                         top: 126px;
                                         text-align: right;
-                                    "><h5 class="user-name"></h5></div>
-                                        <!-- <div class="mt-auto p-3" style="
-                                        position: absolute;
-                                        right: 16px;
-                                        color: rgb(255 255 255);
-                                        top: 145px;
-                                        text-align: right;
-                                    "><h5 class="user-pow"></h5></div> -->
-                                      <div class="mt-auto p-3" style="
+                                    "><h5 class="user-name"></h5><span class="user-pow upro-membership-badge"></span></div>
+                                      <div class="mt-auto p-3 upro-hero-status-block" style="
                                       position: absolute;
                                       right: 16px;
                                       color: rgb(255 255 255);
@@ -2550,8 +2543,36 @@ data-toggle="tab" data-target="#topWall3" class="border btn fl" aria-expanded="t
                                   color: antiquewhite;
                               "><h5 class="user-st"></h5></i>
                                      </div>
+                                    <div class="upro-hero-counters">
+                                        <div class="upro-counter">
+                                            <span class="upro-counter__label">Likes</span>
+                                            <span class="ulike upro-counter__value">0</span>
+                                        </div>
+                                        <div class="upro-counter">
+                                            <span class="upro-counter__label">Coins</span>
+                                            <span class="upro-coins-value upro-counter__value">0</span>
+                                        </div>
+                                        <div class="upro-counter">
+                                            <span class="upro-counter__label">Points</span>
+                                            <span class="upro-points-value upro-counter__value">0</span>
+                                        </div>
+                                    </div>
                                     <label style="width:100%;text-align:end;margin-bottom:0px;padding-top: 182px;"
-                                        class="">
+                                        class="upro-top-actions-wrap">
+                                    <div class="upro-quick-stats">
+                                        <div class="upro-quick-stat">
+                                            <span class="upro-quick-stat__label">رسائل</span>
+                                            <span class="upro-quick-message upro-quick-stat__value">-</span>
+                                        </div>
+                                        <div class="upro-quick-stat">
+                                            <span class="upro-quick-stat__label">ساعات دخول</span>
+                                            <span class="timetoday upro-quick-stat__value">-</span>
+                                        </div>
+                                        <div class="upro-quick-stat">
+                                            <span class="upro-quick-stat__label">مشاهدات</span>
+                                            <span class="upro-quick-views upro-quick-stat__value">0</span>
+                                        </div>
+                                    </div>
 
 
                                     <div class="prf" style="display: inline-block;    cursor: pointer;color: black;margin: 2px;width: 63px;height: 62px;text-align: center;align-items: center;margin: 10px;" >
@@ -2596,16 +2617,16 @@ data-toggle="tab" data-target="#topWall3" class="border btn fl" aria-expanded="t
                                 </center>
 
 
-                                <div class="w3-bar w3-black">
+                                <div class="w3-bar w3-black upro-tabs">
                                     <button class="w3-bar-item w3-button tablink w3-red"
-                                        onclick="openCity(event,'London')">صلاحيات</button>
-                                    <button class="w3-bar-item w3-button tablink"
                                         onclick="openCity(event,'Paris')">معلومات</button>
+                                    <button class="w3-bar-item w3-button tablink"
+                                        onclick="openCity(event,'London')">المشتريات</button>
                                     <button class="w3-bar-item w3-button tablink" id="myadmin" style="display:none"
-                                        onclick="openCity(event,'Tokyo')">أدوات إداريه</button>
+                                        onclick="openCity(event,'Tokyo')">شخصيتي</button>
                                 </div>
 
-                                <div id="London" class="w3-container w3-border city">
+                                <div id="London" class="w3-container w3-border city" style="display:none">
 
                                     <div class="border fl" style="
                                     width: 100%;
@@ -2660,115 +2681,59 @@ data-toggle="tab" data-target="#topWall3" class="border btn fl" aria-expanded="t
                                 </div>
 
 
-                                <div id="Paris" class="w3-container w3-border city" style="display:none">
-                                        
-                                    <center>
-                                        <div class="border fl" style="
-                                        width: 100%;
-                                        text-align: right;
-                                        padding: 5px;
-                                     " <label>:الحالة</label>
-                                        <div style="width:100%;" class="fl u-msg"></div>
-
-                                         </div>
-                                      
-                                        <div class="border fl" style="
-                                            width: 100%;
-                                            text-align: right;
-                                            padding: 5px;
-                                            display: inline-grid;
-                                        " <label>:التواجد </label>
-                                            <div class="timetoday" style="margin-right: 5px;"></div>
-
-                                        </div>
-                                     
-                                        <div class="border fl" style="
-                                        width: 100%;
-                                        text-align: right;
-                                        padding: 5px;
-                                        display: inline-grid;
-                                    " <label>:البلد  </label>
-                                        <div class="fl mini u-co" style="margin:4px;"></div>
-
-                                    </div>
-                                        <div class="border fl" style="
-                                                    width: 100%;
-                                                    text-align: right;
-                                                    padding: 5px;
-                                                    display: inline-grid;
-                                                " <label>:الغرفة المتواجد فيها </label>
-                                            <div class="ui-corner-all ui-shadow fr u-room">
-
+                                <div id="Paris" class="w3-container w3-border city">
+                                    <div class="upro-info-card">
+                                        <div class="upro-info-row">
+                                            <span class="upro-info-row__icon fa fa-commenting-o"></span>
+                                            <div class="upro-info-row__meta">
+                                                <div class="upro-info-row__label">الحالة</div>
+                                                <div class="u-msg upro-info-row__value"></div>
                                             </div>
                                         </div>
-                  
-                                        <div class="border fl" style="
-                                        width: 100%;
-                                        text-align: right;
-                                        padding: 5px;
-                                        display: inline-grid;
-                                    " <label>:النقاط </label>
-                                        <div class="mony fitimg" style="
-                                        width: 100%;
-                                        border-radius: 0 3
-                                    px
-                                    3
-                                    px
-                                    0;
-                                        margin: -2px
-                                    px
-                                    0;
-                                        background-image: url(imgs/z7.png);
-                                        height: 25
-                                    px;
-                                        background-position: 3%;
-                                        text-align: center;
-                                        color: #e64d21;
-                                        font-size: 18px !important;
-                                        background: antiquewhite;
-                                        color: brown;
-                                        line-height: 25px;
-                                        padding: 0 5
-                                    px
-                                    0 25
-                                    px;
-                                        font-family: monospace,serif;
-                                        border: 1
-                                    px
-                                    solid;
-                                        border-bottom: 1px solid #d8d6d6;
-                                    "><label style="font-size: 18px !important; "
-                                    class="fa fa-bolt pointtop">&nbsp;</label></label>
-                                </div>
-                                <div class="fr rating-box">
-                                    <span class="rating-star empty-star"></span>
-                                    <span class="rating-star empty-star"></span>
-                                    <span class="rating-star empty-star"></span>
-                                    <span class="rating-star empty-star"></span>
-                                    <span class="rating-star empty-star"></span>
-                                </div>
-                                    </div>
-                                  
-
-                                    </center>
-                                    <div class="border fl" style="
-                                            width: 100%;
-                                            text-align: right;
-                                            padding: 5px;
-                                        " <label>:أغنيتك المفضلة</label>
-                                         <div class="proyp" >
-
-                                            
-                                         </div>
-                                         <div class="proyps">
-                                          
-                                
-                                         </div>
-                                         <div class="proyps2">
-                                          
-                                
+                                        <div class="upro-info-row">
+                                            <span class="upro-info-row__icon fa fa-clock-o"></span>
+                                            <div class="upro-info-row__meta">
+                                                <div class="upro-info-row__label">التواجد</div>
+                                                <div class="timetoday upro-info-row__value"></div>
+                                            </div>
                                         </div>
-
+                                        <div class="upro-info-row">
+                                            <span class="upro-info-row__icon fa fa-flag-o"></span>
+                                            <div class="upro-info-row__meta">
+                                                <div class="upro-info-row__label">البلد</div>
+                                                <div class="mini u-co upro-info-row__value"></div>
+                                            </div>
+                                        </div>
+                                        <div class="upro-info-row">
+                                            <span class="upro-info-row__icon fa fa-home"></span>
+                                            <div class="upro-info-row__meta">
+                                                <div class="upro-info-row__label">الغرفة المتواجد فيها</div>
+                                                <div class="u-room upro-info-row__value"></div>
+                                            </div>
+                                        </div>
+                                        <div class="upro-info-row">
+                                            <span class="upro-info-row__icon fa fa-line-chart"></span>
+                                            <div class="upro-info-row__meta">
+                                                <div class="upro-info-row__label">النقاط</div>
+                                                <div class="pointtop upro-info-row__value"></div>
+                                            </div>
+                                        </div>
+                                        <div class="rating-box">
+                                            <span class="rating-star empty-star"></span>
+                                            <span class="rating-star empty-star"></span>
+                                            <span class="rating-star empty-star"></span>
+                                            <span class="rating-star empty-star"></span>
+                                            <span class="rating-star empty-star"></span>
+                                        </div>
+                                        <div class="upro-info-row upro-info-row--song">
+                                            <span class="upro-info-row__icon fa fa-music"></span>
+                                            <div class="upro-info-row__meta">
+                                                <div class="upro-info-row__label">أغنيتك المفضلة</div>
+                                                <div class="proyp"></div>
+                                                <div class="proyps upro-info-row__value"></div>
+                                                <div class="proyps2 upro-info-row__hint"></div>
+                                            </div>
+                                        </div>
                                     </div>
                                 </div>
                             </div>
