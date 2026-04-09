@@ -7198,6 +7198,15 @@ function normalizeSettingsHexColor(value, fallback) {
     }
     return "#" + raw.toUpperCase();
 }
+function getSettingsMembershipLabel(u) {
+    var user = u || {};
+    var powerInfo = getpower(user.power || "");
+    var powerLabel = String((powerInfo && (powerInfo.label || powerInfo.name || powerInfo.power || "")) || "").trim();
+    if (powerLabel && powerLabel !== "_") {
+        return powerLabel;
+    }
+    return parseInt(user.type, 10) === 0 ? "زائر" : "عضو";
+}
 function applySettingsColorFieldState(fieldEl, value, fallback) {
     var field = $(fieldEl);
     if (!field.length) {
@@ -7330,6 +7339,7 @@ function renderUserUiNow(id, uuu) {
         setSettingsColorPreviewInput(".gcolor", u.gcol || "#518577", "#518577");
         $(".yp").val(gettext($("<div>" + u.yp + "</div>")));
         $(".iscoin").text(formatCoinNumber(u.coin || 0));
+        $(".settings-membership-value").text(getSettingsMembershipLabel(u));
     }
     if (u.msg == "") {
         u.msg = "..";

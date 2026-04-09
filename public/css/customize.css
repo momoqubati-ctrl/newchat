@@ -1651,6 +1651,7 @@ a#remove::before,
 #settings .settings-card--profile,
 #settings .settings-card--preferences,
 #settings .settings-card--colors,
+#settings .settings-card--account,
 #settings .settings-stats-card {
     background-image: linear-gradient(180deg, rgba(248, 250, 255, 0.62), rgba(255, 255, 255, 0.98)) !important;
 }
@@ -1821,11 +1822,21 @@ a#remove::before,
     box-shadow: 0 14px 30px rgba(15, 23, 42, 0.06);
 }
 
+#settings .settings-stats-card--account {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+}
+
 #settings .settings-stats-card__item {
     display: grid;
     gap: 4px;
     justify-items: center;
     flex: 1 1 0;
+    padding: 12px 10px;
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.72);
+    border: 1px solid rgba(231, 234, 243, 0.92);
 }
 
 #settings .settings-stats-card__label {
@@ -1844,6 +1855,10 @@ a#remove::before,
     width: 1px;
     align-self: stretch;
     background: rgba(148, 163, 184, 0.32);
+}
+
+#settings .settings-stats-card--account .settings-stats-card__divider {
+    display: none;
 }
 
 #settings .settings-card--actions {
@@ -1973,6 +1988,10 @@ a#remove::before,
     }
 
     #settings .settings-color-grid {
+        grid-template-columns: 1fr;
+    }
+
+    #settings .settings-stats-card--account {
         grid-template-columns: 1fr;
     }
 

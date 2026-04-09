@@ -36,7 +36,7 @@
     <script type="text/javascript" src="/jscolor/jscolor.js?z200" defer data-cfasync="false"></script>
     <script src="/js/huebee.pkgd.min.js?z1" type="text/javascript" defer data-cfasync="false"></script>
     <script data-cfasync="false">
-        window.APP_BUNDLE_VERSION = "20260410-settings-color-live-sync-1";
+        window.APP_BUNDLE_VERSION = "20260410-settings-sections-reordered-1";
         window.DAILY_ROOM_URL = <%- JSON.stringify(typeof dailyRoomUrl !== "undefined" ? dailyRoomUrl : "") %>;
         window.JITSI_MEETING_URL = <%- JSON.stringify(typeof jitsiMeetingUrl !== "undefined" ? jitsiMeetingUrl : "") %>;
         window.LIVEKIT_WS_URL = <%- JSON.stringify(typeof liveKitWsUrl !== "undefined" ? liveKitWsUrl : "") %>;
@@ -133,9 +133,9 @@
         })();
     </script>
     <script type="text/javascript" src="/js/zuck-runtime.js?z1" defer data-cfasync="false"></script>
-    <script type="text/javascript" src="/js/app.js?v=20260410-settings-color-live-sync-1" defer data-cfasync="false"></script>
+    <script type="text/javascript" src="/js/app.js?v=20260410-settings-sections-reordered-1" defer data-cfasync="false"></script>
     <link rel="stylesheet" href="/css/app-inline-extracted.css?z39-wall-external-stage-dynamic-1" />
-    <link rel="stylesheet" href="/css/customize.css?z56" />
+    <link rel="stylesheet" href="/css/customize.css?z57" />
     <style>
         .room-msg-theme-bubble {
             background: transparent !important;
@@ -2233,6 +2233,45 @@ data-toggle="tab" data-target="#topWall3" class="border btn fl" aria-expanded="t
                     </div>
                 </div>
 
+                <div class="settings-section settings-section--appearance">
+                    <div class="settings-section__head">
+                        <div class="settings-section__title-wrap">
+                            <span class="settings-section__icon fa fa-sliders"></span>
+                            <div class="settings-section__meta">
+                                <div class="settings-section__title">Appearance</div>
+                                <div class="settings-section__subtitle">تخصيص العرض وحجم النص والواجهة</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="settings-card settings-card--preferences">
+                        <div class="settings-select-wrap">
+                            <label class="settings-label">حجم الخطوط</label>
+                            <div class="settings-select-shell">
+                                <select id="zoom" class="settings-select"
+                                    onchange="document.body.style.zoom=$(this).val();setv('zoom',$(this).val());fixSize();">
+                                    <option seleceted="seleceted" value="1">%100 - حجم الخطوط</option>
+                                    <option value="1.20">%120 - حجم الخطوط</option>
+                                    <option value="1.10">%110 - حجم الخطوط</option>
+                                    <option value="1.05">%105 - حجم الخطوط</option>
+                                    <option value="0.95">%95 - حجم الخطوط</option>
+                                    <option value="0.9">%90 - حجم الخطوط</option>
+                                </select>
+                                <i class="fa fa-angle-down settings-select-arrow"></i>
+                            </div>
+                        </div>
+                        <script type="c62bd6f808ce8798c2a6aaf2-text/javascript">
+                    $(document).ready(function(){
+                    var vl=getv('zoom');
+                    if(vl==''){vl='1';setv('zoom',vl);}
+                    if(isNaN(parseInt(vl))==false)
+                    { 
+                    $('#zoom').val(vl).trigger('change');fixSize(1);
+                    }
+                    });
+                    </script>
+                    </div>
+                </div>
+
                 <div class="settings-section settings-section--colors">
                     <div class="settings-section__head">
                         <div class="settings-section__title-wrap">
@@ -2285,75 +2324,49 @@ data-toggle="tab" data-target="#topWall3" class="border btn fl" aria-expanded="t
                     </div>
                 </div>
 
-                <div class="settings-section settings-section--preferences">
+                <div class="settings-section settings-section--account">
                     <div class="settings-section__head">
                         <div class="settings-section__title-wrap">
-                            <span class="settings-section__icon fa fa-sliders"></span>
+                            <span class="settings-section__icon fa fa-id-card-o"></span>
                             <div class="settings-section__meta">
-                                <div class="settings-section__title">Settings</div>
-                                <div class="settings-section__subtitle">تخصيص العرض والخيارات العامة</div>
+                                <div class="settings-section__title">Membership</div>
+                                <div class="settings-section__subtitle">النقاط والكوين والرصيد والعضوية الحالية</div>
                             </div>
                         </div>
                     </div>
-                    <div class="settings-card settings-card--preferences">
-                        <div class="settings-select-wrap">
-                            <label class="settings-label">حجم الخطوط</label>
-                            <div class="settings-select-shell">
-                                <select id="zoom" class="settings-select"
-                                    onchange="document.body.style.zoom=$(this).val();setv('zoom',$(this).val());fixSize();">
-                                    <option seleceted="seleceted" value="1">%100 - حجم الخطوط</option>
-                                    <option value="1.20">%120 - حجم الخطوط</option>
-                                    <option value="1.10">%110 - حجم الخطوط</option>
-                                    <option value="1.05">%105 - حجم الخطوط</option>
-                                    <option value="0.95">%95 - حجم الخطوط</option>
-                                    <option value="0.9">%90 - حجم الخطوط</option>
-                                </select>
-                                <i class="fa fa-angle-down settings-select-arrow"></i>
-                            </div>
-                        </div>
-                        <script type="c62bd6f808ce8798c2a6aaf2-text/javascript">
-                    $(document).ready(function(){
-                    var vl=getv('zoom');
-                    if(vl==''){vl='1';setv('zoom',vl);}
-                    if(isNaN(parseInt(vl))==false)
-                    { 
-                    $('#zoom').val(vl).trigger('change');fixSize(1);
-                    }
-                    });
-                    </script>
-                        <div class="settings-stats-card">
+                    <div class="settings-card settings-card--account">
+                        <div class="settings-stats-card settings-stats-card--account">
                             <div class="settings-stats-card__item">
                                 <span class="settings-stats-card__label">النقاط</span>
                                 <span class="ispoint settings-stats-card__value">0</span>
                             </div>
-                            <div class="settings-stats-card__divider"></div>
                             <div class="settings-stats-card__item">
                                 <span class="settings-stats-card__label">coin</span>
                                 <span class="iscoin settings-stats-card__value">0</span>
+                            </div>
+                            <div class="settings-stats-card__item">
+                                <span class="settings-stats-card__label">الرصيد</span>
+                                <span class="iscoin settings-stats-card__value settings-account-balance">0</span>
+                            </div>
+                            <div class="settings-stats-card__item">
+                                <span class="settings-stats-card__label">العضوية</span>
+                                <span class="settings-stats-card__value settings-membership-value">عضو</span>
                             </div>
                         </div>
                     </div>
                 </div>
 
-                <div class="settings-section settings-section--actions">
+                <div class="settings-section settings-section--media">
                     <div class="settings-section__head">
                         <div class="settings-section__title-wrap">
-                            <span class="settings-section__icon fa fa-bolt"></span>
+                            <span class="settings-section__icon fa fa-image"></span>
                             <div class="settings-section__meta">
-                                <div class="settings-section__title">Actions</div>
-                                <div class="settings-section__subtitle">إدارة الرصيد والصور والتنقل السريع</div>
+                                <div class="settings-section__title">Media</div>
+                                <div class="settings-section__subtitle">إدارة صور الحساب والبروفايل</div>
                             </div>
                         </div>
                     </div>
                     <div class="settings-card settings-card--actions">
-                        <label onclick="openCoinTopupModal();" class="settings-action-card settings-action-card--wallet">
-                            <span class="settings-action-card__icon fa fa-credit-card"></span>
-                            <span class="settings-action-card__text">شراء coin / طلب شحن</span>
-                        </label>
-                        <label id="tnbehseo" title="الإشعارات" onclick="$('.pnhead').text($(this).attr('title'));$('.dpnl').show();" data-toggle="tab" data-target="#notf" class="settings-action-card settings-action-card--secondary">
-                            <span class="settings-action-card__icon fa fa-bell"></span>
-                            <span class="settings-action-card__text">الإشعارات</span>
-                        </label>
                         <label onclick=" sendpic();" class="settings-action-card settings-action-card--image">
                             <img src="pic.png" class="fitimg spic settings-action-card__image" alt="">
                             <span class="settings-action-card__text">تغيير الصورة الشخصية</span>
@@ -2366,6 +2379,28 @@ data-toggle="tab" data-target="#topWall3" class="border btn fl" aria-expanded="t
                             <span class="settings-action-card__icon fa fa-user-times"></span>
                             <span class="settings-action-card__text">حذف الصوره</span>
                         </label>
+                    </div>
+                </div>
+
+                <div class="settings-section settings-section--services">
+                    <div class="settings-section__head">
+                        <div class="settings-section__title-wrap">
+                            <span class="settings-section__icon fa fa-bolt"></span>
+                            <div class="settings-section__meta">
+                                <div class="settings-section__title">Actions / Services</div>
+                                <div class="settings-section__subtitle">الخدمات السريعة وإدارة الحساب والغرفة</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="settings-card settings-card--actions">
+                        <label onclick="openCoinTopupModal();" class="settings-action-card settings-action-card--wallet">
+                            <span class="settings-action-card__icon fa fa-credit-card"></span>
+                            <span class="settings-action-card__text">شراء coin / طلب شحن</span>
+                        </label>
+                        <label id="tnbehseo" title="الإشعارات" onclick="$('.pnhead').text($(this).attr('title'));$('.dpnl').show();" data-toggle="tab" data-target="#notf" class="settings-action-card settings-action-card--secondary">
+                            <span class="settings-action-card__icon fa fa-bell"></span>
+                            <span class="settings-action-card__text">الإشعارات</span>
+                        </label>
                         <label onclick=" pmsg();" class="settings-action-card settings-action-card--info">
                             <span class="settings-action-card__icon fa fa-send"></span>
                             <span class="settings-action-card__text">إرسال إعلان</span>
@@ -2374,6 +2409,20 @@ data-toggle="tab" data-target="#topWall3" class="border btn fl" aria-expanded="t
                             <span class="settings-action-card__icon fa fa-home"></span>
                             <span class="settings-action-card__text">إداره الغرفه</span>
                         </label>
+                    </div>
+                </div>
+
+                <div class="settings-section settings-section--security">
+                    <div class="settings-section__head">
+                        <div class="settings-section__title-wrap">
+                            <span class="settings-section__icon fa fa-lock"></span>
+                            <div class="settings-section__meta">
+                                <div class="settings-section__title">Security</div>
+                                <div class="settings-section__subtitle">كلمة المرور ولوحة التحكم والخروج الآمن</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="settings-card settings-card--actions">
                         <label id="chngpass" onclick=" ChangePassword();" style="display:none" class="settings-action-card settings-action-card--danger">
                             <span class="settings-action-card__icon fa fa-key"></span>
                             <span class="settings-action-card__text">تغيير كلمة المرور</span>
