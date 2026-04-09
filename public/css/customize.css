@@ -1699,12 +1699,47 @@ a#remove::before,
     gap: 8px;
 }
 
+#settings .settings-color-field {
+    display: block;
+    padding: 0;
+    border-radius: 16px;
+    background: transparent;
+    border: 0;
+    transition: box-shadow .18s ease, border-color .18s ease, background-color .18s ease;
+}
+
+#settings .settings-color-field:focus-within {
+    box-shadow: none;
+    background: transparent;
+}
+
+#settings .settings-color-swatch {
+    display: none;
+}
+
 #settings .settings-color-input {
     padding: 0 12px !important;
+    min-height: 44px !important;
+    border: 0 !important;
+    border-radius: 12px !important;
+    box-shadow: none !important;
     text-align: center !important;
     font-weight: 800 !important;
     letter-spacing: .02em !important;
     background-image: none !important;
+}
+
+#settings .settings-color-native {
+    display: none;
+}
+
+#settings .settings-color-native::-webkit-color-swatch-wrapper {
+    padding: 0;
+}
+
+#settings .settings-color-native::-webkit-color-swatch {
+    border: 0;
+    border-radius: 12px;
 }
 
 #settings .settings-input:focus,
