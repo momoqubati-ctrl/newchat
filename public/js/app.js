@@ -7198,17 +7198,105 @@ function normalizeSettingsHexColor(value, fallback) {
     }
     return "#" + raw.toUpperCase();
 }
+function applySettingsColorFieldState(fieldEl, value, fallback) {
+    var field = $(fieldEl);
+    if (!field.length) {
+        return;
+    }
+    var safeValue = normalizeSettingsHexColor(value, fallback || field.attr("data-fallback") || "#FFFFFF");
+    var textColor = getSettingsPreviewTextColor(safeValue);
+    var input = field.find(".settings-color-input").first();
+    var swatch = field.find(".settings-color-swatch").first();
+    var nativePicker = field.find(".settings-color-native").first();
+    input.val(safeValue);
+    input.attr("data-color-value", safeValue);
+    input[0].style.setProperty("background-color", safeValue, "important");
+    input[0].style.setProperty("background-image", "none", "important");
+    input[0].style.setProperty("color", textColor, "important");
+    input[0].style.setProperty("border-color", safeValue, "important");
+    input[0].style.setProperty("box-shadow", "inset 0 0 0 1px " + safeValue, "important");
+    swatch.css("background-color", safeValue);
+    swatch.css("box-shadow", "inset 0 0 0 1px rgba(255,255,255,0.55), 0 0 0 1px " + safeValue);
+    nativePicker.val(safeValue);
+    field.attr("data-color-current", safeValue);
+}
+function syncSettingsColorFieldFromInput(inputEl) {
+    var input = $(inputEl);
+    if (!input.length) {
+        return;
+    }
+    var field = input.closest(".settings-color-field");
+    if (!field.length) {
+        return;
+    }
+    applySettingsColorFieldState(field, input.val(), field.attr("data-fallback"));
+}
+var __settingsColorFieldSyncTimer = null;
+function startSettingsColorFieldLiveSync(inputEl) {
+    if (__settingsColorFieldSyncTimer) {
+        clearInterval(__settingsColorFieldSyncTimer);
+        __settingsColorFieldSyncTimer = null;
+    }
+    syncSettingsColorFieldFromInput(inputEl);
+    __settingsColorFieldSyncTimer = setInterval(function () {
+        if (!inputEl || !document.body.contains(inputEl)) {
+            clearInterval(__settingsColorFieldSyncTimer);
+            __settingsColorFieldSyncTimer = null;
+            return;
+        }
+        syncSettingsColorFieldFromInput(inputEl);
+    }, 80);
+}
+function stopSettingsColorFieldLiveSync() {
+    if (__settingsColorFieldSyncTimer) {
+        clearInterval(__settingsColorFieldSyncTimer);
+        __settingsColorFieldSyncTimer = null;
+    }
+}
+window.__syncSettingsColorField = function (inputEl) {
+    syncSettingsColorFieldFromInput(inputEl);
+};
+var __settingsColorFieldBindingsReady = false;
+function ensureSettingsColorFieldBindings() {
+    if (__settingsColorFieldBindingsReady) {
+        return;
+    }
+    __settingsColorFieldBindingsReady = true;
+    $(document).on("input change", "#settings .settings-color-input", function () {
+        var field = $(this).closest(".settings-color-field");
+        applySettingsColorFieldState(field, $(this).val(), field.attr("data-fallback"));
+    });
+    $(document).on("focus click mousedown touchstart", "#settings .settings-color-input", function () {
+        startSettingsColorFieldLiveSync(this);
+    });
+    $(document).on("blur", "#settings .settings-color-input", function () {
+        var currentInput = this;
+        setTimeout(function () {
+            syncSettingsColorFieldFromInput(currentInput);
+            stopSettingsColorFieldLiveSync();
+        }, 120);
+    });
+    $(document).on("input change", "#settings .settings-color-native", function () {
+        var field = $(this).closest(".settings-color-field");
+        applySettingsColorFieldState(field, $(this).val(), field.attr("data-fallback"));
+    });
+}
 function setSettingsColorPreviewInput(selector, value, fallback) {
     var safeValue = normalizeSettingsHexColor(value, fallback);
-    var textColor = getSettingsPreviewTextColor(safeValue);
+    ensureSettingsColorFieldBindings();
     $(selector).each(function () {
-        var input = $(this);
-        input.val(safeValue);
+        var field = $(this).closest(".settings-color-field");
+        if (field.length) {
+            applySettingsColorFieldState(field, safeValue, fallback);
+            return;
+        }
+        var textColor = getSettingsPreviewTextColor(safeValue);
         this.style.setProperty("background-color", safeValue, "important");
         this.style.setProperty("background-image", "none", "important");
         this.style.setProperty("color", textColor, "important");
         this.style.setProperty("border-color", safeValue, "important");
         this.style.setProperty("box-shadow", "inset 0 0 0 1px " + safeValue, "important");
+        $(this).val(safeValue);
     });
 }
 function renderUserUiNow(id, uuu) {
@@ -7230,6 +7318,7 @@ function renderUserUiNow(id, uuu) {
         stat = "imgs/s4.png?2";
     }
     if (u.id == myid) {
+        ensureSettingsColorFieldBindings();
         $(".spic").css("background-image", 'url("' + u.pic + '")');
         $(".spic2").css("background-image", 'url("' + u.pich + '")');
         $(".settings-profile-name").text(gettext($("<div>" + (u.topic || "") + "</div>")) || "بدون اسم");
