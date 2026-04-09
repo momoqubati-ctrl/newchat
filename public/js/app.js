@@ -7178,17 +7178,38 @@ function getSettingsPreviewTextColor(hexColor) {
     var luminance = ((0.299 * r) + (0.587 * g) + (0.114 * b)) / 255;
     return luminance > 0.62 ? "#0f172a" : "#ffffff";
 }
+function normalizeSettingsHexColor(value, fallback) {
+    var raw = String(value || "").trim();
+    if (!raw) {
+        raw = String(fallback || "").trim();
+    }
+    raw = raw.replace(/^#/, "");
+    if (raw.length === 3) {
+        raw = raw.replace(/(.)/g, "$1$1");
+    }
+    if (!/^[0-9a-fA-F]{6}$/.test(raw)) {
+        raw = String(fallback || "FFFFFF").trim().replace(/^#/, "");
+        if (raw.length === 3) {
+            raw = raw.replace(/(.)/g, "$1$1");
+        }
+        if (!/^[0-9a-fA-F]{6}$/.test(raw)) {
+            raw = "FFFFFF";
+        }
+    }
+    return "#" + raw.toUpperCase();
+}
 function setSettingsColorPreviewInput(selector, value, fallback) {
-    var safeValue = String(value || fallback || "").trim() || String(fallback || "#FFFFFF");
+    var safeValue = normalizeSettingsHexColor(value, fallback);
     var textColor = getSettingsPreviewTextColor(safeValue);
-    $(selector)
-        .val(safeValue)
-        .css({
-            "background-color": safeValue,
-            "color": textColor,
-            "border-color": safeValue
-        })
-        .trigger("change");
+    $(selector).each(function () {
+        var input = $(this);
+        input.val(safeValue);
+        this.style.setProperty("background-color", safeValue, "important");
+        this.style.setProperty("background-image", "none", "important");
+        this.style.setProperty("color", textColor, "important");
+        this.style.setProperty("border-color", safeValue, "important");
+        this.style.setProperty("box-shadow", "inset 0 0 0 1px " + safeValue, "important");
+    });
 }
 function renderUserUiNow(id, uuu) {
     var u = uuu || getuser(id);
