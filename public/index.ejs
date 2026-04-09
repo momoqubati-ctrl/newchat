@@ -135,7 +135,7 @@
     <script type="text/javascript" src="/js/zuck-runtime.js?z1" defer data-cfasync="false"></script>
     <script type="text/javascript" src="/js/app.js?v=20260409-room-header-media-3" defer data-cfasync="false"></script>
     <link rel="stylesheet" href="/css/app-inline-extracted.css?z39-wall-external-stage-dynamic-1" />
-    <link rel="stylesheet" href="/css/customize.css?z47" />
+    <link rel="stylesheet" href="/css/customize.css?z48" />
     <style>
         .room-msg-theme-bubble {
             background: transparent !important;
@@ -2191,6 +2191,10 @@ data-toggle="tab" data-target="#topWall3" class="border btn fl" aria-expanded="t
                         <div class="settings-profile-hero__meta">
                             <div class="settings-profile-name">admin</div>
                             <div class="settings-profile-stats">
+                                <span class="settings-profile-stat settings-profile-stat--points">
+                                    <i class="fa fa-circle"></i>
+                                    <span class="ispoint settings-profile-points-value">0</span>
+                                </span>
                                 <span class="settings-profile-stat settings-profile-stat--coin">
                                     <i class="fa fa-database"></i>
                                     <span class="iscoin settings-profile-coin-value">0</span>
@@ -2202,153 +2206,205 @@ data-toggle="tab" data-target="#topWall3" class="border btn fl" aria-expanded="t
                         <i class="fa fa-bars"></i>
                     </div>
                 </div>
-                <center> <a class="label label-primary fr settings-pane__title">الملف الشخصي</a></center>
-                <div class="borderg corner settings-profile-card" style="background-color: white;margin-top:2px;">
-                    <div>
-                        <div class="borderg corner settings-profile-card__inner" style="background-color: white;margin-top:-4px;">
-                            <div class="settings-profile-fields">
-                                <div class="label label-primary settings-field-label">الزخرفه</div>
-                                <br> <input class="stopic  corner   dots"
-                                    style="border: 1px solid !important; width: 99%; border-radius: 1px !important; height: 35px; text-align: center;">
-                                <br>
-                                <div class="label label-primary settings-field-label">الحاله</div>
-                                <br><input class="smsg  corner   dots"
-                                    style="border: 1px solid !important; width: 99%; border-radius: 1px !important; height: 35px; text-align: center;">
-                                <br>
-                                <div class="label label-primary settings-field-label">رابط اغنية البروفايل</div>
-                                <br><input class="yp  corner   dots"
-                                    style="border: 1px solid !important; width: 99%; border-radius: 1px !important; height: 35px; text-align: center;">
-                                <br>
-                                <div class="label label-primary settings-field-label">لون الإسم</div>
-                                <input class="color {pickerPosition:'top'} scolor  corner   dots"
-                                    style="border-radius: 1px !important; width: 100px; color: rgb(0, 0, 0); background-image: none; background-color: rgb(255, 255, 255);"
-                                    autocomplete="off">
-                                <br>
-                                <div class="label label-primary settings-field-label">لون الخط</div>
-                                <input class="color {pickerPosition:'top'} mcolor  corner   dots"
-                                    style="border-radius: 1px !important; width: 100px; color: rgb(0, 0, 0); background-image: none; background-color: rgb(255, 255, 255);"
-                                    autocomplete="off">
-                                <br>
-                                <div class="label label-primary settings-field-label">لون الخلفيه</div>
-                                <input class="color {pickerPosition:'top'} sbg  corner   dots"
-                                    style="border-radius: 1px !important; width: 100px; color: rgb(0, 0, 0); background-image: none; background-color: rgb(255, 255, 255);"
-                                    autocomplete="off">
-                                <br>
-                                <div class="label label-primary settings-field-label">لون عضوية العضو</div>
-                                <input class="color {pickerPosition:'top'} gcolor  corner   dots"
-                                    style="border-radius: 1px !important; width: 100px; color: rgb(0, 0, 0); background-image: none; background-color: rgb(255, 255, 255);"
-                                    autocomplete="off">
-                                <a class="border label mini label-success hand fa fa-edit fr settings-save-btn"
-                                    style="padding: 10px; width: 100%; margin-top: 2px; margin-bottom: 4px; border-radius: 1px; text-align: center;"
-                                    onclick=" setprofile();" data-cf-modified-c62bd6f808ce8798c2a6aaf2-="">حـفـظ</a>
+
+                <div class="settings-section settings-section--profile">
+                    <div class="settings-section__head">
+                        <div class="settings-section__title-wrap">
+                            <span class="settings-section__icon fa fa-user"></span>
+                            <div class="settings-section__meta">
+                                <div class="settings-section__title">Profile</div>
+                                <div class="settings-section__subtitle">البيانات الأساسية والهوية الشخصية</div>
                             </div>
                         </div>
                     </div>
-                    <select id="zoom" style="width: 98%;margin:2px 4px;" class="fl btn btn-primary settings-zoom"
-                        onchange="document.body.style.zoom=$(this).val();setv('zoom',$(this).val());fixSize();">
-                        <option seleceted="seleceted" value="1">%100 - حجم الخطوط</option>
-                        <option value="1.20">%120 - حجم الخطوط</option>
-                        <option value="1.10">%110 - حجم الخطوط</option>
-                        <option value="1.05">%105 - حجم الخطوط</option>
-                        <option value="0.95">%95 - حجم الخطوط</option>
-                        <option value="0.9">%90 - حجم الخطوط</option>
-                    </select>
-                    <script type="c62bd6f808ce8798c2a6aaf2-text/javascript">
-                $(document).ready(function(){
-                var vl=getv('zoom');
-                if(vl==''){vl='1';setv('zoom',vl);}
-                if(isNaN(parseInt(vl))==false)
-                { 
-                $('#zoom').val(vl).trigger('change');fixSize(1);
-                }
-                });
-                </script>
-                <label style="background-color: ghostwhite;color: black;margin:4px; padding:8px;width:98%;"
-                    class="label tc border btn label-info fl settings-balance-card">
-                    <span>النقاط: </span><span class="ispoint">0</span>
-                    <span style="margin:0 6px;">|</span>
-                    <span>coin: </span><span class="iscoin">0</span>
-                </label>
-                <label onclick="openCoinTopupModal();"
-                    style="background-color: #eef7ff;color: #0d4b78;margin:4px; padding:8px;width:98%;display:block;"
-                    class="label tc border btn fl settings-action-card settings-action-card--wallet"><span class="fl fa fa-credit-card"></span>شراء coin / طلب شحن</label>
-                <label id="tnbehseo" title="الإشعارات" onclick="$('.pnhead').text($(this).attr('title'));$('.dpnl').show();" style="margin: 4px; padding: 8px; width: 98%; display: block; background-color: #7c2f9b !important;color:#fff;" data-toggle="tab" data-target="#notf" class="label tc border  btn  label-info fl"><span class="fl fa fa-bell"></span>الإشعارات</label>
-                    <label onclick=" sendpic();"
-                        style="background-color: ghostwhite;color: black;margin:4px; padding:8px;width:98%;"
-                        class="label tc border btn label-info fl settings-action-card settings-action-card--image" data-cf-modified-c62bd6f808ce8798c2a6aaf2-=""><img
-                            style="width:32px;height:32px;margin:-8px;" src="pic.png"
-                            class="fitimg fl borderg spic corner hand">تغيير
-                        الصوره الشخصية</label>
-                        <label onclick=" sendpic2();"
-                        style="background-color: ghostwhite;color: black;margin:4px; padding:8px;width:98%;"
-                        class="label tc border btn label-info fl settings-action-card settings-action-card--image" data-cf-modified-c62bd6f808ce8798c2a6aaf2-=""><img
-                            style="width:32px;height:32px;margin:-8px;" src="pic.png"
-                            class="fitimg fl borderg spic2 corner hand">تغيير
-                        الصوره العامة للبروفايل</label>
-                    <label onclick=" send('setpic',{pic: 'pic.png'});"
-                        style="color: black;margin:4px; padding:8px;width:98%;"
-                        class="label tc border btn label-danger fl settings-action-card settings-action-card--danger" data-cf-modified-c62bd6f808ce8798c2a6aaf2-=""><span
-                            class="fl fa fa-user-times"></span>حذف الصوره</label>
-                    <label id="settingsDisablePrivateMessages"
-                        onclick="togglePrivateMessagesDisabled(this);"
-                        style="background-color: ghostwhite;color: black;margin:4px; padding:8px;width:98%;"
-                        class="label tc border btn fl settings-action-card" data-cf-modified-c62bd6f808ce8798c2a6aaf2-=""><span
-                            class="fa fl"></span>تعطيل المحادثات الخاصه</label>
-                    <br>
-                    <label id="settingsDisablePrivateVoiceCalls"
-                        onclick="togglePrivateVoiceCallsDisabled(this);"
-                        style="background-color: ghostwhite;color: black;margin:4px; padding:8px;width:98%;"
-                        class="label tc border btn fl settings-action-card" data-cf-modified-c62bd6f808ce8798c2a6aaf2-=""><span
-                            class="fa fl"></span>تعطيل المكالمات الصوتية الخاصة</label>
-                    <br>
-                    <label id="settingsDisablePrivateVideoCalls"
-                        onclick="togglePrivateVideoCallsDisabled(this);"
-                        style="background-color: ghostwhite;color: black;margin:4px; padding:8px;width:98%;"
-                        class="label tc border btn fl settings-action-card" data-cf-modified-c62bd6f808ce8798c2a6aaf2-=""><span
-                            class="fa fl"></span>تعطيل مكالمة الفيديو الخاصة</label>
-                    <br>
-                    <label
-                        onclick=" if (nonot){nonot=false;$(this).find('span').removeClass('fa-check');}else{nonot=true;$(this).find('span').addClass('fa-check');} ;"
-                        style="background-color: ghostwhite;color: black;margin:4px; padding:8px;width:98%;"
-                        class="label tc border btn bb4 fl settings-action-card" data-cf-modified-c62bd6f808ce8798c2a6aaf2-=""><span
-                            class="fa fl"></span>تعطيل التنبيهات</label>
-                    <br>
-                    <label onclick=" pmsg();"
-                        style="background-color: ghostwhite;color: black;margin:4px; padding:8px;width:98%;"
-                        class="label tc border pmsg btn label-info fl settings-action-card"
-                        data-cf-modified-c62bd6f808ce8798c2a6aaf2-=""><span class="fl fa fa-send"></span>إرسال
-                        إعلان</label>
-                    <br>
-                    <label onclick=" if(myroom!=null){redit(myroom);}"
-                        style="background-color: ghostwhite;color: black;margin:4px; padding:8px;width:98%;"
-                        class="label tc border redit  btn  label-info fl"
-                        data-cf-modified-c62bd6f808ce8798c2a6aaf2-=""><span class="fl fa fa-home"></span>إداره
-                        الغرفه</label>
-                    <br>
-                    <label id="chngpass" onclick=" ChangePassword();"
-                        style="background-color: ghostwhite;color: black;margin:4px; padding:8px;width:98%;display:none"
-                        class="label tc border btn label-danger fl"><span class="fl fa fa-key"></span>تغيير كلمة
-                        المرور</label>
-                    <br>
-                    <label onclick=" window.open('cp/token='+token,'_blank');"
-                        style="background-color: ghostwhite;color: black;margin:4px; padding:8px;width:98%;"
-                        class="label tc border cp  btn  label-danger fl"
-                        data-cf-modified-c62bd6f808ce8798c2a6aaf2-=""><span class="fl fa fa-star"></span>لوحه
-                        التحكم</label>
-                    <br>
-                    <label onclick=" logout();" style="margin:4px; padding:8px;width:98%;"
-                        class="label border  btn  label-danger tc fl"
-                        data-cf-modified-c62bd6f808ce8798c2a6aaf2-=""><span class="fl fa fa-sign-out"></span>تسجيل
-                        خروج</label>
+                    <div class="settings-card settings-card--profile">
+                        <div class="settings-field-group">
+                            <label class="settings-label">الزخرفه</label>
+                            <input class="stopic corner dots settings-input" type="text">
+                        </div>
+                        <div class="settings-field-group">
+                            <label class="settings-label">الحاله</label>
+                            <input class="smsg corner dots settings-input" type="text">
+                        </div>
+                        <div class="settings-field-group">
+                            <label class="settings-label">رابط اغنية البروفايل</label>
+                            <input class="yp corner dots settings-input" type="text">
+                        </div>
+                    </div>
+                </div>
 
-                    <label
-                        style="margin: 32px 10px 20px 91px; padding:8px;width: 52%;border-radius: 18px;/* margin: 0px 0px; *//* padding: 2px; *//* width: 50%; */line-height: 17px;border: none;background-color: white;display: inherit;/* border-radius: 0; */text-transform: uppercase;/* letter-spacing: 1px; *//* background-image: linear-gradient(324deg,#47525d 0%,hsl(11deg 80% 45%) 29%,#d9534f 67%,#580705 100%); *//* background-size: auto auto; */background-clip: border-box;background-size: 220;/* background-image: linear-gradient(122deg,#8870e1 0%,#511559 29%,#51b6c2 67%,#fe16c8 100%); *//* background-image: linear-gradient(-225deg,#607d8b 0%,#511559 29%,#df3868 67%,#9e9e9e 100%); */background-size: auto auto;/* background-image: linear-gradient(-225deg,#8870e1 0%,#511559 29%,#51b6c2 67%,#fe16c8 100%); */background-clip: border-box;background-image: linear-gradient(-225deg,#571557 0%,#700811 29%,#500920 67%,#333 100%);background-size: 236% auto;color: #fff;text-fill-color: #fff;-webkit-text-fill-color: #fff;animation: textclip 4s linear infinite;"
-                        class="label border  btn  label-danger tc fl"
-                        data-cf-modified-c62bd6f808ce8798c2a6aaf2-=""><span></span> <a href="safari/index.html"
-                            target="_blank" style="    color: white !important;"> سفاري هوست v 10.8.0</a>
-                    </label>
+                <div class="settings-section settings-section--colors">
+                    <div class="settings-section__head">
+                        <div class="settings-section__title-wrap">
+                            <span class="settings-section__icon fa fa-paint-brush"></span>
+                            <div class="settings-section__meta">
+                                <div class="settings-section__title">Colors</div>
+                                <div class="settings-section__subtitle">ألوان الاسم والخط والخلفية والعضوية</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="settings-card settings-card--colors">
+                        <div class="settings-color-grid">
+                            <div class="settings-color-item">
+                                <label class="settings-label">لون الإسم</label>
+                                <input class="color {pickerPosition:'top'} scolor corner dots settings-color-input" autocomplete="off">
+                            </div>
+                            <div class="settings-color-item">
+                                <label class="settings-label">لون الخط</label>
+                                <input class="color {pickerPosition:'top'} mcolor corner dots settings-color-input" autocomplete="off">
+                            </div>
+                            <div class="settings-color-item">
+                                <label class="settings-label">لون الخلفيه</label>
+                                <input class="color {pickerPosition:'top'} sbg corner dots settings-color-input" autocomplete="off">
+                            </div>
+                            <div class="settings-color-item">
+                                <label class="settings-label">لون عضوية العضو</label>
+                                <input class="color {pickerPosition:'top'} gcolor corner dots settings-color-input" autocomplete="off">
+                            </div>
+                        </div>
+                        <button type="button" class="settings-save-btn" onclick=" setprofile();">
+                            <i class="fa fa-save"></i>
+                            <span>حفظ التغييرات</span>
+                        </button>
+                    </div>
+                </div>
 
+                <div class="settings-section settings-section--preferences">
+                    <div class="settings-section__head">
+                        <div class="settings-section__title-wrap">
+                            <span class="settings-section__icon fa fa-sliders"></span>
+                            <div class="settings-section__meta">
+                                <div class="settings-section__title">Settings</div>
+                                <div class="settings-section__subtitle">تخصيص العرض والخيارات العامة</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="settings-card settings-card--preferences">
+                        <div class="settings-select-wrap">
+                            <label class="settings-label">حجم الخطوط</label>
+                            <div class="settings-select-shell">
+                                <select id="zoom" class="settings-select"
+                                    onchange="document.body.style.zoom=$(this).val();setv('zoom',$(this).val());fixSize();">
+                                    <option seleceted="seleceted" value="1">%100 - حجم الخطوط</option>
+                                    <option value="1.20">%120 - حجم الخطوط</option>
+                                    <option value="1.10">%110 - حجم الخطوط</option>
+                                    <option value="1.05">%105 - حجم الخطوط</option>
+                                    <option value="0.95">%95 - حجم الخطوط</option>
+                                    <option value="0.9">%90 - حجم الخطوط</option>
+                                </select>
+                                <i class="fa fa-angle-down settings-select-arrow"></i>
+                            </div>
+                        </div>
+                        <script type="c62bd6f808ce8798c2a6aaf2-text/javascript">
+                    $(document).ready(function(){
+                    var vl=getv('zoom');
+                    if(vl==''){vl='1';setv('zoom',vl);}
+                    if(isNaN(parseInt(vl))==false)
+                    { 
+                    $('#zoom').val(vl).trigger('change');fixSize(1);
+                    }
+                    });
+                    </script>
+                        <div class="settings-stats-card">
+                            <div class="settings-stats-card__item">
+                                <span class="settings-stats-card__label">النقاط</span>
+                                <span class="ispoint settings-stats-card__value">0</span>
+                            </div>
+                            <div class="settings-stats-card__divider"></div>
+                            <div class="settings-stats-card__item">
+                                <span class="settings-stats-card__label">coin</span>
+                                <span class="iscoin settings-stats-card__value">0</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
 
+                <div class="settings-section settings-section--actions">
+                    <div class="settings-section__head">
+                        <div class="settings-section__title-wrap">
+                            <span class="settings-section__icon fa fa-bolt"></span>
+                            <div class="settings-section__meta">
+                                <div class="settings-section__title">Actions</div>
+                                <div class="settings-section__subtitle">إدارة الرصيد والصور والتنقل السريع</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="settings-card settings-card--actions">
+                        <label onclick="openCoinTopupModal();" class="settings-action-card settings-action-card--wallet">
+                            <span class="settings-action-card__icon fa fa-credit-card"></span>
+                            <span class="settings-action-card__text">شراء coin / طلب شحن</span>
+                        </label>
+                        <label id="tnbehseo" title="الإشعارات" onclick="$('.pnhead').text($(this).attr('title'));$('.dpnl').show();" data-toggle="tab" data-target="#notf" class="settings-action-card settings-action-card--secondary">
+                            <span class="settings-action-card__icon fa fa-bell"></span>
+                            <span class="settings-action-card__text">الإشعارات</span>
+                        </label>
+                        <label onclick=" sendpic();" class="settings-action-card settings-action-card--image">
+                            <img src="pic.png" class="fitimg spic settings-action-card__image" alt="">
+                            <span class="settings-action-card__text">تغيير الصورة الشخصية</span>
+                        </label>
+                        <label onclick=" sendpic2();" class="settings-action-card settings-action-card--image">
+                            <img src="pic.png" class="fitimg spic2 settings-action-card__image" alt="">
+                            <span class="settings-action-card__text">تغيير الصورة العامة للبروفايل</span>
+                        </label>
+                        <label onclick=" send('setpic',{pic: 'pic.png'});" class="settings-action-card settings-action-card--danger">
+                            <span class="settings-action-card__icon fa fa-user-times"></span>
+                            <span class="settings-action-card__text">حذف الصوره</span>
+                        </label>
+                        <label onclick=" pmsg();" class="settings-action-card settings-action-card--info">
+                            <span class="settings-action-card__icon fa fa-send"></span>
+                            <span class="settings-action-card__text">إرسال إعلان</span>
+                        </label>
+                        <label onclick=" if(myroom!=null){redit(myroom);}" class="settings-action-card settings-action-card--info redit">
+                            <span class="settings-action-card__icon fa fa-home"></span>
+                            <span class="settings-action-card__text">إداره الغرفه</span>
+                        </label>
+                        <label id="chngpass" onclick=" ChangePassword();" style="display:none" class="settings-action-card settings-action-card--danger">
+                            <span class="settings-action-card__icon fa fa-key"></span>
+                            <span class="settings-action-card__text">تغيير كلمة المرور</span>
+                        </label>
+                        <label onclick=" window.open('cp/token='+token,'_blank');" class="settings-action-card settings-action-card--danger cp">
+                            <span class="settings-action-card__icon fa fa-star"></span>
+                            <span class="settings-action-card__text">لوحه التحكم</span>
+                        </label>
+                        <label onclick=" logout();" class="settings-action-card settings-action-card--logout">
+                            <span class="settings-action-card__icon fa fa-sign-out"></span>
+                            <span class="settings-action-card__text">تسجيل خروج</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="settings-section settings-section--privacy">
+                    <div class="settings-section__head">
+                        <div class="settings-section__title-wrap">
+                            <span class="settings-section__icon fa fa-shield"></span>
+                            <div class="settings-section__meta">
+                                <div class="settings-section__title">Privacy</div>
+                                <div class="settings-section__subtitle">التحكم في الرسائل والمكالمات والتنبيهات</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="settings-card settings-card--actions">
+                        <label id="settingsDisablePrivateMessages" onclick="togglePrivateMessagesDisabled(this);" class="settings-action-card">
+                            <span class="settings-action-card__icon fa"></span>
+                            <span class="settings-action-card__text">تعطيل المحادثات الخاصه</span>
+                        </label>
+                        <label id="settingsDisablePrivateVoiceCalls" onclick="togglePrivateVoiceCallsDisabled(this);" class="settings-action-card">
+                            <span class="settings-action-card__icon fa"></span>
+                            <span class="settings-action-card__text">تعطيل المكالمات الصوتية الخاصة</span>
+                        </label>
+                        <label id="settingsDisablePrivateVideoCalls" onclick="togglePrivateVideoCallsDisabled(this);" class="settings-action-card">
+                            <span class="settings-action-card__icon fa"></span>
+                            <span class="settings-action-card__text">تعطيل مكالمة الفيديو الخاصة</span>
+                        </label>
+                        <label onclick=" if (nonot){nonot=false;$(this).find('span').removeClass('fa-check');}else{nonot=true;$(this).find('span').addClass('fa-check');} ;" class="settings-action-card bb4">
+                            <span class="settings-action-card__icon fa"></span>
+                            <span class="settings-action-card__text">تعطيل التنبيهات</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="settings-footer-brand">
+                    <a href="safari/index.html" target="_blank">سفاري هوست v 10.8.0</a>
                 </div>
             </div>
         </div>

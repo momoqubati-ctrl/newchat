@@ -1525,3 +1525,388 @@ a#remove::before,
     border-radius: 12px !important;
     border: 0 !important;
 }
+
+/* Premium settings redesign */
+#settings.settings-pane {
+    padding: 18px 14px 28px !important;
+    background: #f8fafc !important;
+}
+
+#settings .settings-profile-hero {
+    border-radius: 20px !important;
+    background: linear-gradient(135deg, #ffffff 0%, #f4f6fb 100%) !important;
+    box-shadow: 0 14px 34px rgba(15, 23, 42, 0.08) !important;
+    margin-bottom: 18px !important;
+}
+
+#settings .settings-profile-hero__main {
+    padding: 16px !important;
+    gap: 14px !important;
+}
+
+#settings .settings-profile-avatar {
+    width: 74px !important;
+    height: 74px !important;
+    min-width: 74px !important;
+    border-radius: 22px !important;
+}
+
+#settings .settings-profile-name {
+    font-size: 20px !important;
+    font-weight: 800 !important;
+    color: #111827 !important;
+}
+
+#settings .settings-profile-stats {
+    gap: 12px !important;
+}
+
+#settings .settings-profile-stat {
+    font-size: 14px !important;
+    color: #475569 !important;
+}
+
+#settings .settings-profile-stat .fa {
+    width: 24px !important;
+    height: 24px !important;
+    border-radius: 8px !important;
+}
+
+#settings .settings-profile-stat--points .fa {
+    background: linear-gradient(135deg, #7c3aed 0%, #4f46e5 100%) !important;
+    color: #fff !important;
+    font-size: 10px !important;
+}
+
+#settings .settings-profile-hero__menu {
+    flex: 0 0 92px !important;
+    background: rgba(79, 70, 229, 0.06) !important;
+    color: #475569 !important;
+    font-size: 24px !important;
+}
+
+#settings .settings-section {
+    margin-bottom: 18px !important;
+}
+
+#settings .settings-section__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+    padding: 0 2px;
+}
+
+#settings .settings-section__title-wrap {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+#settings .settings-section__icon {
+    width: 40px;
+    height: 40px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 14px;
+    background: linear-gradient(135deg, #4F46E5 0%, #7C3AED 100%);
+    color: #fff;
+    font-size: 16px !important;
+    box-shadow: 0 10px 20px rgba(79, 70, 229, 0.18);
+}
+
+#settings .settings-section__title {
+    color: #0f172a;
+    font-size: 18px;
+    font-weight: 800;
+    line-height: 1.1;
+}
+
+#settings .settings-section__subtitle {
+    color: #64748b;
+    font-size: 12px;
+    line-height: 1.4;
+    margin-top: 3px;
+}
+
+#settings .settings-card {
+    background: rgba(255, 255, 255, 0.98) !important;
+    border: 1px solid rgba(226, 232, 240, 0.9) !important;
+    border-radius: 16px !important;
+    box-shadow: 0 12px 30px rgba(15, 23, 42, 0.06) !important;
+    padding: 16px !important;
+}
+
+#settings .settings-card + .settings-card {
+    margin-top: 12px !important;
+}
+
+#settings .settings-card--profile,
+#settings .settings-card--preferences {
+    display: grid;
+    gap: 14px;
+}
+
+#settings .settings-card--colors {
+    display: grid;
+    gap: 16px;
+}
+
+#settings .settings-field-group,
+#settings .settings-select-wrap {
+    display: grid;
+    gap: 8px;
+}
+
+#settings .settings-label {
+    display: block !important;
+    color: #334155 !important;
+    font-size: 13px !important;
+    font-weight: 700 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: transparent !important;
+    border: 0 !important;
+}
+
+#settings .settings-input,
+#settings .settings-color-input,
+#settings .settings-select {
+    width: 100% !important;
+    min-height: 48px !important;
+    border: 1px solid rgba(226, 232, 240, 0.95) !important;
+    border-radius: 14px !important;
+    background: #f8fafc !important;
+    color: #0f172a !important;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.7) !important;
+    transition: border-color .18s ease, box-shadow .18s ease, background-color .18s ease !important;
+}
+
+#settings .settings-input {
+    padding: 0 14px !important;
+    text-align: right !important;
+}
+
+#settings .settings-color-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+}
+
+#settings .settings-color-item {
+    display: grid;
+    gap: 8px;
+}
+
+#settings .settings-color-input {
+    padding: 0 12px !important;
+    text-align: center !important;
+}
+
+#settings .settings-input:focus,
+#settings .settings-color-input:focus,
+#settings .settings-select:focus {
+    border-color: rgba(79, 70, 229, 0.5) !important;
+    background: #fff !important;
+    box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.10) !important;
+    outline: none !important;
+}
+
+#settings .settings-save-btn {
+    appearance: none !important;
+    border: 0 !important;
+    border-radius: 16px !important;
+    background: linear-gradient(135deg, #4F46E5 0%, #7C3AED 100%) !important;
+    color: #fff !important;
+    min-height: 52px !important;
+    font-size: 15px !important;
+    font-weight: 800 !important;
+    box-shadow: 0 16px 28px rgba(79, 70, 229, 0.20) !important;
+    transition: transform .18s ease, box-shadow .18s ease, filter .18s ease !important;
+}
+
+#settings .settings-save-btn:hover,
+#settings .settings-save-btn:focus {
+    transform: translateY(-1px) !important;
+    filter: brightness(1.03) !important;
+    box-shadow: 0 18px 32px rgba(79, 70, 229, 0.24) !important;
+}
+
+#settings .settings-select-shell {
+    position: relative;
+}
+
+#settings .settings-select {
+    appearance: none !important;
+    padding: 0 16px !important;
+    background: #f8fafc !important;
+    text-align: right !important;
+    color: #0f172a !important;
+}
+
+#settings .settings-select-arrow {
+    position: absolute;
+    left: 16px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #64748b;
+    pointer-events: none;
+}
+
+#settings .settings-stats-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 14px 16px;
+    border-radius: 16px;
+    background: linear-gradient(135deg, rgba(79, 70, 229, 0.06), rgba(124, 58, 237, 0.04));
+}
+
+#settings .settings-stats-card__item {
+    display: grid;
+    gap: 4px;
+    justify-items: center;
+    flex: 1 1 0;
+}
+
+#settings .settings-stats-card__label {
+    color: #64748b;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+#settings .settings-stats-card__value {
+    color: #0f172a;
+    font-size: 20px;
+    font-weight: 800;
+}
+
+#settings .settings-stats-card__divider {
+    width: 1px;
+    align-self: stretch;
+    background: rgba(148, 163, 184, 0.32);
+}
+
+#settings .settings-card--actions {
+    display: grid;
+    gap: 10px;
+}
+
+#settings #tnbehseo,
+#settings .settings-action-card {
+    margin: 0 !important;
+    width: 100% !important;
+    min-height: 60px !important;
+    padding: 12px 16px 12px 48px !important;
+    border: 1px solid rgba(226, 232, 240, 0.95) !important;
+    border-radius: 16px !important;
+    background: #fff !important;
+    box-shadow: none !important;
+    transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease, background-color .18s ease !important;
+}
+
+#settings #tnbehseo:hover,
+#settings #tnbehseo:focus,
+#settings .settings-action-card:hover,
+#settings .settings-action-card:focus {
+    transform: translateY(-1px) !important;
+    border-color: rgba(79, 70, 229, 0.18) !important;
+    box-shadow: 0 12px 24px rgba(15, 23, 42, 0.06) !important;
+}
+
+#settings #tnbehseo::after,
+#settings .settings-action-card::after {
+    left: 18px !important;
+    color: #c0c6d2 !important;
+}
+
+#settings .settings-action-card__icon,
+#settings .settings-action-card__image {
+    width: 42px !important;
+    height: 42px !important;
+    min-width: 42px !important;
+    border-radius: 14px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+}
+
+#settings .settings-action-card__icon {
+    background: linear-gradient(135deg, #4F46E5 0%, #7C3AED 100%) !important;
+    color: #fff !important;
+    font-size: 18px !important;
+    box-shadow: 0 10px 20px rgba(79, 70, 229, 0.16) !important;
+}
+
+#settings .settings-action-card__image {
+    object-fit: cover;
+    background: #eef2ff !important;
+}
+
+#settings .settings-action-card__text {
+    color: #0f172a !important;
+    font-size: 14px !important;
+    font-weight: 700 !important;
+    line-height: 1.5 !important;
+}
+
+#settings .settings-action-card--wallet .settings-action-card__icon {
+    background: linear-gradient(135deg, #4F46E5 0%, #3B82F6 100%) !important;
+}
+
+#settings .settings-action-card--secondary .settings-action-card__icon {
+    background: linear-gradient(135deg, #7C3AED 0%, #A855F7 100%) !important;
+}
+
+#settings .settings-action-card--info .settings-action-card__icon {
+    background: linear-gradient(135deg, #2563EB 0%, #4F46E5 100%) !important;
+}
+
+#settings .settings-action-card--danger .settings-action-card__icon,
+#settings .settings-action-card--logout .settings-action-card__icon {
+    background: linear-gradient(135deg, #EF4444 0%, #DC2626 100%) !important;
+}
+
+#settings .settings-footer-brand {
+    text-align: center;
+    padding: 8px 0 0;
+}
+
+#settings .settings-footer-brand a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: 10px 18px;
+    border-radius: 999px;
+    background: linear-gradient(135deg, #111827 0%, #334155 100%);
+    color: #fff !important;
+    text-decoration: none !important;
+    font-size: 13px;
+    font-weight: 700;
+    box-shadow: 0 12px 24px rgba(15, 23, 42, 0.12);
+}
+
+@media (max-width: 640px) {
+    #settings.settings-pane {
+        padding: 14px 10px 24px !important;
+    }
+
+    #settings .settings-profile-hero__menu {
+        flex-basis: 72px !important;
+    }
+
+    #settings .settings-color-grid {
+        grid-template-columns: 1fr;
+    }
+
+    #settings .settings-section__subtitle {
+        font-size: 11px;
+    }
+
+    #settings .settings-profile-name {
+        font-size: 18px !important;
+    }
+}
