@@ -1702,6 +1702,9 @@ a#remove::before,
 #settings .settings-color-input {
     padding: 0 12px !important;
     text-align: center !important;
+    font-weight: 800 !important;
+    letter-spacing: .02em !important;
+    background-image: none !important;
 }
 
 #settings .settings-input:focus,

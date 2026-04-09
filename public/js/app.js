@@ -7164,6 +7164,32 @@ function buildPresenceSelfSignature(u) {
         String(u.coin || 0)
     ].join("\u001f");
 }
+function getSettingsPreviewTextColor(hexColor) {
+    var raw = String(hexColor || "").trim().replace(/^#/, "");
+    if (raw.length === 3) {
+        raw = raw.replace(/(.)/g, "$1$1");
+    }
+    if (!/^[0-9a-fA-F]{6}$/.test(raw)) {
+        return "#0f172a";
+    }
+    var r = parseInt(raw.slice(0, 2), 16);
+    var g = parseInt(raw.slice(2, 4), 16);
+    var b = parseInt(raw.slice(4, 6), 16);
+    var luminance = ((0.299 * r) + (0.587 * g) + (0.114 * b)) / 255;
+    return luminance > 0.62 ? "#0f172a" : "#ffffff";
+}
+function setSettingsColorPreviewInput(selector, value, fallback) {
+    var safeValue = String(value || fallback || "").trim() || String(fallback || "#FFFFFF");
+    var textColor = getSettingsPreviewTextColor(safeValue);
+    $(selector)
+        .val(safeValue)
+        .css({
+            "background-color": safeValue,
+            "color": textColor,
+            "border-color": safeValue
+        })
+        .trigger("change");
+}
 function renderUserUiNow(id, uuu) {
     var u = uuu || getuser(id);
     if (u == null) {
@@ -7188,10 +7214,10 @@ function renderUserUiNow(id, uuu) {
         $(".settings-profile-name").text(gettext($("<div>" + (u.topic || "") + "</div>")) || "بدون اسم");
         $(".stopic").val(gettext($("<div>" + u.topic + "</div>")));
         $(".smsg").val(gettext($("<div>" + u.msg + "</div>")));
-        $(".scolor").val(u.ucol).css("background-color", u.ucol).trigger("change");
-        $(".mcolor").val(u.mcol || "#000").css("background-color", u.mcol || "#000");
-        $(".sbg").val(u.bg).css("background-color", u.bg);
-        $(".gcolor").val(u.gcol || "#FFFFFF").css("background-color", u.gcol || "#FFFFFF");
+        setSettingsColorPreviewInput(".scolor", u.ucol, "#7D7D7D");
+        setSettingsColorPreviewInput(".mcolor", u.mcol || "#050505", "#050505");
+        setSettingsColorPreviewInput(".sbg", u.bg, "#FFFFFF");
+        setSettingsColorPreviewInput(".gcolor", u.gcol || "#518577", "#518577");
         $(".yp").val(gettext($("<div>" + u.yp + "</div>")));
         $(".iscoin").text(formatCoinNumber(u.coin || 0));
     }
