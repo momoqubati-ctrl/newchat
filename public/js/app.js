@@ -11276,7 +11276,7 @@ function ensureAppLayoutLoaded() {
             return;
         }
         var script = document.createElement("script");
-        script.src = buildVersionedBundleSrc("/js/app-layout.js", "20260411-gift-overlay-step-combo-1");
+        script.src = buildVersionedBundleSrc("/js/app-layout.js", "20260411-gift-overlay-step-combo-2");
         script.async = true;
         script.defer = true;
         script.setAttribute("data-app-layout", "1");

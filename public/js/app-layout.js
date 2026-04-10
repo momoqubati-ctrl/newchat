@@ -1013,6 +1013,7 @@ var giftFxState = {
     root: null,
     hideTimer: null,
     stepTimer: null,
+    soundTs: 0,
     lastKey: "",
     lastTs: 0,
     comboCount: 0,
@@ -1041,7 +1042,9 @@ function ensureGiftFxRoot() {
             + '#gift-fx-overlay .gift-fx-img{width:42px;height:42px;border-radius:12px;object-fit:cover;background:#fff;}'
             + '#gift-fx-overlay .gift-fx-title{font-size:13px;font-weight:700;line-height:1.2;margin-bottom:2px;}'
             + '#gift-fx-overlay .gift-fx-sub{font-size:11px;opacity:.92;line-height:1.2;}'
-            + '#gift-fx-overlay .gift-fx-badge{margin-right:auto;display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:999px;background:rgba(255,215,120,.2);font-size:11px;border:1px solid rgba(255,215,120,.4);}';
+            + '#gift-fx-overlay .gift-fx-badge{margin-right:auto;display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:999px;background:rgba(255,215,120,.2);font-size:11px;border:1px solid rgba(255,215,120,.4);}'
+            + '@keyframes giftComboPulse{0%{transform:scale(1);}45%{transform:scale(1.16);}100%{transform:scale(1);}}'
+            + '#gift-fx-overlay .gift-fx-badge.pulse{animation:giftComboPulse .22s ease-out 1;}';
         $("head").append('<style id="gift-fx-style">' + css + "</style>");
     }
     var root = $("#gift-fx-overlay");
@@ -1052,7 +1055,7 @@ function ensureGiftFxRoot() {
     giftFxState.root = root;
     return root;
 }
-function renderGiftOverlayCard(payload, comboCount, comboCoin) {
+function renderGiftOverlayCard(payload, comboCount, comboCoin, pulseBadge) {
     var safePayload = payload || {};
     var qty = Math.max(1, parseInt(safePayload.quantity, 10) || 1);
     var coin = Math.max(0, parseInt(safePayload.coin, 10) || 0);
@@ -1081,16 +1084,32 @@ function renderGiftOverlayCard(payload, comboCount, comboCoin) {
         + '<div class="gift-fx-title">' + title + '</div>'
         + '<div class="gift-fx-sub">' + sub + "</div>"
         + "</div>"
-        + '<div class="gift-fx-badge">*' + Math.max(qty, comboCount || 1) + (showCoin > 0 ? (" - " + showCoin + " كوين") : "") + "</div>"
+        + '<div class="gift-fx-badge' + (pulseBadge ? " pulse" : "") + '">*' + Math.max(qty, comboCount || 1) + (showCoin > 0 ? (" - " + showCoin + " كوين") : "") + "</div>"
         + "</div>"
         + "</div>";
+}
+function playGiftStepSound() {
+    var now = Date.now();
+    if ((now - giftFxState.soundTs) < 130) {
+        return;
+    }
+    giftFxState.soundTs = now;
+    var audio = document.getElementById("audio");
+    if (!audio || typeof audio.play !== "function") {
+        return;
+    }
+    try {
+        audio.currentTime = 0;
+        audio.volume = Math.min(0.42, Math.max(0.18, parseFloat(audio.volume) || 0.32));
+        audio.play().catch(function () {});
+    } catch (e) {}
 }
 function renderGiftOverlayProgress(payload) {
     var targetCount = Math.max(1, parseInt(giftFxState.comboCount, 10) || 1);
     var targetCoin = Math.max(0, parseInt(giftFxState.comboCoin, 10) || 0);
     var shownCount = Math.max(1, parseInt(giftFxState.displayCount, 10) || 1);
     var shownCoin = Math.max(0, parseInt(giftFxState.displayCoin, 10) || 0);
-    showGiftOverlayCardNow(payload, shownCount, shownCoin);
+    showGiftOverlayCardNow(payload, shownCount, shownCoin, false);
     if (shownCount >= targetCount) {
         return;
     }
@@ -1105,16 +1124,17 @@ function renderGiftOverlayProgress(payload) {
         }
         giftFxState.displayCount += 1;
         giftFxState.displayCoin = targetCount > 0 ? Math.round((targetCoin * giftFxState.displayCount) / targetCount) : targetCoin;
-        showGiftOverlayCardNow(payload, giftFxState.displayCount, giftFxState.displayCoin);
+        showGiftOverlayCardNow(payload, giftFxState.displayCount, giftFxState.displayCoin, true);
+        playGiftStepSound();
         if (giftFxState.displayCount >= targetCount) {
             clearInterval(giftFxState.stepTimer);
             giftFxState.stepTimer = null;
         }
     }, 170);
 }
-function showGiftOverlayCardNow(payload, count, coin) {
+function showGiftOverlayCardNow(payload, count, coin, pulseBadge) {
     var root = ensureGiftFxRoot();
-    root.html(renderGiftOverlayCard(payload, count, coin));
+    root.html(renderGiftOverlayCard(payload, count, coin, pulseBadge === true));
     root.addClass("show");
 }
 function showGiftOverlay(payload) {
