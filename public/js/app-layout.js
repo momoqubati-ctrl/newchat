@@ -1013,15 +1013,23 @@ function confirmGiftToUser(user, file, coin) {
         return false;
     }
     var giftName = String(file || "").replace(/\.[a-z0-9]+$/i, "").replace(/[_-]+/g, " ").trim() || "هدية";
+    var senderDebitCoin = Math.max(1, parseInt(coin, 10) || 1);
+    var receiverCoin = Math.max(1, Math.floor((senderDebitCoin * 60) / 100));
+    var feeCoin = Math.max(0, senderDebitCoin - receiverCoin);
     var body = $('<div class="break light" style="min-width:300px;max-width:400px;"></div>');
     body.append('<div class="label label-warning" style="display:block;margin-bottom:10px;">تأكيد إرسال الهدية</div>');
     body.append('<div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;"></div>');
     body.children().last()
         .append('<img src="' + removegifpic(user.pic || "pic.png") + '" style="width:44px;height:44px;border-radius:50%;">')
-        .append('<div style="flex:1;"><div style="font-weight:bold;">' + buildGiftTargetDisplayName(user) + '</div><div style="color:#666;font-size:12px;">قيمة الهدية: ' + coin + ' كوين</div></div>');
+        .append('<div style="flex:1;"><div style="font-weight:bold;">' + buildGiftTargetDisplayName(user) + '</div><div style="color:#666;font-size:12px;">قيمة الهدية: ' + senderDebitCoin + ' كوين</div></div>');
     body.append('<div style="display:flex;align-items:center;gap:10px;padding:7px 8px;margin-bottom:10px;border:1px solid #eceff5;border-radius:10px;background:#f8fafc;">'
         + '<img src="gifts_git/' + String(file || "").replace(/"/g, "") + '" style="width:38px;height:38px;object-fit:cover;border-radius:10px;background:#fff;">'
         + '<div style="font-size:12px;color:#334155;">الهدية المختارة: <b>' + giftName + '</b></div>'
+        + '</div>');
+    body.append('<div style="margin-bottom:10px;padding:8px;border:1px dashed #d7dde8;border-radius:8px;background:#fff;">'
+        + '<div style="font-size:12px;color:#334155;">سيتم خصم: <b>' + senderDebitCoin + ' كوين</b></div>'
+        + '<div style="font-size:12px;color:#334155;">رسوم المنصة (40%): <b>' + feeCoin + ' كوين</b></div>'
+        + '<div style="font-size:12px;color:#0f766e;">سيصل للطرف الآخر: <b>' + receiverCoin + ' كوين</b></div>'
         + '</div>');
     body.append('<div style="margin-bottom:12px;color:#444;">هل تريد إرسال هدية <b>' + giftName + '</b> إلى هذا العضو؟</div>');
     var actions = $('<div style="display:flex;gap:8px;justify-content:flex-end;"></div>');

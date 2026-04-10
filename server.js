@@ -140,6 +140,7 @@ const SITE_MASTER_WALLET_SITE_ID = 1;
 const GIFT_RATE_LIMIT_WINDOW_MS = 15 * 1000;
 const GIFT_RATE_LIMIT_MAX = 6;
 const GIFT_IDEMPOTENCY_TTL_MS = 60 * 1000;
+const GIFT_PLATFORM_FEE_PERCENT = 40;
 const GiftRateBuckets = new Map();
 const GiftIdempotencyStore = new Map();
 const SITE_RUNTIME_SHARED_ID = "site:1";
@@ -9290,6 +9291,9 @@ function transferGiftCoinsAtomic(senderInfo, receiverInfo, selectedGift, giftCoi
     const safeGiftCoin = Math.max(1, parseInt(giftCoin, 10) || 1);
     const safeQuantity = Math.max(1, parseInt(quantity, 10) || 1);
     const totalGiftCoin = safeGiftCoin * safeQuantity;
+    const receiverSharePercent = Math.max(0, 100 - GIFT_PLATFORM_FEE_PERCENT);
+    const receiverGiftCoin = Math.max(1, Math.floor((totalGiftCoin * receiverSharePercent) / 100));
+    const platformFeeCoin = Math.max(0, totalGiftCoin - receiverGiftCoin);
     const txid = makeCoinTxId("gift");
     return db.transaction(async (tx) => {
         const senderRow = await tx.get("SELECT idreg,uid,topic,username,coins FROM users WHERE idreg = ? FOR UPDATE", [senderIdreg]);
@@ -9305,7 +9309,7 @@ function transferGiftCoinsAtomic(senderInfo, receiverInfo, selectedGift, giftCoi
         }
         const receiverBefore = Math.max(0, parseInt(receiverRow.coins, 10) || 0);
         const senderAfter = senderBefore - totalGiftCoin;
-        const receiverAfter = receiverBefore + totalGiftCoin;
+        const receiverAfter = receiverBefore + receiverGiftCoin;
 
         await tx.run("UPDATE users SET coins = ? WHERE idreg = ?", [senderAfter, senderIdreg]);
         await tx.run("UPDATE users SET coins = ? WHERE idreg = ?", [receiverAfter, receiverIdreg]);
@@ -9339,11 +9343,11 @@ function transferGiftCoinsAtomic(senderInfo, receiverInfo, selectedGift, giftCoi
             user_idreg: receiverIdreg,
             counterparty_uid: actorUid,
             counterparty_idreg: senderIdreg,
-            amount: totalGiftCoin,
+            amount: receiverGiftCoin,
             before_balance: receiverBefore,
             after_balance: receiverAfter,
             gift_file: selectedGift || "",
-            note: "gift from #" + senderIdreg + " qty=" + safeQuantity + (requestMeta && requestMeta.requestId ? (" rid=" + requestMeta.requestId) : ""),
+            note: "gift from #" + senderIdreg + " qty=" + safeQuantity + " recv=" + receiverGiftCoin + " fee=" + platformFeeCoin + (requestMeta && requestMeta.requestId ? (" rid=" + requestMeta.requestId) : ""),
             ip: (requestMeta && requestMeta.ip) || "",
             created_at: now
         }, tx);
@@ -9356,7 +9360,7 @@ function transferGiftCoinsAtomic(senderInfo, receiverInfo, selectedGift, giftCoi
             from_idreg: senderIdreg,
             from_topic: actorTopic,
             gift_file: selectedGift || "",
-            coin: totalGiftCoin,
+            coin: receiverGiftCoin,
             note: "",
             is_read: 0,
             created_at: now,
@@ -9369,6 +9373,8 @@ function transferGiftCoinsAtomic(senderInfo, receiverInfo, selectedGift, giftCoi
             receiverAfter: receiverAfter,
             quantity: safeQuantity,
             totalGiftCoin: totalGiftCoin,
+            receiverGiftCoin: receiverGiftCoin,
+            platformFeeCoin: platformFeeCoin,
             senderUid: String(senderRow.uid || senderInfo.uid || ""),
             receiverUid: String(receiverRow.uid || receiverInfo.uid || "")
         };
@@ -22708,6 +22714,8 @@ io.on("connection", function (socket) {
                                 const receiverAfter = Math.max(0, parseInt(resultTx.receiverAfter, 10) || 0);
                                 const quantityLabel = Math.max(1, parseInt(resultTx.quantity, 10) || 1);
                                 const totalCoinLabel = Math.max(1, parseInt(resultTx.totalGiftCoin, 10) || giftCoin);
+                                const receiverCoinLabel = Math.max(1, parseInt(resultTx.receiverGiftCoin, 10) || 1);
+                                const feeCoinLabel = Math.max(0, parseInt(resultTx.platformFeeCoin, 10) || 0);
                                 const giftMeta = getGiftMetaByFile(selectedGift);
                                 const giftDisplayName = String(giftMeta && giftMeta.name || "").trim() || "الهدية";
 
@@ -22758,8 +22766,8 @@ io.on("connection", function (socket) {
                                 const successMessage = {
                                     topic: "",
                                     msg: quantityLabel > 1
-                                        ? ("تم إرسال " + quantityLabel + "x " + giftDisplayName + " بنجاح بقيمة " + totalCoinLabel + " كوين")
-                                        : ("تم إرسال " + giftDisplayName + " بنجاح"),
+                                        ? ("تم إرسال " + quantityLabel + "x " + giftDisplayName + " بنجاح. تم خصم " + totalCoinLabel + " كوين، وسيصل " + receiverCoinLabel + " كوين للطرف الآخر (رسوم " + feeCoinLabel + " كوين).")
+                                        : ("تم إرسال " + giftDisplayName + " بنجاح. تم خصم " + totalCoinLabel + " كوين، وسيصل " + receiverCoinLabel + " كوين للطرف الآخر (رسوم " + feeCoinLabel + " كوين)."),
                                     user: "",
                                     force: 1
                                 };
@@ -22769,8 +22777,8 @@ io.on("connection", function (socket) {
                                 emitDirectMsg(targetSocketId, "not", {
                                     topic: "",
                                     msg: quantityLabel > 1
-                                        ? ("تم إرسال لك " + quantityLabel + "x " + giftDisplayName + " من " + (sender.topic || "مستخدم") + " " + "<img src=" + "/gifts_git/" + selectedGift + ">")
-                                        : ("تم إرسال لك هدية من " + (sender.topic || "مستخدم") + " " + "<img src=" + "/gifts_git/" + selectedGift + ">"),
+                                        ? ("تم إرسال لك " + quantityLabel + "x " + giftDisplayName + " من " + (sender.topic || "مستخدم") + " ووصل إلى رصيدك " + receiverCoinLabel + " كوين " + "<img src=" + "/gifts_git/" + selectedGift + ">")
+                                        : ("تم إرسال لك هدية من " + (sender.topic || "مستخدم") + " ووصل إلى رصيدك " + receiverCoinLabel + " كوين " + "<img src=" + "/gifts_git/" + selectedGift + ">"),
                                     user: socket.id,
                                     force: 1,
                                 });
