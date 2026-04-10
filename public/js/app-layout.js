@@ -930,12 +930,28 @@ function pickedgift(e) {
     $(".giftbox,.giftbc").popover("hide").blur();
     pickGiftTarget(file, coin);
 }
+function isRegisteredGiftTarget(user) {
+    if (!user) {
+        return false;
+    }
+    var loginType = String(user.islogin || "").trim();
+    if (loginType === "بوت" || loginType === "زائر") {
+        return false;
+    }
+    if (loginType === "عضو") {
+        return true;
+    }
+    if (user.uid || user.idreg || user.loginG) {
+        return true;
+    }
+    return false;
+}
 function getOnlineGiftTargets() {
     return $.grep(users || [], function (u) {
         if (!u) return false;
         if (!u.id || u.id == myid) return false;
         if (u.s || u.offline) return false;
-        if ((u.islogin || "") !== "عضو") return false;
+        if (!isRegisteredGiftTarget(u)) return false;
         return true;
     });
 }
