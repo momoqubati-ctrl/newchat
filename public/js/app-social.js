@@ -632,6 +632,34 @@ buildGiftMiniPopoverContent = function (mode, targetId, targetBox) {
     return html;
 };
 
+buildGiftMiniCardsHtml = function (mode, targetId, targetBox, activeCategory) {
+    var html = "";
+    $.each(giftsGit || [], function (i, g) {
+        if (!g || !g.file) return;
+        var category = getGiftMiniCategory(g);
+        if (activeCategory && category !== activeCategory) return;
+        var coin = Math.max(1, parseInt(g.coin, 10) || 1);
+        var name = getGiftMiniName(g, i);
+        html += '<button type="button" class="gift-mini-card"'
+            + ' style="border:1px solid #d9e2f1;background:#fff;border-radius:12px;padding:5px 3px 6px;text-align:center;box-shadow:0 4px 12px rgba(15,23,42,.05);"'
+            + ' data-file="' + giftMiniEscapeHtml(g.file) + '"'
+            + ' data-coin="' + coin + '"'
+            + ' data-target="' + giftMiniEscapeHtml(targetBox || "") + '"'
+            + ' onmousedown="' + buildGiftMiniAction(mode, targetId, g.file, coin) + '">';
+        html += '<img style="width:42px;height:42px;object-fit:cover;border-radius:12px;background:#eef2f7;" src="gifts_git/' + giftMiniEscapeHtml(g.file) + '" alt="' + giftMiniEscapeHtml(name) + '">';
+        html += '<div style="margin-top:4px;color:#111827;font-size:11px;line-height:1.15;min-height:24px;word-break:break-word;">' + giftMiniEscapeHtml(name) + '</div>';
+        html += '<div style="margin-top:4px;display:inline-flex;align-items:center;gap:2px;padding:2px 5px;border-radius:999px;background:linear-gradient(135deg,#fff6d8,#ffe89a);color:#8a5a00;font-size:9px;line-height:1;box-shadow:inset 0 0 0 1px rgba(214,167,34,.25);">'
+            + '<img src="imgs/gold.png" alt="" style="width:16px;height:16px;object-fit:contain;">'
+            + '<span>' + coin + ' كوين</span>'
+            + '</div>';
+        html += '</button>';
+    });
+    if (!html) {
+        html = "<div style='grid-column:1/-1;text-align:center;color:#6b7280;padding:10px 4px;'>لا توجد هدايا في هذا القسم</div>";
+    }
+    return html;
+};
+
 try {
     if (typeof initGiftPopovers === "function") {
         initGiftPopovers();
