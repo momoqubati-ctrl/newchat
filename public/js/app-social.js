@@ -571,6 +571,67 @@ wallGiftPop = function (trigger, targetLid, fallbackId, ev) {
     return false;
 };
 
+buildGiftMiniCardsHtml = function (mode, targetId, targetBox, activeCategory) {
+    var html = "";
+    $.each(giftsGit || [], function (i, g) {
+        if (!g || !g.file) return;
+        var category = getGiftMiniCategory(g);
+        if (activeCategory && category !== activeCategory) return;
+        var coin = Math.max(1, parseInt(g.coin, 10) || 1);
+        var name = getGiftMiniName(g, i);
+        html += '<button type="button" class="gift-mini-card"'
+            + ' style="border:1px solid #d9e2f1;background:#fff;border-radius:14px;padding:6px 4px 8px;text-align:center;box-shadow:0 6px 16px rgba(15,23,42,.05);"'
+            + ' data-file="' + giftMiniEscapeHtml(g.file) + '"'
+            + ' data-coin="' + coin + '"'
+            + ' data-target="' + giftMiniEscapeHtml(targetBox || "") + '"'
+            + ' onmousedown="' + buildGiftMiniAction(mode, targetId, g.file, coin) + '">';
+        html += '<img style="width:52px;height:52px;object-fit:cover;border-radius:14px;background:#eef2f7;" src="gifts_git/' + giftMiniEscapeHtml(g.file) + '" alt="' + giftMiniEscapeHtml(name) + '">';
+        html += '<div style="margin-top:5px;color:#111827;font-size:12px;line-height:1.2;min-height:29px;word-break:break-word;">' + giftMiniEscapeHtml(name) + '</div>';
+        html += '<div style="margin-top:6px;display:inline-flex;align-items:center;gap:4px;padding:4px 8px;border-radius:999px;background:linear-gradient(135deg,#fff6d8,#ffe89a);color:#8a5a00;font-size:12px;box-shadow:inset 0 0 0 1px rgba(214,167,34,.25);">'
+            + '<img src="imgs/gold.png" alt="" style="width:14px;height:14px;object-fit:contain;">'
+            + '<span>' + coin + ' كوين</span>'
+            + '</div>';
+        html += '</button>';
+    });
+    if (!html) {
+        html = "<div style='grid-column:1/-1;text-align:center;color:#6b7280;padding:10px 4px;'>لا توجد هدايا في هذا القسم</div>";
+    }
+    return html;
+};
+
+giftPopoverSwitchTab = function (btn, mode, targetId, targetBox, category) {
+    var shell = $(btn).closest(".gift-mini-pop");
+    if (!shell.length) return false;
+    shell.find(".gift-mini-tab").css({ background: "transparent", color: "#1d78f2" }).removeClass("is-active");
+    $(btn).css({ background: "#1d78f2", color: "#fff" }).addClass("is-active");
+    shell.find(".gift-mini-grid").html(buildGiftMiniCardsHtml(mode, targetId, targetBox, category));
+    return false;
+};
+
+buildGiftMiniPopoverContent = function (mode, targetId, targetBox) {
+    var me = getuser(myid) || {};
+    var myCoin = Math.max(0, parseInt(me.coin, 10) || 0);
+    var categories = getGiftMiniCategories();
+    var activeCategory = categories.length ? categories[0] : "";
+    var html = '<div class="gift-mini-pop break corner" style="width:320px;max-width:320px;">';
+    html += '<div style="display:block;margin-bottom:8px;padding:7px 10px;border-radius:999px;background:#eef4ff;color:#1d4ed8;text-align:center;">رصيدك: ' + formatCoinNumber(myCoin) + ' كوين</div>';
+    if (categories.length) {
+        html += '<div class="gift-mini-tabs" style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:10px;padding:4px;border:1px solid #1d78f2;border-radius:10px;background:#fff;">';
+        $.each(categories, function (i, category) {
+            var active = i === 0;
+            html += '<button type="button" class="gift-mini-tab' + (active ? ' is-active' : '') + '"'
+                + ' style="border:0;padding:7px 10px;border-radius:8px;background:' + (active ? '#1d78f2' : 'transparent') + ';color:' + (active ? '#fff' : '#1d78f2') + ';font-size:13px;white-space:nowrap;"'
+                + ' onmousedown="return giftPopoverSwitchTab(this,\'' + giftMiniJsString(mode) + '\',\'' + giftMiniJsString(targetId || "") + '\',\'' + giftMiniJsString(targetBox || "") + '\',\'' + giftMiniJsString(category) + '\');">'
+                + giftMiniEscapeHtml(category) + '</button>';
+        });
+        html += '</div>';
+    }
+    html += '<div class="gift-mini-grid" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;max-height:250px;overflow-y:auto;padding-left:2px;">';
+    html += buildGiftMiniCardsHtml(mode, targetId, targetBox, activeCategory);
+    html += '</div></div>';
+    return html;
+};
+
 try {
     if (typeof initGiftPopovers === "function") {
         initGiftPopovers();
