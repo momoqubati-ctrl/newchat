@@ -354,6 +354,12 @@ function getGiftMiniCategory(gift) {
 }
 function getGiftMiniCategories() {
     var categories = [];
+    $.each(giftCategories || [], function (_, category) {
+        var safeCategory = $.trim(String(category || ""));
+        if (safeCategory && $.inArray(safeCategory, categories) === -1) {
+            categories.push(safeCategory);
+        }
+    });
     $.each(giftsGit || [], function (i, g) {
         if (!g || !g.file) return;
         var category = getGiftMiniCategory(g);
@@ -409,11 +415,11 @@ function buildGiftMiniPopoverContent(mode, targetId, targetBox) {
     var html = '<div class="gift-mini-pop break corner" style="width:320px;max-width:320px;">';
     html += '<div style="display:block;margin-bottom:8px;padding:7px 10px;border-radius:999px;background:#eef4ff;color:#1d4ed8;text-align:center;">رصيدك: ' + formatCoinNumber(myCoin) + ' كوين</div>';
     if (categories.length) {
-        html += '<div class="gift-mini-tabs" style="display:grid;grid-template-columns:repeat(' + categories.length + ',minmax(0,1fr));margin-bottom:10px;border:1px solid #1d78f2;border-radius:10px;overflow:hidden;background:#fff;">';
+        html += '<div class="gift-mini-tabs" style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:10px;padding:4px;border:1px solid #1d78f2;border-radius:10px;background:#fff;">';
         $.each(categories, function (i, category) {
             var active = i === 0;
             html += '<button type="button" class="gift-mini-tab' + (active ? ' is-active' : '') + '"'
-                + ' style="border:0;' + (i ? 'border-right:1px solid #1d78f2;' : '') + 'padding:8px 6px;background:' + (active ? '#1d78f2' : 'transparent') + ';color:' + (active ? '#fff' : '#1d78f2') + ';font-size:13px;"'
+                + ' style="border:0;padding:7px 10px;border-radius:8px;background:' + (active ? '#1d78f2' : 'transparent') + ';color:' + (active ? '#fff' : '#1d78f2') + ';font-size:13px;white-space:nowrap;"'
                 + ' onclick="return giftPopoverSwitchTab(this,\'' + giftMiniJsString(mode) + '\',\'' + giftMiniJsString(targetId || "") + '\',\'' + giftMiniJsString(targetBox || "") + '\',\'' + giftMiniJsString(category) + '\');">'
                 + giftMiniEscapeHtml(category) + '</button>';
         });

@@ -12811,7 +12811,7 @@ app.get("/cp/cp.nd", function (req, res) {
                     rebuildGiftsGitIndex();
                     SettingRepo.updateGiftsGit({ gifts_git: JSON.stringify(GiftsGit), id: 1 });
                     SettingRepo.updateGiftCategories({ gift_categories: JSON.stringify(GiftCategories), id: 1 });
-                    io.emit("msg", { cmd: "gifts_git", data: GiftsGit });
+                    io.emit("msg", { cmd: "gifts_git", data: { gifts: GiftsGit, categories: GiftCategories } });
                     savestate({ state: "إضافة هدية git", topic: data.topic, topic1: data.username, room: "", ip: data.ip, time: new Date().getTime() });
                     res.end(JSON.stringify({ err: false, msg: giftItem }));
                 } else if (req.query.cmd == "gift_git_del") {
@@ -12835,7 +12835,7 @@ app.get("/cp/cp.nd", function (req, res) {
                     } catch (e) {}
                     SettingRepo.updateGiftsGit({ gifts_git: JSON.stringify(GiftsGit), id: 1 });
                     SettingRepo.updateGiftCategories({ gift_categories: JSON.stringify(GiftCategories), id: 1 });
-                    io.emit("msg", { cmd: "gifts_git", data: GiftsGit });
+                    io.emit("msg", { cmd: "gifts_git", data: { gifts: GiftsGit, categories: GiftCategories } });
                     savestate({ state: "حذف هدية git", topic: data.topic, topic1: data.username, room: "", ip: data.ip, time: new Date().getTime() });
                     res.end(JSON.stringify({ err: false, msg: removed }));
                 } else if (req.query.cmd == "gift_git_coin" || req.query.cmd == "gift_git_update") {
@@ -12862,7 +12862,7 @@ app.get("/cp/cp.nd", function (req, res) {
                     rebuildGiftsGitIndex();
                     SettingRepo.updateGiftsGit({ gifts_git: JSON.stringify(GiftsGit), id: 1 });
                     SettingRepo.updateGiftCategories({ gift_categories: JSON.stringify(GiftCategories), id: 1 });
-                    io.emit("msg", { cmd: "gifts_git", data: GiftsGit });
+                    io.emit("msg", { cmd: "gifts_git", data: { gifts: GiftsGit, categories: GiftCategories } });
                     savestate({
                         state: req.query.cmd == "gift_git_update" ? "تعديل بيانات هدية git" : "تعديل coin هدية git",
                         topic: data.topic,
@@ -16361,7 +16361,7 @@ io.on("connection", function (socket) {
             socket.emit("msg", { cmd: "sicos", data: sicos });
             socket.emit("msg", { cmd: "emos", data: emos });
             socket.emit("msg", { cmd: "dro3", data: dro3s });
-            socket.emit("msg", { cmd: "gifts_git", data: GiftsGit });
+            socket.emit("msg", { cmd: "gifts_git", data: { gifts: GiftsGit, categories: GiftCategories } });
             socket.emit("msg", { cmd: "them", data: them3 });
             socket.emit("msg", { cmd: "cover", data: cover3 });
             // socket.emit("msg", { cmd:'ops',data:{topic:data.topic,pic:data.pic,lid:data.lid}});

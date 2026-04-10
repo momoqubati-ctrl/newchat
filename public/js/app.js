@@ -36,6 +36,7 @@
     sico = [],
     dro3 = [],
     giftsGit = [],
+    giftCategories = [],
     them = [],
     cover = [],
     roomBadgesCatalog = [],

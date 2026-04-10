@@ -191,7 +191,8 @@ function ondata(cmd, data) {
                 dro3 = data;
                 break;
             case "gifts_git":
-                giftsGit = $.isArray(data) ? data : [];
+                giftsGit = $.isArray(data) ? data : ($.isArray(data && data.gifts) ? data.gifts : []);
+                giftCategories = $.isArray(data && data.categories) ? data.categories : [];
                 if (typeof resetEmoRenderCache === "function") {
                     resetEmoRenderCache();
                 }
