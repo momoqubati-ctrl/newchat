@@ -982,6 +982,32 @@ function buildGiftTargetDisplayName(user) {
     }
     return user.topic || user.username || (user.idreg ? ("#" + user.idreg) : "") || "عضو";
 }
+function showGiftPopup(title, body) {
+    if (typeof window.__appRealNewPop === "function") {
+        return window.__appRealNewPop(title, body);
+    }
+    if (typeof window.newpop === "function") {
+        return window.newpop(title, body);
+    }
+    if (typeof ensureAppUiLoaded === "function") {
+        ensureAppUiLoaded().then(function () {
+            if (typeof window.__appRealNewPop === "function") {
+                window.__appRealNewPop(title, body);
+                return;
+            }
+            if (typeof window.newpop === "function") {
+                window.newpop(title, body);
+                return;
+            }
+            ondata("not", { force: true, msg: "تعذر فتح نافذة الاختيار، حاول مرة أخرى" });
+        }).catch(function () {
+            ondata("not", { force: true, msg: "تعذر فتح نافذة الاختيار، حاول مرة أخرى" });
+        });
+        return null;
+    }
+    ondata("not", { force: true, msg: "تعذر فتح نافذة الاختيار، حاول مرة أخرى" });
+    return null;
+}
 function confirmGiftToUser(user, file, coin) {
     if (!user || !user.id || !file) {
         return false;
@@ -1006,7 +1032,7 @@ function confirmGiftToUser(user, file, coin) {
     });
     actions.append(cancelBtn).append(okBtn);
     body.append(actions);
-    newpop("تأكيد الهدية", body);
+    showGiftPopup("تأكيد الهدية", body);
     return false;
 }
 function pickGiftTarget(file, coin) {
@@ -1028,7 +1054,7 @@ function pickGiftTarget(file, coin) {
         });
         body.append(row);
     });
-    newpop("إرسال هدية", body);
+    showGiftPopup("إرسال هدية", body);
 }
 function setRoomMicsVisibility(show) {
     var room = $("#room");
