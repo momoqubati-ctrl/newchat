@@ -580,15 +580,15 @@ buildGiftMiniCardsHtml = function (mode, targetId, targetBox, activeCategory) {
         var coin = Math.max(1, parseInt(g.coin, 10) || 1);
         var name = getGiftMiniName(g, i);
         html += '<button type="button" class="gift-mini-card"'
-            + ' style="border:1px solid #d9e2f1;background:#fff;border-radius:14px;padding:6px 4px 8px;text-align:center;box-shadow:0 6px 16px rgba(15,23,42,.05);"'
+            + ' style="border:1px solid #d9e2f1;background:#fff;border-radius:12px;padding:5px 3px 6px;text-align:center;box-shadow:0 4px 12px rgba(15,23,42,.05);"'
             + ' data-file="' + giftMiniEscapeHtml(g.file) + '"'
             + ' data-coin="' + coin + '"'
             + ' data-target="' + giftMiniEscapeHtml(targetBox || "") + '"'
             + ' onmousedown="' + buildGiftMiniAction(mode, targetId, g.file, coin) + '">';
-        html += '<img style="width:52px;height:52px;object-fit:cover;border-radius:14px;background:#eef2f7;" src="gifts_git/' + giftMiniEscapeHtml(g.file) + '" alt="' + giftMiniEscapeHtml(name) + '">';
-        html += '<div style="margin-top:5px;color:#111827;font-size:12px;line-height:1.2;min-height:29px;word-break:break-word;">' + giftMiniEscapeHtml(name) + '</div>';
-        html += '<div style="margin-top:6px;display:inline-flex;align-items:center;gap:4px;padding:4px 8px;border-radius:999px;background:linear-gradient(135deg,#fff6d8,#ffe89a);color:#8a5a00;font-size:12px;box-shadow:inset 0 0 0 1px rgba(214,167,34,.25);">'
-            + '<img src="imgs/gold.png" alt="" style="width:14px;height:14px;object-fit:contain;">'
+        html += '<img style="width:42px;height:42px;object-fit:cover;border-radius:12px;background:#eef2f7;" src="gifts_git/' + giftMiniEscapeHtml(g.file) + '" alt="' + giftMiniEscapeHtml(name) + '">';
+        html += '<div style="margin-top:4px;color:#111827;font-size:11px;line-height:1.15;min-height:24px;word-break:break-word;">' + giftMiniEscapeHtml(name) + '</div>';
+        html += '<div style="margin-top:5px;display:inline-flex;align-items:center;gap:3px;padding:3px 6px;border-radius:999px;background:linear-gradient(135deg,#fff6d8,#ffe89a);color:#8a5a00;font-size:11px;box-shadow:inset 0 0 0 1px rgba(214,167,34,.25);">'
+            + '<img src="imgs/gold.png" alt="" style="width:12px;height:12px;object-fit:contain;">'
             + '<span>' + coin + ' كوين</span>'
             + '</div>';
         html += '</button>';
@@ -626,7 +626,7 @@ buildGiftMiniPopoverContent = function (mode, targetId, targetBox) {
         });
         html += '</div>';
     }
-    html += '<div class="gift-mini-grid" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;max-height:250px;overflow-y:auto;padding-left:2px;">';
+    html += '<div class="gift-mini-grid" style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;max-height:250px;overflow-y:auto;padding-left:2px;">';
     html += buildGiftMiniCardsHtml(mode, targetId, targetBox, activeCategory);
     html += '</div></div>';
     return html;
