@@ -11598,7 +11598,7 @@ function ensureAppSocialLoaded() {
             return;
         }
         var script = document.createElement("script");
-        script.src = "/js/app-social.js?z1";
+        script.src = "/js/app-social.js?z2";
         script.async = true;
         script.defer = true;
         script.setAttribute("data-app-social", "1");
