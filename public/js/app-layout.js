@@ -1023,14 +1023,17 @@ function ensureGiftFxRoot() {
     }
     if (!$("#gift-fx-style").length) {
         var css = ''
-            + '@keyframes giftRoyalIn{0%{opacity:0;transform:translateX(-50%) translateY(-26px) scale(.94);}65%{opacity:1;transform:translateX(-50%) translateY(2px) scale(1.02);}100%{opacity:1;transform:translateX(-50%) translateY(0) scale(1);}}'
-            + '#gift-fx-overlay{position:fixed;left:50%;top:12%;transform:translateX(-50%);z-index:99999;min-width:250px;max-width:430px;pointer-events:none;opacity:0;}'
-            + '#gift-fx-overlay.show{opacity:1;animation:giftRoyalIn .45s cubic-bezier(.2,.9,.22,1);}'
+            + '@keyframes giftRoyalIn{0%{opacity:0;transform:translateX(70px) scale(.96);}70%{opacity:1;transform:translateX(-4px) scale(1.01);}100%{opacity:1;transform:translateX(0) scale(1);}}'
+            + '@keyframes giftRoyalShine{0%{transform:translateX(-120%);}100%{transform:translateX(160%);}}'
+            + '#gift-fx-overlay{position:fixed;right:16px;top:12%;z-index:99999;min-width:250px;max-width:430px;pointer-events:none;opacity:0;}'
+            + '#gift-fx-overlay.show{opacity:1;animation:giftRoyalIn .48s cubic-bezier(.2,.9,.22,1);}'
             + '#gift-fx-overlay .gift-fx-card{padding:10px 12px;border-radius:16px;background:linear-gradient(130deg,rgba(13,35,82,.96),rgba(71,25,132,.95));box-shadow:0 14px 32px rgba(15,23,42,.42),inset 0 0 0 1px rgba(255,255,255,.16);border:1px solid rgba(255,230,170,.35);color:#fff;}'
             + '#gift-fx-overlay .gift-fx-member{display:flex;align-items:center;gap:7px;margin-bottom:8px;padding-bottom:7px;border-bottom:1px solid rgba(255,255,255,.15);}'
             + '#gift-fx-overlay .gift-fx-avatar{width:30px;height:30px;border-radius:50%;object-fit:cover;border:1px solid rgba(255,255,255,.55);background:#fff;}'
             + '#gift-fx-overlay .gift-fx-name{font-size:12px;font-weight:700;max-width:165px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}'
-            + '#gift-fx-overlay .gift-fx-crown{margin-right:auto;font-size:10px;padding:2px 7px;border-radius:999px;background:linear-gradient(135deg,#ffe8a8,#f6c548);color:#6d4800;border:1px solid rgba(109,72,0,.25);}'
+            + '#gift-fx-overlay .gift-fx-royal-dot{margin-right:auto;width:11px;height:11px;border-radius:50%;background:radial-gradient(circle at 30% 30%,#fff7cf,#f4c24f);box-shadow:0 0 12px rgba(255,218,120,.85),0 0 2px rgba(255,255,255,.8);}'
+            + '#gift-fx-overlay .gift-fx-card::after{content:\"\";position:absolute;top:0;left:0;width:38%;height:100%;background:linear-gradient(100deg,rgba(255,255,255,0),rgba(255,255,255,.24),rgba(255,255,255,0));animation:giftRoyalShine 1.3s ease-out 1;}'
+            + '#gift-fx-overlay .gift-fx-card{position:relative;overflow:hidden;}'
             + '#gift-fx-overlay .gift-fx-body{display:flex;align-items:center;gap:9px;}'
             + '#gift-fx-overlay .gift-fx-img{width:42px;height:42px;border-radius:12px;object-fit:cover;background:#fff;}'
             + '#gift-fx-overlay .gift-fx-title{font-size:13px;font-weight:700;line-height:1.2;margin-bottom:2px;}'
@@ -1067,7 +1070,7 @@ function renderGiftOverlayCard(payload, comboCount, comboCoin) {
         + '<div class="gift-fx-member">'
         + avatarHtml
         + '<div class="gift-fx-name">' + memberName + '</div>'
-        + '<div class="gift-fx-crown">دخول ملكي</div>'
+        + '<div class="gift-fx-royal-dot"></div>'
         + "</div>"
         + '<div class="gift-fx-body">'
         + imgHtml
