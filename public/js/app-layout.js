@@ -1105,7 +1105,7 @@ function showGiftOverlay(payload) {
     }
     giftFxState.hideTimer = setTimeout(function () {
         root.removeClass("show");
-    }, 1900);
+    }, 4200);
 }
 function parseGiftNoticePayload(data) {
     var msg = String(data && data.msg || "");
