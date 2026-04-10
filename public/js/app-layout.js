@@ -939,11 +939,19 @@ function isRegisteredGiftTarget(user) {
     if (!user) {
         return false;
     }
-    var loginType = String(user.islogin || "").trim();
-    if (loginType === "بوت" || loginType === "زائر") {
+    var loginRaw = String(user.islogin || "").trim();
+    var loginType = loginRaw.toLowerCase();
+    if (loginType.indexOf("bot") !== -1 || loginType.indexOf("guest") !== -1) {
         return false;
     }
-    if (loginType === "عضو") {
+    if (loginRaw === "بوت" || loginRaw === "زائر") {
+        return false;
+    }
+    var userType = parseInt(user.type, 10);
+    if (isFinite(userType) && userType === 0) {
+        return false;
+    }
+    if (isFinite(userType) && userType > 0) {
         return true;
     }
     if (user.uid || user.idreg || user.loginG) {
@@ -952,10 +960,18 @@ function isRegisteredGiftTarget(user) {
     return false;
 }
 function getOnlineGiftTargets() {
-    return $.grep(users || [], function (u) {
+    var sourceUsers = $.isArray(users) && users.length
+        ? users
+        : $.map(ucach || {}, function (u) { return u; });
+    var seenIds = {};
+    return $.grep(sourceUsers, function (u) {
         if (!u) return false;
         if (!u.id || u.id == myid) return false;
-        if (u.s || u.offline) return false;
+        if (seenIds[String(u.id)]) return false;
+        seenIds[String(u.id)] = 1;
+        if (u.s != null) return false;
+        if (u.offline === true) return false;
+        if (parseInt(u.stat, 10) === 3) return false;
         if (!isRegisteredGiftTarget(u)) return false;
         return true;
     });

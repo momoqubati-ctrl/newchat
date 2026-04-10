@@ -11276,7 +11276,7 @@ function ensureAppLayoutLoaded() {
             return;
         }
         var script = document.createElement("script");
-        script.src = buildVersionedBundleSrc("/js/app-layout.js", "20260331-login-online-avatar-circle-2");
+        script.src = buildVersionedBundleSrc("/js/app-layout.js", "20260411-gift-target-online-fix-1");
         script.async = true;
         script.defer = true;
         script.setAttribute("data-app-layout", "1");
