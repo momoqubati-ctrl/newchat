@@ -202,7 +202,7 @@ function giftpop(eid, targetBox) {
                 var coin = Math.max(1, parseInt(g.coin, 10) || 1);
                 giftWrap.append(
                     '<span style="display:inline-block;margin:2px;padding:2px;border:1px solid #ddd;border-radius:6px;">' +
-                    '<img style="width:32px;height:32px;object-fit:cover;cursor:pointer;" src="gifts_git/' + g.file + '" title="إرسال هدية" data-file="' + g.file + '" data-coin="' + coin + '" data-target="' + targetBox + '" onmousedown="pickedgift(this);return false;">' +
+                    '<img style="width:32px;height:32px;object-fit:cover;cursor:pointer;" src="gifts_git/' + g.file + '" title="إرسال هدية" data-file="' + g.file + '" data-coin="' + coin + '" data-target="' + targetBox + '" onmousedown="pickedgift(this);return false;" onclick="pickedgift(this);return false;">' +
                     '<small style="display:block;text-align:center;color:#444;">' + coin + '</small>' +
                     '</span>'
                 );
@@ -388,7 +388,7 @@ function buildGiftMiniCardsHtml(mode, targetId, targetBox, activeCategory) {
             + ' data-file="' + giftMiniEscapeHtml(g.file) + '"'
             + ' data-coin="' + coin + '"'
             + ' data-target="' + giftMiniEscapeHtml(targetBox || "") + '"'
-            + ' onmousedown="' + buildGiftMiniAction(mode, targetId, g.file, coin) + '">';
+            + ' onclick="' + buildGiftMiniAction(mode, targetId, g.file, coin) + '">';
         html += '<img style="width:52px;height:52px;object-fit:cover;border-radius:14px;background:#eef2f7;" src="gifts_git/' + giftMiniEscapeHtml(g.file) + '" alt="' + giftMiniEscapeHtml(name) + '">';
         html += '<div style="margin-top:5px;color:#111827;font-size:12px;line-height:1.2;min-height:29px;word-break:break-word;">' + giftMiniEscapeHtml(name) + '</div>';
         html += '<div style="margin-top:2px;color:#6b7280;font-size:12px;">' + coin + ' كوين</div>';
@@ -438,7 +438,7 @@ function giftpop(eid, targetBox) {
     } catch (e) {}
     giftBtn.popover({
         placement: "top",
-        trigger: "focus",
+        trigger: "click",
         html: true,
         content: function () {
             return buildGiftMiniPopoverContent("room", "", targetBox);
@@ -626,7 +626,7 @@ buildGiftMiniPopoverContent = function (mode, targetId, targetBox) {
         });
         html += '</div>';
     }
-    html += '<div class="gift-mini-grid" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;max-height:250px;overflow-y:auto;padding-left:2px;">';
+    html += '<div class="gift-mini-grid" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;max-height:250px;overflow-y:auto;padding-left:2px;">';
     html += buildGiftMiniCardsHtml(mode, targetId, targetBox, activeCategory);
     html += '</div></div>';
     return html;
@@ -648,8 +648,8 @@ buildGiftMiniCardsHtml = function (mode, targetId, targetBox, activeCategory) {
             + ' onmousedown="' + buildGiftMiniAction(mode, targetId, g.file, coin) + '">';
         html += '<img style="width:46px;height:46px;object-fit:cover;border-radius:12px;background:#eef2f7;" src="gifts_git/' + giftMiniEscapeHtml(g.file) + '" alt="' + giftMiniEscapeHtml(name) + '">';
         html += '<div style="margin-top:4px;color:#111827;font-size:12px;line-height:1.1;min-height:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + giftMiniEscapeHtml(name) + '</div>';
-        html += '<div style="margin-top:5px;display:inline-flex;align-items:center;gap:3px;padding:2px 6px;border-radius:999px;background:linear-gradient(135deg,#fff6d8,#ffe89a);color:#8a5a00;font-size:10px;line-height:1;box-shadow:inset 0 0 0 1px rgba(214,167,34,.25);">'
-            + '<img src="imgs/gold.png" alt="" style="width:17px;height:17px;object-fit:contain;">'
+        html += '<div style="margin-top:5px;display:inline-flex;align-items:center;gap:2px;padding:2px 5px;border-radius:999px;background:linear-gradient(135deg,#fff6d8,#ffe89a);color:#8a5a00;font-size:9px;line-height:1;box-shadow:inset 0 0 0 1px rgba(214,167,34,.25);">'
+            + '<img src="imgs/coin-icon.jpg" alt="" style="width:18px;height:18px;object-fit:contain;">'
             + '<span>' + coin + '</span>'
             + '</div>';
         html += '</button>';
