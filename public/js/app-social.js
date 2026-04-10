@@ -202,7 +202,7 @@ function giftpop(eid, targetBox) {
                 var coin = Math.max(1, parseInt(g.coin, 10) || 1);
                 giftWrap.append(
                     '<span style="display:inline-block;margin:2px;padding:2px;border:1px solid #ddd;border-radius:6px;">' +
-                    '<img style="width:32px;height:32px;object-fit:cover;cursor:pointer;" src="gifts_git/' + g.file + '" title="إرسال هدية" data-file="' + g.file + '" data-coin="' + coin + '" data-target="' + targetBox + '" onmousedown="pickedgift(this);return false;" onclick="pickedgift(this);return false;">' +
+                    '<img style="width:32px;height:32px;object-fit:cover;cursor:pointer;" src="gifts_git/' + g.file + '" title="إرسال هدية" data-file="' + g.file + '" data-coin="' + coin + '" data-target="' + targetBox + '" onclick="pickedgift(this);return false;">' +
                     '<small style="display:block;text-align:center;color:#444;">' + coin + '</small>' +
                     '</span>'
                 );
@@ -613,20 +613,20 @@ buildGiftMiniPopoverContent = function (mode, targetId, targetBox) {
     var myCoin = Math.max(0, parseInt(me.coin, 10) || 0);
     var categories = getGiftMiniCategories();
     var activeCategory = categories.length ? categories[0] : "";
-    var html = '<div class="gift-mini-pop break corner" style="width:320px;max-width:320px;">';
+    var html = '<div class="gift-mini-pop break corner" style="width:300px;max-width:300px;">';
     html += '<div style="display:block;margin-bottom:8px;padding:7px 10px;border-radius:999px;background:#eef4ff;color:#1d4ed8;text-align:center;">رصيدك: ' + formatCoinNumber(myCoin) + ' كوين</div>';
     if (categories.length) {
         html += '<div class="gift-mini-tabs" style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:10px;padding:4px;border:1px solid #1d78f2;border-radius:10px;background:#fff;">';
         $.each(categories, function (i, category) {
             var active = i === 0;
             html += '<button type="button" class="gift-mini-tab' + (active ? ' is-active' : '') + '"'
-                + ' style="border:0;padding:7px 10px;border-radius:8px;background:' + (active ? '#1d78f2' : 'transparent') + ';color:' + (active ? '#fff' : '#1d78f2') + ';font-size:13px;white-space:nowrap;"'
+                + ' style="border:0;padding:5px 8px;border-radius:8px;background:' + (active ? '#1d78f2' : 'transparent') + ';color:' + (active ? '#fff' : '#1d78f2') + ';font-size:12px;white-space:nowrap;"'
                 + ' onmousedown="return giftPopoverSwitchTab(this,\'' + giftMiniJsString(mode) + '\',\'' + giftMiniJsString(targetId || "") + '\',\'' + giftMiniJsString(targetBox || "") + '\',\'' + giftMiniJsString(category) + '\');">'
                 + giftMiniEscapeHtml(category) + '</button>';
         });
         html += '</div>';
     }
-    html += '<div class="gift-mini-grid" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;max-height:250px;overflow-y:auto;padding-left:2px;">';
+    html += '<div class="gift-mini-grid" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;max-height:250px;overflow-y:auto;padding-left:2px;">';
     html += buildGiftMiniCardsHtml(mode, targetId, targetBox, activeCategory);
     html += '</div></div>';
     return html;
@@ -641,15 +641,15 @@ buildGiftMiniCardsHtml = function (mode, targetId, targetBox, activeCategory) {
         var coin = Math.max(1, parseInt(g.coin, 10) || 1);
         var name = getGiftMiniName(g, i);
         html += '<button type="button" class="gift-mini-card"'
-            + ' style="border:1px solid #d9e2f1;background:#fff;border-radius:12px;padding:6px 4px 7px;text-align:center;box-shadow:0 4px 12px rgba(15,23,42,.05);"'
+            + ' style="border:1px solid #d9e2f1;background:#fff;border-radius:10px;padding:4px 3px 5px;text-align:center;box-shadow:0 3px 10px rgba(15,23,42,.05);"'
             + ' data-file="' + giftMiniEscapeHtml(g.file) + '"'
             + ' data-coin="' + coin + '"'
             + ' data-target="' + giftMiniEscapeHtml(targetBox || "") + '"'
             + ' onmousedown="' + buildGiftMiniAction(mode, targetId, g.file, coin) + '">';
-        html += '<img style="width:46px;height:46px;object-fit:cover;border-radius:12px;background:#eef2f7;" src="gifts_git/' + giftMiniEscapeHtml(g.file) + '" alt="' + giftMiniEscapeHtml(name) + '">';
-        html += '<div style="margin-top:4px;color:#111827;font-size:12px;line-height:1.1;min-height:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + giftMiniEscapeHtml(name) + '</div>';
-        html += '<div style="margin-top:5px;display:inline-flex;align-items:center;gap:2px;padding:2px 5px;border-radius:999px;background:linear-gradient(135deg,#fff6d8,#ffe89a);color:#8a5a00;font-size:9px;line-height:1;box-shadow:inset 0 0 0 1px rgba(214,167,34,.25);">'
-            + '<img src="imgs/coin-icon.jpg" alt="" style="width:18px;height:18px;object-fit:contain;">'
+        html += '<img style="width:36px;height:36px;object-fit:cover;border-radius:10px;background:#eef2f7;" src="gifts_git/' + giftMiniEscapeHtml(g.file) + '" alt="' + giftMiniEscapeHtml(name) + '">';
+        html += '<div style="margin-top:3px;color:#111827;font-size:10px;line-height:1.05;min-height:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + giftMiniEscapeHtml(name) + '</div>';
+        html += '<div style="margin-top:4px;display:inline-flex;align-items:center;gap:2px;padding:1px 4px;border-radius:999px;background:linear-gradient(135deg,#fff6d8,#ffe89a);color:#8a5a00;font-size:8px;line-height:1;box-shadow:inset 0 0 0 1px rgba(214,167,34,.25);">'
+            + '<img src="imgs/coin-icon.jpg" alt="" style="width:14px;height:14px;object-fit:contain;">'
             + '<span>' + coin + '</span>'
             + '</div>';
         html += '</button>';
