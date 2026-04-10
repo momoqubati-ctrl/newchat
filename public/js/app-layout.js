@@ -1012,10 +1012,13 @@ function showGiftPopup(title, body) {
 var giftFxState = {
     root: null,
     hideTimer: null,
+    stepTimer: null,
     lastKey: "",
     lastTs: 0,
     comboCount: 0,
-    comboCoin: 0
+    comboCoin: 0,
+    displayCount: 0,
+    displayCoin: 0
 };
 function ensureGiftFxRoot() {
     if (giftFxState.root && giftFxState.root.length) {
@@ -1078,34 +1081,80 @@ function renderGiftOverlayCard(payload, comboCount, comboCoin) {
         + '<div class="gift-fx-title">' + title + '</div>'
         + '<div class="gift-fx-sub">' + sub + "</div>"
         + "</div>"
-        + '<div class="gift-fx-badge">x' + Math.max(qty, comboCount || 1) + (showCoin > 0 ? (" - " + showCoin + " كوين") : "") + "</div>"
+        + '<div class="gift-fx-badge">*' + Math.max(qty, comboCount || 1) + (showCoin > 0 ? (" - " + showCoin + " كوين") : "") + "</div>"
         + "</div>"
         + "</div>";
 }
-function showGiftOverlay(payload) {
+function renderGiftOverlayProgress(payload) {
+    var targetCount = Math.max(1, parseInt(giftFxState.comboCount, 10) || 1);
+    var targetCoin = Math.max(0, parseInt(giftFxState.comboCoin, 10) || 0);
+    var shownCount = Math.max(1, parseInt(giftFxState.displayCount, 10) || 1);
+    var shownCoin = Math.max(0, parseInt(giftFxState.displayCoin, 10) || 0);
+    showGiftOverlayCardNow(payload, shownCount, shownCoin);
+    if (shownCount >= targetCount) {
+        return;
+    }
+    if (giftFxState.stepTimer) {
+        clearInterval(giftFxState.stepTimer);
+    }
+    giftFxState.stepTimer = setInterval(function () {
+        if (giftFxState.displayCount >= targetCount) {
+            clearInterval(giftFxState.stepTimer);
+            giftFxState.stepTimer = null;
+            return;
+        }
+        giftFxState.displayCount += 1;
+        giftFxState.displayCoin = targetCount > 0 ? Math.round((targetCoin * giftFxState.displayCount) / targetCount) : targetCoin;
+        showGiftOverlayCardNow(payload, giftFxState.displayCount, giftFxState.displayCoin);
+        if (giftFxState.displayCount >= targetCount) {
+            clearInterval(giftFxState.stepTimer);
+            giftFxState.stepTimer = null;
+        }
+    }, 170);
+}
+function showGiftOverlayCardNow(payload, count, coin) {
     var root = ensureGiftFxRoot();
+    root.html(renderGiftOverlayCard(payload, count, coin));
+    root.addClass("show");
+}
+function showGiftOverlay(payload) {
     var now = Date.now();
     var safePayload = payload || {};
     var qty = Math.max(1, parseInt(safePayload.quantity, 10) || 1);
     var coin = Math.max(0, parseInt(safePayload.coin, 10) || 0);
     var key = String(safePayload.key || (safePayload.file || "") + "|" + (safePayload.title || ""));
+    var merged = false;
     if (key && giftFxState.lastKey === key && (now - giftFxState.lastTs) <= 2500) {
         giftFxState.comboCount += qty;
         giftFxState.comboCoin += coin;
+        merged = true;
     } else {
         giftFxState.lastKey = key;
         giftFxState.comboCount = qty;
         giftFxState.comboCoin = coin;
+        giftFxState.displayCount = 0;
+        giftFxState.displayCoin = 0;
     }
     giftFxState.lastTs = now;
-    root.html(renderGiftOverlayCard(safePayload, giftFxState.comboCount, giftFxState.comboCoin));
-    root.addClass("show");
+    if (!merged && giftFxState.displayCount < 1) {
+        giftFxState.displayCount = 1;
+        giftFxState.displayCoin = giftFxState.comboCount > 0 ? Math.round((giftFxState.comboCoin * giftFxState.displayCount) / giftFxState.comboCount) : giftFxState.comboCoin;
+    }
+    renderGiftOverlayProgress(safePayload);
     if (giftFxState.hideTimer) {
         clearTimeout(giftFxState.hideTimer);
     }
+    var holdMs = 4200 + Math.min(3600, Math.max(0, giftFxState.comboCount - 1) * 220);
     giftFxState.hideTimer = setTimeout(function () {
+        var root = ensureGiftFxRoot();
         root.removeClass("show");
-    }, 4200);
+        if (giftFxState.stepTimer) {
+            clearInterval(giftFxState.stepTimer);
+            giftFxState.stepTimer = null;
+        }
+        giftFxState.displayCount = 0;
+        giftFxState.displayCoin = 0;
+    }, holdMs);
 }
 function parseGiftNoticePayload(data) {
     var msg = String(data && data.msg || "");
