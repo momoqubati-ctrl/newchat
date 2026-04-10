@@ -1009,6 +1009,123 @@ function showGiftPopup(title, body) {
     ondata("not", { force: true, msg: "تعذر فتح نافذة الاختيار، حاول مرة أخرى" });
     return null;
 }
+var giftFxState = {
+    root: null,
+    hideTimer: null,
+    lastKey: "",
+    lastTs: 0,
+    comboCount: 0,
+    comboCoin: 0
+};
+function ensureGiftFxRoot() {
+    if (giftFxState.root && giftFxState.root.length) {
+        return giftFxState.root;
+    }
+    if (!$("#gift-fx-style").length) {
+        var css = ''
+            + '#gift-fx-overlay{position:fixed;left:50%;top:16%;transform:translateX(-50%);z-index:99999;min-width:220px;max-width:360px;pointer-events:none;opacity:0;transition:opacity .2s ease,transform .25s ease;}'
+            + '#gift-fx-overlay.show{opacity:1;transform:translateX(-50%) translateY(-4px);}'
+            + '#gift-fx-overlay .gift-fx-card{display:flex;align-items:center;gap:10px;padding:9px 11px;border-radius:14px;background:linear-gradient(135deg,rgba(20,40,90,.95),rgba(50,20,110,.95));box-shadow:0 10px 28px rgba(15,23,42,.35);border:1px solid rgba(255,255,255,.18);color:#fff;}'
+            + '#gift-fx-overlay .gift-fx-img{width:42px;height:42px;border-radius:12px;object-fit:cover;background:#fff;}'
+            + '#gift-fx-overlay .gift-fx-title{font-size:13px;font-weight:700;line-height:1.2;margin-bottom:2px;}'
+            + '#gift-fx-overlay .gift-fx-sub{font-size:11px;opacity:.92;line-height:1.2;}'
+            + '#gift-fx-overlay .gift-fx-badge{margin-right:auto;display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:999px;background:rgba(255,215,120,.18);font-size:11px;border:1px solid rgba(255,215,120,.35);}';
+        $("head").append('<style id="gift-fx-style">' + css + "</style>");
+    }
+    var root = $("#gift-fx-overlay");
+    if (!root.length) {
+        root = $('<div id="gift-fx-overlay"></div>');
+        $("body").append(root);
+    }
+    giftFxState.root = root;
+    return root;
+}
+function renderGiftOverlayCard(payload, comboCount, comboCoin) {
+    var safePayload = payload || {};
+    var qty = Math.max(1, parseInt(safePayload.quantity, 10) || 1);
+    var coin = Math.max(0, parseInt(safePayload.coin, 10) || 0);
+    var showCoin = Math.max(coin, comboCoin || 0);
+    var title = String(safePayload.title || "هدية");
+    var sub = String(safePayload.subtitle || "");
+    var file = String(safePayload.file || "").trim();
+    var imgHtml = file
+        ? '<img class="gift-fx-img" src="gifts_git/' + file.replace(/"/g, "") + '">'
+        : '<div class="gift-fx-img" style="display:flex;align-items:center;justify-content:center;font-size:20px;">&#9733;</div>';
+    return ''
+        + '<div class="gift-fx-card">'
+        + imgHtml
+        + '<div style="min-width:0;">'
+        + '<div class="gift-fx-title">' + title + '</div>'
+        + '<div class="gift-fx-sub">' + sub + "</div>"
+        + "</div>"
+        + '<div class="gift-fx-badge">x' + Math.max(qty, comboCount || 1) + (showCoin > 0 ? (" • " + showCoin + " كوين") : "") + "</div>"
+        + "</div>";
+}
+function showGiftOverlay(payload) {
+    var root = ensureGiftFxRoot();
+    var now = Date.now();
+    var safePayload = payload || {};
+    var qty = Math.max(1, parseInt(safePayload.quantity, 10) || 1);
+    var coin = Math.max(0, parseInt(safePayload.coin, 10) || 0);
+    var key = String(safePayload.key || (safePayload.file || "") + "|" + (safePayload.title || ""));
+    if (key && giftFxState.lastKey === key && (now - giftFxState.lastTs) <= 2500) {
+        giftFxState.comboCount += qty;
+        giftFxState.comboCoin += coin;
+    } else {
+        giftFxState.lastKey = key;
+        giftFxState.comboCount = qty;
+        giftFxState.comboCoin = coin;
+    }
+    giftFxState.lastTs = now;
+    root.html(renderGiftOverlayCard(safePayload, giftFxState.comboCount, giftFxState.comboCoin));
+    root.addClass("show");
+    if (giftFxState.hideTimer) {
+        clearTimeout(giftFxState.hideTimer);
+    }
+    giftFxState.hideTimer = setTimeout(function () {
+        root.removeClass("show");
+    }, 1900);
+}
+function parseGiftNoticePayload(data) {
+    var msg = String(data && data.msg || "");
+    if (!msg) {
+        return null;
+    }
+    var fileMatch = msg.match(/\/gifts_git\/([^"'>\s]+)/i);
+    var looksLikeGift = !!fileMatch || msg.indexOf("هدية") !== -1 || (msg.indexOf("تم إرسال") !== -1 && msg.indexOf("كوين") !== -1);
+    if (!looksLikeGift) {
+        return null;
+    }
+    var qty = 1;
+    var qtyMatch = msg.match(/(\d+)\s*x/i) || msg.match(/x\s*(\d+)/i);
+    if (qtyMatch && qtyMatch[1]) {
+        qty = Math.max(1, parseInt(qtyMatch[1], 10) || 1);
+    }
+    var coin = 0;
+    var coinMatch = msg.match(/(\d+)\s*كوين/i);
+    if (coinMatch && coinMatch[1]) {
+        coin = Math.max(0, parseInt(coinMatch[1], 10) || 0);
+    }
+    var fromUser = getuser(data && data.user || "");
+    var actorName = (fromUser && (fromUser.topic || fromUser.username)) || "";
+    var title = actorName ? ("هدية من " + actorName) : "تم إرسال هدية";
+    return {
+        file: fileMatch && fileMatch[1] ? fileMatch[1] : "",
+        quantity: qty,
+        coin: coin,
+        title: title,
+        subtitle: qty > 1 ? ("كومبو x" + qty) : "هدية جديدة",
+        key: (fileMatch && fileMatch[1] ? fileMatch[1] : "gift-msg") + "|" + actorName
+    };
+}
+function handleGiftOverlayFromNotice(data) {
+    var payload = parseGiftNoticePayload(data);
+    if (!payload) {
+        return false;
+    }
+    showGiftOverlay(payload);
+    return true;
+}
 function confirmGiftToUser(user, file, coin, quantity) {
     if (!user || !user.id || !file) {
         return false;
@@ -1042,6 +1159,14 @@ function confirmGiftToUser(user, file, coin, quantity) {
     });
     okBtn.on("click", function () {
         body.pop("hide");
+        showGiftOverlay({
+            file: file,
+            quantity: safeQuantity,
+            coin: receiverCoin,
+            title: "تم إرسال هدية",
+            subtitle: "سيصل للطرف الآخر " + receiverCoin + " كوين",
+            key: String(file || "") + "|send"
+        });
         gift(user.id, file, coin, safeQuantity);
     });
     actions.append(cancelBtn).append(okBtn);
@@ -1140,6 +1265,8 @@ window.__appLayoutSetRoomMicsVisibility = setRoomMicsVisibility;
 window.__appLayoutEnsureRoomMicsToggleReady = ensureRoomMicsToggleReady;
 window.__appLayoutToggleRoomMics = toggleRoomMics;
 window.__appLayoutUpdateTimes = updateTimes;
+window.__appLayoutShowGiftOverlay = showGiftOverlay;
+window.__appLayoutHandleGiftOverlayFromNotice = handleGiftOverlayFromNotice;
 function pickedemoPatched(e) {
     e = $(e);
     var ei = e.attr("title");

@@ -559,6 +559,11 @@ function ondata(cmd, data) {
                     not.append(uh);
                 }
                 not.append("<div   style='width:100%;display:block;padding:0px 5px;' class='break fl'>" + emo(data.msg) + "</div>");
+                if (typeof window.__appLayoutHandleGiftOverlayFromNotice === "function") {
+                    try {
+                        window.__appLayoutHandleGiftOverlayFromNotice(data);
+                    } catch (giftFxErr) {}
+                }
                 not.css("margin-left", "+=" + notpos);
                 notpos += 2;
                 if (notpos >= 6) {
