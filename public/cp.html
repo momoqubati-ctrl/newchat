@@ -2627,12 +2627,14 @@
 		</div>
 		
 		<div id="giftsgit" class="tab-pane fade">
-			<div style="padding:8px;max-width:520px;">
+			<div style="padding:8px;max-width:980px;">
 				<label class="label label-info fa fa-gift">هدايا git</label>
 				<hr style="margin:8px 0;">
+				<input id="giftGitName" type="text" placeholder="اسم الهدية" style="width:180px;">
+				<input id="giftGitCategory" type="text" placeholder="قسم الهدية" value="افتراضي" style="width:160px;">
 				<input id="giftGitCoin" type="number" min="1" value="1" style="width:120px;">
 				<label style="margin-left:5px;" class="label label-primary">coin</label>
-				<span class="btn btn-primary minix fa fa-plus border" onclick="addGiftGitUpload(this);"></span>
+				<span class="btn btn-primary minix fa fa-plus border" onclick="addGiftGitUpload(this);"> رفع هدية</span>
 				<div id="giftGitList" class="break" style="width:100%;margin-top:10px;"></div>
 			</div>
 		</div>

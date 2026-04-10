@@ -3305,22 +3305,26 @@ $('#sett_head').val(data1.setthead);
 					return;
 				}
 				$.each(giftsGitCache, function (i, g) {
-					var row = $('<div class="border" style="display:flex;align-items:center;gap:8px;padding:6px;margin-bottom:6px;"></div>');
-					row.append('<img src="/gifts_git/' + g.file + '" style="width:42px;height:42px;object-fit:cover;">');
-					row.append('<span class="label label-info" style="min-width:88px;">' + g.file + '</span>');
-					row.append('<input type="number" min="1" value="' + (parseInt(g.coin, 10) || 1) + '" style="width:90px;" class="giftgit-coin">');
+					var row = $('<div class="border" style="display:grid;grid-template-columns:60px minmax(120px,1fr) minmax(120px,1fr) 100px 44px 44px;align-items:center;gap:8px;padding:8px;margin-bottom:8px;background:#fff;border-radius:10px;"></div>');
+					row.append('<img src="/gifts_git/' + g.file + '" style="width:52px;height:52px;object-fit:cover;border-radius:10px;">');
+					row.append('<input type="text" value="' + escapeAdminHtml(String(g.name || '').trim() || String(g.file || '')) + '" placeholder="اسم الهدية" class="giftgit-name form-control">');
+					row.append('<input type="text" value="' + escapeAdminHtml(String(g.category || 'افتراضي')) + '" placeholder="قسم الهدية" class="giftgit-category form-control">');
+					row.append('<input type="number" min="1" value="' + (parseInt(g.coin, 10) || 1) + '" style="width:100%;" class="giftgit-coin form-control">');
 					row.append('<button class="btn btn-success fa fa-save" style="margin:0 2px;"></button>');
 					row.append('<button class="btn btn-danger fa fa-times" style="margin:0 2px;"></button>');
+					row.append('<div style="grid-column:2 / -1;color:#6b7c93;font-size:12px;">الملف: ' + escapeAdminHtml(String(g.file || '')) + '</div>');
 					row.find('.btn-success').click(function () {
 						var coin = parseInt(row.find('.giftgit-coin').val(), 10) || 1;
-						$.get('cp.nd?cmd=gift_git_coin&token=' + token + '&id=' + encodeURIComponent(g.id) + '&coin=' + coin, function (x) {
+						var name = $.trim(row.find('.giftgit-name').val() || '');
+						var category = $.trim(row.find('.giftgit-category').val() || '');
+						$.get('cp.nd?cmd=gift_git_update&token=' + token + '&id=' + encodeURIComponent(g.id) + '&coin=' + coin + '&name=' + encodeURIComponent(name) + '&category=' + encodeURIComponent(category), function (x) {
 							var r = JSON.parse(x);
 							if (isCpAccessDeniedPayload(r)) {
 								showCpAccessDenied('#giftsgit');
 								return;
 							}
 							if (r.err) {
-								alert(r.msg || 'فشل تعديل coin');
+								alert(r.msg || 'فشل تعديل بيانات الهدية');
 								return;
 							}
 							giftGitLoad();
@@ -3349,9 +3353,11 @@ $('#sett_head').val(data1.setthead);
 				});
 			}
 			function addGiftGitUpload(btn) {
+				var name = $.trim($('#giftGitName').val() || '');
+				var category = $.trim($('#giftGitCategory').val() || '') || 'افتراضي';
 				var coin = parseInt($('#giftGitCoin').val(), 10) || 1;
 				sendfilea(btn, function (fn) {
-					$.get('cp.nd?cmd=gift_git_add&token=' + token + '&pid=' + encodeURIComponent(fn) + '&coin=' + coin, function (d) {
+					$.get('cp.nd?cmd=gift_git_add&token=' + token + '&pid=' + encodeURIComponent(fn) + '&coin=' + coin + '&name=' + encodeURIComponent(name) + '&category=' + encodeURIComponent(category), function (d) {
 						var data = JSON.parse(d);
 						if (isCpAccessDeniedPayload(data)) {
 							showCpAccessDenied('#giftsgit');
@@ -3361,6 +3367,7 @@ $('#sett_head').val(data1.setthead);
 							alert(data.msg || 'فشل إضافة الهدية');
 							return;
 						}
+						$('#giftGitName').val('');
 						giftGitLoad();
 					}).fail(function () {
 						showCpAccessDenied('#giftsgit');

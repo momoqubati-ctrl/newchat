@@ -329,6 +329,170 @@ function wallGiftPop(trigger, targetLid, fallbackId, ev) {
     return false;
 }
 
+function giftMiniEscapeHtml(value) {
+    return String(value == null ? "" : value)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+}
+function giftMiniJsString(value) {
+    return String(value == null ? "" : value).replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+}
+function getGiftMiniName(gift, index) {
+    if (!gift) return "هدية";
+    var raw = $.trim(String(gift.name || gift.title || ""));
+    if (raw) return raw;
+    var file = String(gift.file || "");
+    raw = $.trim(file.replace(/\.[a-z0-9]+$/i, "").replace(/[_-]+/g, " "));
+    return raw || ("هدية " + (index + 1));
+}
+function getGiftMiniCategory(gift) {
+    var raw = $.trim(String(gift && (gift.category || gift.section || gift.group) || ""));
+    return raw || "افتراضي";
+}
+function getGiftMiniCategories() {
+    var categories = [];
+    $.each(giftsGit || [], function (i, g) {
+        if (!g || !g.file) return;
+        var category = getGiftMiniCategory(g);
+        if ($.inArray(category, categories) === -1) {
+            categories.push(category);
+        }
+    });
+    return categories;
+}
+function buildGiftMiniAction(mode, targetId, giftFile, coin) {
+    if (mode === "pm" || mode === "wall") {
+        return "gift('" + giftMiniJsString(targetId) + "','" + giftMiniJsString(giftFile) + "','" + Math.max(1, parseInt(coin, 10) || 1) + "');$('.popover').popover('hide');return false;";
+    }
+    return "pickedgift(this);return false;";
+}
+function buildGiftMiniCardsHtml(mode, targetId, targetBox, activeCategory) {
+    var html = "";
+    $.each(giftsGit || [], function (i, g) {
+        if (!g || !g.file) return;
+        var category = getGiftMiniCategory(g);
+        if (activeCategory && category !== activeCategory) return;
+        var coin = Math.max(1, parseInt(g.coin, 10) || 1);
+        var name = getGiftMiniName(g, i);
+        html += '<button type="button" class="gift-mini-card"'
+            + ' style="border:1px solid #d9e2f1;background:#fff;border-radius:14px;padding:6px 4px;text-align:center;box-shadow:0 6px 16px rgba(15,23,42,.05);"'
+            + ' data-file="' + giftMiniEscapeHtml(g.file) + '"'
+            + ' data-coin="' + coin + '"'
+            + ' data-target="' + giftMiniEscapeHtml(targetBox || "") + '"'
+            + ' onmousedown="' + buildGiftMiniAction(mode, targetId, g.file, coin) + '">';
+        html += '<img style="width:52px;height:52px;object-fit:cover;border-radius:14px;background:#eef2f7;" src="gifts_git/' + giftMiniEscapeHtml(g.file) + '" alt="' + giftMiniEscapeHtml(name) + '">';
+        html += '<div style="margin-top:5px;color:#111827;font-size:12px;line-height:1.2;min-height:29px;word-break:break-word;">' + giftMiniEscapeHtml(name) + '</div>';
+        html += '<div style="margin-top:2px;color:#6b7280;font-size:12px;">' + coin + ' كوين</div>';
+        html += '</button>';
+    });
+    if (!html) {
+        html = "<div style='grid-column:1/-1;text-align:center;color:#6b7280;padding:10px 4px;'>لا توجد هدايا في هذا القسم</div>";
+    }
+    return html;
+}
+function giftPopoverSwitchTab(btn, mode, targetId, targetBox, category) {
+    var shell = $(btn).closest(".gift-mini-pop");
+    if (!shell.length) return false;
+    shell.find(".gift-mini-tab").css({ background: "transparent", color: "#1d78f2" }).removeClass("is-active");
+    $(btn).css({ background: "#1d78f2", color: "#fff" }).addClass("is-active");
+    shell.find(".gift-mini-grid").html(buildGiftMiniCardsHtml(mode, targetId, targetBox, category));
+    return false;
+}
+function buildGiftMiniPopoverContent(mode, targetId, targetBox) {
+    var me = getuser(myid) || {};
+    var myCoin = Math.max(0, parseInt(me.coin, 10) || 0);
+    var categories = getGiftMiniCategories();
+    var activeCategory = categories.length ? categories[0] : "";
+    var html = '<div class="gift-mini-pop break corner" style="width:320px;max-width:320px;">';
+    html += '<div style="display:block;margin-bottom:8px;padding:7px 10px;border-radius:999px;background:#eef4ff;color:#1d4ed8;text-align:center;">رصيدك: ' + formatCoinNumber(myCoin) + ' كوين</div>';
+    if (categories.length) {
+        html += '<div class="gift-mini-tabs" style="display:grid;grid-template-columns:repeat(' + categories.length + ',minmax(0,1fr));margin-bottom:10px;border:1px solid #1d78f2;border-radius:10px;overflow:hidden;background:#fff;">';
+        $.each(categories, function (i, category) {
+            var active = i === 0;
+            html += '<button type="button" class="gift-mini-tab' + (active ? ' is-active' : '') + '"'
+                + ' style="border:0;' + (i ? 'border-right:1px solid #1d78f2;' : '') + 'padding:8px 6px;background:' + (active ? '#1d78f2' : 'transparent') + ';color:' + (active ? '#fff' : '#1d78f2') + ';font-size:13px;"'
+                + ' onclick="return giftPopoverSwitchTab(this,\'' + giftMiniJsString(mode) + '\',\'' + giftMiniJsString(targetId || "") + '\',\'' + giftMiniJsString(targetBox || "") + '\',\'' + giftMiniJsString(category) + '\');">'
+                + giftMiniEscapeHtml(category) + '</button>';
+        });
+        html += '</div>';
+    }
+    html += '<div class="gift-mini-grid" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;max-height:250px;overflow-y:auto;padding-left:2px;">';
+    html += buildGiftMiniCardsHtml(mode, targetId, targetBox, activeCategory);
+    html += '</div></div>';
+    return html;
+}
+function giftpop(eid, targetBox) {
+    var giftBtn = $(eid);
+    if (!giftBtn.length) return;
+    try {
+        giftBtn.popover("destroy");
+    } catch (e) {}
+    giftBtn.popover({
+        placement: "top",
+        trigger: "focus",
+        html: true,
+        content: function () {
+            return buildGiftMiniPopoverContent("room", "", targetBox);
+        },
+        title: "",
+    });
+}
+function pmgiftpop(eid, targetId) {
+    var giftBtn = $(eid);
+    if (!giftBtn.length) return;
+    try {
+        giftBtn.popover("destroy");
+    } catch (e) {}
+    giftBtn.popover({
+        placement: "top",
+        trigger: "focus",
+        html: true,
+        content: function () {
+            return buildGiftMiniPopoverContent("pm", targetId, "");
+        },
+        title: "",
+    });
+}
+function gift(id, dr3, coin, quantity) {
+    var rid = "g" + new Date().getTime() + "_" + stringGen(6);
+    send("action", {
+        cmd: "gift",
+        id: id,
+        gift: dr3,
+        coin: Math.max(1, parseInt(coin || 1, 10) || 1),
+        quantity: Math.max(1, parseInt(quantity || 1, 10) || 1),
+        request_id: rid
+    });
+}
+function wallGiftPop(trigger, targetLid, fallbackId, ev) {
+    if (ev && ev.stopPropagation) ev.stopPropagation();
+    var btn = $(trigger);
+    if (!btn.length) return false;
+    var targetId = resolveWallGiftTargetId(targetLid, fallbackId);
+    if (!targetId) {
+        ondata("not", { force: true, msg: "صاحب المنشور غير متصل الآن" });
+        return false;
+    }
+    try {
+        btn.popover("destroy");
+    } catch (e) {}
+    btn.popover({
+        container: "body",
+        placement: "auto left",
+        trigger: "focus",
+        html: true,
+        template: '<div class="popover wall-gift-pop" role="tooltip"><div class="arrow"></div><div class="popover-content"></div></div>',
+        content: function () {
+            return buildGiftMiniPopoverContent("wall", targetId, "");
+        }
+    });
+    btn.popover("show");
+    return false;
+}
+
 function stors(stor) {
     ensureZuckStylesLoaded();
     var currentSkin = getCurrentSkin();

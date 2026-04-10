@@ -4224,7 +4224,13 @@ function normalizeGiftsGit(rawValue) {
         if (!file) return;
         const coin = Math.max(1, parseInt(item.coin, 10) || 1);
         const id = String(item.id || ("giftgit_" + index + "_" + Date.now())).trim();
-        out.push({ id: id, file: file, coin: coin });
+        const derivedName = String(file)
+            .replace(/\.[a-z0-9]+$/i, "")
+            .replace(/[_-]+/g, " ")
+            .trim();
+        const name = String(item.name || item.title || derivedName || ("هدية " + (index + 1))).trim();
+        const category = String(item.category || item.section || item.group || "افتراضي").trim() || "افتراضي";
+        out.push({ id: id, file: file, coin: coin, name: name, category: category });
     });
     return out;
 }
@@ -9242,13 +9248,15 @@ function emitUnreadGiftNotifications(socket, userRecord) {
     }
 }
 
-function transferGiftCoinsAtomic(senderInfo, receiverInfo, selectedGift, giftCoin, requestMeta) {
+function transferGiftCoinsAtomic(senderInfo, receiverInfo, selectedGift, giftCoin, quantity, requestMeta) {
     const senderIdreg = parseInt(String(senderInfo && senderInfo.idreg ? senderInfo.idreg : "").replace(/^#/, ""), 10) || 0;
     const receiverIdreg = parseInt(String(receiverInfo && receiverInfo.idreg ? receiverInfo.idreg : "").replace(/^#/, ""), 10) || 0;
     if (senderIdreg < 1 || receiverIdreg < 1) {
         return Promise.reject(new Error("INVALID_USER_IDS"));
     }
     const safeGiftCoin = Math.max(1, parseInt(giftCoin, 10) || 1);
+    const safeQuantity = Math.max(1, parseInt(quantity, 10) || 1);
+    const totalGiftCoin = safeGiftCoin * safeQuantity;
     const txid = makeCoinTxId("gift");
     return db.transaction(async (tx) => {
         const senderRow = await tx.get("SELECT idreg,uid,topic,username,coins FROM users WHERE idreg = ? FOR UPDATE", [senderIdreg]);
@@ -9257,14 +9265,14 @@ function transferGiftCoinsAtomic(senderInfo, receiverInfo, selectedGift, giftCoi
             throw new Error("USER_NOT_FOUND");
         }
         const senderBefore = Math.max(0, parseInt(senderRow.coins, 10) || 0);
-        if (senderBefore < safeGiftCoin) {
+        if (senderBefore < totalGiftCoin) {
             const err = new Error("INSUFFICIENT_COINS");
             err.code = "INSUFFICIENT_COINS";
             throw err;
         }
         const receiverBefore = Math.max(0, parseInt(receiverRow.coins, 10) || 0);
-        const senderAfter = senderBefore - safeGiftCoin;
-        const receiverAfter = receiverBefore + safeGiftCoin;
+        const senderAfter = senderBefore - totalGiftCoin;
+        const receiverAfter = receiverBefore + totalGiftCoin;
 
         await tx.run("UPDATE users SET coins = ? WHERE idreg = ?", [senderAfter, senderIdreg]);
         await tx.run("UPDATE users SET coins = ? WHERE idreg = ?", [receiverAfter, receiverIdreg]);
@@ -9281,11 +9289,11 @@ function transferGiftCoinsAtomic(senderInfo, receiverInfo, selectedGift, giftCoi
             user_idreg: senderIdreg,
             counterparty_uid: String(receiverRow.uid || receiverInfo.uid || ""),
             counterparty_idreg: receiverIdreg,
-            amount: -safeGiftCoin,
+            amount: -totalGiftCoin,
             before_balance: senderBefore,
             after_balance: senderAfter,
             gift_file: selectedGift || "",
-            note: "gift to #" + receiverIdreg + (requestMeta && requestMeta.requestId ? (" rid=" + requestMeta.requestId) : ""),
+            note: "gift to #" + receiverIdreg + " qty=" + safeQuantity + (requestMeta && requestMeta.requestId ? (" rid=" + requestMeta.requestId) : ""),
             ip: (requestMeta && requestMeta.ip) || "",
             created_at: now
         }, tx);
@@ -9298,11 +9306,11 @@ function transferGiftCoinsAtomic(senderInfo, receiverInfo, selectedGift, giftCoi
             user_idreg: receiverIdreg,
             counterparty_uid: actorUid,
             counterparty_idreg: senderIdreg,
-            amount: safeGiftCoin,
+            amount: totalGiftCoin,
             before_balance: receiverBefore,
             after_balance: receiverAfter,
             gift_file: selectedGift || "",
-            note: "gift from #" + senderIdreg + (requestMeta && requestMeta.requestId ? (" rid=" + requestMeta.requestId) : ""),
+            note: "gift from #" + senderIdreg + " qty=" + safeQuantity + (requestMeta && requestMeta.requestId ? (" rid=" + requestMeta.requestId) : ""),
             ip: (requestMeta && requestMeta.ip) || "",
             created_at: now
         }, tx);
@@ -9315,7 +9323,7 @@ function transferGiftCoinsAtomic(senderInfo, receiverInfo, selectedGift, giftCoi
             from_idreg: senderIdreg,
             from_topic: actorTopic,
             gift_file: selectedGift || "",
-            coin: safeGiftCoin,
+            coin: totalGiftCoin,
             note: "",
             is_read: 0,
             created_at: now,
@@ -9326,6 +9334,8 @@ function transferGiftCoinsAtomic(senderInfo, receiverInfo, selectedGift, giftCoi
             txid: txid,
             senderAfter: senderAfter,
             receiverAfter: receiverAfter,
+            quantity: safeQuantity,
+            totalGiftCoin: totalGiftCoin,
             senderUid: String(senderRow.uid || senderInfo.uid || ""),
             receiverUid: String(receiverRow.uid || receiverInfo.uid || "")
         };
@@ -12712,6 +12722,8 @@ app.get("/cp/cp.nd", function (req, res) {
                     }
                     const file = String(req.query.pid || "").trim();
                     const coin = Math.max(1, parseInt(req.query.coin, 10) || 1);
+                    const name = String(req.query.name || "").trim() || String(file).replace(/\.[a-z0-9]+$/i, "").replace(/[_-]+/g, " ").trim() || "هدية";
+                    const category = String(req.query.category || req.query.section || "").trim() || "افتراضي";
                     if (!file) {
                         res.end(JSON.stringify({ err: true, msg: "ملف الهدية مطلوب" }));
                         return;
@@ -12720,6 +12732,8 @@ app.get("/cp/cp.nd", function (req, res) {
                         id: stringGen(8) + Date.now(),
                         file: file,
                         coin: coin,
+                        name: name,
+                        category: category,
                     };
                     GiftsGit.unshift(giftItem);
                     GiftsGit = normalizeGiftsGit(GiftsGit);
@@ -12750,24 +12764,37 @@ app.get("/cp/cp.nd", function (req, res) {
                     io.emit("msg", { cmd: "gifts_git", data: GiftsGit });
                     savestate({ state: "حذف هدية git", topic: data.topic, topic1: data.username, room: "", ip: data.ip, time: new Date().getTime() });
                     res.end(JSON.stringify({ err: false, msg: removed }));
-                } else if (req.query.cmd == "gift_git_coin") {
+                } else if (req.query.cmd == "gift_git_coin" || req.query.cmd == "gift_git_update") {
                     if (MyCpA != -1 && !ShowPowers[MyCpA].owner) {
                         res.end(JSON.stringify({ err: true, msg: "لا تملك صلاحية" }));
                         return;
                     }
                     const id = String(req.query.id || "").trim();
                     const coin = Math.max(1, parseInt(req.query.coin, 10) || 1);
+                    const name = String(req.query.name || "").trim();
+                    const category = String(req.query.category || req.query.section || "").trim();
                     const idx = GiftsGit.findIndex((x) => x && String(x.id || "") === id);
                     if (idx === -1) {
                         res.end(JSON.stringify({ err: true, msg: "العنصر غير موجود" }));
                         return;
                     }
                     GiftsGit[idx].coin = coin;
+                    if (req.query.cmd == "gift_git_update") {
+                        GiftsGit[idx].name = name || GiftsGit[idx].name || "هدية";
+                        GiftsGit[idx].category = category || GiftsGit[idx].category || "افتراضي";
+                    }
                     GiftsGit = normalizeGiftsGit(GiftsGit);
                     rebuildGiftsGitIndex();
                     SettingRepo.updateGiftsGit({ gifts_git: JSON.stringify(GiftsGit), id: 1 });
                     io.emit("msg", { cmd: "gifts_git", data: GiftsGit });
-                    savestate({ state: "تعديل coin هدية git", topic: data.topic, topic1: data.username, room: "", ip: data.ip, time: new Date().getTime() });
+                    savestate({
+                        state: req.query.cmd == "gift_git_update" ? "تعديل بيانات هدية git" : "تعديل coin هدية git",
+                        topic: data.topic,
+                        topic1: data.username,
+                        room: "",
+                        ip: data.ip,
+                        time: new Date().getTime()
+                    });
                     res.end(JSON.stringify({ err: false, msg: GiftsGit[idx] }));
                 } else if (req.query.cmd == "likes") {
                     if (!ShowPowers[MyCpA].ulike) {
@@ -22555,6 +22582,10 @@ io.on("connection", function (socket) {
 
                             const selectedGift = typeof data.data["gift"] == "string" ? String(data.data["gift"]).trim() : "";
                             let giftCoin = 0;
+                            let giftQuantity = Math.max(1, parseInt(data.data["quantity"], 10) || 1);
+                            if (giftQuantity > 99) {
+                                giftQuantity = 99;
+                            }
                             if (selectedGift) {
                                 const giftMeta = getGiftMetaByFile(selectedGift);
                                 if (!giftMeta) {
@@ -22593,12 +22624,16 @@ io.on("connection", function (socket) {
                                 return;
                             }
 
-                            transferGiftCoinsAtomic(sender, receiver, selectedGift, giftCoin, {
+                            transferGiftCoinsAtomic(sender, receiver, selectedGift, giftCoin, giftQuantity, {
                                 ip: MyIp(),
                                 requestId: requestId
                             }).then((resultTx) => {
                                 const senderAfter = Math.max(0, parseInt(resultTx.senderAfter, 10) || 0);
                                 const receiverAfter = Math.max(0, parseInt(resultTx.receiverAfter, 10) || 0);
+                                const quantityLabel = Math.max(1, parseInt(resultTx.quantity, 10) || 1);
+                                const totalCoinLabel = Math.max(1, parseInt(resultTx.totalGiftCoin, 10) || giftCoin);
+                                const giftMeta = getGiftMetaByFile(selectedGift);
+                                const giftDisplayName = String(giftMeta && giftMeta.name || "").trim() || "الهدية";
 
                                 sender.coin = senderAfter;
                                 const senderOnlineIndex = getOnlineIndexBySocketIdCached(socket.id, true);
@@ -22646,7 +22681,9 @@ io.on("connection", function (socket) {
 
                                 const successMessage = {
                                     topic: "",
-                                    msg: "تم إرسال الهدية بنجاح",
+                                    msg: quantityLabel > 1
+                                        ? ("تم إرسال " + quantityLabel + "x " + giftDisplayName + " بنجاح بقيمة " + totalCoinLabel + " كوين")
+                                        : ("تم إرسال " + giftDisplayName + " بنجاح"),
                                     user: "",
                                     force: 1
                                 };
@@ -22655,7 +22692,9 @@ io.on("connection", function (socket) {
 
                                 emitDirectMsg(targetSocketId, "not", {
                                     topic: "",
-                                    msg: "تم إرسال لك هدية من " + (sender.topic || "مستخدم") + " " + "<img src=" + "/gifts_git/" + selectedGift + ">",
+                                    msg: quantityLabel > 1
+                                        ? ("تم إرسال لك " + quantityLabel + "x " + giftDisplayName + " من " + (sender.topic || "مستخدم") + " " + "<img src=" + "/gifts_git/" + selectedGift + ">")
+                                        : ("تم إرسال لك هدية من " + (sender.topic || "مستخدم") + " " + "<img src=" + "/gifts_git/" + selectedGift + ">"),
                                     user: socket.id,
                                     force: 1,
                                 });
