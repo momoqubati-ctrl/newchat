@@ -22782,6 +22782,36 @@ io.on("connection", function (socket) {
                                     user: socket.id,
                                     force: 1,
                                 });
+
+                                const senderRoomId = String(
+                                    (UserInfo[socket.id] && (UserInfo[socket.id].idroom || UserInfo[socket.id].roomid))
+                                    || sender.idroom
+                                    || sender.roomid
+                                    || ""
+                                ).trim();
+                                const receiverRoomId = String(
+                                    (UserInfo[targetSocketId] && (UserInfo[targetSocketId].idroom || UserInfo[targetSocketId].roomid))
+                                    || receiver.idroom
+                                    || receiver.roomid
+                                    || ""
+                                ).trim();
+                                if (senderRoomId && receiverRoomId && senderRoomId === receiverRoomId) {
+                                    io.to(senderRoomId).emit("msg", {
+                                        cmd: "gift_room_fx",
+                                        data: {
+                                            file: selectedGift,
+                                            quantity: quantityLabel,
+                                            coin: receiverCoinLabel,
+                                            from_id: socket.id,
+                                            from_name: sender.topic || sender.username || "مستخدم",
+                                            from_pic: sender.pic || "",
+                                            to_id: targetSocketId,
+                                            to_name: receiver.topic || receiver.username || "عضو",
+                                            to_pic: receiver.pic || "",
+                                            roomid: senderRoomId
+                                        }
+                                    });
+                                }
                             }).catch((error) => {
                                 GiftIdempotencyStore.delete(idemKey);
                                 if (error && error.code === "INSUFFICIENT_COINS") {

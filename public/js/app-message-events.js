@@ -497,6 +497,26 @@ function ondata(cmd, data) {
                     });
                 };
                 break;
+            case "gift_room_fx":
+                if (myid && data && typeof window.__appLayoutShowGiftOverlay === "function") {
+                    try {
+                        var qtyFx = Math.max(1, parseInt(data.quantity, 10) || 1);
+                        var coinFx = Math.max(0, parseInt(data.coin, 10) || 0);
+                        var fromNameFx = String(data.from_name || "مستخدم");
+                        var toNameFx = String(data.to_name || "عضو");
+                        window.__appLayoutShowGiftOverlay({
+                            file: String(data.file || ""),
+                            quantity: qtyFx,
+                            coin: coinFx,
+                            avatar: String(data.from_pic || ""),
+                            memberName: fromNameFx,
+                            title: "إهداء إلى " + toNameFx,
+                            subtitle: qtyFx > 1 ? ("كومبو x" + qtyFx) : "هدية داخل الغرفة",
+                            key: String(data.file || "gift-room") + "|" + String(data.from_id || "") + "|" + String(data.to_id || "")
+                        });
+                    } catch (giftRoomFxErr) {}
+                }
+                break;
             case "not":
                 if (roomSavePending && data && data.force == 1) {
                     roomSavePending = false;
