@@ -33,18 +33,23 @@ class GetSetting {
 		  emo TEXT,
 	      sico TEXT,
 	      gifts_git TEXT,
+	      gift_categories TEXT,
 	      room_badges TEXT,
 	      site_badges TEXT)`;
 	        this._createTablePromise = this.dao.run(sql).then(() => {
 	            return this.ensureColumnExists("gifts_git", "TEXT").then(() => {
+	                return this.ensureColumnExists("gift_categories", "TEXT").then(() => {
 	                return this.ensureColumnExists("room_badges", "TEXT").then(() => {
 	                    return this.ensureColumnExists("site_badges", "TEXT").then(() => {
 	                        return this.dao.run("UPDATE settings SET gifts_git = '[]' WHERE gifts_git IS NULL OR gifts_git = ''").then(() => {
+	                            return this.dao.run("UPDATE settings SET gift_categories = '[\"افتراضي\"]' WHERE gift_categories IS NULL OR gift_categories = ''").then(() => {
 	                            return this.dao.run("UPDATE settings SET room_badges = '[]' WHERE room_badges IS NULL OR room_badges = ''").then(() => {
 	                                return this.dao.run("UPDATE settings SET site_badges = '[]' WHERE site_badges IS NULL OR site_badges = ''");
 	                            });
+	                            });
 	                        });
 	                    });
+	                });
 	                });
 	            });
 	        }).catch((err) => {
@@ -57,8 +62,8 @@ class GetSetting {
 	    create(data) {
 			if(data){
 	        return this.dao.run(
-	            'INSERT INTO settings (site,dro3,them,cover,emo,sico,gifts_git) VALUES (?,?,?,?,?,?,?)',
-	            [data.site,data.dro3,data.them,data.cover,data.emo,data.sico,data.gifts_git || "[]"]);
+	            'INSERT INTO settings (site,dro3,them,cover,emo,sico,gifts_git,gift_categories) VALUES (?,?,?,?,?,?,?,?)',
+	            [data.site,data.dro3,data.them,data.cover,data.emo,data.sico,data.gifts_git || "[]", data.gift_categories || "[\"افتراضي\"]"]);
 			};
 	    }
     
@@ -103,6 +108,11 @@ class GetSetting {
 	            return this.dao.run(`UPDATE settings SET gifts_git = ? WHERE id = ?`, [data.gifts_git, data.id]);
 	        }
 	    }
+    updateGiftCategories(data) {
+        if (data) {
+            return this.dao.run(`UPDATE settings SET gift_categories = ? WHERE id = ?`, [data.gift_categories, data.id]);
+        }
+    }
     updateRoomBadges(data) {
         if (data) {
             return this.dao.run(`UPDATE settings SET room_badges = ? WHERE id = ?`, [data.room_badges, data.id]);

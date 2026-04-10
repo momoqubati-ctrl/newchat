@@ -3277,6 +3277,7 @@ $('#sett_head').val(data1.setthead);
 			}
 
 			var giftsGitCache = [];
+			var giftGitCategoriesCache = [];
 			function giftGitTab() {
 				giftGitLoad();
 			}
@@ -3291,8 +3292,68 @@ $('#sett_head').val(data1.setthead);
 						alert(data.msg || 'لا تملك صلاحية');
 						return;
 					}
-					giftsGitCache = $.isArray(data.msg) ? data.msg : [];
+					giftsGitCache = $.isArray(data.msg) ? data.msg : ($.isArray(data.msg && data.msg.gifts) ? data.msg.gifts : []);
+					giftGitCategoriesCache = $.isArray(data.msg && data.msg.categories) ? data.msg.categories : ['افتراضي'];
+					renderGiftGitCategories();
 					renderGiftGitList();
+				}).fail(function () {
+					showCpAccessDenied('#giftsgit');
+				});
+			}
+			function renderGiftGitCategories() {
+				var select = $('#giftGitCategory');
+				var list = $('#giftGitCategoriesList');
+				select.empty();
+				list.empty();
+				if (!giftGitCategoriesCache.length) {
+					giftGitCategoriesCache = ['افتراضي'];
+				}
+				$.each(giftGitCategoriesCache, function (_, category) {
+					select.append('<option value="' + escapeAdminHtml(category) + '">' + escapeAdminHtml(category) + '</option>');
+					var item = $('<span class="label label-primary" style="display:inline-block;margin:0 6px 6px 0;padding:7px 10px;"></span>');
+					item.text(category);
+					if (String(category) !== 'افتراضي') {
+						var del = $('<span class="fa fa-times" style="margin-right:8px;cursor:pointer;"></span>');
+						del.click(function () {
+							if (!confirm('هل تريد حذف هذا القسم؟')) return;
+							$.get('cp.nd?cmd=gift_category_del&token=' + token + '&category=' + encodeURIComponent(category), function (x) {
+								var r = JSON.parse(x);
+								if (isCpAccessDeniedPayload(r)) {
+									showCpAccessDenied('#giftsgit');
+									return;
+								}
+								if (r.err) {
+									alert(r.msg || 'فشل حذف القسم');
+									return;
+								}
+								giftGitLoad();
+							}).fail(function () {
+								showCpAccessDenied('#giftsgit');
+							});
+						});
+						item.prepend(del);
+					}
+					list.append(item);
+				});
+			}
+			function addGiftGitCategory() {
+				var category = $.trim($('#giftGitCategoryNew').val() || '');
+				if (!category) {
+					alert('اكتب اسم القسم أولاً');
+					return;
+				}
+				$.get('cp.nd?cmd=gift_category_add&token=' + token + '&category=' + encodeURIComponent(category), function (d) {
+					var data = JSON.parse(d);
+					if (isCpAccessDeniedPayload(data)) {
+						showCpAccessDenied('#giftsgit');
+						return;
+					}
+					if (data.err) {
+						alert(data.msg || 'فشل إضافة القسم');
+						return;
+					}
+					$('#giftGitCategoryNew').val('');
+					giftGitLoad();
 				}).fail(function () {
 					showCpAccessDenied('#giftsgit');
 				});
@@ -3308,7 +3369,12 @@ $('#sett_head').val(data1.setthead);
 					var row = $('<div class="border" style="display:grid;grid-template-columns:60px minmax(120px,1fr) minmax(120px,1fr) 100px 44px 44px;align-items:center;gap:8px;padding:8px;margin-bottom:8px;background:#fff;border-radius:10px;"></div>');
 					row.append('<img src="/gifts_git/' + g.file + '" style="width:52px;height:52px;object-fit:cover;border-radius:10px;">');
 					row.append('<input type="text" value="' + escapeAdminHtml(String(g.name || '').trim() || String(g.file || '')) + '" placeholder="اسم الهدية" class="giftgit-name form-control">');
-					row.append('<input type="text" value="' + escapeAdminHtml(String(g.category || 'افتراضي')) + '" placeholder="قسم الهدية" class="giftgit-category form-control">');
+					var categorySelect = $('<select class="giftgit-category form-control"></select>');
+					$.each(giftGitCategoriesCache, function (_, category) {
+						categorySelect.append('<option value="' + escapeAdminHtml(category) + '">' + escapeAdminHtml(category) + '</option>');
+					});
+					categorySelect.val(String(g.category || 'افتراضي'));
+					row.append(categorySelect);
 					row.append('<input type="number" min="1" value="' + (parseInt(g.coin, 10) || 1) + '" style="width:100%;" class="giftgit-coin form-control">');
 					row.append('<button class="btn btn-success fa fa-save" style="margin:0 2px;"></button>');
 					row.append('<button class="btn btn-danger fa fa-times" style="margin:0 2px;"></button>');
@@ -3368,6 +3434,7 @@ $('#sett_head').val(data1.setthead);
 							return;
 						}
 						$('#giftGitName').val('');
+						$('#giftGitCategory').val(category);
 						giftGitLoad();
 					}).fail(function () {
 						showCpAccessDenied('#giftsgit');

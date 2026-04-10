@@ -4235,6 +4235,38 @@ function normalizeGiftsGit(rawValue) {
     return out;
 }
 
+function normalizeGiftCategories(rawValue, fallbackGifts) {
+    let source = rawValue;
+    if (typeof source === "string") {
+        try {
+            source = JSON.parse(source);
+        } catch (e) {
+            source = [];
+        }
+    }
+    if (!Array.isArray(source)) {
+        source = [];
+    }
+    const out = [];
+    source.forEach((item) => {
+        const name = String(item == null ? "" : item).trim();
+        if (!name) return;
+        if (out.indexOf(name) === -1) {
+            out.push(name);
+        }
+    });
+    (Array.isArray(fallbackGifts) ? fallbackGifts : []).forEach((gift) => {
+        const category = String(gift && gift.category || "").trim();
+        if (category && out.indexOf(category) === -1) {
+            out.push(category);
+        }
+    });
+    if (out.indexOf("افتراضي") === -1) {
+        out.unshift("افتراضي");
+    }
+    return out;
+}
+
 function getSiteBadgeById(badgeId) {
     const id = String(badgeId || "").trim();
     if (!id) {
@@ -4714,6 +4746,7 @@ var BandRoom = [];
 var dro3s = [];
 var GiftsGit = [];
 var GiftsGitByFile = Object.create(null);
+var GiftCategories = ["افتراضي"];
 var sicos = [];
 var them3 = [];
 var cover3 = [];
@@ -10285,6 +10318,7 @@ function beginserver(state) {
                             emos = JSON.parse(res.emo);
                             dro3s = JSON.parse(res.dro3);
                             GiftsGit = normalizeGiftsGit(res.gifts_git || "[]");
+                            GiftCategories = normalizeGiftCategories(res.gift_categories || "[]", GiftsGit);
                             rebuildGiftsGitIndex();
                             sicos = JSON.parse(res.sico);
                             them3 = JSON.parse(res.them);
@@ -10338,6 +10372,7 @@ function beginserver(state) {
                                     "1604251846871.gif",
                                 ]),
                                 gifts_git: JSON.stringify([]),
+                                gift_categories: JSON.stringify(["افتراضي"]),
                                 them: JSON.stringify([
                                     "1604251846871.gif",
                                 ]),
@@ -10363,6 +10398,7 @@ function beginserver(state) {
                                     emos = JSON.parse(res.emo);
                                     dro3s = JSON.parse(res.dro3);
                                     GiftsGit = normalizeGiftsGit(res.gifts_git || "[]");
+                                    GiftCategories = normalizeGiftCategories(res.gift_categories || "[]", GiftsGit);
                                     rebuildGiftsGitIndex();
                                     sicos = JSON.parse(res.sico);
                                     them3 = JSON.parse(res.them);
@@ -12714,7 +12750,41 @@ app.get("/cp/cp.nd", function (req, res) {
                         res.end(JSON.stringify({ err: true, msg: "لا تملك صلاحية" }));
                         return;
                     }
-                    res.end(JSON.stringify({ err: false, msg: GiftsGit }));
+                    res.end(JSON.stringify({ err: false, msg: { gifts: GiftsGit, categories: GiftCategories } }));
+                } else if (req.query.cmd == "gift_category_add") {
+                    if (MyCpA != -1 && !ShowPowers[MyCpA].owner) {
+                        res.end(JSON.stringify({ err: true, msg: "لا تملك صلاحية" }));
+                        return;
+                    }
+                    const category = String(req.query.category || "").trim();
+                    if (!category) {
+                        res.end(JSON.stringify({ err: true, msg: "اسم القسم مطلوب" }));
+                        return;
+                    }
+                    if (GiftCategories.indexOf(category) === -1) {
+                        GiftCategories.push(category);
+                    }
+                    GiftCategories = normalizeGiftCategories(GiftCategories, GiftsGit);
+                    SettingRepo.updateGiftCategories({ gift_categories: JSON.stringify(GiftCategories), id: 1 });
+                    res.end(JSON.stringify({ err: false, msg: GiftCategories }));
+                } else if (req.query.cmd == "gift_category_del") {
+                    if (MyCpA != -1 && !ShowPowers[MyCpA].owner) {
+                        res.end(JSON.stringify({ err: true, msg: "لا تملك صلاحية" }));
+                        return;
+                    }
+                    const category = String(req.query.category || "").trim();
+                    if (!category) {
+                        res.end(JSON.stringify({ err: true, msg: "القسم غير صالح" }));
+                        return;
+                    }
+                    const hasGiftUsingCategory = GiftsGit.some((x) => x && String(x.category || "").trim() === category);
+                    if (hasGiftUsingCategory) {
+                        res.end(JSON.stringify({ err: true, msg: "لا يمكن حذف القسم لأنه مستخدم داخل الهدايا" }));
+                        return;
+                    }
+                    GiftCategories = normalizeGiftCategories(GiftCategories.filter((x) => String(x || "").trim() !== category), GiftsGit);
+                    SettingRepo.updateGiftCategories({ gift_categories: JSON.stringify(GiftCategories), id: 1 });
+                    res.end(JSON.stringify({ err: false, msg: GiftCategories }));
                 } else if (req.query.cmd == "gift_git_add") {
                     if (MyCpA != -1 && !ShowPowers[MyCpA].owner) {
                         res.end(JSON.stringify({ err: true, msg: "لا تملك صلاحية" }));
@@ -12737,8 +12807,10 @@ app.get("/cp/cp.nd", function (req, res) {
                     };
                     GiftsGit.unshift(giftItem);
                     GiftsGit = normalizeGiftsGit(GiftsGit);
+                    GiftCategories = normalizeGiftCategories(GiftCategories, GiftsGit);
                     rebuildGiftsGitIndex();
                     SettingRepo.updateGiftsGit({ gifts_git: JSON.stringify(GiftsGit), id: 1 });
+                    SettingRepo.updateGiftCategories({ gift_categories: JSON.stringify(GiftCategories), id: 1 });
                     io.emit("msg", { cmd: "gifts_git", data: GiftsGit });
                     savestate({ state: "إضافة هدية git", topic: data.topic, topic1: data.username, room: "", ip: data.ip, time: new Date().getTime() });
                     res.end(JSON.stringify({ err: false, msg: giftItem }));
@@ -12756,11 +12828,13 @@ app.get("/cp/cp.nd", function (req, res) {
                     const removed = GiftsGit[idx];
                     GiftsGit.splice(idx, 1);
                     GiftsGit = normalizeGiftsGit(GiftsGit);
+                    GiftCategories = normalizeGiftCategories(GiftCategories, GiftsGit);
                     rebuildGiftsGitIndex();
                     try {
                         fs.unlinkSync("uploads/gifts_git/" + removed.file);
                     } catch (e) {}
                     SettingRepo.updateGiftsGit({ gifts_git: JSON.stringify(GiftsGit), id: 1 });
+                    SettingRepo.updateGiftCategories({ gift_categories: JSON.stringify(GiftCategories), id: 1 });
                     io.emit("msg", { cmd: "gifts_git", data: GiftsGit });
                     savestate({ state: "حذف هدية git", topic: data.topic, topic1: data.username, room: "", ip: data.ip, time: new Date().getTime() });
                     res.end(JSON.stringify({ err: false, msg: removed }));
@@ -12784,8 +12858,10 @@ app.get("/cp/cp.nd", function (req, res) {
                         GiftsGit[idx].category = category || GiftsGit[idx].category || "افتراضي";
                     }
                     GiftsGit = normalizeGiftsGit(GiftsGit);
+                    GiftCategories = normalizeGiftCategories(GiftCategories, GiftsGit);
                     rebuildGiftsGitIndex();
                     SettingRepo.updateGiftsGit({ gifts_git: JSON.stringify(GiftsGit), id: 1 });
+                    SettingRepo.updateGiftCategories({ gift_categories: JSON.stringify(GiftCategories), id: 1 });
                     io.emit("msg", { cmd: "gifts_git", data: GiftsGit });
                     savestate({
                         state: req.query.cmd == "gift_git_update" ? "تعديل بيانات هدية git" : "تعديل coin هدية git",
