@@ -1023,13 +1023,19 @@ function ensureGiftFxRoot() {
     }
     if (!$("#gift-fx-style").length) {
         var css = ''
-            + '#gift-fx-overlay{position:fixed;left:50%;top:16%;transform:translateX(-50%);z-index:99999;min-width:220px;max-width:360px;pointer-events:none;opacity:0;transition:opacity .2s ease,transform .25s ease;}'
-            + '#gift-fx-overlay.show{opacity:1;transform:translateX(-50%) translateY(-4px);}'
-            + '#gift-fx-overlay .gift-fx-card{display:flex;align-items:center;gap:10px;padding:9px 11px;border-radius:14px;background:linear-gradient(135deg,rgba(20,40,90,.95),rgba(50,20,110,.95));box-shadow:0 10px 28px rgba(15,23,42,.35);border:1px solid rgba(255,255,255,.18);color:#fff;}'
+            + '@keyframes giftRoyalIn{0%{opacity:0;transform:translateX(-50%) translateY(-26px) scale(.94);}65%{opacity:1;transform:translateX(-50%) translateY(2px) scale(1.02);}100%{opacity:1;transform:translateX(-50%) translateY(0) scale(1);}}'
+            + '#gift-fx-overlay{position:fixed;left:50%;top:12%;transform:translateX(-50%);z-index:99999;min-width:250px;max-width:430px;pointer-events:none;opacity:0;}'
+            + '#gift-fx-overlay.show{opacity:1;animation:giftRoyalIn .45s cubic-bezier(.2,.9,.22,1);}'
+            + '#gift-fx-overlay .gift-fx-card{padding:10px 12px;border-radius:16px;background:linear-gradient(130deg,rgba(13,35,82,.96),rgba(71,25,132,.95));box-shadow:0 14px 32px rgba(15,23,42,.42),inset 0 0 0 1px rgba(255,255,255,.16);border:1px solid rgba(255,230,170,.35);color:#fff;}'
+            + '#gift-fx-overlay .gift-fx-member{display:flex;align-items:center;gap:7px;margin-bottom:8px;padding-bottom:7px;border-bottom:1px solid rgba(255,255,255,.15);}'
+            + '#gift-fx-overlay .gift-fx-avatar{width:30px;height:30px;border-radius:50%;object-fit:cover;border:1px solid rgba(255,255,255,.55);background:#fff;}'
+            + '#gift-fx-overlay .gift-fx-name{font-size:12px;font-weight:700;max-width:165px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}'
+            + '#gift-fx-overlay .gift-fx-crown{margin-right:auto;font-size:10px;padding:2px 7px;border-radius:999px;background:linear-gradient(135deg,#ffe8a8,#f6c548);color:#6d4800;border:1px solid rgba(109,72,0,.25);}'
+            + '#gift-fx-overlay .gift-fx-body{display:flex;align-items:center;gap:9px;}'
             + '#gift-fx-overlay .gift-fx-img{width:42px;height:42px;border-radius:12px;object-fit:cover;background:#fff;}'
             + '#gift-fx-overlay .gift-fx-title{font-size:13px;font-weight:700;line-height:1.2;margin-bottom:2px;}'
             + '#gift-fx-overlay .gift-fx-sub{font-size:11px;opacity:.92;line-height:1.2;}'
-            + '#gift-fx-overlay .gift-fx-badge{margin-right:auto;display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:999px;background:rgba(255,215,120,.18);font-size:11px;border:1px solid rgba(255,215,120,.35);}';
+            + '#gift-fx-overlay .gift-fx-badge{margin-right:auto;display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:999px;background:rgba(255,215,120,.2);font-size:11px;border:1px solid rgba(255,215,120,.4);}';
         $("head").append('<style id="gift-fx-style">' + css + "</style>");
     }
     var root = $("#gift-fx-overlay");
@@ -1047,18 +1053,30 @@ function renderGiftOverlayCard(payload, comboCount, comboCoin) {
     var showCoin = Math.max(coin, comboCoin || 0);
     var title = String(safePayload.title || "هدية");
     var sub = String(safePayload.subtitle || "");
+    var memberName = String(safePayload.memberName || "عضو");
+    var avatar = String(safePayload.avatar || safePayload.pic || "").trim();
     var file = String(safePayload.file || "").trim();
+    var avatarHtml = avatar
+        ? '<img class="gift-fx-avatar" src="' + removegifpic(avatar).replace(/"/g, "") + '">'
+        : '<div class="gift-fx-avatar" style="display:flex;align-items:center;justify-content:center;">&#128100;</div>';
     var imgHtml = file
         ? '<img class="gift-fx-img" src="gifts_git/' + file.replace(/"/g, "") + '">'
         : '<div class="gift-fx-img" style="display:flex;align-items:center;justify-content:center;font-size:20px;">&#9733;</div>';
     return ''
         + '<div class="gift-fx-card">'
+        + '<div class="gift-fx-member">'
+        + avatarHtml
+        + '<div class="gift-fx-name">' + memberName + '</div>'
+        + '<div class="gift-fx-crown">دخول ملكي</div>'
+        + "</div>"
+        + '<div class="gift-fx-body">'
         + imgHtml
         + '<div style="min-width:0;">'
         + '<div class="gift-fx-title">' + title + '</div>'
         + '<div class="gift-fx-sub">' + sub + "</div>"
         + "</div>"
-        + '<div class="gift-fx-badge">x' + Math.max(qty, comboCount || 1) + (showCoin > 0 ? (" • " + showCoin + " كوين") : "") + "</div>"
+        + '<div class="gift-fx-badge">x' + Math.max(qty, comboCount || 1) + (showCoin > 0 ? (" - " + showCoin + " كوين") : "") + "</div>"
+        + "</div>"
         + "</div>";
 }
 function showGiftOverlay(payload) {
@@ -1113,6 +1131,8 @@ function parseGiftNoticePayload(data) {
         file: fileMatch && fileMatch[1] ? fileMatch[1] : "",
         quantity: qty,
         coin: coin,
+        avatar: fromUser && fromUser.pic ? fromUser.pic : "",
+        memberName: actorName || "عضو",
         title: title,
         subtitle: qty > 1 ? ("كومبو x" + qty) : "هدية جديدة",
         key: (fileMatch && fileMatch[1] ? fileMatch[1] : "gift-msg") + "|" + actorName
@@ -1159,10 +1179,13 @@ function confirmGiftToUser(user, file, coin, quantity) {
     });
     okBtn.on("click", function () {
         body.pop("hide");
+        var me = getuser(myid) || {};
         showGiftOverlay({
             file: file,
             quantity: safeQuantity,
             coin: receiverCoin,
+            avatar: me.pic || "",
+            memberName: me.topic || me.username || "أنت",
             title: "تم إرسال هدية",
             subtitle: "سيصل للطرف الآخر " + receiverCoin + " كوين",
             key: String(file || "") + "|send"
