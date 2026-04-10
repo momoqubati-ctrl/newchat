@@ -1019,16 +1019,20 @@ function confirmGiftToUser(user, file, coin) {
     body.children().last()
         .append('<img src="' + removegifpic(user.pic || "pic.png") + '" style="width:44px;height:44px;border-radius:50%;">')
         .append('<div style="flex:1;"><div style="font-weight:bold;">' + buildGiftTargetDisplayName(user) + '</div><div style="color:#666;font-size:12px;">قيمة الهدية: ' + coin + ' كوين</div></div>');
+    body.append('<div style="display:flex;align-items:center;gap:10px;padding:7px 8px;margin-bottom:10px;border:1px solid #eceff5;border-radius:10px;background:#f8fafc;">'
+        + '<img src="gifts_git/' + String(file || "").replace(/"/g, "") + '" style="width:38px;height:38px;object-fit:cover;border-radius:10px;background:#fff;">'
+        + '<div style="font-size:12px;color:#334155;">الهدية المختارة: <b>' + giftName + '</b></div>'
+        + '</div>');
     body.append('<div style="margin-bottom:12px;color:#444;">هل تريد إرسال هدية <b>' + giftName + '</b> إلى هذا العضو؟</div>');
     var actions = $('<div style="display:flex;gap:8px;justify-content:flex-end;"></div>');
     var cancelBtn = $('<button type="button" class="btn btn-default">إلغاء</button>');
     var okBtn = $('<button type="button" class="btn btn-primary">موافق</button>');
     cancelBtn.on("click", function () {
-        $(this).closest(".pop").pop("hide");
+        body.pop("hide");
     });
     okBtn.on("click", function () {
+        body.pop("hide");
         gift(user.id, file, coin);
-        $(this).closest(".pop").pop("hide");
     });
     actions.append(cancelBtn).append(okBtn);
     body.append(actions);
@@ -1049,7 +1053,7 @@ function pickGiftTarget(file, coin) {
         row.append('<span class="dots" style="flex:1;">' + buildGiftTargetDisplayName(u) + '</span>');
         row.append('<span class="label label-primary">' + coin + " كوين</span>");
         row.on("click", function () {
-            $(this).closest(".pop").pop("hide");
+            body.pop("hide");
             confirmGiftToUser(u, file, coin);
         });
         body.append(row);
