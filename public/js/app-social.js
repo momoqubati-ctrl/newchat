@@ -499,6 +499,84 @@ function wallGiftPop(trigger, targetLid, fallbackId, ev) {
     return false;
 }
 
+giftpop = function (eid, targetBox) {
+    var giftBtn = $(eid);
+    if (!giftBtn.length) return;
+    try {
+        giftBtn.popover("destroy");
+    } catch (e) {}
+    giftBtn.popover({
+        placement: "top",
+        trigger: "focus",
+        html: true,
+        content: function () {
+            return buildGiftMiniPopoverContent("room", "", targetBox);
+        },
+        title: ""
+    });
+};
+
+pmgiftpop = function (eid, targetId) {
+    var giftBtn = $(eid);
+    if (!giftBtn.length) return;
+    try {
+        giftBtn.popover("destroy");
+    } catch (e) {}
+    giftBtn.popover({
+        placement: "top",
+        trigger: "focus",
+        html: true,
+        content: function () {
+            return buildGiftMiniPopoverContent("pm", targetId, "");
+        },
+        title: ""
+    });
+};
+
+gift = function (id, dr3, coin, quantity) {
+    var rid = "g" + new Date().getTime() + "_" + stringGen(6);
+    send("action", {
+        cmd: "gift",
+        id: id,
+        gift: dr3,
+        coin: Math.max(1, parseInt(coin || 1, 10) || 1),
+        quantity: Math.max(1, parseInt(quantity || 1, 10) || 1),
+        request_id: rid
+    });
+};
+
+wallGiftPop = function (trigger, targetLid, fallbackId, ev) {
+    if (ev && ev.stopPropagation) ev.stopPropagation();
+    var btn = $(trigger);
+    if (!btn.length) return false;
+    var targetId = resolveWallGiftTargetId(targetLid, fallbackId);
+    if (!targetId) {
+        ondata("not", { force: true, msg: "صاحب المنشور غير متصل الآن" });
+        return false;
+    }
+    try {
+        btn.popover("destroy");
+    } catch (e) {}
+    btn.popover({
+        container: "body",
+        placement: "auto left",
+        trigger: "focus",
+        html: true,
+        template: '<div class="popover wall-gift-pop" role="tooltip"><div class="arrow"></div><div class="popover-content"></div></div>',
+        content: function () {
+            return buildGiftMiniPopoverContent("wall", targetId, "");
+        }
+    });
+    btn.popover("show");
+    return false;
+};
+
+try {
+    if (typeof initGiftPopovers === "function") {
+        initGiftPopovers();
+    }
+} catch (giftPopoverInitError) {}
+
 function stors(stor) {
     ensureZuckStylesLoaded();
     var currentSkin = getCurrentSkin();
