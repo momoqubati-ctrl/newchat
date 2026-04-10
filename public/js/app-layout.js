@@ -939,6 +939,39 @@ function getOnlineGiftTargets() {
         return true;
     });
 }
+function buildGiftTargetDisplayName(user) {
+    if (!user) {
+        return "عضو";
+    }
+    return user.topic || user.username || (user.idreg ? ("#" + user.idreg) : "") || "عضو";
+}
+function confirmGiftToUser(user, file, coin) {
+    if (!user || !user.id || !file) {
+        return false;
+    }
+    var giftName = String(file || "").replace(/\.[a-z0-9]+$/i, "").replace(/[_-]+/g, " ").trim() || "هدية";
+    var body = $('<div class="break light" style="min-width:300px;max-width:400px;"></div>');
+    body.append('<div class="label label-warning" style="display:block;margin-bottom:10px;">تأكيد إرسال الهدية</div>');
+    body.append('<div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;"></div>');
+    body.children().last()
+        .append('<img src="' + removegifpic(user.pic || "pic.png") + '" style="width:44px;height:44px;border-radius:50%;">')
+        .append('<div style="flex:1;"><div style="font-weight:bold;">' + buildGiftTargetDisplayName(user) + '</div><div style="color:#666;font-size:12px;">قيمة الهدية: ' + coin + ' كوين</div></div>');
+    body.append('<div style="margin-bottom:12px;color:#444;">هل تريد إرسال هدية <b>' + giftName + '</b> إلى هذا العضو؟</div>');
+    var actions = $('<div style="display:flex;gap:8px;justify-content:flex-end;"></div>');
+    var cancelBtn = $('<button type="button" class="btn btn-default">إلغاء</button>');
+    var okBtn = $('<button type="button" class="btn btn-primary">موافق</button>');
+    cancelBtn.on("click", function () {
+        $(this).closest(".pop").pop("hide");
+    });
+    okBtn.on("click", function () {
+        gift(user.id, file, coin);
+        $(this).closest(".pop").pop("hide");
+    });
+    actions.append(cancelBtn).append(okBtn);
+    body.append(actions);
+    newpop("تأكيد الهدية", body);
+    return false;
+}
 function pickGiftTarget(file, coin) {
     var targets = getOnlineGiftTargets();
     if (!targets.length) {
@@ -950,11 +983,11 @@ function pickGiftTarget(file, coin) {
     $.each(targets, function (i, u) {
         var row = $('<div class="borderg hand" style="display:flex;align-items:center;gap:8px;padding:6px;margin:4px 0;border-radius:6px;"></div>');
         row.append('<img src="' + removegifpic(u.pic || "pic.png") + '" style="width:32px;height:32px;border-radius:50%;">');
-        row.append('<span class="dots" style="flex:1;">' + (u.topic || u.username || u.idreg || "عضو") + '</span>');
+        row.append('<span class="dots" style="flex:1;">' + buildGiftTargetDisplayName(u) + '</span>');
         row.append('<span class="label label-primary">' + coin + " كوين</span>");
         row.on("click", function () {
-            gift(u.id, file, coin);
             $(this).closest(".pop").pop("hide");
+            confirmGiftToUser(u, file, coin);
         });
         body.append(row);
     });
