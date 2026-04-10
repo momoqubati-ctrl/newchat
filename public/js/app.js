@@ -11276,7 +11276,7 @@ function ensureAppLayoutLoaded() {
             return;
         }
         var script = document.createElement("script");
-        script.src = buildVersionedBundleSrc("/js/app-layout.js", "20260411-gift-40fee-60receive-1");
+        script.src = buildVersionedBundleSrc("/js/app-layout.js", "20260411-gift-quantity-flow-1");
         script.async = true;
         script.defer = true;
         script.setAttribute("data-app-layout", "1");
@@ -11598,7 +11598,7 @@ function ensureAppSocialLoaded() {
             return;
         }
         var script = document.createElement("script");
-        script.src = "/js/app-social.js?z3";
+        script.src = "/js/app-social.js?z4";
         script.async = true;
         script.defer = true;
         script.setAttribute("data-app-social", "1");

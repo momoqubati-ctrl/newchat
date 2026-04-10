@@ -369,11 +369,80 @@ function getGiftMiniCategories() {
     });
     return categories;
 }
-function buildGiftMiniAction(mode, targetId, giftFile, coin) {
-    if (mode === "pm" || mode === "wall") {
-        return "gift('" + giftMiniJsString(targetId) + "','" + giftMiniJsString(giftFile) + "','" + Math.max(1, parseInt(coin, 10) || 1) + "');$('.popover').popover('hide');return false;";
+var GIFT_MINI_FAVORITES_KEY = "gift_mini_favorites_v1";
+var giftMiniSelectedQuantityByMode = {
+    room: 1,
+    pm: 1,
+    wall: 1
+};
+function getGiftMiniSelectedQuantity(mode) {
+    var key = String(mode || "room").toLowerCase();
+    var qty = parseInt(giftMiniSelectedQuantityByMode[key], 10) || 1;
+    if (qty < 1) qty = 1;
+    if (qty > 99) qty = 99;
+    giftMiniSelectedQuantityByMode[key] = qty;
+    return qty;
+}
+function getGiftMiniFavorites() {
+    try {
+        var raw = localStorage.getItem(GIFT_MINI_FAVORITES_KEY);
+        var arr = JSON.parse(raw || "[]");
+        if (!$.isArray(arr)) return [];
+        return $.grep(arr, function (x) { return String(x || "").trim() !== ""; });
+    } catch (e) {
+        return [];
     }
-    return "pickedgift(this);return false;";
+}
+function setGiftMiniFavorites(next) {
+    try {
+        localStorage.setItem(GIFT_MINI_FAVORITES_KEY, JSON.stringify(next || []));
+    } catch (e) {}
+}
+function isGiftMiniFavorite(file) {
+    var key = String(file || "").trim();
+    if (!key) return false;
+    return $.inArray(key, getGiftMiniFavorites()) !== -1;
+}
+function toggleGiftMiniFavorite(file) {
+    var key = String(file || "").trim();
+    if (!key) return false;
+    var favs = getGiftMiniFavorites();
+    var idx = $.inArray(key, favs);
+    if (idx === -1) {
+        favs.push(key);
+        setGiftMiniFavorites(favs);
+        return true;
+    }
+    favs.splice(idx, 1);
+    setGiftMiniFavorites(favs);
+    return false;
+}
+function giftMiniSetQuantity(btn, mode, qty) {
+    var shell = $(btn).closest(".gift-mini-pop");
+    if (!shell.length) return false;
+    var key = String(mode || "room").toLowerCase();
+    var safeQty = Math.max(1, parseInt(qty, 10) || 1);
+    giftMiniSelectedQuantityByMode[key] = safeQty;
+    shell.find(".gift-mini-qty").css({ background: "#fff", color: "#1d4ed8" }).removeClass("is-active");
+    $(btn).css({ background: "#1d4ed8", color: "#fff" }).addClass("is-active");
+    return false;
+}
+function giftMiniToggleFavorite(ev, btn, mode, targetId, targetBox, giftFile, activeCategory) {
+    if (ev && ev.preventDefault) ev.preventDefault();
+    if (ev && ev.stopPropagation) ev.stopPropagation();
+    toggleGiftMiniFavorite(giftFile);
+    var shell = $(btn).closest(".gift-mini-pop");
+    if (shell.length) {
+        shell.find(".gift-mini-grid").html(buildGiftMiniCardsHtml(mode, targetId, targetBox, activeCategory));
+    }
+    return false;
+}
+function buildGiftMiniAction(mode, targetId, giftFile, coin) {
+    var safeCoin = Math.max(1, parseInt(coin, 10) || 1);
+    if (mode === "pm" || mode === "wall") {
+        return "var q=getGiftMiniSelectedQuantity('" + giftMiniJsString(mode) + "');gift('" + giftMiniJsString(targetId) + "','" + giftMiniJsString(giftFile) + "','" + safeCoin + "',q);$('.popover').popover('hide');return false;";
+    }
+    return "var q=getGiftMiniSelectedQuantity('room');this.setAttribute('data-quantity',q);pickedgift(this);return false;";
 }
 function buildGiftMiniCardsHtml(mode, targetId, targetBox, activeCategory) {
     var html = "";
@@ -612,16 +681,31 @@ buildGiftMiniPopoverContent = function (mode, targetId, targetBox) {
     var me = getuser(myid) || {};
     var myCoin = Math.max(0, parseInt(me.coin, 10) || 0);
     var categories = getGiftMiniCategories();
+    var favorites = getGiftMiniFavorites();
+    if (favorites.length && $.inArray("المفضلة", categories) === -1) {
+        categories.unshift("المفضلة");
+    }
     var activeCategory = categories.length ? categories[0] : "";
     var html = '<div class="gift-mini-pop break corner" style="width:300px;max-width:300px;">';
     html += '<div style="display:block;margin-bottom:8px;padding:7px 10px;border-radius:999px;background:#eef4ff;color:#1d4ed8;text-align:center;">رصيدك: ' + formatCoinNumber(myCoin) + ' كوين</div>';
+    var selectedQty = getGiftMiniSelectedQuantity(mode);
+    html += '<div style="display:flex;align-items:center;gap:5px;margin-bottom:8px;padding:4px;border:1px solid #c7dbff;border-radius:9px;background:#f8fbff;">';
+    html += '<span style="font-size:11px;color:#1d4ed8;padding:0 4px;">الكمية</span>';
+    $.each([1, 5, 10], function (_, q) {
+        var activeQty = selectedQty === q;
+        html += '<button type="button" class="gift-mini-qty' + (activeQty ? ' is-active' : '') + '"'
+            + ' style="border:0;padding:4px 8px;border-radius:7px;background:' + (activeQty ? '#1d4ed8' : '#fff') + ';color:' + (activeQty ? '#fff' : '#1d4ed8') + ';font-size:11px;line-height:1;"'
+            + ' onmousedown="return giftMiniSetQuantity(this,\'' + giftMiniJsString(mode) + '\',' + q + ');">x' + q + '</button>';
+    });
+    html += '</div>';
     if (categories.length) {
         html += '<div class="gift-mini-tabs" style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:10px;padding:4px;border:1px solid #1d78f2;border-radius:10px;background:#fff;">';
         $.each(categories, function (i, category) {
             var active = i === 0;
+            var categoryKey = category === "المفضلة" ? "__fav__" : category;
             html += '<button type="button" class="gift-mini-tab' + (active ? ' is-active' : '') + '"'
                 + ' style="border:0;padding:5px 8px;border-radius:8px;background:' + (active ? '#1d78f2' : 'transparent') + ';color:' + (active ? '#fff' : '#1d78f2') + ';font-size:12px;white-space:nowrap;"'
-                + ' onmousedown="return giftPopoverSwitchTab(this,\'' + giftMiniJsString(mode) + '\',\'' + giftMiniJsString(targetId || "") + '\',\'' + giftMiniJsString(targetBox || "") + '\',\'' + giftMiniJsString(category) + '\');">'
+                + ' onmousedown="return giftPopoverSwitchTab(this,\'' + giftMiniJsString(mode) + '\',\'' + giftMiniJsString(targetId || "") + '\',\'' + giftMiniJsString(targetBox || "") + '\',\'' + giftMiniJsString(categoryKey) + '\');">'
                 + giftMiniEscapeHtml(category) + '</button>';
         });
         html += '</div>';
@@ -634,19 +718,36 @@ buildGiftMiniPopoverContent = function (mode, targetId, targetBox) {
 
 buildGiftMiniCardsHtml = function (mode, targetId, targetBox, activeCategory) {
     var html = "";
+    var favorites = getGiftMiniFavorites();
+    var cards = [];
     $.each(giftsGit || [], function (i, g) {
         if (!g || !g.file) return;
         var category = getGiftMiniCategory(g);
-        if (activeCategory && category !== activeCategory) return;
+        var file = String(g.file || "");
+        var fav = $.inArray(file, favorites) !== -1;
+        if (activeCategory === "__fav__" && !fav) return;
+        if (activeCategory && activeCategory !== "__fav__" && category !== activeCategory) return;
+        cards.push({ g: g, i: i, fav: fav, file: file, category: category });
+    });
+    cards.sort(function (a, b) {
+        if (a.fav === b.fav) return a.i - b.i;
+        return a.fav ? -1 : 1;
+    });
+    $.each(cards, function (_, card) {
+        var g = card.g;
         var coin = Math.max(1, parseInt(g.coin, 10) || 1);
-        var name = getGiftMiniName(g, i);
+        var name = getGiftMiniName(g, card.i);
+        var favorite = card.fav;
         html += '<button type="button" class="gift-mini-card"'
-            + ' style="border:1px solid #d9e2f1;background:#fff;border-radius:10px;padding:4px 3px 5px;text-align:center;box-shadow:0 3px 10px rgba(15,23,42,.05);"'
-            + ' data-file="' + giftMiniEscapeHtml(g.file) + '"'
+            + ' style="position:relative;border:1px solid #d9e2f1;background:#fff;border-radius:10px;padding:4px 3px 5px;text-align:center;box-shadow:0 3px 10px rgba(15,23,42,.05);"'
+            + ' data-file="' + giftMiniEscapeHtml(card.file) + '"'
             + ' data-coin="' + coin + '"'
+            + ' data-quantity="' + getGiftMiniSelectedQuantity(mode) + '"'
             + ' data-target="' + giftMiniEscapeHtml(targetBox || "") + '"'
-            + ' onmousedown="' + buildGiftMiniAction(mode, targetId, g.file, coin) + '">';
-        html += '<img style="width:36px;height:36px;object-fit:cover;border-radius:10px;background:#eef2f7;" src="gifts_git/' + giftMiniEscapeHtml(g.file) + '" alt="' + giftMiniEscapeHtml(name) + '">';
+            + ' onmousedown="' + buildGiftMiniAction(mode, targetId, card.file, coin) + '">';
+        html += '<span style="position:absolute;top:3px;left:3px;width:14px;height:14px;line-height:14px;text-align:center;font-size:10px;border-radius:999px;background:#fff;border:1px solid #d9e2f1;color:' + (favorite ? '#f59e0b' : '#94a3b8') + ';"'
+            + ' onmousedown="return giftMiniToggleFavorite(event,this,\'' + giftMiniJsString(mode) + '\',\'' + giftMiniJsString(targetId || "") + '\',\'' + giftMiniJsString(targetBox || "") + '\',\'' + giftMiniJsString(card.file) + '\',\'' + giftMiniJsString(activeCategory || "") + '\');">&#9733;</span>';
+        html += '<img style="width:36px;height:36px;object-fit:cover;border-radius:10px;background:#eef2f7;" src="gifts_git/' + giftMiniEscapeHtml(card.file) + '" alt="' + giftMiniEscapeHtml(name) + '">';
         html += '<div style="margin-top:3px;color:#111827;font-size:10px;line-height:1.05;min-height:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + giftMiniEscapeHtml(name) + '</div>';
         html += '<div style="margin-top:4px;display:inline-flex;align-items:center;gap:2px;padding:1px 4px;border-radius:999px;background:linear-gradient(135deg,#fff6d8,#ffe89a);color:#8a5a00;font-size:8px;line-height:1;box-shadow:inset 0 0 0 1px rgba(214,167,34,.25);">'
             + '<img src="imgs/coin-icon.jpg" alt="" style="width:14px;height:14px;object-fit:contain;">'

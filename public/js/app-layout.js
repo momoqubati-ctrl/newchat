@@ -929,10 +929,11 @@ function pickedgift(e) {
     }
     var file = e.attr("data-file") || "";
     var coin = Math.max(1, parseInt(e.attr("data-coin"), 10) || 1);
+    var quantity = Math.max(1, parseInt(e.attr("data-quantity"), 10) || 1);
     if (!file) return false;
     $(".giftbox,.giftbc,.popover").popover("hide");
     $(".giftbox,.giftbc").blur();
-    pickGiftTarget(file, coin);
+    pickGiftTarget(file, coin, quantity);
     return false;
 }
 function isRegisteredGiftTarget(user) {
@@ -1008,12 +1009,13 @@ function showGiftPopup(title, body) {
     ondata("not", { force: true, msg: "تعذر فتح نافذة الاختيار، حاول مرة أخرى" });
     return null;
 }
-function confirmGiftToUser(user, file, coin) {
+function confirmGiftToUser(user, file, coin, quantity) {
     if (!user || !user.id || !file) {
         return false;
     }
+    var safeQuantity = Math.max(1, parseInt(quantity, 10) || 1);
     var giftName = String(file || "").replace(/\.[a-z0-9]+$/i, "").replace(/[_-]+/g, " ").trim() || "هدية";
-    var senderDebitCoin = Math.max(1, parseInt(coin, 10) || 1);
+    var senderDebitCoin = Math.max(1, parseInt(coin, 10) || 1) * safeQuantity;
     var receiverCoin = Math.max(1, Math.floor((senderDebitCoin * 60) / 100));
     var feeCoin = Math.max(0, senderDebitCoin - receiverCoin);
     var body = $('<div class="break light" style="min-width:300px;max-width:400px;"></div>');
@@ -1024,7 +1026,7 @@ function confirmGiftToUser(user, file, coin) {
         .append('<div style="flex:1;"><div style="font-weight:bold;">' + buildGiftTargetDisplayName(user) + '</div><div style="color:#666;font-size:12px;">قيمة الهدية: ' + senderDebitCoin + ' كوين</div></div>');
     body.append('<div style="display:flex;align-items:center;gap:10px;padding:7px 8px;margin-bottom:10px;border:1px solid #eceff5;border-radius:10px;background:#f8fafc;">'
         + '<img src="gifts_git/' + String(file || "").replace(/"/g, "") + '" style="width:38px;height:38px;object-fit:cover;border-radius:10px;background:#fff;">'
-        + '<div style="font-size:12px;color:#334155;">الهدية المختارة: <b>' + giftName + '</b></div>'
+        + '<div style="font-size:12px;color:#334155;">الهدية المختارة: <b>' + giftName + '</b>' + (safeQuantity > 1 ? (' x <b>' + safeQuantity + '</b>') : '') + '</div>'
         + '</div>');
     body.append('<div style="margin-bottom:10px;padding:8px;border:1px dashed #d7dde8;border-radius:8px;background:#fff;">'
         + '<div style="font-size:12px;color:#334155;">سيتم خصم: <b>' + senderDebitCoin + ' كوين</b></div>'
@@ -1040,29 +1042,30 @@ function confirmGiftToUser(user, file, coin) {
     });
     okBtn.on("click", function () {
         body.pop("hide");
-        gift(user.id, file, coin);
+        gift(user.id, file, coin, safeQuantity);
     });
     actions.append(cancelBtn).append(okBtn);
     body.append(actions);
     showGiftPopup("تأكيد الهدية", body);
     return false;
 }
-function pickGiftTarget(file, coin) {
+function pickGiftTarget(file, coin, quantity) {
+    var safeQuantity = Math.max(1, parseInt(quantity, 10) || 1);
     var targets = getOnlineGiftTargets();
     if (!targets.length) {
         ondata("not", { force: true, msg: "لا يوجد أعضاء متواجدين لإرسال الهدية" });
         return;
     }
     var body = $('<div class="break light" style="min-width:320px;max-width:420px;max-height:350px;overflow:auto;"></div>');
-    body.append('<div class="label label-info" style="display:block;margin-bottom:6px;">اختر العضو المراد إرسال الهدية له</div>');
+    body.append('<div class="label label-info" style="display:block;margin-bottom:6px;">اختر العضو المراد إرسال الهدية له' + (safeQuantity > 1 ? (' (الكمية x' + safeQuantity + ')') : '') + '</div>');
     $.each(targets, function (i, u) {
         var row = $('<div class="borderg hand" style="display:flex;align-items:center;gap:8px;padding:6px;margin:4px 0;border-radius:6px;"></div>');
         row.append('<img src="' + removegifpic(u.pic || "pic.png") + '" style="width:32px;height:32px;border-radius:50%;">');
         row.append('<span class="dots" style="flex:1;">' + buildGiftTargetDisplayName(u) + '</span>');
-        row.append('<span class="label label-primary">' + coin + " كوين</span>");
+        row.append('<span class="label label-primary">' + (Math.max(1, parseInt(coin, 10) || 1) * safeQuantity) + " كوين</span>");
         row.on("click", function () {
             body.pop("hide");
-            confirmGiftToUser(u, file, coin);
+            confirmGiftToUser(u, file, coin, safeQuantity);
         });
         body.append(row);
     });
