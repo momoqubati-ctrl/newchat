@@ -924,11 +924,16 @@ function pickedemo(e) {
 }
 function pickedgift(e) {
     e = $(e);
+    if (!e.attr("data-file")) {
+        e = e.closest("[data-file]");
+    }
     var file = e.attr("data-file") || "";
     var coin = Math.max(1, parseInt(e.attr("data-coin"), 10) || 1);
-    if (!file) return;
-    $(".giftbox,.giftbc").popover("hide").blur();
+    if (!file) return false;
+    $(".giftbox,.giftbc,.popover").popover("hide");
+    $(".giftbox,.giftbc").blur();
     pickGiftTarget(file, coin);
+    return false;
 }
 function isRegisteredGiftTarget(user) {
     if (!user) {
