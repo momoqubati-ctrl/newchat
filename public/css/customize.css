@@ -2142,6 +2142,16 @@ a#remove::before,
     pointer-events: none !important;
 }
 
+#upro .upro-profile-legacy .prf,
+#upro .upro-profile-legacy .prf * {
+    pointer-events: auto !important;
+}
+
+#upro .upro-profile-legacy .prf {
+    position: relative;
+    z-index: 5;
+}
+
 #upro .safarihost.spic2::after {
     content: "";
     position: absolute;
