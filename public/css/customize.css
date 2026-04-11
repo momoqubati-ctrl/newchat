@@ -2591,6 +2591,213 @@ a#remove::before,
     resize: vertical !important;
 }
 
+#upro .upro-profile-modal {
+    backdrop-filter: blur(8px);
+}
+
+#upro .upro-profile-modal__header .pull-right.clickable.badge {
+    background: rgba(255,255,255,0.2) !important;
+    box-shadow: 0 10px 24px rgba(15, 23, 42, 0.22) !important;
+    transition: transform .18s ease, background-color .18s ease, box-shadow .18s ease !important;
+}
+
+#upro .upro-profile-modal__header .pull-right.clickable.badge:hover {
+    transform: scale(1.06);
+    background: rgba(255,255,255,0.28) !important;
+    box-shadow: 0 14px 28px rgba(15, 23, 42, 0.26) !important;
+}
+
+#upro .safarihost.fitimg.spic2.lazy,
+#upro .safarihost.spic2 {
+    min-height: 262px !important;
+}
+
+#upro .safarihost.spic2::before {
+    content: "";
+    position: absolute;
+    inset: auto 0 0 0;
+    height: 108px;
+    background: linear-gradient(180deg, rgba(15,23,42,0), rgba(15,23,42,0.28) 42%, rgba(15,23,42,0.56) 100%);
+    z-index: 1;
+    pointer-events: none;
+}
+
+#upro .light.fl.pro.center.break.upro-profile-legacy .fitimg.u-pic.lazy,
+#upro .u-pic.upro-hero__avatar {
+    top: 138px !important;
+    left: 20px !important;
+    width: 112px !important;
+    height: 112px !important;
+    border: 5px solid rgba(255,255,255,0.98) !important;
+    box-shadow: 0 20px 44px rgba(15, 23, 42, 0.28) !important;
+    background-color: #fff !important;
+}
+
+#upro .upro-hero-name-block {
+    top: 132px !important;
+    right: 22px !important;
+    left: 146px !important;
+    max-width: none !important;
+}
+
+#upro .upro-hero-status-block {
+    top: 186px !important;
+    right: 22px !important;
+    left: 146px !important;
+}
+
+#upro .user-name,
+#upro .user-name.upro-hero__name {
+    font-size: 26px !important;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+#upro .upro-membership-badge {
+    margin-top: 12px !important;
+    padding: 7px 14px !important;
+    background: linear-gradient(135deg, rgba(99,102,241,0.46), rgba(124,58,237,0.46)) !important;
+    box-shadow: 0 10px 24px rgba(76, 29, 149, 0.16), inset 0 1px 0 rgba(255,255,255,0.18) !important;
+}
+
+#upro .upro-hero-counters {
+    gap: 12px !important;
+    bottom: 16px !important;
+}
+
+#upro .upro-counter {
+    border-radius: 20px !important;
+    padding: 14px 10px !important;
+    background: linear-gradient(180deg, rgba(255,255,255,0.22), rgba(255,255,255,0.1)) !important;
+}
+
+#upro .upro-counter__label {
+    font-size: 10px !important;
+    color: rgba(226, 232, 240, 0.92) !important;
+}
+
+#upro .upro-counter__value {
+    font-size: 22px !important;
+}
+
+#upro .upro-top-actions-wrap {
+    padding-top: 56px !important;
+    padding-left: 18px !important;
+    padding-right: 18px !important;
+    gap: 14px !important;
+}
+
+#upro .upro-quick-stats {
+    gap: 12px !important;
+    margin-bottom: 10px !important;
+}
+
+#upro .upro-quick-stat {
+    min-height: 104px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    border-radius: 22px !important;
+}
+
+#upro .upro-quick-stat__label {
+    font-size: 12px !important;
+    margin-bottom: 8px !important;
+}
+
+#upro .upro-quick-stat__value {
+    font-size: 15px !important;
+    line-height: 1.6 !important;
+}
+
+#upro .prf {
+    width: calc(33.333% - 10px) !important;
+    margin: 0 !important;
+    gap: 10px !important;
+}
+
+#upro .prf .bx,
+#upro .prf .ffff {
+    width: 58px !important;
+    height: 58px !important;
+}
+
+#upro .prf .fa-comments {
+    color: #4f46e5 !important;
+}
+
+#upro .prf .fa-bell-o {
+    color: #475569 !important;
+}
+
+#upro .prf .ffff {
+    background: linear-gradient(180deg, #fff5f5 0%, #fff 100%) !important;
+    border-color: rgba(248, 113, 113, 0.24) !important;
+}
+
+#upro .upro-tabs {
+    margin-top: 2px !important;
+    margin-bottom: 16px !important;
+    gap: 12px !important;
+}
+
+#upro .upro-tabs .tablink {
+    min-height: 50px !important;
+    font-size: 15px !important;
+    letter-spacing: -0.01em;
+}
+
+#upro .city {
+    padding: 0 18px 20px !important;
+}
+
+#upro .upro-info-card {
+    gap: 14px !important;
+}
+
+#upro .upro-info-row {
+    align-items: center !important;
+    border-radius: 20px !important;
+    padding: 15px 16px !important;
+}
+
+#upro .upro-info-row__icon {
+    width: 44px !important;
+    height: 44px !important;
+    min-width: 44px !important;
+    border-radius: 15px !important;
+}
+
+#upro .upro-info-row__label {
+    font-size: 12px !important;
+    margin-bottom: 2px !important;
+}
+
+#upro .upro-info-row__value {
+    font-size: 15px !important;
+}
+
+#upro .rating-box {
+    padding: 4px 0 2px !important;
+}
+
+#upro #London .border.fl,
+#upro #Tokyo .border.fl {
+    border-radius: 20px !important;
+}
+
+#upro #London a,
+#upro #Tokyo .u-nickc,
+#upro #Tokyo .ulikec,
+#upro #Tokyo .usmsgs,
+#upro #Tokyo .usitebadge,
+#upro #Tokyo .upower,
+#upro #Tokyo .uroomz {
+    border-radius: 16px !important;
+    min-height: 50px !important;
+}
+
 @media (max-width: 520px) {
     #upro .upro-dialog {
         width: calc(100vw - 12px);
@@ -2607,14 +2814,32 @@ a#remove::before,
         grid-template-columns: 1fr;
     }
 
+    #upro .light.fl.pro.center.break.upro-profile-legacy .fitimg.u-pic.lazy,
     #upro .u-pic.upro-hero__avatar {
-        width: 88px !important;
-        height: 88px !important;
-        top: 154px !important;
+        width: 92px !important;
+        height: 92px !important;
+        top: 150px !important;
+        left: 16px !important;
     }
 
-    #upro .upro-hero-name-block,
+    #upro .upro-hero-name-block {
+        top: 132px !important;
+        right: 16px !important;
+        left: 120px !important;
+    }
+
     #upro .upro-hero-status-block {
-        right: 126px !important;
+        top: 184px !important;
+        right: 16px !important;
+        left: 120px !important;
+    }
+
+    #upro .user-name,
+    #upro .user-name.upro-hero__name {
+        font-size: 22px !important;
+    }
+
+    #upro .upro-top-actions-wrap {
+        padding-top: 66px !important;
     }
 }
