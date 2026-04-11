@@ -3243,3 +3243,68 @@ a#remove::before,
         padding-top: 66px !important;
     }
 }
+
+/* readability fix for light sections */
+#upro .upro-top-actions-wrap,
+#upro .upro-quick-stats,
+#upro .upro-tabs,
+#upro .city,
+#upro #Paris .border.fl,
+#upro #Tokyo .border.fl,
+#upro #London .border.fl,
+#upro .upro-info-row,
+#upro #London a,
+#upro #Tokyo .u-nickc,
+#upro #Tokyo .ulikec,
+#upro #Tokyo .usmsgs,
+#upro #Tokyo .usitebadge,
+#upro #Tokyo .upower,
+#upro #Tokyo .uroomz {
+    color: #1f2937 !important;
+}
+
+#upro .upro-quick-stat__label,
+#upro .upro-quick-stat__value,
+#upro .upro-tabs .tablink,
+#upro .upro-info-row__label,
+#upro .upro-info-row__value,
+#upro #Paris .u-msg,
+#upro #Paris .timetoday,
+#upro #Paris .u-co,
+#upro #Paris .u-room,
+#upro #Paris .pointtop,
+#upro #Paris .proyps,
+#upro #Paris .proyps2,
+#upro #London a,
+#upro #Tokyo .u-nickc,
+#upro #Tokyo .ulikec,
+#upro #Tokyo .usmsgs,
+#upro #Tokyo .usitebadge,
+#upro #Tokyo .upower,
+#upro #Tokyo .uroomz {
+    color: #1f2937 !important;
+}
+
+#upro .upro-quick-stat__label,
+#upro .upro-info-row__label {
+    color: #6b7280 !important;
+}
+
+#upro .upro-tabs .tablink.w3-red {
+    background: #e5e7eb !important;
+    color: #111827 !important;
+    border-color: #d1d5db !important;
+}
+
+#upro .upro-quick-stat,
+#upro .upro-info-row,
+#upro #Paris .border.fl,
+#upro #Tokyo .border.fl,
+#upro #London .border.fl {
+    background: #ffffff !important;
+}
+
+#upro .upro-top-actions-wrap,
+#upro .city {
+    background: #f3f4f6 !important;
+}
