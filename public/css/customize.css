@@ -3368,3 +3368,22 @@ a#remove::before,
         min-height: calc(100vh - 24px);
     }
 }
+
+#upro .upro-tabs .tablink.w3-red {
+    background: #e5e7eb !important;
+    color: #0f172a !important;
+    border-color: transparent !important;
+    box-shadow: none !important;
+}
+
+#upro .upro-profile-legacy .prf {
+    width: auto !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+}
+
+#upro .upro-profile-legacy .prf > div {
+    border-radius: 999px !important;
+}
