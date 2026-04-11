@@ -3330,7 +3330,6 @@ a#remove::before,
     align-items: center !important;
     justify-content: center !important;
     flex-direction: column !important;
-    gap: 6px !important;
     padding: 0 !important;
     min-height: 0 !important;
     border-radius: 0 !important;
@@ -3343,12 +3342,12 @@ a#remove::before,
 
 #upro .upro-profile-legacy .prf > div:first-child {
     margin: 0 auto !important;
-    width: 54px !important;
-    height: 54px !important;
-    border-radius: 50% !important;
+    width: 60px !important;
+    height: 60px !important;
+    border-radius: 999px !important;
     background: #ffffff !important;
     border: 1px solid rgba(226, 232, 240, 0.95) !important;
-    box-shadow: 0 10px 20px rgba(15, 23, 42, 0.10) !important;
+    box-shadow: 0 12px 22px rgba(15, 23, 42, 0.12) !important;
 }
 
 #upro .upro-profile-legacy .prf > div:last-child,
@@ -3359,7 +3358,7 @@ a#remove::before,
 }
 
 #upro .upro-profile-legacy .prf i {
-    font-size: 20px !important;
+    font-size: 22px !important;
     line-height: 1 !important;
 }
 
