@@ -3308,3 +3308,26 @@ a#remove::before,
 #upro .city {
     background: #f3f4f6 !important;
 }
+
+#upro .modal-dialog {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: calc(100vh - 40px);
+    margin: 20px auto;
+}
+
+#upro .modal-content.upro-profile-modal {
+    border: 0 !important;
+}
+
+#upro .upro-profile-modal button:focus {
+    outline: none;
+}
+
+@media (max-width: 480px) {
+    #upro .modal-dialog {
+        margin: 12px auto;
+        min-height: calc(100vh - 24px);
+    }
+}
