@@ -2136,6 +2136,12 @@ a#remove::before,
     overflow: hidden;
 }
 
+#upro .upro-profile-legacy .safarihost.spic2,
+#upro .upro-profile-legacy .safarihost.spic2::before,
+#upro .upro-profile-legacy .safarihost.spic2::after {
+    pointer-events: none !important;
+}
+
 #upro .safarihost.spic2::after {
     content: "";
     position: absolute;
