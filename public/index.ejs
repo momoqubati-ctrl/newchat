@@ -2516,7 +2516,7 @@ data-toggle="tab" data-target="#topWall3" class="border btn fl" aria-expanded="t
             <div class="modal-body upro-body-shell p-4 md:p-5 bg-slate-50">
                 <div class="upro-profile-legacy space-y-5">
                     <div class="notadmin">
-                    <div class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-900 via-slate-800 to-slate-700 text-white p-4 md:p-6">
+                    <div class="relative overflow-hidden rounded-[26px] bg-gradient-to-br from-[#121826] via-[#1b2332] to-[#232f41] text-white p-4 md:p-5">
                         <div class="absolute inset-0 opacity-30">
                             <div class="safarihost fitimg spic2 lazy absolute inset-0"></div>
                         </div>
@@ -2535,45 +2535,44 @@ data-toggle="tab" data-target="#topWall3" class="border btn fl" aria-expanded="t
                             </div>
                         </div>
                         <div class="mt-5 grid grid-cols-3 gap-3 text-center">
-                            <div class="rounded-2xl bg-white/10 py-3 backdrop-blur">
+                            <div class="rounded-xl bg-white/10 py-3 backdrop-blur">
                                 <div class="text-xs text-white/70">لايكات</div>
                                 <div class="ulike text-lg font-semibold">0</div>
                                 <div class="upro-likes-value hidden">0</div>
                             </div>
-                            <div class="rounded-2xl bg-white/10 py-3 backdrop-blur">
+                            <div class="rounded-xl bg-white/10 py-3 backdrop-blur">
                                 <div class="text-xs text-white/70">الذهب</div>
                                 <div class="upro-coins-value text-lg font-semibold">0</div>
                             </div>
-                            <div class="rounded-2xl bg-white/10 py-3 backdrop-blur">
+                            <div class="rounded-xl bg-white/10 py-3 backdrop-blur">
                                 <div class="text-xs text-white/70">نقاط</div>
                                 <div class="upro-points-value text-lg font-semibold">0</div>
                             </div>
                         </div>
-                    </div>
-
-                    <div class="grid grid-cols-3 gap-4 text-center">
-                        <button class="prf upm flex items-center justify-center">
-                            <div class="flex h-14 w-14 items-center justify-center rounded-full bg-white text-slate-700 shadow-md transition hover:shadow-lg">
-                                <i class="fa fa-comments text-lg"></i>
-                            </div>
-                        </button>
-                        <button class="prf unot flex items-center justify-center">
-                            <div class="flex h-14 w-14 items-center justify-center rounded-full bg-white text-slate-700 shadow-md transition hover:shadow-lg">
-                                <i class="fa fa-bell-o text-lg"></i>
-                            </div>
-                        </button>
-                        <button class="prf ffff flex items-center justify-center">
-                            <div class="flex h-14 w-14 items-center justify-center rounded-full bg-white text-rose-500 shadow-md transition hover:shadow-lg">
-                                <i class="fa fa-heart text-lg"></i>
-                            </div>
-                        </button>
+                        <div class="mt-4 grid grid-cols-3 gap-4 text-center">
+                            <button class="prf upm flex items-center justify-center">
+                                <div class="flex h-12 w-12 items-center justify-center rounded-full bg-white text-slate-700 shadow-md transition hover:shadow-lg">
+                                    <i class="fa fa-comments text-[18px]"></i>
+                                </div>
+                            </button>
+                            <button class="prf unot flex items-center justify-center">
+                                <div class="flex h-12 w-12 items-center justify-center rounded-full bg-white text-slate-700 shadow-md transition hover:shadow-lg">
+                                    <i class="fa fa-bell-o text-[18px]"></i>
+                                </div>
+                            </button>
+                            <button class="prf ffff flex items-center justify-center">
+                                <div class="flex h-12 w-12 items-center justify-center rounded-full bg-white text-rose-500 shadow-md transition hover:shadow-lg">
+                                    <i class="fa fa-heart text-[18px]"></i>
+                                </div>
+                            </button>
+                        </div>
                     </div>
 
                     <div class="overflow-hidden rounded-2xl bg-white shadow-sm">
                         <div class="upro-tabs flex gap-2 bg-slate-100/80 p-2 text-sm">
-                            <button class="tablink flex-1 rounded-2xl bg-white px-3 py-2 font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50" onclick="openCity(event,'Paris')">معلومات</button>
-                            <button class="tablink flex-1 rounded-2xl px-3 py-2 font-semibold text-slate-600 transition hover:bg-slate-50" onclick="openCity(event,'London')">المشتريات</button>
-                            <button class="tablink flex-1 rounded-2xl px-3 py-2 font-semibold text-slate-600 transition hover:bg-slate-50" id="myadmin" style="display:none" onclick="openCity(event,'Tokyo')">شخصيتي</button>
+                            <button class="tablink flex-1 rounded-xl bg-slate-200 px-3 py-2 font-semibold text-slate-800 transition hover:bg-slate-200" onclick="openCity(event,'Paris')">معلومات</button>
+                            <button class="tablink flex-1 rounded-xl bg-white px-3 py-2 font-semibold text-slate-600 transition hover:bg-slate-50" onclick="openCity(event,'London')">المشتريات</button>
+                            <button class="tablink flex-1 rounded-xl bg-white px-3 py-2 font-semibold text-slate-600 transition hover:bg-slate-50" id="myadmin" style="display:none" onclick="openCity(event,'Tokyo')">شخصيتي</button>
                         </div>
 
                         <div id="London" class="city p-4">
@@ -2638,8 +2637,8 @@ data-toggle="tab" data-target="#topWall3" class="border btn fl" aria-expanded="t
                         </div>
 
                         <div id="Paris" class="city p-4">
-                            <div class="upro-info-card space-y-3">
-                                <div class="upro-info-row flex items-center gap-3 rounded-2xl bg-white p-3 shadow-sm">
+                            <div class="upro-info-card divide-y divide-slate-100 rounded-2xl bg-white">
+                                <div class="upro-info-row flex items-center gap-3 p-3">
                                     <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-100 text-slate-600">
                                         <i class="fa fa-commenting-o"></i>
                                     </div>
@@ -2648,7 +2647,7 @@ data-toggle="tab" data-target="#topWall3" class="border btn fl" aria-expanded="t
                                         <div class="u-msg upro-info-row__value text-sm font-semibold text-slate-800"></div>
                                     </div>
                                 </div>
-                                <div class="upro-info-row flex items-center gap-3 rounded-2xl bg-white p-3 shadow-sm">
+                                <div class="upro-info-row flex items-center gap-3 p-3">
                                     <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-100 text-slate-600">
                                         <i class="fa fa-clock-o"></i>
                                     </div>
@@ -2657,7 +2656,7 @@ data-toggle="tab" data-target="#topWall3" class="border btn fl" aria-expanded="t
                                         <div class="timetoday upro-info-row__value text-sm font-semibold text-slate-800"></div>
                                     </div>
                                 </div>
-                                <div class="upro-info-row flex items-center gap-3 rounded-2xl bg-white p-3 shadow-sm">
+                                <div class="upro-info-row flex items-center gap-3 p-3">
                                     <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-100 text-slate-600">
                                         <i class="fa fa-flag-o"></i>
                                     </div>
@@ -2666,7 +2665,7 @@ data-toggle="tab" data-target="#topWall3" class="border btn fl" aria-expanded="t
                                         <div class="mini u-co upro-info-row__value text-sm font-semibold text-slate-800"></div>
                                     </div>
                                 </div>
-                                <div class="upro-info-row flex items-center gap-3 rounded-2xl bg-white p-3 shadow-sm">
+                                <div class="upro-info-row flex items-center gap-3 p-3">
                                     <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-100 text-slate-600">
                                         <i class="fa fa-home"></i>
                                     </div>
@@ -2675,7 +2674,7 @@ data-toggle="tab" data-target="#topWall3" class="border btn fl" aria-expanded="t
                                         <div class="u-room upro-info-row__value text-sm font-semibold text-slate-800"></div>
                                     </div>
                                 </div>
-                                <div class="upro-info-row flex items-center gap-3 rounded-2xl bg-white p-3 shadow-sm">
+                                <div class="upro-info-row flex items-center gap-3 p-3">
                                     <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-100 text-slate-600">
                                         <i class="fa fa-line-chart"></i>
                                     </div>
@@ -2684,7 +2683,7 @@ data-toggle="tab" data-target="#topWall3" class="border btn fl" aria-expanded="t
                                         <div class="pointtop upro-info-row__value text-sm font-semibold text-slate-800"></div>
                                     </div>
                                 </div>
-                                <div class="upro-info-row upro-info-row--song flex items-center gap-3 rounded-2xl bg-white p-3 shadow-sm">
+                                <div class="upro-info-row upro-info-row--song flex items-center gap-3 p-3">
                                     <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-100 text-slate-600">
                                         <i class="fa fa-music"></i>
                                     </div>
