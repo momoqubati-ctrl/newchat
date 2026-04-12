@@ -531,6 +531,13 @@ var coinTopupState = {
     selectedPackageId: ""
 };
 
+var walletCenterState = {
+    profile: null,
+    summary: {},
+    ledger: [],
+    orders: []
+};
+
 function formatCoinTopupDateTime(value) {
     var ts = parseInt(value, 10) || 0;
     if (!ts) {
@@ -698,6 +705,175 @@ function openCoinTopupModal() {
     loadCoinTopupDashboard();
 }
 
+function getWalletLedgerEventLabel(eventType) {
+    switch (String(eventType || "").toLowerCase()) {
+        case "gift_send":
+            return "إرسال هدية";
+        case "gift_receive":
+            return "استلام هدية";
+        case "topup_approved":
+            return "شحن معتمد";
+        case "secret_add":
+            return "إضافة إدارية";
+        case "room_purchase":
+            return "شراء خدمة";
+        default:
+            return "حركة على الرصيد";
+    }
+}
+
+function getWalletLedgerTone(amount) {
+    return (parseInt(amount, 10) || 0) >= 0
+        ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+        : "border-rose-200 bg-rose-50 text-rose-700";
+}
+
+function openCoinWalletCenterModal() {
+    if (!token) {
+        alert("يجب تسجيل الدخول أولاً");
+        return;
+    }
+    ensureCoinWalletCenterModalShell();
+    $("#coinTopupModal").modal("hide");
+    $("#coinTopupCheckoutModal").modal("hide");
+    $("#coinWalletCenterModal").modal("show");
+    loadCoinWalletCenterDashboard();
+}
+
+function ensureCoinWalletCenterModalShell() {
+    if ($("#coinWalletCenterModal").length) {
+        return;
+    }
+    $("body").append(
+        '<div class="modal" id="coinWalletCenterModal" role="dialog" dir="rtl" style="z-index: 2165;">' +
+            '<div class="modal-dialog w-[95vw] max-w-6xl mx-auto my-4 sm:my-8">' +
+                '<div class="modal-content overflow-hidden rounded-[30px] border border-slate-200 bg-slate-50 shadow-[0_35px_90px_rgba(15,23,42,0.28)]">' +
+                    '<div class="flex flex-col gap-4 border-b border-slate-200 bg-white px-5 py-5 sm:px-6 lg:flex-row lg:items-center lg:justify-between">' +
+                        '<div class="min-w-0">' +
+                            '<div class="inline-flex items-center gap-2 rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-xs font-extrabold text-amber-700"><i class="fa fa-diamond"></i><span>مركز المحفظة</span></div>' +
+                            '<h3 class="mt-3 mb-0 truncate text-xl font-black text-slate-900 sm:text-2xl">محفظتك بشكل أوضح وأجمل</h3>' +
+                            '<p class="mt-2 mb-0 max-w-2xl text-sm leading-7 text-slate-500">عرض موحد للرصيد الحالي وسجل العمليات وطلبات الشحن داخل نافذة واحدة سريعة ومتجاوبة.</p>' +
+                        '</div>' +
+                        '<div class="flex items-center gap-2 self-start lg:self-auto">' +
+                            '<button type="button" onclick="openCoinTopupModal();" class="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-4 py-2 text-sm font-extrabold text-slate-600 transition hover:border-slate-300 hover:bg-slate-100 hover:text-slate-800"><i class="fa fa-credit-card"></i><span>شراء الكوينز</span></button>' +
+                            '<button type="button" onclick="loadCoinWalletCenterDashboard();" class="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-4 py-2 text-sm font-extrabold text-slate-600 transition hover:border-slate-300 hover:bg-slate-100 hover:text-slate-800"><i class="fa fa-refresh"></i><span>تحديث</span></button>' +
+                            '<button type="button" onclick="$(\'#coinWalletCenterModal\').modal(\'hide\');" class="inline-flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-500 transition hover:border-slate-300 hover:bg-slate-100 hover:text-slate-700"><i class="fa fa-times"></i></button>' +
+                        '</div>' +
+                    '</div>' +
+                    '<div class="modal-body space-y-6 bg-[radial-gradient(circle_at_top_right,_rgba(251,191,36,0.12),_transparent_28%),linear-gradient(to_bottom,_#f8fafc,_#ffffff,_#f1f5f9)] px-4 py-4 sm:px-6 sm:py-6">' +
+                        '<div id="coinWalletCenterHero"></div>' +
+                        '<div class="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1.08fr)_minmax(0,0.92fr)]">' +
+                            '<section class="space-y-4">' +
+                                '<div class="flex items-center justify-between"><div><h4 class="m-0 text-base font-black text-slate-900 sm:text-lg">سجل العمليات</h4><p class="mt-1 mb-0 text-sm text-slate-500">كل حركة دخلت أو خرجت من الرصيد.</p></div></div>' +
+                                '<div id="coinWalletCenterLedger" class="space-y-3"></div>' +
+                            '</section>' +
+                            '<section class="space-y-4">' +
+                                '<div class="flex items-center justify-between"><div><h4 class="m-0 text-base font-black text-slate-900 sm:text-lg">طلبات الشحن</h4><p class="mt-1 mb-0 text-sm text-slate-500">متابعة مباشرة لحالات الطلبات وأسباب الرفض أو الإلغاء.</p></div></div>' +
+                                '<div id="coinWalletCenterOrders" class="space-y-3"></div>' +
+                            '</section>' +
+                        '</div>' +
+                    '</div>' +
+                '</div>' +
+            '</div>' +
+        '</div>'
+    );
+}
+
+function loadCoinWalletCenterDashboard() {
+    ensureCoinWalletCenterModalShell();
+    $("#coinWalletCenterHero").html('<div class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4"><div class="h-40 animate-pulse rounded-[28px] border border-slate-200 bg-white"></div><div class="h-40 animate-pulse rounded-[28px] border border-slate-200 bg-white"></div><div class="h-40 animate-pulse rounded-[28px] border border-slate-200 bg-white"></div><div class="h-40 animate-pulse rounded-[28px] border border-slate-200 bg-white"></div></div>');
+    $("#coinWalletCenterLedger").html('<div class="rounded-[24px] border border-slate-200 bg-white p-5 text-sm text-slate-500">جاري تحميل سجل العمليات...</div>');
+    $("#coinWalletCenterOrders").html('<div class="rounded-[24px] border border-slate-200 bg-white p-5 text-sm text-slate-500">جاري تحميل طلبات الشحن...</div>');
+    $.get("/wallet/center.nd?cmd=dashboard&token=" + encodeURIComponent(token) + "&rnd=" + Date.now(), function (d) {
+        var jq = normalizeTopupAjaxResponse(d);
+        if (jq.err) {
+            $("#coinWalletCenterHero").html('<div class="rounded-[24px] border border-rose-200 bg-rose-50 p-5 text-sm font-bold text-rose-700">' + escapeHtml(jq.msg || "تعذر تحميل بيانات المحفظة") + "</div>");
+            $("#coinWalletCenterLedger").html("");
+            $("#coinWalletCenterOrders").html("");
+            return;
+        }
+        walletCenterState.profile = jq.data && jq.data.profile ? jq.data.profile : null;
+        walletCenterState.summary = jq.data && jq.data.summary ? jq.data.summary : {};
+        walletCenterState.ledger = $.isArray(jq.data && jq.data.ledger) ? jq.data.ledger : [];
+        walletCenterState.orders = $.isArray(jq.data && jq.data.orders) ? jq.data.orders : [];
+        renderCoinWalletCenterDashboard();
+    }).fail(function () {
+        $("#coinWalletCenterHero").html('<div class="rounded-[24px] border border-rose-200 bg-rose-50 p-5 text-sm font-bold text-rose-700">تعذر الاتصال بالسيرفر</div>');
+        $("#coinWalletCenterLedger").html("");
+        $("#coinWalletCenterOrders").html("");
+    });
+}
+
+function renderCoinWalletCenterDashboard() {
+    renderCoinWalletCenterHero();
+    renderCoinWalletCenterLedger();
+    renderCoinWalletCenterOrders();
+}
+
+function renderCoinWalletCenterHero() {
+    var profile = walletCenterState.profile || {};
+    var summary = walletCenterState.summary || {};
+    var hero = $("#coinWalletCenterHero");
+    hero.empty();
+    var cards = $('<div class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4"></div>');
+    cards.append(
+        $('<div class="relative overflow-hidden rounded-[28px] border border-slate-200 bg-slate-900 p-6 text-white shadow-[0_22px_45px_rgba(15,23,42,0.22)]"></div>')
+            .append('<div class="absolute -top-8 left-[-18px] h-28 w-28 rounded-full bg-amber-400/20 blur-2xl"></div>')
+            .append('<div class="absolute bottom-0 right-0 h-24 w-24 rounded-full bg-sky-400/10 blur-2xl"></div>')
+            .append('<div class="relative"><div class="text-xs font-bold text-slate-300">الرصيد الحالي</div><div class="mt-3 text-4xl font-black tracking-tight text-white">' + escapeHtml(formatCoinNumber(profile.coins || 0)) + '</div><div class="mt-2 text-sm text-slate-300">coin</div><div class="mt-4 text-xs leading-6 text-slate-400">' + escapeHtml(profile.topic || profile.username || "المستخدم الحالي") + "</div></div>")
+    );
+    cards.append('<div class="rounded-[28px] border border-slate-200 bg-white p-6 shadow-[0_18px_40px_rgba(15,23,42,0.06)]"><div class="text-xs font-bold text-slate-500">طلبات الشحن</div><div class="mt-3 text-3xl font-black text-slate-900">' + escapeHtml(String(summary.topup_orders || 0)) + '</div><div class="mt-3 text-sm leading-7 text-slate-500">قيد الانتظار: <span class="font-extrabold text-amber-600">' + escapeHtml(String(summary.pending_orders || 0)) + '</span> | المعتمدة: <span class="font-extrabold text-emerald-600">' + escapeHtml(String(summary.approved_orders || 0)) + "</span></div></div>");
+    cards.append('<div class="rounded-[28px] border border-slate-200 bg-white p-6 shadow-[0_18px_40px_rgba(15,23,42,0.06)]"><div class="text-xs font-bold text-slate-500">إجمالي الكوينز المضافة</div><div class="mt-3 text-3xl font-black text-emerald-600">' + escapeHtml(formatCoinNumber(summary.total_added_coins || 0)) + '</div><div class="mt-3 text-sm leading-7 text-slate-500">من واقع سجل المحفظة الحالي داخل النافذة.</div></div>');
+    cards.append('<div class="rounded-[28px] border border-slate-200 bg-white p-6 shadow-[0_18px_40px_rgba(15,23,42,0.06)]"><div class="text-xs font-bold text-slate-500">إجمالي الكوينز المصروفة</div><div class="mt-3 text-3xl font-black text-rose-600">' + escapeHtml(formatCoinNumber(summary.total_spent_coins || 0)) + '</div><div class="mt-3 text-sm leading-7 text-slate-500">إجمالي الحركات الخارجة من الرصيد في السجل.</div></div>');
+    hero.append(cards);
+}
+
+function renderCoinWalletCenterLedger() {
+    var wrap = $("#coinWalletCenterLedger");
+    wrap.empty();
+    if (!walletCenterState.ledger.length) {
+        wrap.html('<div class="rounded-[24px] border border-dashed border-slate-300 bg-white/90 p-8 text-center text-sm font-bold text-slate-500">لا توجد حركات رصيد حتى الآن</div>');
+        return;
+    }
+    $.each(walletCenterState.ledger, function (_, row) {
+        var amount = parseInt(row.amount, 10) || 0;
+        var amountText = (amount >= 0 ? "+" : "-") + formatCoinNumber(Math.abs(amount));
+        var item = $('<div class="rounded-[24px] border border-slate-200 bg-white p-4 shadow-[0_14px_35px_rgba(15,23,42,0.05)] sm:p-5"></div>');
+        item.append(
+            '<div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">' +
+                '<div class="min-w-0">' +
+                    '<div class="text-base font-black text-slate-900">' + escapeHtml(getWalletLedgerEventLabel(row.event_type)) + '</div>' +
+                    '<div class="mt-1 text-sm leading-7 text-slate-500">' + escapeHtml(row.note || "تم تسجيل حركة جديدة على المحفظة") + '</div>' +
+                '</div>' +
+                '<div class="inline-flex items-center justify-center rounded-full border px-4 py-2 text-sm font-black ' + getWalletLedgerTone(amount) + '">' + escapeHtml(amountText) + ' coin</div>' +
+            '</div>'
+        );
+        item.append('<div class="mt-4 grid grid-cols-1 gap-3 text-sm text-slate-500 sm:grid-cols-3"><div class="rounded-2xl bg-slate-50 px-4 py-3"><div class="text-xs font-bold text-slate-400">قبل العملية</div><div class="mt-1 font-extrabold text-slate-800">' + escapeHtml(formatCoinNumber(row.before_balance || 0)) + '</div></div><div class="rounded-2xl bg-slate-50 px-4 py-3"><div class="text-xs font-bold text-slate-400">بعد العملية</div><div class="mt-1 font-extrabold text-slate-800">' + escapeHtml(formatCoinNumber(row.after_balance || 0)) + '</div></div><div class="rounded-2xl bg-slate-50 px-4 py-3"><div class="text-xs font-bold text-slate-400">التاريخ</div><div class="mt-1 font-extrabold text-slate-800">' + escapeHtml(formatCoinTopupDateTime(row.created_at)) + "</div></div></div>");
+    });
+}
+
+function renderCoinWalletCenterOrders() {
+    var wrap = $("#coinWalletCenterOrders");
+    wrap.empty();
+    if (!walletCenterState.orders.length) {
+        wrap.html('<div class="rounded-[24px] border border-dashed border-slate-300 bg-white/90 p-8 text-center text-sm font-bold text-slate-500">لا توجد طلبات شحن حتى الآن</div>');
+        return;
+    }
+    $.each(walletCenterState.orders, function (_, order) {
+        var color = getCoinTopupStatusColor(order.status);
+        var card = $('<div class="rounded-[24px] border border-slate-200 bg-white p-4 shadow-[0_14px_35px_rgba(15,23,42,0.05)] sm:p-5"></div>');
+        card.append('<div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between"><div><div class="text-base font-black text-slate-900">' + escapeHtml(order.package_title || ("طلب #" + order.id)) + '</div><div class="mt-1 text-sm text-slate-500">' + escapeHtml(formatCoinNumber(order.package_coins || 0) + " كوين") + "</div></div><span class=\"inline-flex items-center rounded-full px-3 py-1 text-xs font-extrabold text-white\" style=\"background:" + color + ";\">" + escapeHtml(getCoinTopupStatusLabel(order.status)) + "</span></div>");
+        card.append('<div class="mt-4 rounded-2xl bg-slate-50 px-4 py-3 text-sm leading-7 text-slate-600">رقم الطلب: ' + escapeHtml(order.order_no || "-") + '<br>الوكيل: ' + escapeHtml(order.agent_name || "-") + (order.agent_phone ? (" | " + escapeHtml(order.agent_phone)) : "") + '<br>التاريخ: ' + escapeHtml(formatCoinTopupDateTime(order.requested_at)) + "</div>");
+        if (order.currency) {
+            card.append('<div class="mt-3 text-sm font-bold text-sky-700">' + escapeHtml(buildTopupOrderPriceSummary(order.package_price_local, order.customer_price_local, order.currency, order.agent_profit_local)) + "</div>");
+        }
+        if (order.reject_reason) {
+            card.append('<div class="mt-3 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm leading-7 text-rose-700">سبب الرفض أو الإلغاء: ' + escapeHtml(order.reject_reason) + "</div>");
+        }
+    wrap.append(card);
+    });
+}
+
 function normalizeTopupAjaxResponse(d) {
     if (d && typeof d === "object") {
         return d;
@@ -761,9 +937,12 @@ function ensureCoinTopupModalShell() {
                 '<h3 class="m-0 truncate text-lg font-extrabold text-slate-900 sm:text-xl">شراء الكوينز</h3>' +
                 '<p class="mt-1 mb-0 text-sm leading-6 text-slate-500">اختر الباقة المناسبة أولاً، ثم انتقل مباشرة إلى خطوة إتمام الطلب.</p>' +
             "</div>" +
-            '<button type="button" onclick="$(\'#coinTopupModal\').modal(\'hide\');" class="inline-flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-500 transition hover:border-slate-300 hover:bg-slate-100 hover:text-slate-700">' +
-                '<i class="fa fa-times"></i>' +
-            "</button>" +
+            '<div class="flex items-center gap-2">' +
+                '<button type="button" onclick="openCoinWalletCenterModal();" class="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-4 py-2 text-sm font-bold text-slate-600 transition hover:border-slate-300 hover:bg-slate-100 hover:text-slate-800"><i class="fa fa-diamond"></i><span>المحفظة</span></button>' +
+                '<button type="button" onclick="$(\'#coinTopupModal\').modal(\'hide\');" class="inline-flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-500 transition hover:border-slate-300 hover:bg-slate-100 hover:text-slate-700">' +
+                    '<i class="fa fa-times"></i>' +
+                "</button>" +
+            "</div>" +
         "</div>" +
         '<div class="modal-body space-y-6 bg-gradient-to-b from-slate-50 via-white to-slate-100 px-4 py-4 sm:px-6 sm:py-6">' +
             '<div class="rounded-2xl border border-sky-100 bg-sky-50/80 px-4 py-3 text-sm leading-7 text-slate-700">اعرض جميع الباقات المتاحة، واضغط على <span class="font-bold text-sky-700">شراء الآن</span> للانتقال إلى نموذج الطلب مع الاحتفاظ بالباقة المختارة.</div>' +
@@ -1605,6 +1784,8 @@ function renderCoinTopupOrders() {
 window.openCoinTopupModal = openCoinTopupModal;
 window.loadCoinTopupDashboard = loadCoinTopupDashboard;
 window.backCoinTopupToPackages = backCoinTopupToPackages;
+window.openCoinWalletCenterModal = openCoinWalletCenterModal;
+window.loadCoinWalletCenterDashboard = loadCoinWalletCenterDashboard;
 
 function presenceConsoleTrace(label, payload) {
     try {

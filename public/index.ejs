@@ -2395,14 +2395,18 @@ data-toggle="tab" data-target="#topWall3" class="border btn fl" aria-expanded="t
                         </div>
                     </div>
                     <div class="settings-card settings-card--actions">
-                        <label onclick="openCoinTopupModal();" class="settings-action-card settings-action-card--wallet">
-                            <span class="settings-action-card__icon fa fa-credit-card"></span>
-                            <span class="settings-action-card__text">شراء coin / طلب شحن</span>
-                        </label>
-                        <label id="tnbehseo" title="الإشعارات" onclick="$('.pnhead').text($(this).attr('title'));$('.dpnl').show();" data-toggle="tab" data-target="#notf" class="settings-action-card settings-action-card--secondary">
-                            <span class="settings-action-card__icon fa fa-bell"></span>
-                            <span class="settings-action-card__text">الإشعارات</span>
-                        </label>
+                        <label onclick="openCoinTopupModal();" class="settings-action-card settings-action-card--wallet">
+                            <span class="settings-action-card__icon fa fa-credit-card"></span>
+                            <span class="settings-action-card__text">شراء coin / طلب شحن</span>
+                        </label>
+                        <label onclick="openCoinWalletCenterModal();" class="settings-action-card settings-action-card--wallet">
+                            <span class="settings-action-card__icon fa fa-diamond"></span>
+                            <span class="settings-action-card__text">مركز المحفظة</span>
+                        </label>
+                        <label id="tnbehseo" title="الإشعارات" onclick="$('.pnhead').text($(this).attr('title'));$('.dpnl').show();" data-toggle="tab" data-target="#notf" class="settings-action-card settings-action-card--secondary">
+                            <span class="settings-action-card__icon fa fa-bell"></span>
+                            <span class="settings-action-card__text">الإشعارات</span>
+                        </label>
                         <label onclick=" pmsg();" class="settings-action-card settings-action-card--info">
                             <span class="settings-action-card__icon fa fa-send"></span>
                             <span class="settings-action-card__text">إرسال إعلان</span>
