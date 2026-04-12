@@ -63,6 +63,7 @@ const CoinPackagesRepoClass = require("./router/coin_packages_list");
 const TopupOrdersRepoClass = require("./router/topup_orders_list");
 const TopupOrderEventsRepoClass = require("./router/topup_order_events_list");
 const AgentPaymentMethodsRepoClass = require("./router/agent_payment_methods_list");
+const TopupSettlementLedgerRepoClass = require("./router/topup_settlement_ledger_list");
 const db = new AppDataBase();
 const DbIndexEnsurer = new EnsureIndexes(db);
 const BotsRepo = new GetBots(db);
@@ -100,6 +101,7 @@ const CoinPackagesRepo = new CoinPackagesRepoClass(db);
 const TopupOrdersRepo = new TopupOrdersRepoClass(db);
 const TopupOrderEventsRepo = new TopupOrderEventsRepoClass(db);
 const AgentPaymentMethodsRepo = new AgentPaymentMethodsRepoClass(db);
+const TopupSettlementLedgerRepo = new TopupSettlementLedgerRepoClass(db);
 
 const myDate = new Date();
 const PORT = process.env.PORT || Config.Port;
@@ -6819,6 +6821,7 @@ CoinPackagesRepo.createTable();
 TopupOrdersRepo.createTable();
 TopupOrderEventsRepo.createTable();
 AgentPaymentMethodsRepo.createTable();
+TopupSettlementLedgerRepo.createTable();
 
 var databaseIndexesEnsured = false;
 function ensureDatabaseIndexesSoon() {
@@ -8298,14 +8301,15 @@ function getAgentWalletDashboardSnapshot() {
             SiteMasterWalletRepo.getBySiteId(SITE_MASTER_WALLET_SITE_ID),
             AgentsRepo.getAllWithWallets(),
             SiteMasterWalletLedgerRepo.getRecentBySiteId(SITE_MASTER_WALLET_SITE_ID, 12),
+            TopupSettlementLedgerRepo.getRecent(12),
             OwnerAgentTransfersRepo.getRecent(12),
             CoinPackagesRepo.getAll(),
             TopupOrdersRepo.getRecentForDashboard(20, "pending"),
             TopupOrdersRepo.getRecentForDashboard(20, "")
         ]);
     }).then((results) => {
-        const pendingTopupOrders = (Array.isArray(results[5]) ? results[5] : []).map(normalizeTopupOrderRow).filter(Boolean);
-        const recentTopupOrders = (Array.isArray(results[6]) ? results[6] : []).map(normalizeTopupOrderRow).filter(Boolean);
+        const pendingTopupOrders = (Array.isArray(results[6]) ? results[6] : []).map(normalizeTopupOrderRow).filter(Boolean);
+        const recentTopupOrders = (Array.isArray(results[7]) ? results[7] : []).map(normalizeTopupOrderRow).filter(Boolean);
         const agents = (Array.isArray(results[1]) ? results[1] : []).map(normalizeAgentDashboardRow).filter(Boolean);
         const agentIds = agents.map((row) => row.id);
         return getAgentTopupReportMap(agentIds).then((reportMap) => {
@@ -8322,8 +8326,9 @@ function getAgentWalletDashboardSnapshot() {
                 },
                 agents: agentsWithReports,
                 masterLedger: Array.isArray(results[2]) ? results[2] : [],
-                recentTransfers: Array.isArray(results[3]) ? results[3] : [],
-                topupPackages: (Array.isArray(results[4]) ? results[4] : []).map(normalizeCoinPackageRow).filter(Boolean),
+                recentTopupSettlements: Array.isArray(results[3]) ? results[3] : [],
+                recentTransfers: Array.isArray(results[4]) ? results[4] : [],
+                topupPackages: (Array.isArray(results[5]) ? results[5] : []).map(normalizeCoinPackageRow).filter(Boolean),
                 pendingTopupOrders: pendingTopupOrders,
                 recentTopupOrders: recentTopupOrders,
                 reportsSummary: buildOwnerAgentReportsSummary(agentsWithReports, pendingTopupOrders)
@@ -9056,6 +9061,14 @@ function approveTopupOrderAtomic(actor, orderIdRaw, noteRaw) {
             ip: String(actor && actor.ip ? actor.ip : ""),
             created_at: now
         }, tx);
+        await createTopupSettlementEntry(
+            tx,
+            txid,
+            orderRow,
+            actorLabel,
+            "customer=" + String(orderRow.customer_price_local || 0) + " | site_share=" + String(orderRow.package_price_local || 0) + " | agent_profit=" + String(orderRow.agent_profit_local || 0) + (processedNote ? (" | " + processedNote) : ""),
+            now
+        );
         return {
             order: normalizeTopupOrderRow(Object.assign({}, orderRow, {
                 status: "approved",
@@ -9345,6 +9358,14 @@ function approveTopupOrderByAgentAtomic(agentRow, orderIdRaw, noteRaw) {
             ip: "",
             created_at: now
         }, tx);
+        await createTopupSettlementEntry(
+            tx,
+            txid,
+            orderRow,
+            actorLabel,
+            "customer=" + String(orderRow.customer_price_local || 0) + " | site_share=" + String(orderRow.package_price_local || 0) + " | agent_profit=" + String(orderRow.agent_profit_local || 0) + (processedNote ? (" | " + processedNote) : ""),
+            now
+        );
         return {
             order: normalizeTopupOrderRow(Object.assign({}, orderRow, {
                 status: "approved",
@@ -9642,6 +9663,30 @@ function getCoinWalletCenterDashboard(userRow) {
             orders: orders
         };
     });
+}
+
+function createTopupSettlementEntry(tx, txid, orderRow, actorLabel, noteText, createdAt) {
+    const row = orderRow || {};
+    return TopupSettlementLedgerRepo.create({
+        txid: txid,
+        order_id: parseInt(row.id, 10) || 0,
+        order_no: String(row.order_no || ""),
+        event_type: "topup_approved",
+        agent_id: parseInt(row.agent_id, 10) || 0,
+        agent_name: String(row.agent_name || ""),
+        user_uid: String(row.user_uid || ""),
+        user_idreg: parseInt(row.user_idreg, 10) || 0,
+        package_id: parseInt(row.package_id, 10) || 0,
+        package_title: String(row.package_title || ""),
+        package_coins: Math.max(0, parseInt(row.package_coins, 10) || 0),
+        currency: normalizeCurrencyCode(row.currency),
+        customer_price_local: Number(row.customer_price_local || row.package_price_local || 0),
+        site_share_local: Number(row.package_price_local || 0),
+        agent_profit_local: Number(row.agent_profit_local || 0),
+        processed_by: String(actorLabel || ""),
+        note: String(noteText || ""),
+        created_at: parseInt(createdAt, 10) || Date.now()
+    }, tx);
 }
 
 function sweepExpiredPendingTopupOrders(limitRaw) {
