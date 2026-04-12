@@ -51,6 +51,30 @@ class TopupOrderEventsRepo {
             [parseInt(orderId, 10) || 0]
         );
     }
+
+    getRecentForAdmin(limit) {
+        const lim = Math.min(200, Math.max(1, parseInt(limit, 10) || 20));
+        return this.dao.all(
+            `SELECT e.*,
+                    o.user_uid,
+                    o.user_idreg,
+                    o.user_topic,
+                    o.user_username,
+                    o.agent_id,
+                    o.agent_name,
+                    o.package_id,
+                    o.package_title,
+                    o.package_coins,
+                    o.currency,
+                    o.status AS order_status,
+                    o.requested_at,
+                    o.processed_at
+             FROM topup_order_events e
+             LEFT JOIN topup_orders o ON o.id = e.order_id
+             ORDER BY e.id DESC
+             LIMIT ${lim}`
+        );
+    }
 }
 
 module.exports = TopupOrderEventsRepo;

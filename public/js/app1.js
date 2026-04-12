@@ -3447,6 +3447,7 @@ $('#sett_head').val(data1.setthead);
 				masterWallet: null,
 				masterLedger: [],
 				recentTopupSettlements: [],
+				recentTopupAdminNotifications: [],
 				recentTransfers: [],
 				reportsSummary: null,
 				topupPackages: [],
@@ -3578,6 +3579,7 @@ $('#sett_head').val(data1.setthead);
 					agentWalletDashboardCache.agents = $.isArray(jq.data && jq.data.agents) ? jq.data.agents : [];
 					agentWalletDashboardCache.masterLedger = $.isArray(jq.data && jq.data.masterLedger) ? jq.data.masterLedger : [];
 					agentWalletDashboardCache.recentTopupSettlements = $.isArray(jq.data && jq.data.recentTopupSettlements) ? jq.data.recentTopupSettlements : [];
+					agentWalletDashboardCache.recentTopupAdminNotifications = $.isArray(jq.data && jq.data.recentTopupAdminNotifications) ? jq.data.recentTopupAdminNotifications : [];
 					agentWalletDashboardCache.recentTransfers = $.isArray(jq.data && jq.data.recentTransfers) ? jq.data.recentTransfers : [];
 					agentWalletDashboardCache.reportsSummary = jq.data && jq.data.reportsSummary ? jq.data.reportsSummary : null;
 					agentWalletDashboardCache.topupPackages = $.isArray(jq.data && jq.data.topupPackages) ? jq.data.topupPackages : [];
@@ -3597,6 +3599,7 @@ $('#sett_head').val(data1.setthead);
 				renderMasterWalletLedger();
 				renderAgentWalletTransfers();
 				renderTopupSettlementLedger();
+				renderTopupAdminNotifications();
 				renderAgentWalletAgentsSelect();
 				renderTopupPackagesAdmin();
 				renderPendingTopupOrdersAdmin();
@@ -3912,6 +3915,56 @@ $('#sett_head').val(data1.setthead);
 					});
 					item.append(detailsBtn);
 					item.append(details);
+					list.append(item);
+				});
+			}
+			function getTopupAdminNotificationTone(eventType) {
+				switch (String(eventType || '').toLowerCase()) {
+					case 'approved': return { color: '#15803d', badge: 'label-success', label: 'تم الاعتماد' };
+					case 'rejected': return { color: '#b91c1c', badge: 'label-danger', label: 'مرفوض' };
+					case 'expired': return { color: '#6b7280', badge: 'label-default', label: 'انتهت المهلة' };
+					case 'created': return { color: '#b36b00', badge: 'label-warning', label: 'طلب جديد' };
+					default: return { color: '#14517d', badge: 'label-info', label: 'تحديث' };
+				}
+			}
+			function renderTopupAdminNotifications() {
+				var summaryWrap = $('#topupAdminNotificationsSummary');
+				var list = $('#topupAdminNotificationsList');
+				var rows = $.isArray(agentWalletDashboardCache.recentTopupAdminNotifications) ? agentWalletDashboardCache.recentTopupAdminNotifications : [];
+				var counts = { created: 0, approved: 0, rejected: 0, expired: 0 };
+				summaryWrap.empty();
+				list.empty();
+				if (!rows.length) {
+					summaryWrap.append('<div class="label label-default">لا توجد تنبيهات شحن بعد</div>');
+					return;
+				}
+				$.each(rows, function (_, row) {
+					var key = String(row && row.event_type || '').toLowerCase();
+					if (counts[key] != null) {
+						counts[key] += 1;
+					}
+				});
+				$.each([
+					{ label: 'طلبات جديدة', value: counts.created },
+					{ label: 'تم اعتمادها', value: counts.approved },
+					{ label: 'مرفوضة', value: counts.rejected },
+					{ label: 'منتهية المهلة', value: counts.expired }
+				], function (_, card) {
+					var node = $('<div class="border" style="padding:12px;border-radius:16px;background:#fff;min-height:88px;"></div>');
+					node.append('<div style="font-size:12px;color:#5f738e;">' + escapeAdminHtml(card.label || '-') + '</div>');
+					node.append('<div style="font-size:22px;font-weight:800;color:#163252;margin-top:10px;">' + escapeAdminHtml(String(card.value || 0)) + '</div>');
+					summaryWrap.append(node);
+				});
+				$.each(rows, function (_, row) {
+					var tone = getTopupAdminNotificationTone(row && row.event_type);
+					var item = $('<div class="border" style="padding:12px;border-radius:16px;background:#fff;"></div>');
+					var userName = row.user_topic || row.user_username || (row.user_idreg ? ('#' + row.user_idreg) : '-');
+					item.append('<div style="font-weight:800;color:#163252;">' + escapeAdminHtml(row.order_no || ('طلب #' + row.order_id)) + ' <span class="label ' + tone.badge + '" style="margin-right:8px;">' + escapeAdminHtml(tone.label) + '</span></div>');
+					item.append('<div style="font-size:12px;color:' + tone.color + ';margin-top:4px;">المستخدم: ' + escapeAdminHtml(userName) + ' | الوكيل: ' + escapeAdminHtml(row.agent_name || ('وكيل #' + row.agent_id)) + ' | الباقة: ' + escapeAdminHtml(row.package_title || '-') + '</div>');
+					item.append('<div style="font-size:12px;color:#5f738e;margin-top:4px;">' + escapeAdminHtml(formatAdminDateTime(row.created_at)) + ' | الحالة الحالية: ' + escapeAdminHtml(getTopupOrderStatusLabel(row.order_status || row.new_status || 'pending')) + '</div>');
+					if (row.note) {
+						item.append('<div style="font-size:12px;color:#5f738e;margin-top:4px;">' + escapeAdminHtml(row.note) + '</div>');
+					}
 					list.append(item);
 				});
 			}

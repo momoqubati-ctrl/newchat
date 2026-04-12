@@ -2873,6 +2873,16 @@ setInterval(function () {
                 "تم إلغاء طلب الشحن رقم " + String(result.order.order_no || "") + " تلقائيًا لانتهاء المهلة",
                 null
             );
+            emitTopupAdminNotification(Object.assign({}, result.order, {
+                event_type: "expired",
+                old_status: "pending",
+                new_status: "cancelled",
+                actor_type: "system",
+                actor_id: "system",
+                note: result.order.reject_reason || result.order.processed_note || "",
+                created_at: result.order.processed_at || Date.now(),
+                order_status: result.order.status
+            }));
         });
     }).catch((error) => {
         console.log(error);
@@ -7821,6 +7831,38 @@ function normalizeTopupOrderRow(row) {
     };
 }
 
+function normalizeTopupAdminNotificationRow(row) {
+    if (!row) {
+        return null;
+    }
+    const eventType = String(row.event_type || "").trim().toLowerCase();
+    return {
+        id: parseInt(row.id, 10) || 0,
+        order_id: parseInt(row.order_id, 10) || 0,
+        order_no: String(row.order_no || ""),
+        event_type: eventType,
+        old_status: String(row.old_status || "").trim().toLowerCase(),
+        new_status: String(row.new_status || "").trim().toLowerCase(),
+        actor_type: String(row.actor_type || "").trim().toLowerCase(),
+        actor_id: String(row.actor_id || ""),
+        note: String(row.note || ""),
+        created_at: parseInt(row.created_at, 10) || 0,
+        user_uid: String(row.user_uid || ""),
+        user_idreg: parseInt(row.user_idreg, 10) || 0,
+        user_topic: String(row.user_topic || ""),
+        user_username: String(row.user_username || ""),
+        agent_id: parseInt(row.agent_id, 10) || 0,
+        agent_name: String(row.agent_name || ""),
+        package_id: parseInt(row.package_id, 10) || 0,
+        package_title: String(row.package_title || ""),
+        package_coins: Math.max(0, parseInt(row.package_coins, 10) || 0),
+        currency: normalizeCurrencyCode(row.currency),
+        order_status: normalizeTopupOrderStatus(row.order_status || row.new_status || ""),
+        requested_at: parseInt(row.requested_at, 10) || 0,
+        processed_at: parseInt(row.processed_at, 10) || 0
+    };
+}
+
 function normalizeCoinLedgerRow(row) {
     if (!row) {
         return null;
@@ -8305,11 +8347,13 @@ function getAgentWalletDashboardSnapshot() {
             OwnerAgentTransfersRepo.getRecent(12),
             CoinPackagesRepo.getAll(),
             TopupOrdersRepo.getRecentForDashboard(20, "pending"),
-            TopupOrdersRepo.getRecentForDashboard(20, "")
+            TopupOrdersRepo.getRecentForDashboard(20, ""),
+            TopupOrderEventsRepo.getRecentForAdmin(20)
         ]);
     }).then((results) => {
         const pendingTopupOrders = (Array.isArray(results[6]) ? results[6] : []).map(normalizeTopupOrderRow).filter(Boolean);
         const recentTopupOrders = (Array.isArray(results[7]) ? results[7] : []).map(normalizeTopupOrderRow).filter(Boolean);
+        const recentTopupAdminNotifications = (Array.isArray(results[8]) ? results[8] : []).map(normalizeTopupAdminNotificationRow).filter(Boolean);
         const agents = (Array.isArray(results[1]) ? results[1] : []).map(normalizeAgentDashboardRow).filter(Boolean);
         const agentIds = agents.map((row) => row.id);
         return getAgentTopupReportMap(agentIds).then((reportMap) => {
@@ -8331,10 +8375,63 @@ function getAgentWalletDashboardSnapshot() {
                 topupPackages: (Array.isArray(results[5]) ? results[5] : []).map(normalizeCoinPackageRow).filter(Boolean),
                 pendingTopupOrders: pendingTopupOrders,
                 recentTopupOrders: recentTopupOrders,
+                recentTopupAdminNotifications: recentTopupAdminNotifications,
                 reportsSummary: buildOwnerAgentReportsSummary(agentsWithReports, pendingTopupOrders)
             };
         });
     });
+}
+
+function buildTopupAdminNotificationMessage(row) {
+    const eventType = String(row && row.event_type || "").trim().toLowerCase();
+    const orderNo = String(row && row.order_no || "");
+    const agentName = String(row && row.agent_name || "");
+    const userName = String((row && (row.user_topic || row.user_username)) || "");
+    if (eventType === "created") {
+        return "طلب شحن جديد " + orderNo + (userName ? (" | المستخدم: " + userName) : "") + (agentName ? (" | الوكيل: " + agentName) : "");
+    }
+    if (eventType === "approved") {
+        return "تم اعتماد طلب الشحن " + orderNo + (agentName ? (" | الوكيل: " + agentName) : "");
+    }
+    if (eventType === "rejected") {
+        return "تم رفض طلب الشحن " + orderNo + (agentName ? (" | الوكيل: " + agentName) : "");
+    }
+    if (eventType === "expired") {
+        return "انتهت مهلة طلب الشحن " + orderNo + (agentName ? (" | الوكيل: " + agentName) : "");
+    }
+    return "تحديث على طلب الشحن " + orderNo;
+}
+
+function emitTopupAdminNotification(row) {
+    try {
+        const payload = normalizeTopupAdminNotificationRow(row);
+        if (!payload || !payload.order_id) {
+            return;
+        }
+        const message = buildTopupAdminNotificationMessage(payload);
+        const sent = Object.create(null);
+        for (let idx = 0; idx < online.length; idx += 1) {
+            const onlineRow = online[idx] || {};
+            const socketId = String(onlineRow.id || "");
+            if (!socketId || sent[socketId]) {
+                continue;
+            }
+            const sessionRow = UserInfo[socketId] || onlineRow;
+            const powerName = String(sessionRow.rank || sessionRow.power || onlineRow.power || "").trim();
+            if (!VerOwner(powerName)) {
+                continue;
+            }
+            sent[socketId] = true;
+            emitDirectMsg(socketId, "not", {
+                topic: "",
+                msg: message,
+                user: "",
+                force: 1
+            });
+        }
+    } catch (error) {
+        console.log(error);
+    }
 }
 
 function createAgentWithWalletAtomic(actor, payload) {
@@ -11663,6 +11760,16 @@ app.get("/wallet/topup.nd", function (req, res) {
                 return;
             }
             createTopupOrderAtomic(userRow, payload, req.realIp || req.ip || "").then((orderRow) => {
+                emitTopupAdminNotification(Object.assign({}, orderRow, {
+                    event_type: "created",
+                    old_status: "",
+                    new_status: "pending",
+                    actor_type: "user",
+                    actor_id: buildWalletActorLabel(userRow),
+                    note: orderRow.payment_reference || orderRow.payment_note || "",
+                    created_at: orderRow.requested_at || Date.now(),
+                    order_status: orderRow.status
+                }));
                 savestate({
                     state: "إنشاء طلب شحن",
                     topic: userRow.topic || userRow.username || "",
@@ -11916,6 +12023,16 @@ app.get("/agent/topup.nd", function (req, res) {
                 approveTopupOrderByAgentAtomic(agentActor, req.query.id, req.query.note).then((result) => {
                     applyCoinsToOnlineUser(result.userRow, result.userAfter);
                     emitTopupUserNotification(result.userRow, "تم اعتماد طلب الشحن رقم " + String(result.order.order_no || ""), result.userAfter);
+                    emitTopupAdminNotification(Object.assign({}, result.order, {
+                        event_type: "approved",
+                        old_status: "pending",
+                        new_status: "approved",
+                        actor_type: "agent",
+                        actor_id: String(agentActor.name || agentActor.username || agentActor.code || agentActor.id || ""),
+                        note: result.order.processed_note || "",
+                        created_at: result.order.processed_at || Date.now(),
+                        order_status: result.order.status
+                    }));
                     res.json({
                         err: false,
                         msg: "تم اعتماد طلب الشحن",
@@ -11944,6 +12061,16 @@ app.get("/agent/topup.nd", function (req, res) {
             if (cmd === "order_reject") {
                 rejectTopupOrderByAgentAtomic(agentActor, req.query.id, req.query.reason).then((result) => {
                     emitTopupUserNotification(result.userRow, "تم رفض طلب الشحن رقم " + String(result.order.order_no || "") + (result.order.reject_reason ? (" | " + result.order.reject_reason) : ""), null);
+                    emitTopupAdminNotification(Object.assign({}, result.order, {
+                        event_type: "rejected",
+                        old_status: "pending",
+                        new_status: "rejected",
+                        actor_type: "agent",
+                        actor_id: String(agentActor.name || agentActor.username || agentActor.code || agentActor.id || ""),
+                        note: result.order.reject_reason || result.order.processed_note || "",
+                        created_at: result.order.processed_at || Date.now(),
+                        order_status: result.order.status
+                    }));
                     res.json({
                         err: false,
                         msg: "تم رفض طلب الشحن",
@@ -13044,6 +13171,16 @@ app.get("/cp/cp.nd", function (req, res) {
                     approveTopupOrderAtomic(data, req.query.id, req.query.note).then((result) => {
                         applyCoinsToOnlineUser(result.userRow, result.userAfter);
                         emitTopupUserNotification(result.userRow, "تم اعتماد طلب الشحن رقم " + String(result.order.order_no || ""), result.userAfter);
+                        emitTopupAdminNotification(Object.assign({}, result.order, {
+                            event_type: "approved",
+                            old_status: "pending",
+                            new_status: "approved",
+                            actor_type: "owner",
+                            actor_id: buildWalletActorLabel(data),
+                            note: result.order.processed_note || "",
+                            created_at: result.order.processed_at || Date.now(),
+                            order_status: result.order.status
+                        }));
                         savestate({
                             state: "اعتماد طلب شحن",
                             topic: data.topic,
@@ -13080,6 +13217,16 @@ app.get("/cp/cp.nd", function (req, res) {
                     }
                     rejectTopupOrderAtomic(data, req.query.id, req.query.reason).then((result) => {
                         emitTopupUserNotification(result.userRow, "تم رفض طلب الشحن رقم " + String(result.order.order_no || "") + (result.order.reject_reason ? (" | " + result.order.reject_reason) : ""), null);
+                        emitTopupAdminNotification(Object.assign({}, result.order, {
+                            event_type: "rejected",
+                            old_status: "pending",
+                            new_status: "rejected",
+                            actor_type: "owner",
+                            actor_id: buildWalletActorLabel(data),
+                            note: result.order.reject_reason || result.order.processed_note || "",
+                            created_at: result.order.processed_at || Date.now(),
+                            order_status: result.order.status
+                        }));
                         savestate({
                             state: "رفض طلب شحن",
                             topic: data.topic,
