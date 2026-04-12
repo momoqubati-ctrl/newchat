@@ -961,6 +961,71 @@ function renderCoinWalletCenterHero() {
     hero.append(cards);
 }
 
+function buildWalletMetaChip(label, value, toneClass) {
+    if (!value && value !== 0) {
+        return "";
+    }
+    return '<div class="rounded-full border px-3 py-1 text-xs font-bold ' + (toneClass || "border-slate-200 bg-slate-50 text-slate-600") + '">' + escapeHtml(label) + ': ' + escapeHtml(String(value)) + "</div>";
+}
+
+function parseWalletLedgerNoteDetails(row) {
+    var note = String(row && row.note || "");
+    var details = [];
+    var match;
+    if (String(row && row.event_type || "").toLowerCase() === "gift_send") {
+        match = note.match(/gift to #(\d+)\s+qty=(\d+)/i);
+        if (match) {
+            details.push({ label: "إلى المستخدم", value: "#" + match[1], tone: "border-amber-200 bg-amber-50 text-amber-700" });
+            details.push({ label: "الكمية", value: match[2], tone: "border-slate-200 bg-slate-50 text-slate-600" });
+        }
+    } else if (String(row && row.event_type || "").toLowerCase() === "gift_receive") {
+        match = note.match(/gift from #(\d+)\s+qty=(\d+)\s+recv=(\d+)\s+fee=(\d+)/i);
+        if (match) {
+            details.push({ label: "من المستخدم", value: "#" + match[1], tone: "border-emerald-200 bg-emerald-50 text-emerald-700" });
+            details.push({ label: "الكمية", value: match[2], tone: "border-slate-200 bg-slate-50 text-slate-600" });
+            details.push({ label: "المستلم", value: match[3] + " coin", tone: "border-emerald-200 bg-emerald-50 text-emerald-700" });
+            details.push({ label: "الرسوم", value: match[4] + " coin", tone: "border-rose-200 bg-rose-50 text-rose-700" });
+        }
+    } else if (String(row && row.event_type || "").toLowerCase() === "topup_order_receive") {
+        match = note.match(/topup order\s+([A-Z0-9]+)\s+via agent #(\d+)/i);
+        if (match) {
+            details.push({ label: "رقم الطلب", value: match[1], tone: "border-sky-200 bg-sky-50 text-sky-700" });
+            details.push({ label: "الوكيل", value: "#" + match[2], tone: "border-slate-200 bg-slate-50 text-slate-600" });
+        }
+    }
+    if (row && row.counterparty_idreg) {
+        details.push({ label: "الطرف الآخر", value: "#" + row.counterparty_idreg, tone: "border-slate-200 bg-slate-50 text-slate-600" });
+    }
+    if (row && row.txid) {
+        details.push({ label: "TX", value: String(row.txid).slice(-10), tone: "border-slate-200 bg-slate-50 text-slate-500" });
+    }
+    return details;
+}
+
+function buildWalletOrderMetrics() {
+    var metrics = {
+        approved: 0,
+        pending: 0,
+        rejected: 0,
+        cancelled: 0,
+        approvedCoins: 0
+    };
+    $.each(walletCenterState.orders || [], function (_, order) {
+        var status = String(order && order.status || "").toLowerCase();
+        if (status === "approved") {
+            metrics.approved += 1;
+            metrics.approvedCoins += Math.max(0, parseInt(order.package_coins, 10) || 0);
+        } else if (status === "rejected") {
+            metrics.rejected += 1;
+        } else if (status === "cancelled") {
+            metrics.cancelled += 1;
+        } else {
+            metrics.pending += 1;
+        }
+    });
+    return metrics;
+}
+
 function renderCoinWalletCenterLedger() {
     var wrap = $("#coinWalletCenterLedger");
     var filteredRows = getWalletCenterFilteredLedger();
@@ -973,6 +1038,7 @@ function renderCoinWalletCenterLedger() {
     $.each(filteredRows, function (_, row) {
         var amount = parseInt(row.amount, 10) || 0;
         var amountText = (amount >= 0 ? "+" : "-") + formatCoinNumber(Math.abs(amount));
+        var metaDetails = parseWalletLedgerNoteDetails(row);
         var item = $('<div class="rounded-[24px] border border-slate-200 bg-white p-4 shadow-[0_14px_35px_rgba(15,23,42,0.05)] sm:p-5"></div>');
         item.append(
             '<div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">' +
@@ -983,7 +1049,17 @@ function renderCoinWalletCenterLedger() {
                 '<div class="inline-flex items-center justify-center rounded-full border px-4 py-2 text-sm font-black ' + getWalletLedgerTone(amount) + '">' + escapeHtml(amountText) + ' coin</div>' +
             '</div>'
         );
+        if (metaDetails.length) {
+            var chips = $('<div class="mt-4 flex flex-wrap gap-2"></div>');
+            $.each(metaDetails, function (_, detail) {
+                chips.append(buildWalletMetaChip(detail.label, detail.value, detail.tone));
+            });
+            item.append(chips);
+        }
         item.append('<div class="mt-4 grid grid-cols-1 gap-3 text-sm text-slate-500 sm:grid-cols-3"><div class="rounded-2xl bg-slate-50 px-4 py-3"><div class="text-xs font-bold text-slate-400">قبل العملية</div><div class="mt-1 font-extrabold text-slate-800">' + escapeHtml(formatCoinNumber(row.before_balance || 0)) + '</div></div><div class="rounded-2xl bg-slate-50 px-4 py-3"><div class="text-xs font-bold text-slate-400">بعد العملية</div><div class="mt-1 font-extrabold text-slate-800">' + escapeHtml(formatCoinNumber(row.after_balance || 0)) + '</div></div><div class="rounded-2xl bg-slate-50 px-4 py-3"><div class="text-xs font-bold text-slate-400">التاريخ</div><div class="mt-1 font-extrabold text-slate-800">' + escapeHtml(formatCoinTopupDateTime(row.created_at)) + "</div></div></div>");
+        if (row.gift_file) {
+            item.append('<div class="mt-4 text-sm font-bold text-sky-700"><a href="' + escapeHtml(row.gift_file) + '" target="_blank" rel="noopener">عرض ملف الهدية</a></div>');
+        }
         wrap.append(item);
     });
 }
@@ -1043,23 +1119,41 @@ function renderCoinWalletCenterOrders() {
     $("#coinWalletCenterLedgerSection").find("h4").first().text("سجل العمليات");
     $("#coinWalletCenterLedgerSection").find("p").first().text("كل حركة دخلت أو خرجت من الرصيد.");
     var wrap = $("#coinWalletCenterOrders");
+    var metrics = buildWalletOrderMetrics();
     wrap.empty();
     if (!walletCenterState.orders.length) {
         wrap.html('<div class="rounded-[24px] border border-dashed border-slate-300 bg-white/90 p-8 text-center text-sm font-bold text-slate-500">لا توجد طلبات شحن حتى الآن</div>');
         return;
     }
+    wrap.append('<div class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4"><div class="rounded-[22px] border border-emerald-200 bg-emerald-50 px-4 py-4"><div class="text-xs font-bold text-emerald-700">طلبات معتمدة</div><div class="mt-2 text-2xl font-black text-emerald-700">' + escapeHtml(String(metrics.approved)) + '</div></div><div class="rounded-[22px] border border-amber-200 bg-amber-50 px-4 py-4"><div class="text-xs font-bold text-amber-700">طلبات معلقة</div><div class="mt-2 text-2xl font-black text-amber-700">' + escapeHtml(String(metrics.pending)) + '</div></div><div class="rounded-[22px] border border-rose-200 bg-rose-50 px-4 py-4"><div class="text-xs font-bold text-rose-700">مرفوضة / ملغية</div><div class="mt-2 text-2xl font-black text-rose-700">' + escapeHtml(String((metrics.rejected || 0) + (metrics.cancelled || 0))) + '</div></div><div class="rounded-[22px] border border-sky-200 bg-sky-50 px-4 py-4"><div class="text-xs font-bold text-sky-700">كوين معتمد</div><div class="mt-2 text-2xl font-black text-sky-700">' + escapeHtml(formatCoinNumber(metrics.approvedCoins || 0)) + "</div></div></div>");
     $.each(walletCenterState.orders, function (_, order) {
         var color = getCoinTopupStatusColor(order.status);
         var card = $('<div class="rounded-[24px] border border-slate-200 bg-white p-4 shadow-[0_14px_35px_rgba(15,23,42,0.05)] sm:p-5"></div>');
+        var detailsWrap = $('<div class="mt-4 hidden rounded-[22px] border border-slate-200 bg-slate-50 p-4"></div>');
+        var detailsBtn = $('<button type="button" class="mt-4 inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-4 py-2 text-sm font-extrabold text-slate-600 transition hover:border-slate-300 hover:bg-slate-100"><i class="fa fa-list-alt"></i><span>عرض التفاصيل</span></button>');
         card.append('<div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between"><div><div class="text-base font-black text-slate-900">' + escapeHtml(order.package_title || ("طلب #" + order.id)) + '</div><div class="mt-1 text-sm text-slate-500">' + escapeHtml(formatCoinNumber(order.package_coins || 0) + " كوين") + "</div></div><span class=\"inline-flex items-center rounded-full px-3 py-1 text-xs font-extrabold text-white\" style=\"background:" + color + ";\">" + escapeHtml(getCoinTopupStatusLabel(order.status)) + "</span></div>");
         card.append('<div class="mt-4 rounded-2xl bg-slate-50 px-4 py-3 text-sm leading-7 text-slate-600">رقم الطلب: ' + escapeHtml(order.order_no || "-") + '<br>الوكيل: ' + escapeHtml(order.agent_name || "-") + (order.agent_phone ? (" | " + escapeHtml(order.agent_phone)) : "") + '<br>التاريخ: ' + escapeHtml(formatCoinTopupDateTime(order.requested_at)) + "</div>");
         if (order.currency) {
             card.append('<div class="mt-3 text-sm font-bold text-sky-700">' + escapeHtml(buildTopupOrderPriceSummary(order.package_price_local, order.customer_price_local, order.currency, order.agent_profit_local)) + "</div>");
         }
+        detailsWrap.append('<div class="grid grid-cols-1 gap-3 text-sm text-slate-600 md:grid-cols-2"><div class="rounded-2xl bg-white px-4 py-3">الحالة: <span class="font-extrabold">' + escapeHtml(getCoinTopupStatusLabel(order.status)) + '</span><br>رقم الطلب: <span class="font-extrabold">' + escapeHtml(order.order_no || "-") + '</span><br>تمت المعالجة بواسطة: <span class="font-extrabold">' + escapeHtml(order.processed_by || "-") + '</span></div><div class="rounded-2xl bg-white px-4 py-3">وسيلة الدفع: <span class="font-extrabold">' + escapeHtml(buildTopupMethodDisplay(order.payment_method_name, order.payment_method_account_name, order.payment_method_identifier) || "-") + '</span><br>مرجع التحويل: <span class="font-extrabold">' + escapeHtml(order.payment_reference || "-") + '</span><br>وقت المعالجة: <span class="font-extrabold">' + escapeHtml(formatCoinTopupDateTime(order.processed_at)) + "</span></div></div>");
+        if (order.payment_note || order.processed_note) {
+            detailsWrap.append('<div class="mt-3 rounded-2xl bg-white px-4 py-3 text-sm leading-7 text-slate-600">ملاحظتك: ' + escapeHtml(order.payment_note || "-") + '<br>ملاحظة المعالجة: ' + escapeHtml(order.processed_note || "-") + "</div>");
+        }
+        if (order.receipt_path) {
+            detailsWrap.append('<div class="mt-3 text-sm font-bold text-sky-700"><a href="' + buildTopupReceiptUrl(order.receipt_path) + '" target="_blank" rel="noopener">عرض سند الدفع</a></div>');
+        }
         if (order.reject_reason) {
             card.append('<div class="mt-3 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm leading-7 text-rose-700">سبب الرفض أو الإلغاء: ' + escapeHtml(order.reject_reason) + "</div>");
         }
-    wrap.append(card);
+        detailsBtn.on("click", function () {
+            var isHidden = detailsWrap.hasClass("hidden");
+            detailsWrap.toggleClass("hidden", !isHidden);
+            $(this).find("span").text(isHidden ? "إخفاء التفاصيل" : "عرض التفاصيل");
+        });
+        card.append(detailsBtn);
+        card.append(detailsWrap);
+        wrap.append(card);
     });
 }
 
