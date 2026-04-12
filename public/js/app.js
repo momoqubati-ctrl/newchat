@@ -847,6 +847,29 @@ function getWalletCenterPeriodOrders() {
     });
 }
 
+function getWalletCenterPeriodBalances() {
+    var rows = getWalletCenterPeriodLedger().slice(0);
+    var profile = walletCenterState.profile || {};
+    if (!rows.length) {
+        return {
+            opening: Math.max(0, parseInt(profile.coins, 10) || 0),
+            closing: Math.max(0, parseInt(profile.coins, 10) || 0)
+        };
+    }
+    rows.sort(function (a, b) {
+        var ta = parseInt(a && a.created_at, 10) || 0;
+        var tb = parseInt(b && b.created_at, 10) || 0;
+        if (ta === tb) {
+            return (parseInt(a && a.id, 10) || 0) - (parseInt(b && b.id, 10) || 0);
+        }
+        return ta - tb;
+    });
+    return {
+        opening: Math.max(0, parseInt(rows[0] && rows[0].before_balance, 10) || 0),
+        closing: Math.max(0, parseInt(rows[rows.length - 1] && rows[rows.length - 1].after_balance, 10) || 0)
+    };
+}
+
 function setWalletCenterTab(tabName) {
     walletCenterState.activeTab = String(tabName || "overview").toLowerCase() === "gifts" ? "gifts" : "overview";
     renderCoinWalletCenterTabs();
@@ -910,6 +933,8 @@ function ensureCoinWalletCenterModalShell() {
                     '</div>' +
                     '<div class="modal-body space-y-6 bg-[radial-gradient(circle_at_top_right,_rgba(251,191,36,0.12),_transparent_28%),linear-gradient(to_bottom,_#f8fafc,_#ffffff,_#f1f5f9)] px-4 py-4 sm:px-6 sm:py-6">' +
                         '<div id="coinWalletCenterHero"></div>' +
+                        '<div id="coinWalletCenterStatement"></div>' +
+                        '<div id="coinWalletCenterActions" class="flex flex-wrap items-center gap-3"></div>' +
                         '<div id="coinWalletCenterPeriods" class="flex flex-wrap items-center gap-3"></div>' +
                         '<div id="coinWalletCenterTabs" class="flex flex-wrap items-center gap-3"></div>' +
                         '<div class="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1.08fr)_minmax(0,0.92fr)]">' +
@@ -933,6 +958,8 @@ function ensureCoinWalletCenterModalShell() {
 function loadCoinWalletCenterDashboard() {
     ensureCoinWalletCenterModalShell();
     $("#coinWalletCenterHero").html('<div class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4"><div class="h-40 animate-pulse rounded-[28px] border border-slate-200 bg-white"></div><div class="h-40 animate-pulse rounded-[28px] border border-slate-200 bg-white"></div><div class="h-40 animate-pulse rounded-[28px] border border-slate-200 bg-white"></div><div class="h-40 animate-pulse rounded-[28px] border border-slate-200 bg-white"></div></div>');
+    $("#coinWalletCenterStatement").html("");
+    $("#coinWalletCenterActions").html("");
     $("#coinWalletCenterPeriods").html("");
     $("#coinWalletCenterTabs").html("");
     $("#coinWalletCenterLedgerFilters").html("");
@@ -963,9 +990,161 @@ function loadCoinWalletCenterDashboard() {
 
 function renderCoinWalletCenterDashboard() {
     renderCoinWalletCenterHero();
+    renderCoinWalletCenterStatement();
+    renderCoinWalletCenterActions();
     renderCoinWalletCenterPeriods();
     renderCoinWalletCenterTabs();
     renderCoinWalletCenterSections();
+}
+
+function buildWalletCenterSummaryText() {
+    var profile = walletCenterState.profile || {};
+    var periodLabel = getWalletCenterPeriodLabel(walletCenterState.period || "all");
+    var balances = getWalletCenterPeriodBalances();
+    var orders = getWalletCenterPeriodOrders();
+    var ledger = getWalletCenterPeriodLedger();
+    var gifts = getWalletCenterGiftRows();
+    var approvedCoins = buildWalletOrderMetrics().approvedCoins || 0;
+    return [
+        "كشف حساب المحفظة",
+        "المستخدم: " + (profile.topic || profile.username || "-"),
+        "الفترة: " + periodLabel,
+        "الرصيد الحالي: " + formatCoinNumber(profile.coins || 0) + " coin",
+        "الرصيد الافتتاحي: " + formatCoinNumber(balances.opening || 0) + " coin",
+        "الرصيد الختامي: " + formatCoinNumber(balances.closing || 0) + " coin",
+        "إجمالي الحركات: " + ledger.length,
+        "طلبات الشحن: " + orders.length,
+        "إجمالي الكوين المعتمد: " + formatCoinNumber(approvedCoins),
+        "الهدايا: " + gifts.length
+    ].join("\n");
+}
+
+function renderCoinWalletCenterStatement() {
+    var wrap = $("#coinWalletCenterStatement");
+    var balances = getWalletCenterPeriodBalances();
+    var delta = Math.max(0, balances.closing - balances.opening);
+    wrap.html(
+        '<div class="grid grid-cols-1 gap-4 lg:grid-cols-3">' +
+            '<div class="rounded-[24px] border border-slate-200 bg-white p-5 shadow-[0_14px_35px_rgba(15,23,42,0.05)]"><div class="text-xs font-bold text-slate-500">الرصيد الافتتاحي</div><div class="mt-3 text-3xl font-black text-slate-900">' + escapeHtml(formatCoinNumber(balances.opening || 0)) + '</div><div class="mt-2 text-sm text-slate-500">coin</div></div>' +
+            '<div class="rounded-[24px] border border-slate-200 bg-white p-5 shadow-[0_14px_35px_rgba(15,23,42,0.05)]"><div class="text-xs font-bold text-slate-500">الرصيد الختامي</div><div class="mt-3 text-3xl font-black text-slate-900">' + escapeHtml(formatCoinNumber(balances.closing || 0)) + '</div><div class="mt-2 text-sm text-slate-500">coin</div></div>' +
+            '<div class="rounded-[24px] border border-slate-200 bg-white p-5 shadow-[0_14px_35px_rgba(15,23,42,0.05)]"><div class="text-xs font-bold text-slate-500">صافي التغير</div><div class="mt-3 text-3xl font-black ' + (balances.closing >= balances.opening ? 'text-emerald-600' : 'text-rose-600') + '">' + escapeHtml((balances.closing >= balances.opening ? "+" : "-") + formatCoinNumber(Math.abs((balances.closing || 0) - (balances.opening || 0)))) + '</div><div class="mt-2 text-sm text-slate-500">خلال ' + escapeHtml(getWalletCenterPeriodLabel(walletCenterState.period || "all")) + "</div></div>" +
+        '</div>'
+    );
+}
+
+function renderCoinWalletCenterActions() {
+    var wrap = $("#coinWalletCenterActions");
+    wrap.empty();
+    $.each([
+        { label: "نسخ الملخص", icon: "fa-copy", action: copyWalletCenterSummary, tone: "border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-100" },
+        { label: "تصدير CSV", icon: "fa-download", action: exportWalletCenterCsv, tone: "border-sky-200 bg-sky-50 text-sky-700 hover:border-sky-300 hover:bg-sky-100" },
+        { label: "طباعة الكشف", icon: "fa-print", action: printWalletCenterStatement, tone: "border-amber-200 bg-amber-50 text-amber-700 hover:border-amber-300 hover:bg-amber-100" }
+    ], function (_, item) {
+        var btn = $('<button type="button" class="inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-extrabold transition"></button>');
+        btn.attr("class", "inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-extrabold transition " + item.tone);
+        btn.append('<i class="fa ' + item.icon + '"></i><span>' + escapeHtml(item.label) + "</span>");
+        btn.on("click", item.action);
+        wrap.append(btn);
+    });
+}
+
+function copyWalletCenterSummary() {
+    var text = buildWalletCenterSummaryText();
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(function () {
+            alert("تم نسخ ملخص المحفظة");
+        }).catch(function () {
+            alert(text);
+        });
+        return;
+    }
+    alert(text);
+}
+
+function csvEscape(value) {
+    var text = String(value == null ? "" : value);
+    if (/[",\n]/.test(text)) {
+        return '"' + text.replace(/"/g, '""') + '"';
+    }
+    return text;
+}
+
+function exportWalletCenterCsv() {
+    var rows = [];
+    var ledger = getWalletCenterFilteredLedger();
+    var orders = getWalletCenterPeriodOrders();
+    rows.push(["Statement", buildWalletCenterSummaryText()]);
+    rows.push([]);
+    rows.push(["Ledger"]);
+    rows.push(["Type", "Amount", "Before", "After", "Date", "Note"]);
+    $.each(ledger, function (_, row) {
+        rows.push([
+            getWalletLedgerEventLabel(row.event_type),
+            parseInt(row.amount, 10) || 0,
+            parseInt(row.before_balance, 10) || 0,
+            parseInt(row.after_balance, 10) || 0,
+            formatCoinTopupDateTime(row.created_at),
+            row.note || ""
+        ]);
+    });
+    rows.push([]);
+    rows.push(["Orders"]);
+    rows.push(["Order No", "Package", "Coins", "Status", "Agent", "Requested At"]);
+    $.each(orders, function (_, row) {
+        rows.push([
+            row.order_no || "",
+            row.package_title || "",
+            parseInt(row.package_coins, 10) || 0,
+            getCoinTopupStatusLabel(row.status),
+            row.agent_name || "",
+            formatCoinTopupDateTime(row.requested_at)
+        ]);
+    });
+    var csv = $.map(rows, function (row) {
+        return $.map(row || [], csvEscape).join(",");
+    }).join("\r\n");
+    var blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
+    var url = URL.createObjectURL(blob);
+    var link = document.createElement("a");
+    link.href = url;
+    link.download = "wallet-statement-" + String(walletCenterState.period || "all") + ".csv";
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    setTimeout(function () {
+        URL.revokeObjectURL(url);
+    }, 1500);
+}
+
+function printWalletCenterStatement() {
+    var profile = walletCenterState.profile || {};
+    var balances = getWalletCenterPeriodBalances();
+    var ledger = getWalletCenterFilteredLedger();
+    var orders = getWalletCenterPeriodOrders();
+    var win = window.open("", "_blank", "width=1080,height=760");
+    if (!win) {
+        alert("تعذر فتح نافذة الطباعة");
+        return;
+    }
+    var ledgerRows = $.map(ledger, function (row) {
+        return "<tr><td>" + escapeHtml(getWalletLedgerEventLabel(row.event_type)) + "</td><td>" + escapeHtml((parseInt(row.amount, 10) || 0) + "") + "</td><td>" + escapeHtml(formatCoinTopupDateTime(row.created_at)) + "</td><td>" + escapeHtml(row.note || "") + "</td></tr>";
+    }).join("");
+    var orderRows = $.map(orders, function (row) {
+        return "<tr><td>" + escapeHtml(row.order_no || "") + "</td><td>" + escapeHtml(row.package_title || "") + "</td><td>" + escapeHtml(formatCoinNumber(row.package_coins || 0)) + "</td><td>" + escapeHtml(getCoinTopupStatusLabel(row.status)) + "</td></tr>";
+    }).join("");
+    win.document.write(
+        '<html dir="rtl"><head><title>كشف المحفظة</title><meta charset="utf-8"><style>body{font-family:Tahoma,Arial,sans-serif;padding:24px;color:#0f172a}h1{font-size:24px}table{width:100%;border-collapse:collapse;margin-top:16px}th,td{border:1px solid #cbd5e1;padding:10px;text-align:right;font-size:13px}th{background:#f8fafc}.box{border:1px solid #cbd5e1;border-radius:14px;padding:14px;margin:12px 0;background:#fff}</style></head><body>' +
+        '<h1>كشف حساب المحفظة</h1>' +
+        '<div class="box">المستخدم: ' + escapeHtml(profile.topic || profile.username || "-") + '<br>الفترة: ' + escapeHtml(getWalletCenterPeriodLabel(walletCenterState.period || "all")) + '<br>الرصيد الافتتاحي: ' + escapeHtml(formatCoinNumber(balances.opening || 0)) + ' coin<br>الرصيد الختامي: ' + escapeHtml(formatCoinNumber(balances.closing || 0)) + ' coin</div>' +
+        '<div class="box"><strong>سجل العمليات</strong><table><thead><tr><th>النوع</th><th>المبلغ</th><th>التاريخ</th><th>الوصف</th></tr></thead><tbody>' + ledgerRows + '</tbody></table></div>' +
+        '<div class="box"><strong>طلبات الشحن</strong><table><thead><tr><th>رقم الطلب</th><th>الباقة</th><th>الكوينز</th><th>الحالة</th></tr></thead><tbody>' + orderRows + "</tbody></table></div>" +
+        '</body></html>'
+    );
+    win.document.close();
+    win.focus();
+    setTimeout(function () {
+        win.print();
+    }, 250);
 }
 
 function renderCoinWalletCenterPeriods() {
