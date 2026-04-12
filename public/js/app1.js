@@ -3853,6 +3853,8 @@ $('#sett_head').val(data1.setthead);
 				});
 				$.each(rows, function (_, row) {
 					var item = $('<div class="border" style="padding:12px;border-radius:16px;background:#fff;"></div>');
+					var details = $('<div style="display:none;margin-top:8px;padding:10px;border-radius:12px;background:#f7fbff;border:1px solid #d8eaf6;"></div>');
+					var detailsBtn = $('<button class="btn btn-default" type="button" style="margin-top:8px;">عرض التفاصيل</button>');
 					item.append('<div style="font-weight:800;color:#163252;">' + escapeAdminHtml(row.order_no || ('طلب #' + row.order_id)) + ' <span class="label label-primary" style="margin-right:8px;">' + escapeAdminHtml(row.package_title || '-') + '</span></div>');
 					item.append('<div style="font-size:12px;color:#5f738e;margin-top:4px;">الوكيل: ' + escapeAdminHtml(row.agent_name || ('وكيل #' + row.agent_id)) + ' | المستخدم: ' + escapeAdminHtml(row.user_idreg ? ('#' + row.user_idreg) : '-') + ' | الباقة: ' + formatAdminCoins(row.package_coins || 0) + ' coin</div>');
 					item.append('<div style="font-size:12px;color:#14517d;margin-top:4px;">سعر البيع: ' + escapeAdminHtml(formatAdminMoney(row.customer_price_local || 0, row.currency || '')) + ' | نصيب الموقع: ' + escapeAdminHtml(formatAdminMoney(row.site_share_local || 0, row.currency || '')) + ' | ربح الوكيل: ' + escapeAdminHtml(formatAdminMoney(row.agent_profit_local || 0, row.currency || '')) + '</div>');
@@ -3860,11 +3862,78 @@ $('#sett_head').val(data1.setthead);
 					if (row.note) {
 						item.append('<div style="font-size:12px;color:#5f738e;margin-top:4px;">' + escapeAdminHtml(row.note) + '</div>');
 					}
+					details.append('<div style="font-size:12px;color:#163252;line-height:1.9;">رقم الطلب: ' + escapeAdminHtml(row.order_no || '-') + '<br>الوكيل: ' + escapeAdminHtml(row.agent_name || ('وكيل #' + row.agent_id)) + '<br>المستخدم: ' + escapeAdminHtml(row.user_idreg ? ('#' + row.user_idreg) : '-') + '<br>الباقة: ' + escapeAdminHtml(row.package_title || '-') + ' | ' + escapeAdminHtml(formatAdminCoins(row.package_coins || 0)) + ' coin<br>العملة: ' + escapeAdminHtml(row.currency || '-') + '<br>المعتمد بواسطة: ' + escapeAdminHtml(row.processed_by || '-') + '</div>');
+					detailsBtn.on('click', function () {
+						var isVisible = details.is(':visible');
+						details.toggle(!isVisible);
+						$(this).text(isVisible ? 'عرض التفاصيل' : 'إخفاء التفاصيل');
+					});
+					item.append(detailsBtn);
+					item.append(details);
 					list.append(item);
 				});
 			}
+			function printTopupSettlementsReport() {
+				var rows = getFilteredTopupSettlements();
+				var agentLabel = $('#topupSettlementAgentFilter option:selected').text() || 'كل الوكلاء';
+				var periodLabel = $('#topupSettlementPeriodFilter option:selected').text() || 'كل الفترة';
+				var siteShareTotal = 0;
+				var agentProfitTotal = 0;
+				var customerSalesTotal = 0;
+				var currency = '';
+				var printWindow;
+				if (!rows.length) {
+					alert('لا توجد تسويات مطابقة للطباعة');
+					return;
+				}
+				$.each(rows, function (_, row) {
+					siteShareTotal += Number(row.site_share_local || 0);
+					agentProfitTotal += Number(row.agent_profit_local || 0);
+					customerSalesTotal += Number(row.customer_price_local || 0);
+					if (!currency && row.currency) {
+						currency = row.currency;
+					}
+				});
+				printWindow = window.open('', '_blank', 'width=1100,height=760');
+				if (!printWindow) {
+					alert('تعذر فتح نافذة الطباعة');
+					return;
+				}
+				printWindow.document.write(
+					'<html dir="rtl"><head><meta charset="utf-8"><title>تقرير تسويات الشحن</title>' +
+					'<style>body{font-family:Tahoma,Arial,sans-serif;padding:24px;color:#163252}h1{margin:0 0 14px}table{width:100%;border-collapse:collapse;margin-top:16px}th,td{border:1px solid #d8eaf6;padding:10px;text-align:right;font-size:13px}th{background:#f7fbff}.box{border:1px solid #d8eaf6;border-radius:14px;padding:12px;margin-bottom:16px;background:#fff}.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.muted{color:#5f738e;font-size:12px}</style></head><body>' +
+					'<h1>تقرير تسويات الشحن</h1>' +
+					'<div class="box">الوكيل: ' + escapeAdminHtml(agentLabel) + '<br>الفترة: ' + escapeAdminHtml(periodLabel) + '<br>عدد التسويات: ' + escapeAdminHtml(String(rows.length)) + '</div>' +
+					'<div class="grid">' +
+						'<div class="box"><div class="muted">تحصيل العملاء</div><div><strong>' + escapeAdminHtml(formatAdminMoney(customerSalesTotal, currency)) + '</strong></div></div>' +
+						'<div class="box"><div class="muted">نصيب الموقع</div><div><strong>' + escapeAdminHtml(formatAdminMoney(siteShareTotal, currency)) + '</strong></div></div>' +
+						'<div class="box"><div class="muted">ربح الوكلاء</div><div><strong>' + escapeAdminHtml(formatAdminMoney(agentProfitTotal, currency)) + '</strong></div></div>' +
+						'<div class="box"><div class="muted">عدد الطلبات</div><div><strong>' + escapeAdminHtml(String(rows.length)) + '</strong></div></div>' +
+					'</div>' +
+					'<table><thead><tr><th>رقم الطلب</th><th>الوكيل</th><th>الباقة</th><th>سعر البيع</th><th>نصيب الموقع</th><th>ربح الوكيل</th><th>المعتمد بواسطة</th><th>التاريخ</th></tr></thead><tbody>' +
+					$.map(rows, function (row) {
+						return '<tr>' +
+							'<td>' + escapeAdminHtml(row.order_no || '') + '</td>' +
+							'<td>' + escapeAdminHtml(row.agent_name || ('وكيل #' + row.agent_id)) + '</td>' +
+							'<td>' + escapeAdminHtml(row.package_title || '') + ' | ' + escapeAdminHtml(formatAdminCoins(row.package_coins || 0)) + ' coin</td>' +
+							'<td>' + escapeAdminHtml(formatAdminMoney(row.customer_price_local || 0, row.currency || '')) + '</td>' +
+							'<td>' + escapeAdminHtml(formatAdminMoney(row.site_share_local || 0, row.currency || '')) + '</td>' +
+							'<td>' + escapeAdminHtml(formatAdminMoney(row.agent_profit_local || 0, row.currency || '')) + '</td>' +
+							'<td>' + escapeAdminHtml(row.processed_by || '-') + '</td>' +
+							'<td>' + escapeAdminHtml(formatAdminDateTime(row.created_at)) + '</td>' +
+						'</tr>';
+					}).join('') +
+					'</tbody></table></body></html>'
+				);
+				printWindow.document.close();
+				printWindow.focus();
+				setTimeout(function () {
+					printWindow.print();
+				}, 250);
+			}
 			$(document).on('change', '#topupSettlementAgentFilter, #topupSettlementPeriodFilter', onTopupSettlementFilterChange);
 			window.exportTopupSettlementsCsv = exportTopupSettlementsCsv;
+			window.printTopupSettlementsReport = printTopupSettlementsReport;
 			function resetTopupPackageForm(packageRow) {
 				var pkg = packageRow || {};
 				$('#topupPackageId').val(pkg.id || '');
