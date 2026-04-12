@@ -3453,7 +3453,8 @@ $('#sett_head').val(data1.setthead);
 				pendingTopupOrders: [],
 				recentTopupOrders: [],
 				topupSettlementAgentFilter: '',
-				topupSettlementPeriodFilter: 'all'
+				topupSettlementPeriodFilter: 'all',
+				topupSettlementSearch: ''
 			};
 			function formatAdminCoins(value) {
 				var num = Math.max(0, parseInt(value, 10) || 0);
@@ -3619,11 +3620,19 @@ $('#sett_head').val(data1.setthead);
 				var rows = $.isArray(agentWalletDashboardCache.recentTopupSettlements) ? agentWalletDashboardCache.recentTopupSettlements : [];
 				var agentFilter = String(agentWalletDashboardCache.topupSettlementAgentFilter || '').trim();
 				var periodFilter = String(agentWalletDashboardCache.topupSettlementPeriodFilter || 'all').trim().toLowerCase();
+				var search = String(agentWalletDashboardCache.topupSettlementSearch || '').trim().toLowerCase();
 				var periodStart = getAdminPeriodStart(periodFilter);
 				return $.grep(rows, function (row) {
 					var passAgent = !agentFilter || String(row && row.agent_id || '') === agentFilter;
 					var passPeriod = !periodStart || ((parseInt(row && row.created_at, 10) || 0) >= periodStart);
-					return passAgent && passPeriod;
+					var haystack = [
+						row && row.order_no || '',
+						row && row.agent_name || '',
+						row && row.package_title || '',
+						row && row.user_idreg ? ('#' + row.user_idreg) : ''
+					].join(' ').toLowerCase();
+					var passSearch = !search || haystack.indexOf(search) !== -1;
+					return passAgent && passPeriod && passSearch;
 				});
 			}
 			function renderTopupSettlementFilters() {
@@ -3642,10 +3651,12 @@ $('#sett_head').val(data1.setthead);
 				});
 				select.val(currentValue);
 				$('#topupSettlementPeriodFilter').val(agentWalletDashboardCache.topupSettlementPeriodFilter || 'all');
+				$('#topupSettlementSearch').val(agentWalletDashboardCache.topupSettlementSearch || '');
 			}
 			function onTopupSettlementFilterChange() {
 				agentWalletDashboardCache.topupSettlementAgentFilter = $('#topupSettlementAgentFilter').val() || '';
 				agentWalletDashboardCache.topupSettlementPeriodFilter = $('#topupSettlementPeriodFilter').val() || 'all';
+				agentWalletDashboardCache.topupSettlementSearch = $('#topupSettlementSearch').val() || '';
 				renderTopupSettlementLedger();
 			}
 			function csvEscapeAdmin(value) {
@@ -3817,6 +3828,7 @@ $('#sett_head').val(data1.setthead);
 			}
 			function renderTopupSettlementLedger() {
 				var summaryWrap = $('#topupSettlementSummary');
+				var groupsWrap = $('#topupSettlementAgentGroups');
 				var list = $('#topupSettlementList');
 				var rows = getFilteredTopupSettlements();
 				var siteShareTotal = 0;
@@ -3826,6 +3838,7 @@ $('#sett_head').val(data1.setthead);
 				var currency = '';
 				renderTopupSettlementFilters();
 				summaryWrap.empty();
+				groupsWrap.empty();
 				list.empty();
 				if (!rows.length) {
 					summaryWrap.append('<div class="label label-default">لا توجد تسويات شحن بعد</div>');
@@ -3851,6 +3864,35 @@ $('#sett_head').val(data1.setthead);
 					node.append('<div style="font-size:22px;font-weight:800;color:#163252;margin-top:10px;">' + escapeAdminHtml(card.value || '0') + '</div>');
 					summaryWrap.append(node);
 				});
+				(function renderSettlementGroups() {
+					var grouped = {};
+					$.each(rows, function (_, row) {
+						var key = String(row && row.agent_id || '');
+						if (!grouped[key]) {
+							grouped[key] = {
+								agent_name: row.agent_name || ('وكيل #' + key),
+								count: 0,
+								customer: 0,
+								site: 0,
+								profit: 0,
+								currency: row.currency || ''
+							};
+						}
+						grouped[key].count += 1;
+						grouped[key].customer += Number(row.customer_price_local || 0);
+						grouped[key].site += Number(row.site_share_local || 0);
+						grouped[key].profit += Number(row.agent_profit_local || 0);
+					});
+					$.each(grouped, function (_, group) {
+						var card = $('<div class="border" style="padding:12px;border-radius:16px;background:#fff;"></div>');
+						card.append('<div style="font-weight:800;color:#163252;">' + escapeAdminHtml(group.agent_name || '-') + '</div>');
+						card.append('<div style="font-size:12px;color:#5f738e;margin-top:6px;">عدد التسويات: ' + escapeAdminHtml(String(group.count || 0)) + '</div>');
+						card.append('<div style="font-size:12px;color:#14517d;margin-top:4px;">تحصيل العملاء: ' + escapeAdminHtml(formatAdminMoney(group.customer || 0, group.currency || '')) + '</div>');
+						card.append('<div style="font-size:12px;color:#15803d;margin-top:4px;">نصيب الموقع: ' + escapeAdminHtml(formatAdminMoney(group.site || 0, group.currency || '')) + '</div>');
+						card.append('<div style="font-size:12px;color:#b36b00;margin-top:4px;">ربح الوكيل: ' + escapeAdminHtml(formatAdminMoney(group.profit || 0, group.currency || '')) + '</div>');
+						groupsWrap.append(card);
+					});
+				})();
 				$.each(rows, function (_, row) {
 					var item = $('<div class="border" style="padding:12px;border-radius:16px;background:#fff;"></div>');
 					var details = $('<div style="display:none;margin-top:8px;padding:10px;border-radius:12px;background:#f7fbff;border:1px solid #d8eaf6;"></div>');
@@ -3932,6 +3974,7 @@ $('#sett_head').val(data1.setthead);
 				}, 250);
 			}
 			$(document).on('change', '#topupSettlementAgentFilter, #topupSettlementPeriodFilter', onTopupSettlementFilterChange);
+			$(document).on('input', '#topupSettlementSearch', onTopupSettlementFilterChange);
 			window.exportTopupSettlementsCsv = exportTopupSettlementsCsv;
 			window.printTopupSettlementsReport = printTopupSettlementsReport;
 			function resetTopupPackageForm(packageRow) {
