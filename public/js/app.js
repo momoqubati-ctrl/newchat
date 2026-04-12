@@ -537,7 +537,8 @@ var walletCenterState = {
     ledger: [],
     orders: [],
     activeTab: "overview",
-    ledgerFilter: "all"
+    ledgerFilter: "all",
+    period: "all"
 };
 
 function formatCoinTopupDateTime(value) {
@@ -770,7 +771,7 @@ function getWalletLedgerCategory(eventType, amount) {
 
 function getWalletCenterFilteredLedger() {
     var filterKey = String(walletCenterState.ledgerFilter || "all").toLowerCase();
-    var rows = $.isArray(walletCenterState.ledger) ? walletCenterState.ledger : [];
+    var rows = getWalletCenterPeriodLedger();
     if (filterKey === "all") {
         return rows;
     }
@@ -780,10 +781,69 @@ function getWalletCenterFilteredLedger() {
 }
 
 function getWalletCenterGiftRows() {
-    var rows = $.isArray(walletCenterState.ledger) ? walletCenterState.ledger : [];
+    var rows = getWalletCenterPeriodLedger();
     return $.grep(rows, function (row) {
         var type = String(row && row.event_type || "").toLowerCase();
         return type === "gift_send" || type === "gift_receive";
+    });
+}
+
+function getWalletCenterPeriodLabel(periodKey) {
+    switch (String(periodKey || "").toLowerCase()) {
+        case "today":
+            return "اليوم";
+        case "7d":
+            return "آخر 7 أيام";
+        case "30d":
+            return "آخر 30 يوم";
+        default:
+            return "كل الفترة";
+    }
+}
+
+function getWalletCenterPeriodStart(periodKey) {
+    var now = Date.now();
+    var current = new Date(now);
+    if (periodKey === "today") {
+        return new Date(current.getFullYear(), current.getMonth(), current.getDate()).getTime();
+    }
+    if (periodKey === "7d") {
+        return now - (7 * 24 * 60 * 60 * 1000);
+    }
+    if (periodKey === "30d") {
+        return now - (30 * 24 * 60 * 60 * 1000);
+    }
+    return 0;
+}
+
+function isWalletCenterRowInPeriod(timestamp, periodKey) {
+    var start = getWalletCenterPeriodStart(periodKey);
+    var ts = parseInt(timestamp, 10) || 0;
+    if (!start) {
+        return true;
+    }
+    return ts >= start;
+}
+
+function getWalletCenterPeriodLedger() {
+    var rows = $.isArray(walletCenterState.ledger) ? walletCenterState.ledger : [];
+    var periodKey = String(walletCenterState.period || "all").toLowerCase();
+    if (periodKey === "all") {
+        return rows;
+    }
+    return $.grep(rows, function (row) {
+        return isWalletCenterRowInPeriod(row && row.created_at, periodKey);
+    });
+}
+
+function getWalletCenterPeriodOrders() {
+    var rows = $.isArray(walletCenterState.orders) ? walletCenterState.orders : [];
+    var periodKey = String(walletCenterState.period || "all").toLowerCase();
+    if (periodKey === "all") {
+        return rows;
+    }
+    return $.grep(rows, function (row) {
+        return isWalletCenterRowInPeriod(row && row.requested_at, periodKey);
     });
 }
 
@@ -796,6 +856,11 @@ function setWalletCenterTab(tabName) {
 function setWalletLedgerFilter(filterKey) {
     walletCenterState.ledgerFilter = String(filterKey || "all").toLowerCase();
     renderCoinWalletCenterLedger();
+}
+
+function setWalletCenterPeriod(periodKey) {
+    walletCenterState.period = String(periodKey || "all").toLowerCase();
+    renderCoinWalletCenterDashboard();
 }
 
 function getWalletLedgerTone(amount) {
@@ -845,6 +910,7 @@ function ensureCoinWalletCenterModalShell() {
                     '</div>' +
                     '<div class="modal-body space-y-6 bg-[radial-gradient(circle_at_top_right,_rgba(251,191,36,0.12),_transparent_28%),linear-gradient(to_bottom,_#f8fafc,_#ffffff,_#f1f5f9)] px-4 py-4 sm:px-6 sm:py-6">' +
                         '<div id="coinWalletCenterHero"></div>' +
+                        '<div id="coinWalletCenterPeriods" class="flex flex-wrap items-center gap-3"></div>' +
                         '<div id="coinWalletCenterTabs" class="flex flex-wrap items-center gap-3"></div>' +
                         '<div class="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1.08fr)_minmax(0,0.92fr)]">' +
                             '<section id="coinWalletCenterLedgerSection" class="space-y-4">' +
@@ -867,6 +933,7 @@ function ensureCoinWalletCenterModalShell() {
 function loadCoinWalletCenterDashboard() {
     ensureCoinWalletCenterModalShell();
     $("#coinWalletCenterHero").html('<div class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4"><div class="h-40 animate-pulse rounded-[28px] border border-slate-200 bg-white"></div><div class="h-40 animate-pulse rounded-[28px] border border-slate-200 bg-white"></div><div class="h-40 animate-pulse rounded-[28px] border border-slate-200 bg-white"></div><div class="h-40 animate-pulse rounded-[28px] border border-slate-200 bg-white"></div></div>');
+    $("#coinWalletCenterPeriods").html("");
     $("#coinWalletCenterTabs").html("");
     $("#coinWalletCenterLedgerFilters").html("");
     $("#coinWalletCenterLedger").html('<div class="rounded-[24px] border border-slate-200 bg-white p-5 text-sm text-slate-500">جاري تحميل سجل العمليات...</div>');
@@ -885,6 +952,7 @@ function loadCoinWalletCenterDashboard() {
         walletCenterState.orders = $.isArray(jq.data && jq.data.orders) ? jq.data.orders : [];
         walletCenterState.activeTab = "overview";
         walletCenterState.ledgerFilter = "all";
+        walletCenterState.period = "all";
         renderCoinWalletCenterDashboard();
     }).fail(function () {
         $("#coinWalletCenterHero").html('<div class="rounded-[24px] border border-rose-200 bg-rose-50 p-5 text-sm font-bold text-rose-700">تعذر الاتصال بالسيرفر</div>');
@@ -895,16 +963,33 @@ function loadCoinWalletCenterDashboard() {
 
 function renderCoinWalletCenterDashboard() {
     renderCoinWalletCenterHero();
+    renderCoinWalletCenterPeriods();
     renderCoinWalletCenterTabs();
     renderCoinWalletCenterSections();
+}
+
+function renderCoinWalletCenterPeriods() {
+    var wrap = $("#coinWalletCenterPeriods");
+    wrap.empty();
+    $.each(["all", "today", "7d", "30d"], function (_, periodKey) {
+        var isActive = String(walletCenterState.period || "all") === periodKey;
+        var btn = $('<button type="button" class="rounded-full border px-4 py-2 text-xs font-extrabold transition sm:text-sm"></button>');
+        btn.attr("class", "rounded-full border px-4 py-2 text-xs font-extrabold transition sm:text-sm " + (isActive ? "border-amber-500 bg-amber-500 text-white shadow-[0_12px_24px_rgba(245,158,11,0.22)]" : "border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:bg-slate-100"));
+        btn.text(getWalletCenterPeriodLabel(periodKey));
+        btn.on("click", function () {
+            setWalletCenterPeriod(periodKey);
+        });
+        wrap.append(btn);
+    });
 }
 
 function renderCoinWalletCenterTabs() {
     var wrap = $("#coinWalletCenterTabs");
     var giftRows = getWalletCenterGiftRows();
+    var ledgerRows = getWalletCenterPeriodLedger();
     wrap.empty();
     $.each([
-        { key: "overview", label: "نظرة عامة", count: $.isArray(walletCenterState.ledger) ? walletCenterState.ledger.length : 0 },
+        { key: "overview", label: "نظرة عامة", count: ledgerRows.length },
         { key: "gifts", label: "الهدايا", count: giftRows.length }
     ], function (_, tab) {
         var isActive = String(walletCenterState.activeTab || "overview") === tab.key;
@@ -936,9 +1021,15 @@ function renderCoinWalletCenterHero() {
     var profile = walletCenterState.profile || {};
     var summary = walletCenterState.summary || {};
     var hero = $("#coinWalletCenterHero");
+    var periodLedger = getWalletCenterPeriodLedger();
+    var periodOrders = getWalletCenterPeriodOrders();
     var giftRows = getWalletCenterGiftRows();
     var giftReceived = 0;
     var giftSent = 0;
+    var periodAdded = 0;
+    var periodSpent = 0;
+    var periodPending = 0;
+    var periodApproved = 0;
     $.each(giftRows, function (_, row) {
         var amount = parseInt(row && row.amount, 10) || 0;
         if (amount >= 0) {
@@ -947,17 +1038,33 @@ function renderCoinWalletCenterHero() {
             giftSent += Math.abs(amount);
         }
     });
+    $.each(periodLedger, function (_, row) {
+        var amount = parseInt(row && row.amount, 10) || 0;
+        if (amount >= 0) {
+            periodAdded += amount;
+        } else {
+            periodSpent += Math.abs(amount);
+        }
+    });
+    $.each(periodOrders, function (_, row) {
+        var status = String(row && row.status || "").toLowerCase();
+        if (status === "approved") {
+            periodApproved += 1;
+        } else if (status !== "rejected" && status !== "cancelled") {
+            periodPending += 1;
+        }
+    });
     hero.empty();
     var cards = $('<div class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4"></div>');
     cards.append(
         $('<div class="relative overflow-hidden rounded-[28px] border border-slate-200 bg-slate-900 p-6 text-white shadow-[0_22px_45px_rgba(15,23,42,0.22)]"></div>')
             .append('<div class="absolute -top-8 left-[-18px] h-28 w-28 rounded-full bg-amber-400/20 blur-2xl"></div>')
             .append('<div class="absolute bottom-0 right-0 h-24 w-24 rounded-full bg-sky-400/10 blur-2xl"></div>')
-            .append('<div class="relative"><div class="text-xs font-bold text-slate-300">الرصيد الحالي</div><div class="mt-3 text-4xl font-black tracking-tight text-white">' + escapeHtml(formatCoinNumber(profile.coins || 0)) + '</div><div class="mt-2 text-sm text-slate-300">coin</div><div class="mt-4 text-xs leading-6 text-slate-400">' + escapeHtml(profile.topic || profile.username || "المستخدم الحالي") + "</div></div>")
+            .append('<div class="relative"><div class="text-xs font-bold text-slate-300">الرصيد الحالي</div><div class="mt-3 text-4xl font-black tracking-tight text-white">' + escapeHtml(formatCoinNumber(profile.coins || 0)) + '</div><div class="mt-2 text-sm text-slate-300">coin</div><div class="mt-4 text-xs leading-6 text-slate-400">' + escapeHtml(profile.topic || profile.username || "المستخدم الحالي") + '<br>' + escapeHtml(getWalletCenterPeriodLabel(walletCenterState.period || "all")) + "</div></div>")
     );
-    cards.append('<div class="rounded-[28px] border border-slate-200 bg-white p-6 shadow-[0_18px_40px_rgba(15,23,42,0.06)]"><div class="text-xs font-bold text-slate-500">طلبات الشحن</div><div class="mt-3 text-3xl font-black text-slate-900">' + escapeHtml(String(summary.topup_orders || 0)) + '</div><div class="mt-3 text-sm leading-7 text-slate-500">قيد الانتظار: <span class="font-extrabold text-amber-600">' + escapeHtml(String(summary.pending_orders || 0)) + '</span> | المعتمدة: <span class="font-extrabold text-emerald-600">' + escapeHtml(String(summary.approved_orders || 0)) + "</span></div></div>");
+    cards.append('<div class="rounded-[28px] border border-slate-200 bg-white p-6 shadow-[0_18px_40px_rgba(15,23,42,0.06)]"><div class="text-xs font-bold text-slate-500">طلبات الشحن</div><div class="mt-3 text-3xl font-black text-slate-900">' + escapeHtml(String(periodOrders.length || 0)) + '</div><div class="mt-3 text-sm leading-7 text-slate-500">قيد الانتظار: <span class="font-extrabold text-amber-600">' + escapeHtml(String(periodPending || 0)) + '</span> | المعتمدة: <span class="font-extrabold text-emerald-600">' + escapeHtml(String(periodApproved || 0)) + "</span></div></div>");
     cards.append('<div class="rounded-[28px] border border-slate-200 bg-white p-6 shadow-[0_18px_40px_rgba(15,23,42,0.06)]"><div class="text-xs font-bold text-slate-500">الهدايا</div><div class="mt-3 text-3xl font-black text-amber-500">' + escapeHtml(String(giftRows.length || 0)) + '</div><div class="mt-3 text-sm leading-7 text-slate-500">استلمت <span class="font-extrabold text-emerald-600">' + escapeHtml(formatCoinNumber(giftReceived)) + '</span> وأرسلت <span class="font-extrabold text-rose-600">' + escapeHtml(formatCoinNumber(giftSent)) + "</span></div></div>");
-    cards.append('<div class="rounded-[28px] border border-slate-200 bg-white p-6 shadow-[0_18px_40px_rgba(15,23,42,0.06)]"><div class="text-xs font-bold text-slate-500">إجمالي الرصيد المتحرك</div><div class="mt-3 text-3xl font-black text-slate-900">' + escapeHtml(formatCoinNumber((summary.total_added_coins || 0) + (summary.total_spent_coins || 0))) + '</div><div class="mt-3 text-sm leading-7 text-slate-500">داخل السجل الحالي: دخل <span class="font-extrabold text-emerald-600">' + escapeHtml(formatCoinNumber(summary.total_added_coins || 0)) + '</span> وخرج <span class="font-extrabold text-rose-600">' + escapeHtml(formatCoinNumber(summary.total_spent_coins || 0)) + "</span></div></div>");
+    cards.append('<div class="rounded-[28px] border border-slate-200 bg-white p-6 shadow-[0_18px_40px_rgba(15,23,42,0.06)]"><div class="text-xs font-bold text-slate-500">إجمالي الرصيد المتحرك</div><div class="mt-3 text-3xl font-black text-slate-900">' + escapeHtml(formatCoinNumber(periodAdded + periodSpent)) + '</div><div class="mt-3 text-sm leading-7 text-slate-500">داخل ' + escapeHtml(getWalletCenterPeriodLabel(walletCenterState.period || "all")) + ': دخل <span class="font-extrabold text-emerald-600">' + escapeHtml(formatCoinNumber(periodAdded)) + '</span> وخرج <span class="font-extrabold text-rose-600">' + escapeHtml(formatCoinNumber(periodSpent)) + "</span></div></div>");
     hero.append(cards);
 }
 
@@ -1003,6 +1110,7 @@ function parseWalletLedgerNoteDetails(row) {
 }
 
 function buildWalletOrderMetrics() {
+    var periodOrders = getWalletCenterPeriodOrders();
     var metrics = {
         approved: 0,
         pending: 0,
@@ -1010,7 +1118,7 @@ function buildWalletOrderMetrics() {
         cancelled: 0,
         approvedCoins: 0
     };
-    $.each(walletCenterState.orders || [], function (_, order) {
+    $.each(periodOrders, function (_, order) {
         var status = String(order && order.status || "").toLowerCase();
         if (status === "approved") {
             metrics.approved += 1;
@@ -1121,12 +1229,13 @@ function renderCoinWalletCenterOrders() {
     var wrap = $("#coinWalletCenterOrders");
     var metrics = buildWalletOrderMetrics();
     wrap.empty();
-    if (!walletCenterState.orders.length) {
+    var periodOrders = getWalletCenterPeriodOrders();
+    if (!periodOrders.length) {
         wrap.html('<div class="rounded-[24px] border border-dashed border-slate-300 bg-white/90 p-8 text-center text-sm font-bold text-slate-500">لا توجد طلبات شحن حتى الآن</div>');
         return;
     }
     wrap.append('<div class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4"><div class="rounded-[22px] border border-emerald-200 bg-emerald-50 px-4 py-4"><div class="text-xs font-bold text-emerald-700">طلبات معتمدة</div><div class="mt-2 text-2xl font-black text-emerald-700">' + escapeHtml(String(metrics.approved)) + '</div></div><div class="rounded-[22px] border border-amber-200 bg-amber-50 px-4 py-4"><div class="text-xs font-bold text-amber-700">طلبات معلقة</div><div class="mt-2 text-2xl font-black text-amber-700">' + escapeHtml(String(metrics.pending)) + '</div></div><div class="rounded-[22px] border border-rose-200 bg-rose-50 px-4 py-4"><div class="text-xs font-bold text-rose-700">مرفوضة / ملغية</div><div class="mt-2 text-2xl font-black text-rose-700">' + escapeHtml(String((metrics.rejected || 0) + (metrics.cancelled || 0))) + '</div></div><div class="rounded-[22px] border border-sky-200 bg-sky-50 px-4 py-4"><div class="text-xs font-bold text-sky-700">كوين معتمد</div><div class="mt-2 text-2xl font-black text-sky-700">' + escapeHtml(formatCoinNumber(metrics.approvedCoins || 0)) + "</div></div></div>");
-    $.each(walletCenterState.orders, function (_, order) {
+    $.each(periodOrders, function (_, order) {
         var color = getCoinTopupStatusColor(order.status);
         var card = $('<div class="rounded-[24px] border border-slate-200 bg-white p-4 shadow-[0_14px_35px_rgba(15,23,42,0.05)] sm:p-5"></div>');
         var detailsWrap = $('<div class="mt-4 hidden rounded-[22px] border border-slate-200 bg-slate-50 p-4"></div>');
