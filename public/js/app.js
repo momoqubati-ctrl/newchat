@@ -691,6 +691,9 @@ function openCoinTopupModal() {
         alert("يجب تسجيل الدخول أولاً");
         return;
     }
+    ensureCoinTopupModalShell();
+    ensureCoinTopupCheckoutModalShell();
+    $("#coinTopupCheckoutModal").modal("hide");
     $("#coinTopupModal").modal("show");
     loadCoinTopupDashboard();
 }
@@ -707,12 +710,17 @@ function normalizeTopupAjaxResponse(d) {
 }
 
 function loadCoinTopupDashboard() {
-    $("#coinTopupPackages").html("<div class='label label-default'>جاري تحميل الباقات...</div>");
-    $("#coinTopupOrders").html("<div class='label label-default'>جاري تحميل الطلبات...</div>");
+    ensureCoinTopupModalShell();
+    ensureCoinTopupCheckoutModalShell();
+    $("#coinTopupPackages").html('<div class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3"><div class="h-44 animate-pulse rounded-3xl border border-slate-200 bg-white"></div><div class="hidden h-44 animate-pulse rounded-3xl border border-slate-200 bg-white md:block"></div><div class="hidden h-44 animate-pulse rounded-3xl border border-slate-200 bg-white xl:block"></div></div>');
+    $("#coinTopupCheckoutSummary").html("");
+    $("#coinTopupCheckoutForm").html('<div class="rounded-3xl border border-slate-200 bg-white p-5 text-sm text-slate-500">اختر باقة من النافذة الأولى لعرض نموذج الطلب هنا.</div>');
+    $("#coinTopupOrders").html('<div class="rounded-3xl border border-dashed border-slate-200 bg-white/80 p-5 text-sm text-slate-500">جاري تحميل الطلبات...</div>');
     $.get("/wallet/topup.nd?cmd=dashboard&token=" + encodeURIComponent(token) + "&rnd=" + Date.now(), function (d) {
         var jq = normalizeTopupAjaxResponse(d);
         if (jq.err) {
-            $("#coinTopupPackages").html("<div class='label label-danger'>" + escapeHtml(jq.msg || "تعذر تحميل البيانات") + "</div>");
+            $("#coinTopupPackages").html('<div class="rounded-3xl border border-rose-200 bg-rose-50 p-5 text-sm font-bold text-rose-700">' + escapeHtml(jq.msg || "تعذر تحميل البيانات") + "</div>");
+            $("#coinTopupCheckoutForm").html("");
             $("#coinTopupOrders").html("");
             return;
         }
@@ -721,14 +729,133 @@ function loadCoinTopupDashboard() {
         coinTopupState.orders = $.isArray(jq.data && jq.data.orders) ? jq.data.orders : [];
         renderCoinTopupDashboard();
     }).fail(function () {
-        $("#coinTopupPackages").html("<div class='label label-danger'>تعذر الاتصال بالسيرفر</div>");
+        $("#coinTopupPackages").html('<div class="rounded-3xl border border-rose-200 bg-rose-50 p-5 text-sm font-bold text-rose-700">تعذر الاتصال بالسيرفر</div>');
+        $("#coinTopupCheckoutForm").html("");
         $("#coinTopupOrders").html("");
     });
 }
 
 function renderCoinTopupDashboard() {
     renderCoinTopupPackages();
+    renderCoinTopupCheckout();
     renderCoinTopupOrders();
+}
+
+function ensureCoinTopupModalShell() {
+    var modal = $("#coinTopupModal");
+    var dialog = modal.children(".modal-dialog");
+    var content = dialog.children(".modal-content");
+    if (!modal.length || !dialog.length || !content.length) {
+        return;
+    }
+    modal.attr("dir", "rtl");
+    dialog.attr("class", "modal-dialog w-[95vw] max-w-5xl mx-auto my-4 sm:my-8");
+    content.attr("class", "modal-content overflow-hidden rounded-[28px] border border-slate-200 bg-slate-50 shadow-[0_30px_80px_rgba(15,23,42,0.24)]").removeAttr("style");
+    if (content.data("coinTopupShellReady")) {
+        return;
+    }
+    content.data("coinTopupShellReady", true);
+    content.html(
+        '<div class="flex items-center justify-between border-b border-slate-200 bg-white px-5 py-4 sm:px-6">' +
+            '<div class="min-w-0">' +
+                '<h3 class="m-0 truncate text-lg font-extrabold text-slate-900 sm:text-xl">شراء الكوينز</h3>' +
+                '<p class="mt-1 mb-0 text-sm leading-6 text-slate-500">اختر الباقة المناسبة أولاً، ثم انتقل مباشرة إلى خطوة إتمام الطلب.</p>' +
+            "</div>" +
+            '<button type="button" onclick="$(\'#coinTopupModal\').modal(\'hide\');" class="inline-flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-500 transition hover:border-slate-300 hover:bg-slate-100 hover:text-slate-700">' +
+                '<i class="fa fa-times"></i>' +
+            "</button>" +
+        "</div>" +
+        '<div class="modal-body space-y-6 bg-gradient-to-b from-slate-50 via-white to-slate-100 px-4 py-4 sm:px-6 sm:py-6">' +
+            '<div class="rounded-2xl border border-sky-100 bg-sky-50/80 px-4 py-3 text-sm leading-7 text-slate-700">اعرض جميع الباقات المتاحة، واضغط على <span class="font-bold text-sky-700">شراء الآن</span> للانتقال إلى نموذج الطلب مع الاحتفاظ بالباقة المختارة.</div>' +
+            '<section class="space-y-4">' +
+                "<div>" +
+                    '<h4 class="m-0 text-base font-extrabold text-slate-900 sm:text-lg">الباقات المتاحة</h4>' +
+                    '<p class="mt-1 mb-0 text-xs sm:text-sm text-slate-500">تصميم مبسط وواضح بدون صور كبيرة أو مساحات فارغة.</p>' +
+                "</div>" +
+                '<div id="coinTopupPackages" class="max-h-[58vh] overflow-y-auto pr-1"></div>' +
+            "</section>" +
+            '<section class="space-y-4">' +
+                "<div>" +
+                    '<h4 class="m-0 text-base font-extrabold text-slate-900 sm:text-lg">طلباتك الأخيرة</h4>' +
+                    '<p class="mt-1 mb-0 text-xs sm:text-sm text-slate-500">لمتابعة حالة الطلبات السابقة بسرعة من نفس النافذة.</p>' +
+                "</div>" +
+                '<div id="coinTopupOrders" class="max-h-[38vh] overflow-y-auto pr-1"></div>' +
+            "</section>" +
+        "</div>"
+    );
+}
+
+function ensureCoinTopupCheckoutModalShell() {
+    if ($("#coinTopupCheckoutModal").length) {
+        return;
+    }
+    $("body").append(
+        '<div class="modal" id="coinTopupCheckoutModal" role="dialog" dir="rtl" style="z-index: 2160;">' +
+            '<div class="modal-dialog w-[95vw] max-w-3xl mx-auto my-4 sm:my-8">' +
+                '<div class="modal-content overflow-hidden rounded-[28px] border border-slate-200 bg-white shadow-[0_30px_80px_rgba(15,23,42,0.24)]">' +
+                    '<div class="flex items-center justify-between border-b border-slate-200 bg-white px-5 py-4 sm:px-6">' +
+                        '<div class="min-w-0">' +
+                            '<h3 class="m-0 truncate text-lg font-extrabold text-slate-900 sm:text-xl">إتمام طلب شراء الكوينز</h3>' +
+                            '<p class="mt-1 mb-0 text-sm leading-6 text-slate-500">أكمل النموذج الحالي بعد اختيار الباقة المناسبة.</p>' +
+                        "</div>" +
+                        '<div class="flex items-center gap-2">' +
+                            '<button type="button" onclick="backCoinTopupToPackages();" class="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-4 py-2 text-sm font-bold text-slate-600 transition hover:border-slate-300 hover:bg-slate-100 hover:text-slate-800"><i class="fa fa-arrow-right"></i><span>رجوع</span></button>' +
+                            '<button type="button" onclick="$(\'#coinTopupCheckoutModal\').modal(\'hide\');" class="inline-flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-500 transition hover:border-slate-300 hover:bg-slate-100 hover:text-slate-700"><i class="fa fa-times"></i></button>' +
+                        "</div>" +
+                    "</div>" +
+                    '<div class="modal-body space-y-5 bg-gradient-to-b from-white via-slate-50 to-slate-100 px-4 py-4 sm:px-6 sm:py-6">' +
+                        '<div id="coinTopupCheckoutSummary"></div>' +
+                        '<div id="coinTopupCheckoutForm"></div>' +
+                    "</div>" +
+                "</div>" +
+            "</div>" +
+        "</div>"
+    );
+}
+
+function findSelectedTopupPackage() {
+    var found = null;
+    if (coinTopupState.selectedPackageId) {
+        $.each(coinTopupState.packages, function (_, row) {
+            if (String(row.id || "") === String(coinTopupState.selectedPackageId || "")) {
+                found = row;
+                return false;
+            }
+        });
+    }
+    if (!found && coinTopupState.packages.length) {
+        found = coinTopupState.packages[0];
+        coinTopupState.selectedPackageId = String(found.id || "");
+    }
+    return found;
+}
+
+function switchCoinTopupModal(fromSelector, toSelector) {
+    var fromModal = $(fromSelector);
+    var toModal = $(toSelector);
+    if (!fromModal.length || !toModal.length) {
+        return;
+    }
+    if (fromModal.hasClass("in")) {
+        fromModal.one("hidden.bs.modal", function () {
+            toModal.modal("show");
+        });
+        fromModal.modal("hide");
+        return;
+    }
+    toModal.modal("show");
+}
+
+function openCoinTopupCheckoutModal(packageId) {
+    ensureCoinTopupCheckoutModalShell();
+    coinTopupState.selectedPackageId = String(packageId || coinTopupState.selectedPackageId || "");
+    renderCoinTopupCheckout();
+    switchCoinTopupModal("#coinTopupModal", "#coinTopupCheckoutModal");
+}
+
+function backCoinTopupToPackages() {
+    ensureCoinTopupModalShell();
+    switchCoinTopupModal("#coinTopupCheckoutModal", "#coinTopupModal");
 }
 
 function renderCoinTopupPackages() {
@@ -1075,8 +1202,409 @@ function renderCoinTopupOrders() {
     });
 }
 
+function renderCoinTopupPackages() {
+    var list = $("#coinTopupPackages");
+    var selectedPackage = findSelectedTopupPackage();
+    list.empty();
+    if (!coinTopupState.packages.length) {
+        list.html('<div class="rounded-3xl border border-dashed border-slate-200 bg-white/90 p-8 text-center text-sm font-bold text-slate-500">لا توجد باقات متاحة حالياً</div>');
+        return;
+    }
+    var grid = $('<div class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3"></div>');
+    $.each(coinTopupState.packages, function (index, pkg) {
+        var title = $.trim(String(pkg.title || "")) || (formatCoinNumber(pkg.coins_amount || 0) + " Coin");
+        var priceText = formatCoinTopupMoney(pkg.price_local || 0, pkg.currency || "$");
+        var isActive = String(pkg.id || "") === String(coinTopupState.selectedPackageId || "");
+        var isFeatured = index === 0;
+        var noteText = $.trim(String(pkg.notes || ""));
+        var locationText = $.grep([pkg.country_code, pkg.city], function (value) {
+            return $.trim(String(value || ""));
+        }).join(" - ");
+        var card = $('<div class="group relative flex h-full flex-col rounded-[24px] border bg-white p-5 text-right shadow-[0_18px_45px_rgba(15,23,42,0.08)] transition duration-200 hover:-translate-y-0.5 hover:shadow-[0_22px_55px_rgba(15,23,42,0.12)]"></div>');
+        card.addClass(isActive ? "border-sky-400 ring-4 ring-sky-100" : "border-slate-200");
+        if (isFeatured) {
+            card.append('<div class="mb-4 flex items-center justify-between gap-3"><span class="inline-flex items-center rounded-full bg-amber-100 px-3 py-1 text-xs font-extrabold text-amber-700">الأكثر طلباً</span><span class="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-slate-900 text-base font-black text-white">C</span></div>');
+        } else {
+            card.append('<div class="mb-4 flex items-center justify-end"><span class="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-slate-100 text-base font-black text-slate-700">C</span></div>');
+        }
+        card.append('<div class="text-lg font-extrabold text-slate-900">' + escapeHtml(title) + "</div>");
+        card.append('<div class="mt-2 text-3xl font-black tracking-tight text-slate-900">' + escapeHtml(formatCoinNumber(pkg.coins_amount || 0)) + '<span class="mr-2 text-sm font-bold text-slate-500">كوين</span></div>');
+        card.append('<div class="mt-4 rounded-2xl bg-slate-50 px-4 py-3 text-sm text-slate-600"><div class="font-bold text-slate-500">السعر</div><div class="mt-1 text-lg font-extrabold text-sky-700">' + escapeHtml(priceText) + "</div></div>");
+        if (noteText) {
+            card.append('<div class="mt-4 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm leading-7 text-slate-600">' + escapeHtml(noteText) + "</div>");
+        } else {
+            card.append('<div class="mt-4 min-h-[54px] rounded-2xl border border-dashed border-slate-200 bg-slate-50/70 px-4 py-3 text-sm text-slate-400">باقة مناسبة لإتمام الشحن بسرعة وسهولة.</div>');
+        }
+        if (locationText) {
+            card.append('<div class="mt-3 text-xs font-bold text-slate-400">النطاق: ' + escapeHtml(locationText) + "</div>");
+        }
+        var actions = $('<div class="mt-5 flex items-center gap-3"></div>');
+        var selectBtn = $('<button type="button" class="inline-flex flex-1 items-center justify-center rounded-2xl border px-4 py-3 text-sm font-extrabold transition"></button>');
+        selectBtn.addClass(isActive ? "border-sky-200 bg-sky-50 text-sky-700" : "border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:bg-slate-50");
+        selectBtn.text(isActive ? "تم تحديد الباقة" : "تحديد الباقة");
+        selectBtn.on("click", function () {
+            coinTopupState.selectedPackageId = String(pkg.id || "");
+            renderCoinTopupPackages();
+            renderCoinTopupCheckout();
+        });
+        var buyBtn = $('<button type="button" class="inline-flex flex-1 items-center justify-center rounded-2xl bg-slate-900 px-4 py-3 text-sm font-extrabold text-white shadow-[0_14px_30px_rgba(15,23,42,0.16)] transition hover:bg-slate-800">شراء الآن</button>');
+        buyBtn.on("click", function () {
+            openCoinTopupCheckoutModal(pkg.id);
+        });
+        actions.append(selectBtn).append(buyBtn);
+        card.append(actions);
+        grid.append(card);
+    });
+    list.append(grid);
+    if (selectedPackage && $("#coinTopupCheckoutModal").hasClass("in")) {
+        renderCoinTopupCheckout();
+    }
+}
+
+function renderCoinTopupCheckout() {
+    var pkg = findSelectedTopupPackage();
+    var summary = $("#coinTopupCheckoutSummary");
+    var formWrap = $("#coinTopupCheckoutForm");
+    summary.empty();
+    formWrap.empty();
+    if (!pkg) {
+        summary.html('<div class="rounded-3xl border border-dashed border-slate-200 bg-white p-6 text-center text-sm font-bold text-slate-500">اختر باقة أولاً من النافذة السابقة لبدء الطلب.</div>');
+        return;
+    }
+    summary.append(
+        '<div class="rounded-[24px] border border-slate-200 bg-white p-5 shadow-[0_18px_45px_rgba(15,23,42,0.06)]">' +
+            '<div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">' +
+                '<div class="min-w-0">' +
+                    '<div class="text-xs font-extrabold tracking-wide text-sky-700">الباقة المختارة</div>' +
+                    '<div class="mt-2 text-xl font-black text-slate-900">' + escapeHtml($.trim(String(pkg.title || "")) || ("باقة #" + pkg.id)) + "</div>" +
+                    '<div class="mt-2 text-sm leading-7 text-slate-500">' + escapeHtml(formatCoinNumber(pkg.coins_amount || 0) + " كوين") + (pkg.notes ? (" | " + escapeHtml(pkg.notes)) : "") + "</div>" +
+                "</div>" +
+                '<div class="rounded-2xl bg-slate-900 px-5 py-4 text-right text-white">' +
+                    '<div class="text-xs font-bold text-slate-300">السعر</div>' +
+                    '<div class="mt-1 text-2xl font-black">' + escapeHtml(formatCoinTopupMoney(pkg.price_local || 0, pkg.currency || "")) + "</div>" +
+                "</div>" +
+            "</div>" +
+        "</div>"
+    );
+    renderCoinTopupCheckoutForm(pkg, formWrap);
+}
+
+function renderCoinTopupCheckoutForm(pkg, formWrap) {
+    var compatibleAgents = getCompatibleTopupAgents(pkg);
+    var formCard = $('<div class="rounded-[24px] border border-slate-200 bg-white p-5 shadow-[0_18px_45px_rgba(15,23,42,0.06)] sm:p-6"></div>');
+    var sectionTitle = $('<div class="mb-5"><div class="text-base font-extrabold text-slate-900">بيانات الطلب</div><div class="mt-1 text-sm text-slate-500">اختر الوكيل وارفع سند الدفع ثم أكمل الحقول الإضافية الحالية.</div></div>');
+    var grid = $('<div class="grid grid-cols-1 gap-4 md:grid-cols-2"></div>');
+    var fieldClass = "block w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-sky-400 focus:ring-4 focus:ring-sky-100";
+    var panelClass = "rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm leading-7 text-slate-600";
+    var select = $('<select class="' + fieldClass + '"></select>');
+    var methodSelect = $('<select class="' + fieldClass + '"></select>');
+    var refInput = $('<input class="' + fieldClass + '" type="text" maxlength="120" placeholder="مرجع التحويل بعد الدفع">');
+    var noteInput = $('<input class="' + fieldClass + '" type="text" maxlength="180" placeholder="ملاحظة إضافية">');
+    var agentMeta = $('<div class="' + panelClass + ' text-slate-500">اختر الوكيل المناسب لهذه الباقة.</div>');
+    var priceMeta = $('<div class="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm leading-7 text-amber-800"></div>');
+    var methodMeta = $('<div class="rounded-2xl border border-sky-200 bg-sky-50 px-4 py-3 text-sm leading-7 text-sky-800"></div>');
+    var fileInput = $('<input type="file" accept="image/*" style="display:none;">');
+    var receiptMeta = $('<div class="rounded-2xl border border-dashed border-slate-300 bg-slate-50 px-4 py-4 text-sm leading-7 text-slate-500">أرفق صورة سند الدفع قبل إرسال الطلب.</div>');
+    var receiptPreviewWrap = $('<div class="hidden overflow-hidden rounded-2xl border border-slate-200 bg-white p-3"></div>');
+    var receiptPreviewLink = $('<a target="_blank" rel="noopener" class="block"></a>');
+    var receiptPreviewImg = $('<img alt="سند الدفع" class="mx-auto max-h-[220px] w-auto rounded-2xl border border-slate-200 object-contain">');
+    var receiptActions = $('<div class="flex flex-col gap-3 sm:flex-row"></div>');
+    var receiptUploadBtn = $('<button type="button" class="inline-flex items-center justify-center gap-2 rounded-2xl bg-sky-600 px-5 py-3 text-sm font-extrabold text-white transition hover:bg-sky-700"><i class="fa fa-upload"></i><span>رفع سند الدفع</span></button>');
+    var receiptClearBtn = $('<button type="button" class="hidden inline-flex items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-white px-5 py-3 text-sm font-extrabold text-slate-600 transition hover:border-slate-300 hover:bg-slate-50"><i class="fa fa-times"></i><span>إزالة السند</span></button>');
+    var submitBtn = $('<button type="button" class="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-slate-900 px-5 py-4 text-sm font-extrabold text-white shadow-[0_16px_30px_rgba(15,23,42,0.16)] transition hover:bg-slate-800"><i class="fa fa-send"></i><span>إرسال الطلب</span></button>');
+    var receiptState = { path: "", uploadedAt: 0, uploading: false };
+
+    if (!compatibleAgents.length) {
+        select.append('<option value="">لا يوجد وكيل متاح لهذه الباقة</option>');
+    } else {
+        select.append('<option value="">اختر الوكيل</option>');
+        $.each(compatibleAgents, function (_, agent) {
+            select.append('<option value="' + agent.id + '">' + escapeHtml(agent.name || ("وكيل #" + agent.id)) + (agent.city ? (" - " + escapeHtml(agent.city)) : "") + "</option>");
+        });
+    }
+
+    receiptPreviewLink.append(receiptPreviewImg);
+    receiptPreviewWrap.append(receiptPreviewLink);
+
+    var getSelectedAgent = function () {
+        var selectedId = String(select.val() || "");
+        var found = null;
+        $.each(compatibleAgents, function (_, row) {
+            if (String(row.id || "") === selectedId) {
+                found = row;
+                return false;
+            }
+        });
+        return found;
+    };
+    var renderPaymentMethods = function () {
+        var agent = getSelectedAgent();
+        var methods = $.isArray(agent && agent.payment_methods) ? agent.payment_methods : [];
+        var previousValue = String(methodSelect.val() || "");
+        var matched = false;
+        methodSelect.empty();
+        if (!agent) {
+            methodSelect.append('<option value="">اختر الوكيل أولاً</option>');
+            methodSelect.prop("disabled", true);
+            return [];
+        }
+        if (!methods.length) {
+            methodSelect.append('<option value="">لا توجد وسائل دفع متاحة</option>');
+            methodSelect.prop("disabled", true);
+            return [];
+        }
+        methodSelect.append('<option value="">اختر وسيلة الدفع</option>');
+        $.each(methods, function (_, method) {
+            var label = buildTopupMethodDisplay(method.method_name, method.account_name, method.account_identifier) || ("وسيلة #" + method.id);
+            if (String(method.id || "") === previousValue) {
+                matched = true;
+            }
+            methodSelect.append('<option value="' + method.id + '">' + escapeHtml(label) + "</option>");
+        });
+        methodSelect.prop("disabled", false);
+        if (matched) {
+            methodSelect.val(previousValue);
+        } else if (methods.length === 1) {
+            methodSelect.val(String(methods[0].id || ""));
+        } else {
+            methodSelect.val("");
+        }
+        return methods;
+    };
+    var renderAgentMeta = function () {
+        var agent = getSelectedAgent();
+        var pricing = calculateTopupAgentPricingClient(pkg.price_local, agent);
+        if (!agent) {
+            agentMeta.text("اختر الوكيل المناسب لهذه الباقة.");
+            priceMeta.html("السعر الأساسي: " + escapeHtml(formatCoinTopupMoney(pkg.price_local || 0, pkg.currency || "")) + "<br>اختر الوكيل لعرض السعر النهائي الخاص به.");
+            renderPaymentMethods();
+            methodMeta.html("اختر الوكيل أولاً لعرض وسائل الدفع المتاحة.");
+            return;
+        }
+        agentMeta.html(escapeHtml("الوكيل: " + (agent.name || "-") + (agent.phone ? (" | " + agent.phone) : "") + (agent.city ? (" | " + agent.city) : "")).replace(/\n/g, "<br>"));
+        priceMeta.html(escapeHtml([
+            "السعر الأساسي: " + formatCoinTopupMoney(pricing.base_price_local, pkg.currency || ""),
+            "السعر النهائي لهذا الوكيل: " + formatCoinTopupMoney(pricing.customer_price_local, pkg.currency || ""),
+            buildTopupCommissionLabel(agent, pricing, pkg.currency || "") + (Math.abs(pricing.agent_profit_local) >= 0.0001 ? (" | هامش الوكيل: " + formatCoinTopupMoney(pricing.agent_profit_local, pkg.currency || "")) : "")
+        ].join("\n")).replace(/\n/g, "<br>"));
+        var methods = renderPaymentMethods();
+        if (!methods.length) {
+            methodMeta.html("لا توجد وسائل دفع مفعلة لهذا الوكيل حاليًا.");
+            return;
+        }
+        var selectedMethodId = String(methodSelect.val() || "");
+        var selectedMethod = null;
+        $.each(methods, function (_, method) {
+            if (String(method.id || "") === selectedMethodId) {
+                selectedMethod = method;
+                return false;
+            }
+        });
+        if (!selectedMethod) {
+            methodMeta.html("اختر وسيلة الدفع لإظهار بيانات التحويل الخاصة بها.");
+            return;
+        }
+        var methodLines = [];
+        methodLines.push("وسيلة الدفع: " + (buildTopupMethodDisplay(selectedMethod.method_name, selectedMethod.account_name, selectedMethod.account_identifier) || "-"));
+        if (selectedMethod.instructions) {
+            methodLines.push(selectedMethod.instructions);
+        }
+        methodMeta.html(escapeHtml(methodLines.join("\n")).replace(/\n/g, "<br>"));
+    };
+    var updateReceiptUI = function () {
+        if (receiptState.path) {
+            var receiptUrl = buildTopupReceiptUrl(receiptState.path);
+            receiptMeta.attr("class", "rounded-2xl border border-sky-200 bg-sky-50 px-4 py-4 text-sm leading-7 text-sky-800").text("تم إرفاق سند الدفع. يمكنك تغييره أو إزالة السند قبل إرسال الطلب.");
+            receiptPreviewLink.attr("href", receiptUrl);
+            receiptPreviewImg.attr("src", receiptUrl);
+            receiptPreviewWrap.removeClass("hidden");
+            receiptClearBtn.removeClass("hidden");
+            receiptUploadBtn.find("span").text("تغيير السند");
+        } else {
+            receiptMeta.attr("class", "rounded-2xl border border-dashed border-slate-300 bg-slate-50 px-4 py-4 text-sm leading-7 text-slate-500").text(receiptState.uploading ? "جاري رفع سند الدفع..." : "أرفق صورة سند الدفع قبل إرسال الطلب.");
+            receiptPreviewLink.removeAttr("href");
+            receiptPreviewImg.removeAttr("src");
+            receiptPreviewWrap.addClass("hidden");
+            receiptClearBtn.addClass("hidden");
+            receiptUploadBtn.find("span").text("رفع سند الدفع");
+        }
+        receiptUploadBtn.prop("disabled", !!receiptState.uploading);
+        submitBtn.prop("disabled", !!receiptState.uploading);
+        submitBtn.toggleClass("opacity-60 cursor-not-allowed", !!receiptState.uploading);
+    };
+
+    select.on("change", renderAgentMeta);
+    methodSelect.on("change", renderAgentMeta);
+    receiptUploadBtn.on("click", function () {
+        if (receiptState.uploading) {
+            return;
+        }
+        fileInput.val("");
+        fileInput.trigger("click");
+    });
+    receiptClearBtn.on("click", function () {
+        receiptState.path = "";
+        receiptState.uploadedAt = 0;
+        receiptState.uploading = false;
+        updateReceiptUI();
+    });
+    fileInput.on("change", function () {
+        var file = this.files && this.files[0];
+        var formData;
+        if (!file) {
+            return;
+        }
+        receiptState.uploading = true;
+        updateReceiptUI();
+        receiptMeta.text("جاري رفع سند الدفع: " + (file.name || ""));
+        formData = new FormData();
+        formData.append("photo", file);
+        $.ajax({
+            url: "/wallet/topup-upload?token=" + encodeURIComponent(token),
+            type: "POST",
+            data: formData,
+            cache: false,
+            processData: false,
+            contentType: false,
+            xhr: function () {
+                var xhr = new window.XMLHttpRequest();
+                xhr.upload.addEventListener("progress", function (evt) {
+                    if (evt.lengthComputable) {
+                        var percentComplete = Math.round((evt.loaded / evt.total) * 100);
+                        receiptMeta.text("جاري رفع سند الدفع... " + percentComplete + "%");
+                    }
+                }, false);
+                return xhr;
+            }
+        }).done(function (d) {
+            var jq = normalizeTopupAjaxResponse(d);
+            receiptState.uploading = false;
+            if (jq.err || !(jq.data && jq.data.receipt_path)) {
+                receiptState.path = "";
+                receiptState.uploadedAt = 0;
+                updateReceiptUI();
+                alert(jq.msg || "تعذر رفع سند الدفع");
+                return;
+            }
+            receiptState.path = jq.data.receipt_path || "";
+            receiptState.uploadedAt = jq.data.receipt_uploaded_at || 0;
+            updateReceiptUI();
+        }).fail(function () {
+            receiptState.uploading = false;
+            receiptState.path = "";
+            receiptState.uploadedAt = 0;
+            updateReceiptUI();
+            alert("تعذر رفع سند الدفع");
+        });
+    });
+    submitBtn.on("click", function () {
+        var payload = {
+            package_id: pkg.id,
+            agent_id: select.val() || "",
+            payment_method_id: methodSelect.val() || "",
+            receipt_path: receiptState.path || "",
+            payment_reference: refInput.val() || "",
+            payment_note: noteInput.val() || ""
+        };
+        if (!payload.agent_id) {
+            alert("الرجاء اختيار الوكيل");
+            return;
+        }
+        if (!payload.payment_method_id) {
+            alert("الرجاء اختيار وسيلة الدفع");
+            return;
+        }
+        if (receiptState.uploading) {
+            alert("انتظر حتى يكتمل رفع سند الدفع");
+            return;
+        }
+        if (!payload.receipt_path) {
+            alert("الرجاء رفع سند الدفع");
+            return;
+        }
+        $.get("/wallet/topup.nd?cmd=create&token=" + encodeURIComponent(token) + "&data=" + encodeURIComponent(JSON.stringify(payload)), function (d) {
+            var jq = normalizeTopupAjaxResponse(d);
+            if (jq.err) {
+                alert(jq.msg || "تعذر إنشاء طلب الشحن");
+                return;
+            }
+            refInput.val("");
+            noteInput.val("");
+            select.val("");
+            methodSelect.val("");
+            receiptState.path = "";
+            receiptState.uploadedAt = 0;
+            renderAgentMeta();
+            updateReceiptUI();
+            switchCoinTopupModal("#coinTopupCheckoutModal", "#coinTopupModal");
+            alert(
+                (jq.msg || "تم إنشاء الطلب") +
+                ((jq.data && jq.data.agent_name) ? (" | الوكيل: " + jq.data.agent_name + (jq.data.agent_phone ? (" - " + jq.data.agent_phone) : "")) : "") +
+                ((jq.data && jq.data.currency) ? (" | السعر: " + formatCoinTopupMoney(jq.data.customer_price_local || jq.data.package_price_local || 0, jq.data.currency || "")) : "")
+            );
+            loadCoinTopupDashboard();
+        }).fail(function () {
+            alert("تعذر الاتصال بالسيرفر");
+        });
+    });
+
+    grid.append($('<div class="space-y-2"></div>').append('<label class="block text-sm font-extrabold text-slate-700">اختيار الوكيل</label>').append(select));
+    grid.append(agentMeta);
+    grid.append($('<div class="space-y-2"></div>').append('<label class="block text-sm font-extrabold text-slate-700">وسيلة الدفع</label>').append(methodSelect));
+    grid.append(methodMeta);
+
+    formCard.append(sectionTitle);
+    formCard.append(grid);
+    formCard.append($('<div class="mt-4"></div>').append(priceMeta));
+    formCard.append(
+        $('<div class="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2"></div>')
+            .append($('<div class="space-y-2"></div>').append('<label class="block text-sm font-extrabold text-slate-700">مرجع التحويل</label>').append(refInput))
+            .append($('<div class="space-y-2"></div>').append('<label class="block text-sm font-extrabold text-slate-700">ملاحظة إضافية</label>').append(noteInput))
+    );
+    formCard.append(fileInput);
+    receiptActions.append(receiptUploadBtn).append(receiptClearBtn);
+    formCard.append($('<div class="mt-5 space-y-3"></div>').append('<div class="text-sm font-extrabold text-slate-700">سند الدفع</div>').append(receiptActions).append(receiptMeta).append(receiptPreviewWrap));
+    formCard.append($('<div class="mt-5"></div>').append(submitBtn));
+    formWrap.append(formCard);
+    renderAgentMeta();
+    updateReceiptUI();
+}
+
+function renderCoinTopupOrders() {
+    var list = $("#coinTopupOrders");
+    list.empty();
+    if (!coinTopupState.orders.length) {
+        list.html('<div class="rounded-3xl border border-dashed border-slate-200 bg-white/90 p-8 text-center text-sm font-bold text-slate-500">لا توجد طلبات شحن بعد</div>');
+        return;
+    }
+    var wrap = $('<div class="space-y-4"></div>');
+    $.each(coinTopupState.orders, function (_, order) {
+        var color = getCoinTopupStatusColor(order.status);
+        var item = $('<div class="rounded-[22px] border border-slate-200 bg-white p-4 shadow-[0_14px_35px_rgba(15,23,42,0.05)]"></div>');
+        item.append('<div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between"><div><div class="text-base font-extrabold text-slate-900">' + escapeHtml(order.package_title || ("طلب #" + order.id)) + '</div><div class="mt-1 text-sm text-slate-500">' + escapeHtml(formatCoinNumber(order.package_coins || 0) + ' كوين') + (order.currency ? (' | ' + escapeHtml(buildTopupOrderPriceSummary(order.package_price_local, order.customer_price_local, order.currency, order.agent_profit_local))) : '') + '</div></div><span class="inline-flex items-center rounded-full px-3 py-1 text-xs font-extrabold text-white" style="background:' + color + ';">' + escapeHtml(getCoinTopupStatusLabel(order.status)) + "</span></div>");
+        item.append('<div class="mt-3 text-sm leading-7 text-slate-600">الوكيل: ' + escapeHtml(order.agent_name || "-") + (order.agent_phone ? (' | ' + escapeHtml(order.agent_phone)) : "") + "</div>");
+        item.append('<div class="mt-1 text-xs leading-6 text-slate-400">' + escapeHtml(order.order_no || "-") + " | " + escapeHtml(formatCoinTopupDateTime(order.requested_at)) + "</div>");
+        if (order.payment_method_name || order.payment_method_account_name || order.payment_method_identifier) {
+            item.append('<div class="mt-3 rounded-2xl bg-slate-50 px-4 py-3 text-sm leading-7 text-slate-600">وسيلة الدفع: ' + escapeHtml(buildTopupMethodDisplay(order.payment_method_name, order.payment_method_account_name, order.payment_method_identifier) || "-") + "</div>");
+        }
+        if (order.receipt_path) {
+            item.append('<div class="mt-3 text-sm font-bold text-sky-700"><a href="' + buildTopupReceiptUrl(order.receipt_path) + '" target="_blank" rel="noopener">عرض سند الدفع</a></div>');
+            item.append('<div class="mt-3 overflow-hidden rounded-2xl border border-slate-200 bg-slate-50 p-2"><a href="' + buildTopupReceiptUrl(order.receipt_path) + '" target="_blank" rel="noopener"><img src="' + buildTopupReceiptUrl(order.receipt_path) + '" alt="سند الدفع" class="mx-auto max-h-[180px] w-auto rounded-2xl object-contain"></a></div>');
+        }
+        if (order.payment_reference || order.payment_note) {
+            item.append('<div class="mt-3 text-sm leading-7 text-slate-500">' + escapeHtml((order.payment_reference || "") + (order.payment_note ? (" | " + order.payment_note) : "")) + "</div>");
+        }
+        if (order.reject_reason) {
+            item.append('<div class="mt-3 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm leading-7 text-rose-700">سبب الرفض: ' + escapeHtml(order.reject_reason) + "</div>");
+        }
+        wrap.append(item);
+    });
+    list.append(wrap);
+}
+
 window.openCoinTopupModal = openCoinTopupModal;
 window.loadCoinTopupDashboard = loadCoinTopupDashboard;
+window.backCoinTopupToPackages = backCoinTopupToPackages;
 
 function presenceConsoleTrace(label, payload) {
     try {
