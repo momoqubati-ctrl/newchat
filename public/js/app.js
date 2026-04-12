@@ -535,7 +535,9 @@ var walletCenterState = {
     profile: null,
     summary: {},
     ledger: [],
-    orders: []
+    orders: [],
+    activeTab: "overview",
+    ledgerFilter: "all"
 };
 
 function formatCoinTopupDateTime(value) {
@@ -719,15 +721,81 @@ function getWalletLedgerEventLabel(eventType) {
             return "إرسال هدية";
         case "gift_receive":
             return "استلام هدية";
-        case "topup_approved":
-            return "شحن معتمد";
-        case "secret_add":
+        case "topup_order_receive":
+            return "استلام شحن";
+        case "topup_order_sale":
+            return "خصم شحن";
+        case "secret_admin_add":
             return "إضافة إدارية";
-        case "room_purchase":
-            return "شراء خدمة";
+        case "transfer_to_agent":
+            return "تحويل إلى وكيل";
+        case "owner_transfer_in":
+            return "إضافة من المالك";
         default:
             return "حركة على الرصيد";
     }
+}
+
+function getWalletLedgerFilterLabel(filterKey) {
+    switch (String(filterKey || "").toLowerCase()) {
+        case "gift":
+            return "الهدايا";
+        case "topup":
+            return "الشحن";
+        case "admin":
+            return "الإداري";
+        case "spend":
+            return "المصروف";
+        default:
+            return "الكل";
+    }
+}
+
+function getWalletLedgerCategory(eventType, amount) {
+    var type = String(eventType || "").toLowerCase();
+    if (type === "gift_send" || type === "gift_receive") {
+        return "gift";
+    }
+    if (type === "topup_order_receive" || type === "topup_order_sale") {
+        return "topup";
+    }
+    if (type === "secret_admin_add" || type === "owner_transfer_in" || type === "transfer_to_agent") {
+        return "admin";
+    }
+    if ((parseInt(amount, 10) || 0) < 0) {
+        return "spend";
+    }
+    return "all";
+}
+
+function getWalletCenterFilteredLedger() {
+    var filterKey = String(walletCenterState.ledgerFilter || "all").toLowerCase();
+    var rows = $.isArray(walletCenterState.ledger) ? walletCenterState.ledger : [];
+    if (filterKey === "all") {
+        return rows;
+    }
+    return $.grep(rows, function (row) {
+        return getWalletLedgerCategory(row && row.event_type, row && row.amount) === filterKey;
+    });
+}
+
+function getWalletCenterGiftRows() {
+    var rows = $.isArray(walletCenterState.ledger) ? walletCenterState.ledger : [];
+    return $.grep(rows, function (row) {
+        var type = String(row && row.event_type || "").toLowerCase();
+        return type === "gift_send" || type === "gift_receive";
+    });
+}
+
+function setWalletCenterTab(tabName) {
+    walletCenterState.activeTab = String(tabName || "overview").toLowerCase() === "gifts" ? "gifts" : "overview";
+    renderCoinWalletCenterTabs();
+    renderCoinWalletCenterSections();
+}
+
+function setWalletLedgerFilter(filterKey) {
+    walletCenterState.ledgerFilter = String(filterKey || "all").toLowerCase();
+    renderCoinWalletCenterLedger();
 }
 
 function getWalletLedgerTone(amount) {
@@ -777,12 +845,14 @@ function ensureCoinWalletCenterModalShell() {
                     '</div>' +
                     '<div class="modal-body space-y-6 bg-[radial-gradient(circle_at_top_right,_rgba(251,191,36,0.12),_transparent_28%),linear-gradient(to_bottom,_#f8fafc,_#ffffff,_#f1f5f9)] px-4 py-4 sm:px-6 sm:py-6">' +
                         '<div id="coinWalletCenterHero"></div>' +
+                        '<div id="coinWalletCenterTabs" class="flex flex-wrap items-center gap-3"></div>' +
                         '<div class="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1.08fr)_minmax(0,0.92fr)]">' +
-                            '<section class="space-y-4">' +
+                            '<section id="coinWalletCenterLedgerSection" class="space-y-4">' +
                                 '<div class="flex items-center justify-between"><div><h4 class="m-0 text-base font-black text-slate-900 sm:text-lg">سجل العمليات</h4><p class="mt-1 mb-0 text-sm text-slate-500">كل حركة دخلت أو خرجت من الرصيد.</p></div></div>' +
+                                '<div id="coinWalletCenterLedgerFilters" class="flex flex-wrap gap-2"></div>' +
                                 '<div id="coinWalletCenterLedger" class="space-y-3"></div>' +
                             '</section>' +
-                            '<section class="space-y-4">' +
+                            '<section id="coinWalletCenterOrdersSection" class="space-y-4">' +
                                 '<div class="flex items-center justify-between"><div><h4 class="m-0 text-base font-black text-slate-900 sm:text-lg">طلبات الشحن</h4><p class="mt-1 mb-0 text-sm text-slate-500">متابعة مباشرة لحالات الطلبات وأسباب الرفض أو الإلغاء.</p></div></div>' +
                                 '<div id="coinWalletCenterOrders" class="space-y-3"></div>' +
                             '</section>' +
@@ -797,6 +867,8 @@ function ensureCoinWalletCenterModalShell() {
 function loadCoinWalletCenterDashboard() {
     ensureCoinWalletCenterModalShell();
     $("#coinWalletCenterHero").html('<div class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4"><div class="h-40 animate-pulse rounded-[28px] border border-slate-200 bg-white"></div><div class="h-40 animate-pulse rounded-[28px] border border-slate-200 bg-white"></div><div class="h-40 animate-pulse rounded-[28px] border border-slate-200 bg-white"></div><div class="h-40 animate-pulse rounded-[28px] border border-slate-200 bg-white"></div></div>');
+    $("#coinWalletCenterTabs").html("");
+    $("#coinWalletCenterLedgerFilters").html("");
     $("#coinWalletCenterLedger").html('<div class="rounded-[24px] border border-slate-200 bg-white p-5 text-sm text-slate-500">جاري تحميل سجل العمليات...</div>');
     $("#coinWalletCenterOrders").html('<div class="rounded-[24px] border border-slate-200 bg-white p-5 text-sm text-slate-500">جاري تحميل طلبات الشحن...</div>');
     $.get("/wallet/center.nd?cmd=dashboard&token=" + encodeURIComponent(token) + "&rnd=" + Date.now(), function (d) {
@@ -811,6 +883,8 @@ function loadCoinWalletCenterDashboard() {
         walletCenterState.summary = jq.data && jq.data.summary ? jq.data.summary : {};
         walletCenterState.ledger = $.isArray(jq.data && jq.data.ledger) ? jq.data.ledger : [];
         walletCenterState.orders = $.isArray(jq.data && jq.data.orders) ? jq.data.orders : [];
+        walletCenterState.activeTab = "overview";
+        walletCenterState.ledgerFilter = "all";
         renderCoinWalletCenterDashboard();
     }).fail(function () {
         $("#coinWalletCenterHero").html('<div class="rounded-[24px] border border-rose-200 bg-rose-50 p-5 text-sm font-bold text-rose-700">تعذر الاتصال بالسيرفر</div>');
@@ -821,6 +895,39 @@ function loadCoinWalletCenterDashboard() {
 
 function renderCoinWalletCenterDashboard() {
     renderCoinWalletCenterHero();
+    renderCoinWalletCenterTabs();
+    renderCoinWalletCenterSections();
+}
+
+function renderCoinWalletCenterTabs() {
+    var wrap = $("#coinWalletCenterTabs");
+    var giftRows = getWalletCenterGiftRows();
+    wrap.empty();
+    $.each([
+        { key: "overview", label: "نظرة عامة", count: $.isArray(walletCenterState.ledger) ? walletCenterState.ledger.length : 0 },
+        { key: "gifts", label: "الهدايا", count: giftRows.length }
+    ], function (_, tab) {
+        var isActive = String(walletCenterState.activeTab || "overview") === tab.key;
+        var btn = $('<button type="button" class="inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-extrabold transition"></button>');
+        btn.attr("class", "inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-extrabold transition " + (isActive ? "border-slate-900 bg-slate-900 text-white shadow-[0_10px_25px_rgba(15,23,42,0.16)]" : "border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:bg-slate-100"));
+        btn.append('<span>' + escapeHtml(tab.label) + '</span><span class="inline-flex min-w-[28px] items-center justify-center rounded-full bg-white/15 px-2 py-1 text-xs ' + (isActive ? "text-white" : "bg-slate-100 text-slate-500") + '">' + escapeHtml(String(tab.count || 0)) + "</span>");
+        btn.on("click", function () {
+            setWalletCenterTab(tab.key);
+        });
+        wrap.append(btn);
+    });
+}
+
+function renderCoinWalletCenterSections() {
+    var activeTab = String(walletCenterState.activeTab || "overview");
+    if (activeTab === "gifts") {
+        $("#coinWalletCenterLedgerSection").addClass("xl:col-span-2");
+        $("#coinWalletCenterOrdersSection").hide();
+        renderCoinWalletCenterGiftSection();
+        return;
+    }
+    $("#coinWalletCenterLedgerSection").removeClass("xl:col-span-2");
+    $("#coinWalletCenterOrdersSection").show();
     renderCoinWalletCenterLedger();
     renderCoinWalletCenterOrders();
 }
@@ -829,6 +936,17 @@ function renderCoinWalletCenterHero() {
     var profile = walletCenterState.profile || {};
     var summary = walletCenterState.summary || {};
     var hero = $("#coinWalletCenterHero");
+    var giftRows = getWalletCenterGiftRows();
+    var giftReceived = 0;
+    var giftSent = 0;
+    $.each(giftRows, function (_, row) {
+        var amount = parseInt(row && row.amount, 10) || 0;
+        if (amount >= 0) {
+            giftReceived += amount;
+        } else {
+            giftSent += Math.abs(amount);
+        }
+    });
     hero.empty();
     var cards = $('<div class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4"></div>');
     cards.append(
@@ -838,19 +956,21 @@ function renderCoinWalletCenterHero() {
             .append('<div class="relative"><div class="text-xs font-bold text-slate-300">الرصيد الحالي</div><div class="mt-3 text-4xl font-black tracking-tight text-white">' + escapeHtml(formatCoinNumber(profile.coins || 0)) + '</div><div class="mt-2 text-sm text-slate-300">coin</div><div class="mt-4 text-xs leading-6 text-slate-400">' + escapeHtml(profile.topic || profile.username || "المستخدم الحالي") + "</div></div>")
     );
     cards.append('<div class="rounded-[28px] border border-slate-200 bg-white p-6 shadow-[0_18px_40px_rgba(15,23,42,0.06)]"><div class="text-xs font-bold text-slate-500">طلبات الشحن</div><div class="mt-3 text-3xl font-black text-slate-900">' + escapeHtml(String(summary.topup_orders || 0)) + '</div><div class="mt-3 text-sm leading-7 text-slate-500">قيد الانتظار: <span class="font-extrabold text-amber-600">' + escapeHtml(String(summary.pending_orders || 0)) + '</span> | المعتمدة: <span class="font-extrabold text-emerald-600">' + escapeHtml(String(summary.approved_orders || 0)) + "</span></div></div>");
-    cards.append('<div class="rounded-[28px] border border-slate-200 bg-white p-6 shadow-[0_18px_40px_rgba(15,23,42,0.06)]"><div class="text-xs font-bold text-slate-500">إجمالي الكوينز المضافة</div><div class="mt-3 text-3xl font-black text-emerald-600">' + escapeHtml(formatCoinNumber(summary.total_added_coins || 0)) + '</div><div class="mt-3 text-sm leading-7 text-slate-500">من واقع سجل المحفظة الحالي داخل النافذة.</div></div>');
-    cards.append('<div class="rounded-[28px] border border-slate-200 bg-white p-6 shadow-[0_18px_40px_rgba(15,23,42,0.06)]"><div class="text-xs font-bold text-slate-500">إجمالي الكوينز المصروفة</div><div class="mt-3 text-3xl font-black text-rose-600">' + escapeHtml(formatCoinNumber(summary.total_spent_coins || 0)) + '</div><div class="mt-3 text-sm leading-7 text-slate-500">إجمالي الحركات الخارجة من الرصيد في السجل.</div></div>');
+    cards.append('<div class="rounded-[28px] border border-slate-200 bg-white p-6 shadow-[0_18px_40px_rgba(15,23,42,0.06)]"><div class="text-xs font-bold text-slate-500">الهدايا</div><div class="mt-3 text-3xl font-black text-amber-500">' + escapeHtml(String(giftRows.length || 0)) + '</div><div class="mt-3 text-sm leading-7 text-slate-500">استلمت <span class="font-extrabold text-emerald-600">' + escapeHtml(formatCoinNumber(giftReceived)) + '</span> وأرسلت <span class="font-extrabold text-rose-600">' + escapeHtml(formatCoinNumber(giftSent)) + "</span></div></div>");
+    cards.append('<div class="rounded-[28px] border border-slate-200 bg-white p-6 shadow-[0_18px_40px_rgba(15,23,42,0.06)]"><div class="text-xs font-bold text-slate-500">إجمالي الرصيد المتحرك</div><div class="mt-3 text-3xl font-black text-slate-900">' + escapeHtml(formatCoinNumber((summary.total_added_coins || 0) + (summary.total_spent_coins || 0))) + '</div><div class="mt-3 text-sm leading-7 text-slate-500">داخل السجل الحالي: دخل <span class="font-extrabold text-emerald-600">' + escapeHtml(formatCoinNumber(summary.total_added_coins || 0)) + '</span> وخرج <span class="font-extrabold text-rose-600">' + escapeHtml(formatCoinNumber(summary.total_spent_coins || 0)) + "</span></div></div>");
     hero.append(cards);
 }
 
 function renderCoinWalletCenterLedger() {
     var wrap = $("#coinWalletCenterLedger");
+    var filteredRows = getWalletCenterFilteredLedger();
     wrap.empty();
-    if (!walletCenterState.ledger.length) {
+    renderCoinWalletCenterLedgerFilters();
+    if (!filteredRows.length) {
         wrap.html('<div class="rounded-[24px] border border-dashed border-slate-300 bg-white/90 p-8 text-center text-sm font-bold text-slate-500">لا توجد حركات رصيد حتى الآن</div>');
         return;
     }
-    $.each(walletCenterState.ledger, function (_, row) {
+    $.each(filteredRows, function (_, row) {
         var amount = parseInt(row.amount, 10) || 0;
         var amountText = (amount >= 0 ? "+" : "-") + formatCoinNumber(Math.abs(amount));
         var item = $('<div class="rounded-[24px] border border-slate-200 bg-white p-4 shadow-[0_14px_35px_rgba(15,23,42,0.05)] sm:p-5"></div>');
@@ -864,10 +984,64 @@ function renderCoinWalletCenterLedger() {
             '</div>'
         );
         item.append('<div class="mt-4 grid grid-cols-1 gap-3 text-sm text-slate-500 sm:grid-cols-3"><div class="rounded-2xl bg-slate-50 px-4 py-3"><div class="text-xs font-bold text-slate-400">قبل العملية</div><div class="mt-1 font-extrabold text-slate-800">' + escapeHtml(formatCoinNumber(row.before_balance || 0)) + '</div></div><div class="rounded-2xl bg-slate-50 px-4 py-3"><div class="text-xs font-bold text-slate-400">بعد العملية</div><div class="mt-1 font-extrabold text-slate-800">' + escapeHtml(formatCoinNumber(row.after_balance || 0)) + '</div></div><div class="rounded-2xl bg-slate-50 px-4 py-3"><div class="text-xs font-bold text-slate-400">التاريخ</div><div class="mt-1 font-extrabold text-slate-800">' + escapeHtml(formatCoinTopupDateTime(row.created_at)) + "</div></div></div>");
+        wrap.append(item);
+    });
+}
+
+function renderCoinWalletCenterLedgerFilters() {
+    var wrap = $("#coinWalletCenterLedgerFilters");
+    wrap.empty();
+    $.each(["all", "gift", "topup", "admin", "spend"], function (_, filterKey) {
+        var isActive = String(walletCenterState.ledgerFilter || "all") === filterKey;
+        var btn = $('<button type="button" class="rounded-full border px-4 py-2 text-xs font-extrabold transition sm:text-sm"></button>');
+        btn.attr("class", "rounded-full border px-4 py-2 text-xs font-extrabold transition sm:text-sm " + (isActive ? "border-sky-600 bg-sky-600 text-white shadow-[0_12px_24px_rgba(2,132,199,0.2)]" : "border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:bg-slate-100"));
+        btn.text(getWalletLedgerFilterLabel(filterKey));
+        btn.on("click", function () {
+            setWalletLedgerFilter(filterKey);
+        });
+        wrap.append(btn);
+    });
+}
+
+function renderCoinWalletCenterGiftSection() {
+    var wrap = $("#coinWalletCenterLedger");
+    var filterWrap = $("#coinWalletCenterLedgerFilters");
+    var rows = getWalletCenterGiftRows();
+    var received = 0;
+    var sent = 0;
+    var titleWrap = $("#coinWalletCenterLedgerSection").find("h4").first();
+    var descWrap = $("#coinWalletCenterLedgerSection").find("p").first();
+    titleWrap.text("تبويب الهدايا");
+    descWrap.text("كل الهدايا المرسلة والمستلمة من نفس مركز المحفظة.");
+    filterWrap.html("");
+    wrap.empty();
+    $.each(rows, function (_, row) {
+        var amount = parseInt(row && row.amount, 10) || 0;
+        if (amount >= 0) {
+            received += amount;
+        } else {
+            sent += Math.abs(amount);
+        }
+    });
+    wrap.append('<div class="grid grid-cols-1 gap-4 md:grid-cols-2"><div class="rounded-[24px] border border-emerald-200 bg-emerald-50 p-5"><div class="text-xs font-bold text-emerald-700">إجمالي الهدايا المستلمة</div><div class="mt-3 text-3xl font-black text-emerald-700">' + escapeHtml(formatCoinNumber(received)) + '</div><div class="mt-2 text-sm text-emerald-700">coin</div></div><div class="rounded-[24px] border border-rose-200 bg-rose-50 p-5"><div class="text-xs font-bold text-rose-700">إجمالي الهدايا المرسلة</div><div class="mt-3 text-3xl font-black text-rose-700">' + escapeHtml(formatCoinNumber(sent)) + '</div><div class="mt-2 text-sm text-rose-700">coin</div></div></div>');
+    if (!rows.length) {
+        wrap.append('<div class="rounded-[24px] border border-dashed border-slate-300 bg-white/90 p-8 text-center text-sm font-bold text-slate-500">لا توجد هدايا مسجلة حتى الآن</div>');
+        return;
+    }
+    $.each(rows, function (_, row) {
+        var amount = parseInt(row.amount, 10) || 0;
+        var tone = amount >= 0 ? "border-emerald-200 bg-emerald-50 text-emerald-700" : "border-rose-200 bg-rose-50 text-rose-700";
+        var actionText = amount >= 0 ? "هدية مستلمة" : "هدية مرسلة";
+        var item = $('<div class="rounded-[24px] border border-slate-200 bg-white p-5 shadow-[0_14px_35px_rgba(15,23,42,0.05)]"></div>');
+        item.append('<div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between"><div><div class="text-base font-black text-slate-900">' + actionText + '</div><div class="mt-1 text-sm leading-7 text-slate-500">' + escapeHtml(row.note || "تفاصيل الهدية غير متاحة") + '</div></div><div class="inline-flex items-center rounded-full border px-4 py-2 text-sm font-black ' + tone + '">' + escapeHtml((amount >= 0 ? "+" : "-") + formatCoinNumber(Math.abs(amount))) + ' coin</div></div>');
+        item.append('<div class="mt-4 rounded-2xl bg-slate-50 px-4 py-3 text-sm leading-7 text-slate-600">قبل العملية: ' + escapeHtml(formatCoinNumber(row.before_balance || 0)) + ' | بعد العملية: ' + escapeHtml(formatCoinNumber(row.after_balance || 0)) + '<br>التاريخ: ' + escapeHtml(formatCoinTopupDateTime(row.created_at)) + "</div>");
+        wrap.append(item);
     });
 }
 
 function renderCoinWalletCenterOrders() {
+    $("#coinWalletCenterLedgerSection").find("h4").first().text("سجل العمليات");
+    $("#coinWalletCenterLedgerSection").find("p").first().text("كل حركة دخلت أو خرجت من الرصيد.");
     var wrap = $("#coinWalletCenterOrders");
     wrap.empty();
     if (!walletCenterState.orders.length) {
