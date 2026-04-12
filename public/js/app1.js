@@ -3446,6 +3446,7 @@ $('#sett_head').val(data1.setthead);
 				agents: [],
 				masterWallet: null,
 				masterLedger: [],
+				recentTopupSettlements: [],
 				recentTransfers: [],
 				reportsSummary: null,
 				topupPackages: [],
@@ -3573,6 +3574,7 @@ $('#sett_head').val(data1.setthead);
 					agentWalletDashboardCache.masterWallet = jq.data && jq.data.masterWallet ? jq.data.masterWallet : null;
 					agentWalletDashboardCache.agents = $.isArray(jq.data && jq.data.agents) ? jq.data.agents : [];
 					agentWalletDashboardCache.masterLedger = $.isArray(jq.data && jq.data.masterLedger) ? jq.data.masterLedger : [];
+					agentWalletDashboardCache.recentTopupSettlements = $.isArray(jq.data && jq.data.recentTopupSettlements) ? jq.data.recentTopupSettlements : [];
 					agentWalletDashboardCache.recentTransfers = $.isArray(jq.data && jq.data.recentTransfers) ? jq.data.recentTransfers : [];
 					agentWalletDashboardCache.reportsSummary = jq.data && jq.data.reportsSummary ? jq.data.reportsSummary : null;
 					agentWalletDashboardCache.topupPackages = $.isArray(jq.data && jq.data.topupPackages) ? jq.data.topupPackages : [];
@@ -3591,6 +3593,7 @@ $('#sett_head').val(data1.setthead);
 				renderAgentWalletAgents();
 				renderMasterWalletLedger();
 				renderAgentWalletTransfers();
+				renderTopupSettlementLedger();
 				renderAgentWalletAgentsSelect();
 				renderTopupPackagesAdmin();
 				renderPendingTopupOrdersAdmin();
@@ -3713,6 +3716,52 @@ $('#sett_head').val(data1.setthead);
 					item.append('<div style="font-size:12px;color:#5f738e;margin-top:4px;">' + formatAdminDateTime(row.created_at) + (row.currency ? (' | ' + row.currency) : '') + (row.settlement_amount_local ? (' | ' + formatAdminMoney(row.settlement_amount_local, row.currency || '')) : '') + (buildAdminTransferUnitPrice(row) ? (' | متوسط coin: ' + buildAdminTransferUnitPrice(row)) : '') + '</div>');
 					if (row.note) {
 						item.append('<div style="font-size:12px;color:#5f738e;margin-top:4px;">' + row.note + '</div>');
+					}
+					list.append(item);
+				});
+			}
+			function renderTopupSettlementLedger() {
+				var summaryWrap = $('#topupSettlementSummary');
+				var list = $('#topupSettlementList');
+				var siteShareTotal = 0;
+				var agentProfitTotal = 0;
+				var customerSalesTotal = 0;
+				var approvedOrdersTotal = 0;
+				var currency = '';
+				summaryWrap.empty();
+				list.empty();
+				if (!agentWalletDashboardCache.recentTopupSettlements.length) {
+					summaryWrap.append('<div class="label label-default">لا توجد تسويات شحن بعد</div>');
+					return;
+				}
+				$.each(agentWalletDashboardCache.recentTopupSettlements, function (_, row) {
+					approvedOrdersTotal += 1;
+					siteShareTotal += Number(row.site_share_local || 0);
+					agentProfitTotal += Number(row.agent_profit_local || 0);
+					customerSalesTotal += Number(row.customer_price_local || 0);
+					if (!currency && row.currency) {
+						currency = row.currency;
+					}
+				});
+				$.each([
+					{ label: 'الطلبات المعتمدة', value: approvedOrdersTotal },
+					{ label: 'تحصيل العملاء', value: formatAdminMoney(customerSalesTotal, currency) },
+					{ label: 'نصيب الموقع', value: formatAdminMoney(siteShareTotal, currency) },
+					{ label: 'ربح الوكلاء', value: formatAdminMoney(agentProfitTotal, currency) }
+				], function (_, card) {
+					var node = $('<div class="border" style="padding:12px;border-radius:16px;background:#fff;min-height:88px;"></div>');
+					node.append('<div style="font-size:12px;color:#5f738e;">' + escapeAdminHtml(card.label || '-') + '</div>');
+					node.append('<div style="font-size:22px;font-weight:800;color:#163252;margin-top:10px;">' + escapeAdminHtml(card.value || '0') + '</div>');
+					summaryWrap.append(node);
+				});
+				$.each(agentWalletDashboardCache.recentTopupSettlements, function (_, row) {
+					var item = $('<div class="border" style="padding:12px;border-radius:16px;background:#fff;"></div>');
+					item.append('<div style="font-weight:800;color:#163252;">' + escapeAdminHtml(row.order_no || ('طلب #' + row.order_id)) + ' <span class="label label-primary" style="margin-right:8px;">' + escapeAdminHtml(row.package_title || '-') + '</span></div>');
+					item.append('<div style="font-size:12px;color:#5f738e;margin-top:4px;">الوكيل: ' + escapeAdminHtml(row.agent_name || ('وكيل #' + row.agent_id)) + ' | المستخدم: ' + escapeAdminHtml(row.user_idreg ? ('#' + row.user_idreg) : '-') + ' | الباقة: ' + formatAdminCoins(row.package_coins || 0) + ' coin</div>');
+					item.append('<div style="font-size:12px;color:#14517d;margin-top:4px;">سعر البيع: ' + escapeAdminHtml(formatAdminMoney(row.customer_price_local || 0, row.currency || '')) + ' | نصيب الموقع: ' + escapeAdminHtml(formatAdminMoney(row.site_share_local || 0, row.currency || '')) + ' | ربح الوكيل: ' + escapeAdminHtml(formatAdminMoney(row.agent_profit_local || 0, row.currency || '')) + '</div>');
+					item.append('<div style="font-size:12px;color:#5f738e;margin-top:4px;">' + escapeAdminHtml(formatAdminDateTime(row.created_at)) + ' | المعتمد بواسطة: ' + escapeAdminHtml(row.processed_by || '-') + '</div>');
+					if (row.note) {
+						item.append('<div style="font-size:12px;color:#5f738e;margin-top:4px;">' + escapeAdminHtml(row.note) + '</div>');
 					}
 					list.append(item);
 				});
