@@ -701,6 +701,14 @@ function openCoinTopupModal() {
     ensureCoinTopupModalShell();
     ensureCoinTopupCheckoutModalShell();
     $("#coinTopupCheckoutModal").modal("hide");
+    if ($("#coinWalletCenterModal").hasClass("in")) {
+        $("#coinWalletCenterModal").one("hidden.bs.modal", function () {
+            $("#coinTopupModal").modal("show");
+            loadCoinTopupDashboard();
+        });
+        $("#coinWalletCenterModal").modal("hide");
+        return;
+    }
     $("#coinTopupModal").modal("show");
     loadCoinTopupDashboard();
 }
@@ -734,8 +742,15 @@ function openCoinWalletCenterModal() {
         return;
     }
     ensureCoinWalletCenterModalShell();
-    $("#coinTopupModal").modal("hide");
     $("#coinTopupCheckoutModal").modal("hide");
+    if ($("#coinTopupModal").hasClass("in")) {
+        $("#coinTopupModal").one("hidden.bs.modal", function () {
+            $("#coinWalletCenterModal").modal("show");
+            loadCoinWalletCenterDashboard();
+        });
+        $("#coinTopupModal").modal("hide");
+        return;
+    }
     $("#coinWalletCenterModal").modal("show");
     loadCoinWalletCenterDashboard();
 }
