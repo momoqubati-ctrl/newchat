@@ -2778,6 +2778,24 @@
 					<div class="cp-msg-title">تسويات الشحن</div>
 					<div class="cp-msg-sub">سجل محاسبي واضح لطلبات الشحن المعتمدة يتضمن سعر البيع ونصيب الموقع وربح الوكيل.</div>
 				</div>
+				<div class="cp-msg-grid" style="margin-bottom:12px;">
+					<div class="cp-msg-field">
+						<label class="label label-primary">فلترة الوكيل</label>
+						<select id="topupSettlementAgentFilter" class="form-control"></select>
+					</div>
+					<div class="cp-msg-field">
+						<label class="label label-primary">الفترة</label>
+						<select id="topupSettlementPeriodFilter" class="form-control">
+							<option value="all">كل الفترة</option>
+							<option value="today">اليوم</option>
+							<option value="7d">آخر 7 أيام</option>
+							<option value="30d">آخر 30 يوم</option>
+						</select>
+					</div>
+					<div class="cp-msg-actions">
+						<button class="btn btn-info fa fa-download" type="button" onclick="exportTopupSettlementsCsv();">تصدير CSV</button>
+					</div>
+				</div>
 				<div id="topupSettlementSummary" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:12px;"></div>
 				<div id="topupSettlementList" style="display:flex;flex-direction:column;gap:8px;"></div>
 			</div>
