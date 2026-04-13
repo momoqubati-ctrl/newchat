@@ -16,6 +16,39 @@ var mailState = {
 var searchTimer = null;
 var root = null;
 
+function captureMailFocusState() {
+    var active = document.activeElement;
+    if (!active || !root || !root.length || !root.find(active).length) {
+        return null;
+    }
+    return {
+        id: active.id || "",
+        value: typeof active.value === "string" ? active.value : "",
+        selectionStart: typeof active.selectionStart === "number" ? active.selectionStart : null,
+        selectionEnd: typeof active.selectionEnd === "number" ? active.selectionEnd : null
+    };
+}
+
+function restoreMailFocusState(state) {
+    if (!state || !state.id || !root || !root.length) {
+        return;
+    }
+    var target = root.find("#" + state.id);
+    if (!target.length) {
+        return;
+    }
+    var node = target[0];
+    try {
+        node.focus();
+        if (typeof node.value === "string" && node.value !== state.value) {
+            node.value = state.value;
+        }
+        if (typeof state.selectionStart === "number" && typeof node.setSelectionRange === "function") {
+            node.setSelectionRange(state.selectionStart, state.selectionEnd == null ? state.selectionStart : state.selectionEnd);
+        }
+    } catch (e) {}
+}
+
 function escapeHtml(value) {
     return String(value || "").replace(/[&<>"']/g, function (char) {
         return {
@@ -172,7 +205,6 @@ function ensureMailRoot() {
         }
         if (mailState.searchQuery.trim().length < 2) {
             mailState.searchResults = [];
-            renderMailBody();
             return;
         }
         searchTimer = setTimeout(function () {
@@ -452,6 +484,7 @@ function renderFolderPanel(kind) {
 }
 
 function renderMailBody() {
+    var focusState = captureMailFocusState();
     ensureMailRoot();
     if (!mailState.modalOpen) {
         updateMailTrigger();
@@ -481,6 +514,7 @@ function renderMailBody() {
             '<div>' + content + '</div>' +
         '</div>'
     );
+    restoreMailFocusState(focusState);
     updateMailTrigger();
 }
 
