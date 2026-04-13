@@ -53,6 +53,7 @@ const GetStorieView=require("./router/storie_view");
 const GetTop10wall= require("./router/top10wall");
 const CoinLedgerRepoClass = require("./router/coin_ledger_list");
 const GiftNotificationsRepoClass = require("./router/gift_notifications_list");
+const InternalMailRepoClass = require("./router/internal_mail_list");
 const SiteMasterWalletRepoClass = require("./router/site_master_wallet_list");
 const SiteMasterWalletLedgerRepoClass = require("./router/site_master_wallet_ledger_list");
 const AgentsRepoClass = require("./router/agents_list");
@@ -91,6 +92,7 @@ const GetStorieViewRepo = new GetStorieView(db);
 const Top10wallRepo = new GetTop10wall(db);
 const CoinLedgerRepo = new CoinLedgerRepoClass(db);
 const GiftNotificationsRepo = new GiftNotificationsRepoClass(db);
+const InternalMailRepo = new InternalMailRepoClass(db);
 const SiteMasterWalletRepo = new SiteMasterWalletRepoClass(db);
 const SiteMasterWalletLedgerRepo = new SiteMasterWalletLedgerRepoClass(db);
 const AgentsRepo = new AgentsRepoClass(db);
@@ -6821,6 +6823,7 @@ GetStorieViewRepo.createTable();
 Top10wallRepo.createTable();
 CoinLedgerRepo.createTable();
 GiftNotificationsRepo.createTable();
+InternalMailRepo.createTable();
 SiteMasterWalletRepo.createTable();
 SiteMasterWalletLedgerRepo.createTable();
 AgentsRepo.createTable();
@@ -9587,6 +9590,82 @@ function emitUnreadGiftNotifications(socket, userRecord) {
     } catch (error) {
         console.log(error);
     }
+}
+
+function normalizeInternalMailBody(value) {
+    return String(value || "")
+        .replace(/\r\n/g, "\n")
+        .replace(/\r/g, "\n")
+        .replace(/\u0000/g, "")
+        .trim()
+        .slice(0, 1500);
+}
+
+function normalizeInternalMailRow(row) {
+    if (!row) {
+        return null;
+    }
+    return {
+        id: parseInt(row.id, 10) || 0,
+        from_uid: String(row.from_uid || ""),
+        from_username: String(row.from_username || ""),
+        from_topic: String(row.from_topic || ""),
+        from_pic: String(row.from_pic || ""),
+        to_uid: String(row.to_uid || ""),
+        to_username: String(row.to_username || ""),
+        to_topic: String(row.to_topic || ""),
+        to_pic: String(row.to_pic || ""),
+        body: String(row.body || ""),
+        is_read: row.is_read === true || parseInt(row.is_read, 10) === 1,
+        created_at: parseInt(row.created_at, 10) || 0,
+        read_at: parseInt(row.read_at, 10) || 0
+    };
+}
+
+function getSocketIdsByUserUid(uid) {
+    const targetUid = String(uid || "").trim();
+    if (!targetUid) {
+        return [];
+    }
+    return Object.keys(UserInfo).filter((socketId) => {
+        const row = UserInfo[socketId];
+        return !!(row && String(row.uid || "").trim() === targetUid && row.offline !== true);
+    });
+}
+
+function emitInternalMailToUid(uid, cmd, data) {
+    const socketIds = getSocketIdsByUserUid(uid);
+    socketIds.forEach((socketId) => {
+        emitDirectMsg(socketId, cmd, data);
+    });
+    return socketIds.length;
+}
+
+async function emitInternalMailUnreadCountToUid(uid) {
+    const safeUid = String(uid || "").trim();
+    if (!safeUid) {
+        return 0;
+    }
+    const count = await InternalMailRepo.countUnreadByToUid(safeUid).catch(() => 0);
+    emitInternalMailToUid(safeUid, "mail_unread_count", {
+        count: count
+    });
+    return count;
+}
+
+async function emitInternalMailUnreadCountToSocket(socket, uid) {
+    const safeUid = String(uid || "").trim();
+    if (!socket || !safeUid) {
+        return 0;
+    }
+    const count = await InternalMailRepo.countUnreadByToUid(safeUid).catch(() => 0);
+    socket.emit("msg", {
+        cmd: "mail_unread_count",
+        data: {
+            count: count
+        }
+    });
+    return count;
 }
 
 function transferGiftCoinsAtomic(senderInfo, receiverInfo, selectedGift, giftCoin, quantity, requestMeta) {
@@ -16184,6 +16263,7 @@ io.on("connection", function (socket) {
                             reconnectmuc();
                             socket.emit("msg", { cmd: "sagin", data: { uid: sagin.uid, point: sagin.evaluation, rep: Math.max(0, parseInt(sagin.rep, 10) || 0), coin: Math.max(0, parseInt(sagin.coins, 10) || 0), id: socket.id, room: MyRoom(sagin.fp), msg: "ok", profile_msg: sagin.msg || "", ttoken: sagin.token, pic: sagin.pic,pich: sagin.pich,yp:sagin.youtub,them:sagin.them,cover:sagin.cover,gcol: sagin.gcol || "#FFFFFF",documents: !!(sagin.documents || sagin.documentationc), documentationc: !!(sagin.documentationc || sagin.documents), site_badge_id: sagin.site_badge_id || "", site_badge: sagin.site_badge || "", nopm: !!(UserInfo[socket.id] && UserInfo[socket.id].busy), alerts: !!(UserInfo[socket.id] && UserInfo[socket.id].alerts), nopmcall: !!(UserInfo[socket.id] && UserInfo[socket.id].nopmcall), nopmvideocall: !!(UserInfo[socket.id] && UserInfo[socket.id].nopmvideocall) } });
                             emitUnreadGiftNotifications(socket, sagin);
+                            emitInternalMailUnreadCountToSocket(socket, sagin.uid).catch(() => {});
                         }, 150);
                     } else {
                         socket.emit("msg", { cmd: "ev", data: 'window.onbeforeunload = null; location.href="/";' });
@@ -20502,6 +20582,172 @@ io.on("connection", function (socket) {
                     }
                 }
             }
+        } else if (data.cmd == "mail_search_users") {
+            if (!UserInfo[socket.id] || !UserInfo[socket.id].uid || UserInfo[socket.id].islogin !== "عضو") {
+                return;
+            }
+            const query = String(data.data && data.data.query || "").trim();
+            if (!query) {
+                socket.emit("msg", {
+                    cmd: "mail_search_results",
+                    data: { query: "", rows: [] }
+                });
+                return;
+            }
+            const rows = await UsersRepo.searchMailTargets(query, UserInfo[socket.id].uid, 8).catch(() => []);
+            socket.emit("msg", {
+                cmd: "mail_search_results",
+                data: {
+                    query: query,
+                    rows: Array.isArray(rows) ? rows : []
+                }
+            });
+        } else if (data.cmd == "mail_inbox") {
+            if (!UserInfo[socket.id] || !UserInfo[socket.id].uid || UserInfo[socket.id].islogin !== "عضو") {
+                return;
+            }
+            const rows = await InternalMailRepo.getInboxByUid(UserInfo[socket.id].uid, 80).catch(() => []);
+            socket.emit("msg", {
+                cmd: "mail_inbox_list",
+                data: {
+                    rows: (Array.isArray(rows) ? rows : []).map(normalizeInternalMailRow).filter(Boolean)
+                }
+            });
+            emitInternalMailUnreadCountToSocket(socket, UserInfo[socket.id].uid).catch(() => {});
+        } else if (data.cmd == "mail_sent") {
+            if (!UserInfo[socket.id] || !UserInfo[socket.id].uid || UserInfo[socket.id].islogin !== "عضو") {
+                return;
+            }
+            const rows = await InternalMailRepo.getSentByUid(UserInfo[socket.id].uid, 80).catch(() => []);
+            socket.emit("msg", {
+                cmd: "mail_sent_list",
+                data: {
+                    rows: (Array.isArray(rows) ? rows : []).map(normalizeInternalMailRow).filter(Boolean)
+                }
+            });
+        } else if (data.cmd == "mail_send") {
+            if (!UserInfo[socket.id] || !UserInfo[socket.id].uid || UserInfo[socket.id].islogin !== "عضو") {
+                return;
+            }
+            const senderUid = String(UserInfo[socket.id].uid || "").trim();
+            const targetUid = String(data.data && data.data.to_uid || "").trim();
+            const body = normalizeInternalMailBody(data.data && data.data.body);
+            if (!targetUid || !body) {
+                socket.emit("msg", {
+                    cmd: "mail_error",
+                    data: { message: "الرجاء اختيار العضو وكتابة نص البريد" }
+                });
+                return;
+            }
+            if (senderUid === targetUid) {
+                socket.emit("msg", {
+                    cmd: "mail_error",
+                    data: { message: "لا يمكن إرسال بريد إلى نفس الحساب" }
+                });
+                return;
+            }
+            if (UserInfo[socket.id].ismuted === true) {
+                socket.emit("msg", {
+                    cmd: "mail_error",
+                    data: { message: "لا يمكنك إرسال البريد حالياً" }
+                });
+                return;
+            }
+            const senderRecord = await UsersRepo.getByUid(senderUid).catch(() => null);
+            const targetRecord = await UsersRepo.getByUid(targetUid).catch(() => null);
+            if (!senderRecord || !targetRecord) {
+                socket.emit("msg", {
+                    cmd: "mail_error",
+                    data: { message: "تعذر العثور على العضو المطلوب" }
+                });
+                return;
+            }
+            FilterChat(body, buildFilterActorMeta(UserInfo[socket.id], {
+                source: "البريد الداخلي",
+                target: targetRecord.topic || targetRecord.username || ""
+            }));
+            const createdAt = Date.now();
+            const created = await InternalMailRepo.create({
+                from_uid: senderUid,
+                from_username: senderRecord.username || "",
+                from_topic: senderRecord.topic || "",
+                from_pic: senderRecord.pic || "pic.png",
+                to_uid: targetUid,
+                to_username: targetRecord.username || "",
+                to_topic: targetRecord.topic || "",
+                to_pic: targetRecord.pic || "pic.png",
+                body: body,
+                created_at: createdAt,
+                is_read: 0,
+                read_at: 0
+            }).catch(() => null);
+            const row = normalizeInternalMailRow({
+                id: created && created.id ? created.id : 0,
+                from_uid: senderUid,
+                from_username: senderRecord.username || "",
+                from_topic: senderRecord.topic || "",
+                from_pic: senderRecord.pic || "pic.png",
+                to_uid: targetUid,
+                to_username: targetRecord.username || "",
+                to_topic: targetRecord.topic || "",
+                to_pic: targetRecord.pic || "pic.png",
+                body: body,
+                is_read: 0,
+                created_at: createdAt,
+                read_at: 0
+            });
+            socket.emit("msg", {
+                cmd: "mail_sent_ok",
+                data: {
+                    row: row
+                }
+            });
+            emitInternalMailToUid(targetUid, "mail_new_message", {
+                row: row
+            });
+            emitInternalMailUnreadCountToUid(targetUid).catch(() => {});
+            const recipientSockets = getSocketIdsByUserUid(targetUid);
+            if (recipientSockets.length) {
+                emitInternalMailToUid(targetUid, "not", {
+                    topic: "",
+                    force: 1,
+                    msg: "لديك بريد جديد من " + String(senderRecord.topic || senderRecord.username || "مستخدم"),
+                    user: ""
+                });
+            }
+        } else if (data.cmd == "mail_mark_read") {
+            if (!UserInfo[socket.id] || !UserInfo[socket.id].uid || UserInfo[socket.id].islogin !== "عضو") {
+                return;
+            }
+            const mailId = parseInt(data.data && data.data.id, 10) || 0;
+            if (mailId < 1) {
+                return;
+            }
+            const currentUid = String(UserInfo[socket.id].uid || "").trim();
+            const mailRow = await InternalMailRepo.getById(mailId).catch(() => null);
+            if (!mailRow || String(mailRow.to_uid || "") !== currentUid) {
+                return;
+            }
+            let updatedRow = mailRow;
+            if (!(mailRow.is_read === true || parseInt(mailRow.is_read, 10) === 1)) {
+                const readAt = Date.now();
+                await InternalMailRepo.markReadById(mailId, currentUid, readAt).catch(() => null);
+                updatedRow = Object.assign({}, mailRow, {
+                    is_read: 1,
+                    read_at: readAt
+                });
+            }
+            const normalizedRow = normalizeInternalMailRow(updatedRow);
+            socket.emit("msg", {
+                cmd: "mail_message_read",
+                data: {
+                    row: normalizedRow
+                }
+            });
+            emitInternalMailUnreadCountToUid(currentUid).catch(() => {});
+            emitInternalMailToUid(String(updatedRow.from_uid || ""), "mail_read_receipt", {
+                row: normalizedRow
+            });
         } else if (data.cmd == "sendVoice") {
             if (typeof data.data != "object") {
                 return;
@@ -24068,6 +24314,7 @@ io.on("connection", function (socket) {
                                         });
                                         socket.emit("msg", { cmd: "sagin", data: { uid: sagin.uid, point: sagin.evaluation, rep: Math.max(0, parseInt(sagin.rep, 10) || 0), coin: Math.max(0, parseInt(sagin.coins, 10) || 0), id: socket.id, room: MyRoom(myserails), msg: "ok", profile_msg: sagin.msg || "", ttoken: sagin.token, pic: sagin.pic,pich: sagin.pich,yp:sagin.youtub,them:sagin.them,cover:sagin.cover,gcol: sagin.gcol || "#FFFFFF",documents: !!(sagin.documents || sagin.documentationc), documentationc: !!(sagin.documentationc || sagin.documents), site_badge_id: sagin.site_badge_id || "", site_badge: sagin.site_badge || "", nopm: !!sagin.busy, alerts: !!sagin.alerts, nopmcall: !!sagin.nopmcall, nopmvideocall: !!sagin.nopmvideocall} });
                                         emitUnreadGiftNotifications(socket, sagin);
+                                        emitInternalMailUnreadCountToSocket(socket, sagin.uid).catch(() => {});
                                         save_names({ iduser: sagin.idreg, fp: myserails, ip: MyIp(), topic: sagin.topic, username: sagin.username });
                                         EnterUserGust({
                                             rank: sagin.power,

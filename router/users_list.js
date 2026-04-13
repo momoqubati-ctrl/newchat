@@ -289,6 +289,73 @@ class GetUsers {
     getByTopic(topic) {
         return this.dao.get(`SELECT * FROM users WHERE topic = ?`, [topic]);
     }
+
+    getByUid(uid) {
+        return this.dao.get(`SELECT * FROM users WHERE uid = ?`, [uid]);
+    }
+
+    searchMailTargets(keyword, excludeUid, limit) {
+        const safeKeyword = String(keyword || "").trim();
+        const safeExcludeUid = String(excludeUid || "").trim();
+        const lim = Math.min(20, Math.max(1, parseInt(limit, 10) || 8));
+        if (!safeKeyword) {
+            return Promise.resolve([]);
+        }
+        return this.dao.all(
+            `SELECT uid,username,topic,pic,site_badge_id,site_badge
+             FROM users
+             WHERE uid <> ?
+               AND (username LIKE ? OR topic LIKE ?)
+             ORDER BY
+               CASE
+                 WHEN username = ? THEN 0
+                 WHEN topic = ? THEN 1
+                 WHEN username LIKE ? THEN 2
+                 WHEN topic LIKE ? THEN 3
+                 ELSE 4
+               END,
+               topic ASC
+             LIMIT ${lim}`,
+            [
+                safeExcludeUid,
+                "%" + safeKeyword + "%",
+                "%" + safeKeyword + "%",
+                safeKeyword,
+                safeKeyword,
+                safeKeyword + "%",
+                safeKeyword + "%"
+            ]
+        ).catch((err) => {
+            if (err && (err.code === "ER_BAD_FIELD_ERROR" || Number(err.errno) === 1054)) {
+                return this.dao.all(
+                    `SELECT uid,username,topic,pic,'' AS site_badge_id,'' AS site_badge
+                     FROM users
+                     WHERE uid <> ?
+                       AND (username LIKE ? OR topic LIKE ?)
+                     ORDER BY
+                       CASE
+                         WHEN username = ? THEN 0
+                         WHEN topic = ? THEN 1
+                         WHEN username LIKE ? THEN 2
+                         WHEN topic LIKE ? THEN 3
+                         ELSE 4
+                       END,
+                       topic ASC
+                     LIMIT ${lim}`,
+                    [
+                        safeExcludeUid,
+                        "%" + safeKeyword + "%",
+                        "%" + safeKeyword + "%",
+                        safeKeyword,
+                        safeKeyword,
+                        safeKeyword + "%",
+                        safeKeyword + "%"
+                    ]
+                );
+            }
+            throw err;
+        });
+    }
 	
 	getByFP(fp) {
         return this.dao.get(`SELECT * FROM users WHERE ip = ?`, [fp]);

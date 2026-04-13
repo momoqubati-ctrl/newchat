@@ -250,6 +250,19 @@ function ondata(cmd, data) {
                     }
                 }
                 break;
+            case "mail_unread_count":
+            case "mail_search_results":
+            case "mail_inbox_list":
+            case "mail_sent_list":
+            case "mail_new_message":
+            case "mail_sent_ok":
+            case "mail_message_read":
+            case "mail_read_receipt":
+            case "mail_error":
+                if (typeof window.__handleInternalMailCommand === "function") {
+                    window.__handleInternalMailCommand(cmd, data || {});
+                }
+                break;
             case "carrom_state":
                 if (typeof window.handleCarromStateUpdate === "function") {
                     window.handleCarromStateUpdate(data);
@@ -338,6 +351,7 @@ function ondata(cmd, data) {
                             uid: data.uid || ""
                         });
                         myid = data.id;
+                        window.__mailAuthUid = String(data.uid || "");
                         token = data.ttoken;
                         myroom = normalizeRoomId(data.room);
                         nopm = !!data.nopm;
@@ -364,6 +378,14 @@ function ondata(cmd, data) {
                         try {
                             document.dispatchEvent(new CustomEvent("app:auth-state-changed"));
                         } catch (authStateEventError) {}
+                        try {
+                            document.dispatchEvent(new CustomEvent("app:mail-auth-changed", {
+                                detail: {
+                                    uid: String(data.uid || ""),
+                                    socketId: String(data.id || "")
+                                }
+                            }));
+                        } catch (mailAuthEventError) {}
                         fixSize(1);
                         if (data.uid) {
                             $("#chngpass").css("display", "block");
