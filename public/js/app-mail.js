@@ -155,12 +155,12 @@ function ensureMailRoot() {
             '<div class="absolute inset-0 bg-slate-950/70 backdrop-blur-sm"></div>' +
             '<div class="relative z-10 flex min-h-full items-start justify-center p-2 sm:items-center sm:p-6">' +
                 '<div class="my-4 flex max-h-[calc(100vh-1rem)] w-full max-w-6xl flex-col overflow-hidden rounded-[24px] border border-white/15 bg-gradient-to-br from-slate-950 via-slate-900 to-cyan-950 text-slate-100 shadow-[0_30px_120px_rgba(8,47,73,0.55)] sm:my-0 sm:max-h-[88vh] sm:rounded-[28px]">' +
-                    '<div class="sticky top-0 z-20 flex items-center justify-between border-b border-white/10 bg-slate-950/90 px-4 py-4 backdrop-blur sm:px-6">' +
+                    '<div class="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-3 border-b border-white/10 bg-slate-950/90 px-3 py-3 backdrop-blur sm:px-6 sm:py-4">' +
                         '<div>' +
                             '<div class="text-xs font-semibold tracking-[0.3em] text-cyan-300/80">INTERNAL MAIL</div>' +
                             '<div class="mt-1 text-2xl font-black text-white">البريد الداخلي</div>' +
                         '</div>' +
-                        '<div class="flex items-center gap-2">' +
+                        '<div class="flex items-center gap-2 self-start sm:self-auto">' +
                             '<button type="button" data-mail-action="refresh" class="rounded-full border border-white/10 bg-white/5 px-4 py-2 text-sm font-bold text-slate-100 transition hover:border-cyan-300/50 hover:bg-cyan-400/10">تحديث</button>' +
                             '<button type="button" data-mail-action="close" class="flex h-11 w-11 items-center justify-center rounded-full border border-white/10 bg-rose-500/10 text-rose-100 transition hover:border-rose-300/40 hover:bg-rose-500/20"><i class="fa fa-times"></i></button>' +
                         '</div>' +
@@ -353,7 +353,7 @@ function renderComposePanel() {
         }
     }
     return '' +
-        '<div class="grid gap-5 xl:grid-cols-[320px_minmax(0,1fr)]">' +
+        '<div class="grid gap-4 xl:grid-cols-[320px_minmax(0,1fr)] sm:gap-5">' +
             '<div class="rounded-[26px] border border-white/10 bg-slate-950/55 p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.03)]">' +
                 '<div class="mb-3 text-sm font-black text-white">ابحث عن العضو</div>' +
                 '<div class="rounded-2xl border border-white/10 bg-white/5 px-3 py-3">' +
@@ -362,7 +362,7 @@ function renderComposePanel() {
                 '</div>' +
                 '<div class="mt-4 max-h-[360px] space-y-2 overflow-auto pr-1">' + resultsHtml + '</div>' +
             '</div>' +
-            '<div class="rounded-[30px] border border-white/10 bg-white/[0.04] p-5">' +
+            '<div class="rounded-[30px] border border-white/10 bg-white/[0.04] p-4 sm:p-5">' +
                 '<div class="mb-4 flex flex-wrap items-start justify-between gap-3">' +
                     '<div>' +
                         '<div class="text-xs font-semibold tracking-[0.25em] text-cyan-200/70">COMPOSE</div>' +
@@ -439,7 +439,7 @@ function renderFolderPreview(kind, row) {
         '<div class="rounded-[30px] border border-white/10 bg-white/[0.04] p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.03)]">' +
             '<div class="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-4">' +
                 '<div class="flex items-center gap-3">' +
-                    '<img src="' + escapeHtml(peerPic) + '" class="h-16 w-16 rounded-[24px] border border-white/10 object-cover" alt="">' +
+                    '<img src="' + escapeHtml(peerPic) + '" class="h-12 w-12 rounded-[20px] border border-white/10 object-cover sm:h-16 sm:w-16 sm:rounded-[24px]" alt="">' +
                     '<div>' +
                         '<div class="text-xs font-semibold tracking-[0.25em] text-cyan-200/70">' + (kind === "sent" ? "TO" : "FROM") + '</div>' +
                         '<div class="mt-1 text-xl font-black text-white">' + escapeHtml(peerName) + '</div>' +
@@ -468,7 +468,7 @@ function renderFolderPanel(kind) {
         }
     }
     return '' +
-        '<div class="grid gap-5 xl:grid-cols-[360px_minmax(0,1fr)]">' +
+        '<div class="grid gap-4 xl:grid-cols-[360px_minmax(0,1fr)] sm:gap-5">' +
             '<div class="rounded-[28px] border border-white/10 bg-slate-950/55 p-4">' +
                 '<div class="mb-4 flex items-center justify-between">' +
                     '<div>' +
@@ -498,8 +498,8 @@ function renderMailBody() {
     }
     var content = mailState.activeTab === "compose" ? renderComposePanel() : renderFolderPanel(mailState.activeTab === "sent" ? "sent" : "inbox");
     root.find("#internalMailBody").html(
-        '<div class="grid gap-5 p-4 sm:p-6 lg:grid-cols-[220px_minmax(0,1fr)]">' +
-            '<div class="rounded-[30px] border border-white/10 bg-slate-950/55 p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.03)]">' +
+        '<div class="grid gap-4 p-3 sm:gap-5 sm:p-6 lg:grid-cols-[220px_minmax(0,1fr)]">' +
+            '<div class="rounded-[30px] border border-white/10 bg-slate-950/55 p-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.03)] sm:p-4">' +
                 '<div class="mb-6 rounded-[24px] border border-cyan-300/20 bg-cyan-400/10 px-4 py-4">' +
                     '<div class="text-xs font-semibold tracking-[0.25em] text-cyan-200/75">MAIL STATUS</div>' +
                     '<div class="mt-2 text-3xl font-black text-white">' + (mailState.unreadCount > 99 ? "99+" : mailState.unreadCount) + '</div>' +
