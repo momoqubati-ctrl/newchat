@@ -134,7 +134,7 @@ function ensureMailTrigger() {
         return;
     }
     var trigger = $(
-        '<label id="mailNavTrigger" title="ط§ظ„ط¨ط±ظٹط¯ ط§ظ„ط¯ط§ط®ظ„ظٹ" class="ae label label-primary mailbox-nav-trigger" style="display:none;">' +
+        '<label id="mailNavTrigger" title="البريد الداخلي" class="ae label label-primary mailbox-nav-trigger" style="display:none;">' +
             '<i class="fa fa-envelope-o" style="font-size:20px !important;"></i>' +
             '<span class="mailbox-nav-badge minix badge border" style="margin-top:-8px;padding:1px 4px;"></span>' +
         '</label>'
@@ -158,10 +158,10 @@ function ensureMailRoot() {
                     '<div class="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-3 border-b border-white/10 bg-slate-950/90 px-3 py-3 backdrop-blur sm:px-6 sm:py-4">' +
                         '<div>' +
                             '<div class="text-xs font-semibold tracking-[0.3em] text-cyan-300/80">INTERNAL MAIL</div>' +
-                            '<div class="mt-1 text-2xl font-black text-white">ط§ظ„ط¨ط±ظٹط¯ ط§ظ„ط¯ط§ط®ظ„ظٹ</div>' +
+                            '<div class="mt-1 text-2xl font-black text-white">البريد الداخلي</div>' +
                         '</div>' +
                         '<div class="flex items-center gap-2 self-start sm:self-auto">' +
-                            '<button type="button" data-mail-action="refresh" class="rounded-full border border-white/10 bg-white/5 px-4 py-2 text-sm font-bold text-slate-100 transition hover:border-cyan-300/50 hover:bg-cyan-400/10">طھط­ط¯ظٹط«</button>' +
+                            '<button type="button" data-mail-action="refresh" class="rounded-full border border-white/10 bg-white/5 px-4 py-2 text-sm font-bold text-slate-100 transition hover:border-cyan-300/50 hover:bg-cyan-400/10">تحديث</button>' +
                             '<button type="button" data-mail-action="close" class="flex h-11 w-11 items-center justify-center rounded-full border border-white/10 bg-rose-500/10 text-rose-100 transition hover:border-rose-300/40 hover:bg-rose-500/20"><i class="fa fa-times"></i></button>' +
                         '</div>' +
                     '</div>' +
@@ -268,7 +268,7 @@ function updateMailTrigger() {
 
 function openMailModal(tab) {
     if (!mailState.authUid) {
-        notifyMail("ظ‡ط°ظ‡ ط§ظ„ظ…ظٹط²ط© ظ…طھط§ط­ط© ظ„ظ„ط£ط¹ط¶ط§ط، ظپظ‚ط·", "warning");
+        notifyMail("هذه الميزة متاحة للأعضاء فقط", "warning");
         return;
     }
     ensureMailRoot();
