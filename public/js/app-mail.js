@@ -343,22 +343,22 @@ function renderComposePanel() {
                     '<button type="button" data-mail-target="' + escapeHtml(row.uid) + '" class="flex w-full items-center gap-3 rounded-[22px] border border-white/10 bg-slate-900/60 px-3 py-3 text-right transition duration-200 hover:border-cyan-300/35 hover:bg-slate-800/80">' +
                         '<img src="' + escapeHtml(row.pic || "pic.png") + '" class="h-12 w-12 rounded-[18px] border border-white/10 object-cover" alt="">' +
                         '<span class="min-w-0 flex-1">' +
-                            '<span class="block truncate text-sm font-black text-white">' + escapeHtml(row.topic || row.username || "ط¹ط¶ظˆ") + '</span>' +
+                            '<span class="block truncate text-sm font-black text-white">' + escapeHtml(row.topic || row.username || "عضو") + '</span>' +
                             '<span class="mt-1 block truncate text-xs text-slate-400">@' + escapeHtml(row.username || "") + '</span>' +
                         '</span>' +
                     '</button>';
             }
         } else {
-            resultsHtml = '<div class="rounded-2xl border border-dashed border-white/10 bg-slate-950/50 px-4 py-5 text-center text-sm text-slate-400">ظ„ط§ طھظˆط¬ط¯ ظ†طھط§ط¦ط¬ ظ…ط·ط§ط¨ظ‚ط© ط­ط§ظ„ظٹط§ظ‹</div>';
+            resultsHtml = '<div class="rounded-2xl border border-dashed border-white/10 bg-slate-950/50 px-4 py-5 text-center text-sm text-slate-400">لا توجد نتائج مطابقة حالياً</div>';
         }
     }
     return '' +
         '<div class="grid gap-4 xl:grid-cols-[320px_minmax(0,1fr)] sm:gap-5">' +
             '<div class="rounded-[28px] border border-white/10 bg-slate-950/50 p-4 shadow-[0_18px_40px_rgba(15,23,42,0.16)] shadow-[inset_0_1px_0_rgba(255,255,255,0.03)] backdrop-blur-sm">' +
-                '<div class="mb-3 text-sm font-black text-white">ط§ط¨ط­ط« ط¹ظ† ط§ظ„ط¹ط¶ظˆ</div>' +
+                '<div class="mb-3 text-sm font-black text-white">ابحث عن العضو</div>' +
                 '<div class="rounded-[22px] border border-white/10 bg-white/[0.055] px-3 py-3">' +
-                    '<div class="mb-2 text-xs font-semibold text-slate-400">ظٹظ…ظƒظ†ظƒ ط§ظ„ط¨ط­ط« ط¨ط§ط³ظ… ط§ظ„ط¹ط¶ظˆ ط£ظˆ ط¬ط²ط، ظ…ظ† ط§ظ„ط§ط³ظ…</div>' +
-                    '<input id="mailSearchInput" autocomplete="off" class="w-full bg-transparent text-sm font-bold text-white outline-none placeholder:text-slate-500" placeholder="ط§ط¨ط¯ط£ ط¨ظƒطھط§ط¨ط© ط§ظ„ط§ط³ظ…..." value="' + escapeHtml(target ? "" : mailState.searchQuery) + '">' +
+                    '<div class="mb-2 text-xs font-semibold text-slate-400">يمكنك البحث باسم العضو أو جزء من الاسم</div>' +
+                    '<input id="mailSearchInput" autocomplete="off" class="w-full bg-transparent text-sm font-bold text-white outline-none placeholder:text-slate-500" placeholder="ابدأ بكتابة الاسم..." value="' + escapeHtml(target ? "" : mailState.searchQuery) + '">' +
                 '</div>' +
                 '<div class="mt-4 max-h-[360px] space-y-2 overflow-auto pr-1">' + resultsHtml + '</div>' +
             '</div>' +
@@ -366,30 +366,30 @@ function renderComposePanel() {
                 '<div class="mb-4 flex flex-wrap items-start justify-between gap-3">' +
                     '<div>' +
                         '<div class="text-xs font-semibold tracking-[0.25em] text-cyan-200/70">COMPOSE</div>' +
-                        '<div class="mt-1 text-2xl font-black text-white">ط¥ط±ط³ط§ظ„ ط¨ط±ظٹط¯ ط¬ط¯ظٹط¯</div>' +
+                        '<div class="mt-1 text-2xl font-black text-white">إرسال بريد جديد</div>' +
                     '</div>' +
-                    '<div class="w-full rounded-[22px] border border-emerald-300/20 bg-gradient-to-l from-emerald-400/15 to-cyan-400/10 px-4 py-3 text-xs font-bold leading-7 text-emerald-100 sm:w-auto sm:text-sm">ط³ظٹط¸ظ‡ط± ظ‡ط°ط§ ط§ظ„ط¨ط±ظٹط¯ ظ„ظ„ط¹ط¶ظˆ ظپظˆط± ط¯ط®ظˆظ„ظ‡ ط£ظˆ ط§طھطµط§ظ„ظ‡ ط¨ط§ظ„ظ…ظˆظ‚ط¹</div>' +
+                    '<div class="w-full rounded-[22px] border border-emerald-300/20 bg-gradient-to-l from-emerald-400/15 to-cyan-400/10 px-4 py-3 text-xs font-bold leading-7 text-emerald-100 sm:w-auto sm:text-sm">سيظهر هذا البريد للعضو فور دخوله أو اتصاله بالموقع</div>' +
                 '</div>' +
                 (target ? (
                     '<div class="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-[24px] border border-cyan-300/25 bg-gradient-to-l from-cyan-400/12 to-emerald-300/8 px-4 py-4">' +
                         '<div class="flex items-center gap-3">' +
                             '<img src="' + escapeHtml(target.pic || "pic.png") + '" class="h-12 w-12 rounded-[18px] border border-cyan-200/20 object-cover sm:h-14 sm:w-14 sm:rounded-2xl" alt="">' +
                             '<div>' +
-                                '<div class="text-sm font-black text-white">' + escapeHtml(target.topic || target.username || "ط¹ط¶ظˆ") + '</div>' +
+                                '<div class="text-sm font-black text-white">' + escapeHtml(target.topic || target.username || "عضو") + '</div>' +
                                 '<div class="mt-1 text-xs text-cyan-100/80">@' + escapeHtml(target.username || "") + '</div>' +
                             '</div>' +
                         '</div>' +
-                        '<button type="button" data-mail-clear-target="1" class="rounded-full border border-white/10 bg-white/5 px-4 py-2 text-xs font-black text-slate-200 transition hover:border-rose-300/40 hover:bg-rose-500/10">طھط؛ظٹظٹط± ط§ظ„ط¹ط¶ظˆ</button>' +
+                        '<button type="button" data-mail-clear-target="1" class="rounded-full border border-white/10 bg-white/5 px-4 py-2 text-xs font-black text-slate-200 transition hover:border-rose-300/40 hover:bg-rose-500/10">تغيير العضو</button>' +
                     '</div>'
                 ) : (
-                    '<div class="mb-4 rounded-[24px] border border-dashed border-white/10 bg-slate-950/45 px-4 py-6 text-center text-sm font-bold text-slate-400">ط§ط®طھط± ط§ظ„ط¹ط¶ظˆ ط£ظˆظ„ط§ظ‹ ظ…ظ† ظ†طھط§ط¦ط¬ ط§ظ„ط¨ط­ط« ط¹ظ„ظ‰ ط§ظ„ظٹظ…ظٹظ†</div>'
+                    '<div class="mb-4 rounded-[24px] border border-dashed border-white/10 bg-slate-950/45 px-4 py-6 text-center text-sm font-bold text-slate-400">اختر العضو أولاً من نتائج البحث على اليمين</div>'
                 )) +
                 '<div class="rounded-[28px] border border-white/10 bg-slate-950/50 p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.03)]">' +
-                    '<div class="mb-3 text-sm font-black text-white">ظ†طµ ط§ظ„ط±ط³ط§ظ„ط©</div>' +
-                    '<textarea id="mailComposeBody" class="min-h-[180px] w-full resize-none rounded-[24px] border border-white/10 bg-slate-900/75 px-4 py-4 text-sm leading-8 text-white outline-none placeholder:text-slate-500 focus:border-cyan-300/40 sm:min-h-[220px]" placeholder="ط§ظƒطھط¨ ط§ظ„ط¨ط±ظٹط¯ ظ‡ظ†ط§...">' + escapeHtml(mailState.composeBody) + '</textarea>' +
+                    '<div class="mb-3 text-sm font-black text-white">نص الرسالة</div>' +
+                    '<textarea id="mailComposeBody" class="min-h-[180px] w-full resize-none rounded-[24px] border border-white/10 bg-slate-900/75 px-4 py-4 text-sm leading-8 text-white outline-none placeholder:text-slate-500 focus:border-cyan-300/40 sm:min-h-[220px]" placeholder="اكتب البريد هنا...">' + escapeHtml(mailState.composeBody) + '</textarea>' +
                     '<div class="mt-4 flex flex-wrap items-center justify-between gap-3">' +
-                        '<div class="text-xs font-semibold text-slate-400">ظٹطھظ… ط­ظپط¸ ط§ظ„ط¨ط±ظٹط¯ ظ…ط¹ ط­ط§ظ„ط© ط§ظ„ظ‚ط±ط§ط،ط©طŒ ظˆط³ظٹط¸ظ‡ط± ظ„ظƒ ظ„ط§ط­ظ‚ط§ظ‹ ظ‡ظ„ طھظ…طھ ظ‚ط±ط§ط،طھظ‡ ط£ظ… ظ„ط§.</div>' +
-                        '<button type="button" data-mail-send="1" class="w-full rounded-[20px] bg-gradient-to-l from-cyan-400 via-sky-400 to-emerald-300 px-6 py-3 text-sm font-black text-slate-950 shadow-[0_14px_30px_rgba(34,211,238,0.28)] transition hover:scale-[1.01] sm:w-auto">ط¥ط±ط³ط§ظ„ ط§ظ„ط¨ط±ظٹط¯</button>' +
+                        '<div class="text-xs font-semibold text-slate-400">يتم حفظ البريد مع حالة القراءة، وسيظهر لك لاحقاً هل تمت قراءته أم لا.</div>' +
+                        '<button type="button" data-mail-send="1" class="w-full rounded-[20px] bg-gradient-to-l from-cyan-400 via-sky-400 to-emerald-300 px-6 py-3 text-sm font-black text-slate-950 shadow-[0_14px_30px_rgba(34,211,238,0.28)] transition hover:scale-[1.01] sm:w-auto">إرسال البريد</button>' +
                     '</div>' +
                 '</div>' +
             '</div>' +
@@ -398,12 +398,12 @@ function renderComposePanel() {
 
 function renderFolderList(kind, list, selectedId) {
     if (!list.length) {
-        return '<div class="rounded-[24px] border border-dashed border-white/10 bg-slate-950/45 px-4 py-10 text-center text-sm font-bold text-slate-400">ظ„ط§ طھظˆط¬ط¯ ط±ط³ط§ط¦ظ„ ظپظٹ ظ‡ط°ط§ ط§ظ„ظ‚ط³ظ… ط­طھظ‰ ط§ظ„ط¢ظ†</div>';
+        return '<div class="rounded-[24px] border border-dashed border-white/10 bg-slate-950/45 px-4 py-10 text-center text-sm font-bold text-slate-400">لا توجد رسائل في هذا القسم حتى الآن</div>';
     }
     var rowsHtml = "";
     for (var i = 0; i < list.length; i += 1) {
         var row = list[i] || {};
-        var peerName = kind === "sent" ? (row.to_topic || row.to_username || "ط¹ط¶ظˆ") : (row.from_topic || row.from_username || "ط¹ط¶ظˆ");
+        var peerName = kind === "sent" ? (row.to_topic || row.to_username || "عضو") : (row.from_topic || row.from_username || "عضو");
         var peerPic = kind === "sent" ? (row.to_pic || "pic.png") : (row.from_pic || "pic.png");
         var active = (parseInt(selectedId, 10) || 0) === (parseInt(row.id, 10) || 0);
         var unreadTone = !row.is_read && kind === "inbox";
@@ -418,7 +418,7 @@ function renderFolderList(kind, list, selectedId) {
                     '</span>' +
                     '<span class="mt-2 block line-clamp-2 text-xs leading-6 ' + (unreadTone ? 'text-amber-100' : 'text-slate-300') + '">' + escapeHtml(String(row.body || "").slice(0, 120)) + '</span>' +
                     '<span class="mt-3 inline-flex rounded-full px-2.5 py-1 text-[11px] font-black ' + (kind === "sent" ? (row.is_read ? 'bg-emerald-300/15 text-emerald-200' : 'bg-slate-200/10 text-slate-300') : (row.is_read ? 'bg-slate-200/10 text-slate-300' : 'bg-amber-300/20 text-amber-100')) + '">' +
-                        (kind === "sent" ? (row.is_read ? "طھظ…طھ ط§ظ„ظ‚ط±ط§ط،ط©" : "ط¨ط§ظ†طھط¸ط§ط± ط§ظ„ظ‚ط±ط§ط،ط©") : (row.is_read ? "ظ…ظ‚ط±ظˆط،ط©" : "ط¬ط¯ظٹط¯ط©")) +
+                        (kind === "sent" ? (row.is_read ? "تمت القراءة" : "بانتظار القراءة") : (row.is_read ? "مقروءة" : "جديدة")) +
                     '</span>' +
                 '</span>' +
             '</button>';
@@ -428,13 +428,13 @@ function renderFolderList(kind, list, selectedId) {
 
 function renderFolderPreview(kind, row) {
     if (!row) {
-        return '<div class="flex min-h-[300px] items-center justify-center rounded-[28px] border border-dashed border-white/10 bg-slate-950/40 px-6 text-center text-sm font-bold leading-7 text-slate-400 sm:min-h-[420px]">ط§ط®طھط± ط±ط³ط§ظ„ط© ظ…ظ† ط§ظ„ظ‚ط§ط¦ظ…ط© ظ„ط¹ط±ط¶ ظ…ط­طھظˆط§ظ‡ط§ ظ‡ظ†ط§</div>';
+        return '<div class="flex min-h-[300px] items-center justify-center rounded-[28px] border border-dashed border-white/10 bg-slate-950/40 px-6 text-center text-sm font-bold leading-7 text-slate-400 sm:min-h-[420px]">اختر رسالة من القائمة لعرض محتواها هنا</div>';
     }
-    var peerName = kind === "sent" ? (row.to_topic || row.to_username || "ط¹ط¶ظˆ") : (row.from_topic || row.from_username || "ط¹ط¶ظˆ");
+    var peerName = kind === "sent" ? (row.to_topic || row.to_username || "عضو") : (row.from_topic || row.from_username || "عضو");
     var peerPic = kind === "sent" ? (row.to_pic || "pic.png") : (row.from_pic || "pic.png");
-    var statusText = kind === "sent" ? (row.is_read ? "طھظ…طھ ط§ظ„ظ‚ط±ط§ط،ط©" : "ط¨ط§ظ†طھط¸ط§ط± ط§ظ„ظ‚ط±ط§ط،ط©") : (row.is_read ? "ظ…ظ‚ط±ظˆط،ط©" : "ط¬ط¯ظٹط¯ط©");
+    var statusText = kind === "sent" ? (row.is_read ? "تمت القراءة" : "بانتظار القراءة") : (row.is_read ? "مقروءة" : "جديدة");
     var statusClass = kind === "sent" ? (row.is_read ? 'bg-emerald-300/15 text-emerald-200 border-emerald-300/20' : 'bg-slate-200/10 text-slate-300 border-white/10') : (row.is_read ? 'bg-slate-200/10 text-slate-300 border-white/10' : 'bg-amber-300/20 text-amber-100 border-amber-300/20');
-    var extraTime = row.read_at ? ('<div class="text-xs text-slate-400">ظˆظ‚طھ ط§ظ„ظ‚ط±ط§ط،ط©: ' + escapeHtml(formatMailTime(row.read_at)) + '</div>') : "";
+    var extraTime = row.read_at ? ('<div class="text-xs text-slate-400">وقت القراءة: ' + escapeHtml(formatMailTime(row.read_at)) + '</div>') : "";
     return '' +
         '<div class="rounded-[30px] border border-white/10 bg-white/[0.045] p-4 shadow-[0_20px_50px_rgba(15,23,42,0.12)] shadow-[inset_0_1px_0_rgba(255,255,255,0.03)] sm:p-5">' +
             '<div class="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-4">' +
@@ -450,7 +450,7 @@ function renderFolderPreview(kind, row) {
             '</div>' +
             '<div class="mt-5 rounded-[28px] border border-white/10 bg-slate-950/50 p-4 text-sm leading-8 text-slate-100 sm:p-5">' + nl2brSafe(row.body || "") + '</div>' +
             '<div class="mt-4 flex flex-wrap items-center justify-between gap-3">' +
-                '<div class="text-xs text-slate-400">ط±ظ‚ظ… ط§ظ„ط¨ط±ظٹط¯: #' + (parseInt(row.id, 10) || 0) + '</div>' +
+                '<div class="text-xs text-slate-400">رقم البريد: #' + (parseInt(row.id, 10) || 0) + '</div>' +
                 extraTime +
             '</div>' +
         '</div>';
@@ -473,9 +473,9 @@ function renderFolderPanel(kind) {
                 '<div class="mb-4 flex items-center justify-between">' +
                     '<div>' +
                         '<div class="text-xs font-semibold tracking-[0.25em] text-cyan-200/70">' + (kind === "sent" ? "SENT" : "INBOX") + '</div>' +
-                        '<div class="mt-1 text-xl font-black text-white">' + (kind === "sent" ? "ط§ظ„ط¨ط±ظٹط¯ ط§ظ„ظ…ط±ط³ظ„" : "طµظ†ط¯ظˆظ‚ ط§ظ„ظˆط§ط±ط¯") + '</div>' +
+                        '<div class="mt-1 text-xl font-black text-white">' + (kind === "sent" ? "البريد المرسل" : "صندوق الوارد") + '</div>' +
                     '</div>' +
-                    '<div class="rounded-full bg-white/5 px-3 py-1 text-xs font-black text-slate-300">' + list.length + ' ط±ط³ط§ظ„ط©</div>' +
+                    '<div class="rounded-full bg-white/5 px-3 py-1 text-xs font-black text-slate-300">' + list.length + ' رسالة</div>' +
                 '</div>' +
                 '<div class="max-h-[520px] overflow-auto pr-1">' + renderFolderList(kind, list, selectedId) + '</div>' +
             '</div>' +
@@ -503,12 +503,12 @@ function renderMailBody() {
                 '<div class="mb-6 rounded-[24px] border border-cyan-300/20 bg-gradient-to-l from-cyan-400/12 to-emerald-300/10 px-4 py-4">' +
                     '<div class="text-xs font-semibold tracking-[0.25em] text-cyan-200/75">MAIL STATUS</div>' +
                     '<div class="mt-2 text-2xl font-black text-white sm:text-3xl">' + (mailState.unreadCount > 99 ? "99+" : mailState.unreadCount) + '</div>' +
-                    '<div class="mt-2 text-xs font-semibold text-slate-300">ط¹ط¯ط¯ ط§ظ„ط±ط³ط§ط¦ظ„ ط؛ظٹط± ط§ظ„ظ…ظ‚ط±ظˆط،ط©</div>' +
+                    '<div class="mt-2 text-xs font-semibold text-slate-300">عدد الرسائل غير المقروءة</div>' +
                 '</div>' +
                 '<div class="space-y-3">' +
-                    renderSidebarButton("compose", "ط¥ظ†ط´ط§ط، ط¨ط±ظٹط¯", "fa-pencil-square-o", 0) +
-                    renderSidebarButton("inbox", "ط§ظ„ظˆط§ط±ط¯", "fa-inbox", inboxUnread) +
-                    renderSidebarButton("sent", "ط§ظ„ظ…ط±ط³ظ„", "fa-paper-plane-o", 0) +
+                    renderSidebarButton("compose", "إنشاء بريد", "fa-pencil-square-o", 0) +
+                    renderSidebarButton("inbox", "الوارد", "fa-inbox", inboxUnread) +
+                    renderSidebarButton("sent", "المرسل", "fa-paper-plane-o", 0) +
                 '</div>' +
             '</div>' +
             '<div>' + content + '</div>' +
@@ -520,11 +520,11 @@ function renderMailBody() {
 
 function submitMailCompose() {
     if (!mailState.selectedTarget || !mailState.selectedTarget.uid) {
-        notifyMail("ط§ط®طھط± ط§ظ„ط¹ط¶ظˆ ط£ظˆظ„ط§ظ‹", "warning");
+        notifyMail("اختر العضو أولاً", "warning");
         return;
     }
     if (!String(mailState.composeBody || "").trim()) {
-        notifyMail("ط§ظƒطھط¨ ظ†طµ ط§ظ„ط¨ط±ظٹط¯ ظ‚ط¨ظ„ ط§ظ„ط¥ط±ط³ط§ظ„", "warning");
+        notifyMail("اكتب نص البريد قبل الإرسال", "warning");
         return;
     }
     send("mail_send", {
@@ -576,7 +576,7 @@ window.__handleInternalMailCommand = function (cmd, data) {
                 if (!mailState.selectedInboxId) {
                     mailState.selectedInboxId = parseInt(data.row.id, 10) || 0;
                 }
-                notifyMail("ظˆطµظ„طھظƒ ط±ط³ط§ظ„ط© ط¨ط±ظٹط¯ ط¬ط¯ظٹط¯ط©", "success");
+                notifyMail("وصلتك رسالة بريد جديدة", "success");
                 renderMailBody();
             }
             break;
@@ -589,7 +589,7 @@ window.__handleInternalMailCommand = function (cmd, data) {
                 mailState.selectedTarget = null;
                 mailState.activeTab = "sent";
                 mailState.selectedSentId = parseInt(data.row.id, 10) || 0;
-                notifyMail("طھظ… ط¥ط±ط³ط§ظ„ ط§ظ„ط¨ط±ظٹط¯ ط¨ظ†ط¬ط§ط­", "success");
+                notifyMail("تم إرسال البريد بنجاح", "success");
                 renderMailBody();
             }
             break;
@@ -602,12 +602,12 @@ window.__handleInternalMailCommand = function (cmd, data) {
         case "mail_read_receipt":
             if (data && data.row) {
                 mailState.sent = upsertMailRow(mailState.sent, data.row);
-                notifyMail("طھظ…طھ ظ‚ط±ط§ط،ط© ط£ط­ط¯ ط±ط³ط§ط¦ظ„ظƒ ط§ظ„ط¨ط±ظٹط¯ظٹط©", "info");
+                notifyMail("تمت قراءة أحد رسائلك البريدية", "info");
                 renderMailBody();
             }
             break;
         case "mail_error":
-            notifyMail((data && data.message) || "طھط¹ط°ط± طھظ†ظپظٹط° ط§ظ„ط¹ظ…ظ„ظٹط©", "warning");
+            notifyMail((data && data.message) || "تعذر تنفيذ العملية", "warning");
             break;
     }
 };
