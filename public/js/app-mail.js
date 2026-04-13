@@ -121,7 +121,7 @@ function ensureMailRoot() {
         '<div id="internalMailRoot" class="hidden fixed inset-0 z-[4000] overflow-y-auto overscroll-contain [-webkit-overflow-scrolling:touch]" dir="rtl">' +
             '<div class="absolute inset-0 bg-slate-950/70 backdrop-blur-sm"></div>' +
             '<div class="relative z-10 flex min-h-full items-start justify-center p-2 sm:items-center sm:p-6">' +
-                '<div class="my-4 w-full max-w-6xl overflow-hidden rounded-[24px] border border-white/15 bg-gradient-to-br from-slate-950 via-slate-900 to-cyan-950 text-slate-100 shadow-[0_30px_120px_rgba(8,47,73,0.55)] sm:my-0 sm:rounded-[28px]">' +
+                '<div class="my-4 flex max-h-[calc(100vh-1rem)] w-full max-w-6xl flex-col overflow-hidden rounded-[24px] border border-white/15 bg-gradient-to-br from-slate-950 via-slate-900 to-cyan-950 text-slate-100 shadow-[0_30px_120px_rgba(8,47,73,0.55)] sm:my-0 sm:max-h-[88vh] sm:rounded-[28px]">' +
                     '<div class="sticky top-0 z-20 flex items-center justify-between border-b border-white/10 bg-slate-950/90 px-4 py-4 backdrop-blur sm:px-6">' +
                         '<div>' +
                             '<div class="text-xs font-semibold tracking-[0.3em] text-cyan-300/80">INTERNAL MAIL</div>' +
@@ -132,7 +132,7 @@ function ensureMailRoot() {
                             '<button type="button" data-mail-action="close" class="flex h-11 w-11 items-center justify-center rounded-full border border-white/10 bg-rose-500/10 text-rose-100 transition hover:border-rose-300/40 hover:bg-rose-500/20"><i class="fa fa-times"></i></button>' +
                         '</div>' +
                     '</div>' +
-                    '<div id="internalMailBody" class="max-h-[calc(100vh-2rem)] overflow-y-auto overscroll-contain bg-[radial-gradient(circle_at_top_right,rgba(34,211,238,0.18),transparent_30%),radial-gradient(circle_at_bottom_left,rgba(14,165,233,0.12),transparent_25%)] sm:max-h-[88vh] [-webkit-overflow-scrolling:touch]"></div>' +
+                    '<div id="internalMailBody" class="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-[radial-gradient(circle_at_top_right,rgba(34,211,238,0.18),transparent_30%),radial-gradient(circle_at_bottom_left,rgba(14,165,233,0.12),transparent_25%)] [-webkit-overflow-scrolling:touch]"></div>' +
                 '</div>' +
             '</div>' +
         '</div>'
