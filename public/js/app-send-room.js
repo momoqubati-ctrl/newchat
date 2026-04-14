@@ -1335,6 +1335,23 @@ function toggleRoomComposerMenu() {
     return false;
 }
 
+function ensureRoomComposerCarromShortcut() {
+    var menu = $(".room-composer-menu");
+    if (!menu.length) {
+        return;
+    }
+    var panel = menu.find(".room-composer-menu__panel");
+    if (!panel.length || panel.find(".room-composer-menu__item--carrom").length) {
+        return;
+    }
+    panel.append(
+        '<button type="button" onclick="closeRoomComposerMenu(); openCarromModal(); return false;" class="room-composer-menu__item room-composer-menu__item--carrom">' +
+            '<span>لعبة الكيرم</span>' +
+            '<i class="fa fa-circle-o"></i>' +
+        '</button>'
+    );
+}
+
 function getRoomUploadProgressRoot() {
     return $("#roomUploadProgress");
 }
@@ -1710,6 +1727,7 @@ window.cancelRoomVoiceRecorder = cancelRoomVoiceRecorder;
 window.finishRoomVoiceRecorderAndSend = finishRoomVoiceRecorderAndSend;
 window.__appSendRoomReady = true;
 $(function () {
+    ensureRoomComposerCarromShortcut();
     if (!window.__roomMessageTraceEnabled) {
         $("#room-latency-panel").remove();
     } else {

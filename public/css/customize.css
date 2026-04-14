@@ -3475,14 +3475,18 @@ a#remove::before,
 }
 
 #room > .tablebox.footer .room-footer-action-btn {
-    width: 44px;
-    height: 44px;
+    width: 38px;
+    height: 38px;
     border: 0 !important;
-    border-radius: 16px !important;
+    border-radius: 14px !important;
     color: #ffffff !important;
     background: var(--bg-primary, #40404f) !important;
     box-shadow: 0 14px 28px rgba(15, 23, 42, 0.12);
     transition: transform .18s ease, box-shadow .18s ease, filter .18s ease;
+}
+
+#room > .tablebox.footer .room-footer-action-btn .fa {
+    font-size: 18px !important;
 }
 
 #room > .tablebox.footer .room-footer-action-btn:hover,
@@ -3504,6 +3508,7 @@ a#remove::before,
 #room > .tablebox.footer #carrom-btn {
     background: var(--bg-primary, #40404f) !important;
     border-color: transparent !important;
+    display: none !important;
 }
 
 #room > .tablebox.footer .room-composer-menu__panel {
@@ -3511,6 +3516,10 @@ a#remove::before,
     border: 1px solid rgba(226, 232, 240, 0.95);
     border-radius: 18px;
     box-shadow: 0 24px 48px rgba(15, 23, 42, 0.18);
+}
+
+#room > .tablebox.footer .room-composer-menu__item--carrom i {
+    color: var(--bg-primary, #40404f);
 }
 
 #room > #d0 {
@@ -3610,9 +3619,9 @@ a#remove::before,
     }
 
     #room > .tablebox.footer .room-footer-action-btn {
-        width: 40px;
-        height: 40px;
-        border-radius: 14px !important;
+        width: 36px;
+        height: 36px;
+        border-radius: 12px !important;
     }
 
     #room > .tablebox.footer .room-footer-input,
