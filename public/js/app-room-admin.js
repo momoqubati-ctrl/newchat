@@ -85,6 +85,104 @@ function parseRoomOwnerMetaForForm(value) {
     }
     return null;
 }
+function normalizeRoomAdminOwnerId(value) {
+    return String(value || "").trim().replace(/^#+/, "").toLowerCase();
+}
+function getRoomAdminMemberLabel(roomId, rawOwnerId) {
+    var norm = normalizeRoomAdminOwnerId(rawOwnerId);
+    if (!norm) {
+        return "غير محدد";
+    }
+    if (norm === "system" || norm === "1") {
+        return "system";
+    }
+    var members = [];
+    if (roomId) {
+        members = members.concat(rusers(roomId) || []);
+    }
+    if (typeof users !== "undefined" && $.isArray(users)) {
+        members = members.concat(users);
+    }
+    for (var i = 0; i < members.length; i++) {
+        var member = members[i] || {};
+        var idreg = normalizeRoomAdminOwnerId(member.idreg || "");
+        var lid = normalizeRoomAdminOwnerId(member.lid || "");
+        var uid = normalizeRoomAdminOwnerId(member.uid || member.id || "");
+        if (norm !== idreg && norm !== lid && norm !== uid) {
+            continue;
+        }
+        return String(member.topic || member.username || member.name || ("#" + norm)).trim();
+    }
+    return String(rawOwnerId || ("#" + norm)).trim();
+}
+function getRoomAdminBadgeNameById(badgeId) {
+    var target = String(badgeId || "").trim();
+    if (!target) {
+        return "";
+    }
+    var list = $.isArray(roomBadgesCatalog) ? roomBadgesCatalog : [];
+    for (var i = 0; i < list.length; i++) {
+        var item = list[i] || {};
+        if (String(item.id || "").trim() === target) {
+            return String(item.name || target).trim();
+        }
+    }
+    return target;
+}
+function renderRoomAdminAssignments(ht, room) {
+    if (!ht || !ht.length) {
+        return;
+    }
+    var host = ht.find("#ops");
+    if (!host.length) {
+        return;
+    }
+    host.empty();
+    var roomObj = room || null;
+    var roomId = roomObj && roomObj.id ? roomObj.id : "";
+    var ownerMeta = parseRoomOwnerMetaForForm(roomObj && roomObj.room_owner_meta) || {};
+    var items = [];
+    var ownerId = ownerMeta.ownerId || roomObj && roomObj.owner || "";
+    var ownerBadgeName = getRoomAdminBadgeNameById(ownerMeta.badge_id) || "مالك الغرفة";
+    if (ownerId) {
+        items.push({
+            role: ownerBadgeName || "مالك الغرفة",
+            member: getRoomAdminMemberLabel(roomId, ownerId),
+            tone: "from-amber-50 to-orange-50 border-amber-200 text-amber-800"
+        });
+    }
+    var assignments = $.isArray(ownerMeta.assignments) ? ownerMeta.assignments : [];
+    for (var i = 0; i < assignments.length; i++) {
+        var row = assignments[i] || {};
+        var roleName = "";
+        if (row.badge && row.badge.name) {
+            roleName = String(row.badge.name || "").trim();
+        }
+        if (!roleName) {
+            roleName = getRoomAdminBadgeNameById(row.badge_id);
+        }
+        if (!roleName) {
+            roleName = "دور محفوظ";
+        }
+        items.push({
+            role: roleName,
+            member: getRoomAdminMemberLabel(roomId, row.userId || row.ownerId || ""),
+            tone: "from-indigo-50 to-sky-50 border-indigo-200 text-indigo-800"
+        });
+    }
+    if (!items.length) {
+        host.append('<div class="rounded-2xl border border-dashed border-slate-300 bg-slate-50 px-4 py-4 text-sm font-bold text-slate-500">لا توجد أدوار محفوظة حاليًا لهذه الغرفة.</div>');
+        return;
+    }
+    $.each(items, function (_, item) {
+        host.append(
+            $('<div class="mb-2 last:mb-0 rounded-2xl border bg-gradient-to-l px-4 py-3"></div>')
+                .addClass(item.tone)
+                .append('<div class="text-sm font-black">' + escapeHtml(item.role) + '</div>')
+                .append('<div class="mt-1 text-xs font-bold text-slate-600">العضو: <span class="font-extrabold text-slate-800">' + escapeHtml(item.member) + '</span></div>')
+        );
+    });
+}
 function getOwnerBadgeIdFromForm(ht) {
     return (ht.find(".rbadgeid").val() || "").trim();
 }
@@ -176,7 +274,7 @@ function ensureRoomAdminModalLayout() {
         '          <div class="grid grid-cols-1 gap-4 lg:grid-cols-[1.3fr_.9fr]">',
         '            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">',
         '              <label class="block"><span class="mb-2 block text-sm font-extrabold text-slate-700">اسم الغرفة</span><input class="rtopic block h-12 w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 text-sm font-bold text-slate-800 placeholder-slate-400 outline-none transition focus:border-indigo-400 focus:bg-white focus:ring-4 focus:ring-indigo-100" type="text" placeholder="عنوان الغرفة" /></label>',
-        '              <label class="block"><span class="mb-2 block text-sm font-extrabold text-slate-700">اختيار العضو</span><select class="rowneruser block h-12 w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 text-sm font-bold text-slate-800 outline-none transition focus:border-indigo-400 focus:bg-white focus:ring-4 focus:ring-indigo-100"><option value="system">system</option></select></label>',
+        '              <div class="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3"><div class="mb-1 text-sm font-extrabold text-slate-700">نوع الغرفة</div><div class="room-admin-type text-sm font-black text-slate-800">غرفة عامة</div></div>',
         '              <label class="block sm:col-span-2"><span class="mb-2 block text-sm font-extrabold text-slate-700">وصف الغرفة</span><input class="rabout block h-12 w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 text-sm font-bold text-slate-800 placeholder-slate-400 outline-none transition focus:border-indigo-400 focus:bg-white focus:ring-4 focus:ring-indigo-100" type="text" placeholder="الوصف المختصر للغرفة" /></label>',
         '              <label class="block"><span class="mb-2 block text-sm font-extrabold text-slate-700">حجم الغرفة</span><input class="rmax block h-12 w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 text-sm font-bold text-slate-800 placeholder-slate-400 outline-none transition focus:border-indigo-400 focus:bg-white focus:ring-4 focus:ring-indigo-100" type="number" placeholder="من 2 إلى 40" min="2" max="40" /></label>',
         '              <label class="block"><span class="mb-2 block text-sm font-extrabold text-slate-700">عدد الإيكات المسموح بها للدخول</span><input class="rlike block h-12 w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 text-sm font-bold text-slate-800 placeholder-slate-400 outline-none transition focus:border-indigo-400 focus:bg-white focus:ring-4 focus:ring-indigo-100" type="number" placeholder="عدد ليكات الدخول" min="0" max="1000000000000" /></label>',
@@ -232,6 +330,7 @@ function ensureRoomAdminModalLayout() {
         '              <div class="mb-4 flex items-center justify-between gap-3"><div><div class="text-sm font-black text-slate-900">قسم الرسائل والتنبيهات</div><div class="mt-1 text-xs font-medium text-slate-500">حقول موحدة للرسائل والشارة ونمط الإرسال.</div></div><span class="inline-flex items-center rounded-full bg-sky-50 px-3 py-1 text-xs font-extrabold text-sky-700">رسائل الغرفة</span></div>',
         '              <div class="space-y-4">',
         '                <label class="block"><span class="mb-2 block text-sm font-extrabold text-slate-700">رسالة الترحيب والتشغيل</span><input class="rwelcome block h-12 w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 text-sm font-bold text-slate-800 placeholder-slate-400 outline-none transition focus:border-indigo-400 focus:bg-white focus:ring-4 focus:ring-indigo-100" type="text" placeholder="رسالة الترحيب" /></label>',
+        '                <label class="block"><span class="mb-2 block text-sm font-extrabold text-slate-700">اختيار العضو</span><select class="rowneruser block h-12 w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 text-sm font-bold text-slate-800 outline-none transition focus:border-indigo-400 focus:bg-white focus:ring-4 focus:ring-indigo-100"><option value="system">system</option></select></label>',
         '                <label class="block"><span class="mb-2 block text-sm font-extrabold text-slate-700">الدور في الغرفة</span><select class="rbadgeid block h-12 w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 text-sm font-bold text-slate-800 outline-none transition focus:border-indigo-400 focus:bg-white focus:ring-4 focus:ring-indigo-100"><option value="">بدون شارة</option></select></label>',
         '                <label class="block"><span class="mb-2 block text-sm font-extrabold text-slate-700">الإرسال المحلي السريع</span><select class="rmessage-mode block h-12 w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 text-sm font-bold text-slate-800 outline-none transition focus:border-indigo-400 focus:bg-white focus:ring-4 focus:ring-indigo-100"><option value="real">إرسال حقيقي من السيرفر</option><option value="local">إرسال محلي سريع ثم تأكيد</option></select></label>',
         '              </div>',
@@ -455,6 +554,7 @@ function mkr() {
     loadRoomBadgesCatalog(function () {
         populateRoomBadgeSelect(ht, "");
         syncRoomAdminSummary(ht, null, "create");
+        renderRoomAdminAssignments(ht, null);
     });
     ht.find(".rdel").prop("checked", false).parent().show();
     ht.find(".broadcast").prop("checked", false).parent().show();
@@ -464,6 +564,7 @@ function mkr() {
     });
     refreshMicLocksFormVisibility(ht);
     bindRoomAdminSummary(ht, null, "create");
+    renderRoomAdminAssignments(ht, null);
     ht.find(".rmake").show().off().click(function () {
         if (ht.find(".rtopic").val().trim().length <= 0) return alert("لا يمكن ترك اسم الغرفة فارغاً ");
         if (ht.find(".rabout").val().trim().length <= 0) return alert("لا يمكن ترك وصف الغرفة فارغاً ");
@@ -652,11 +753,13 @@ function redit(e) {
     loadRoomBadgesCatalog(function () {
         populateRoomBadgeSelect(ht, selectedBadgeId);
         syncRoomAdminSummary(ht, r, "edit");
+        renderRoomAdminAssignments(ht, r);
     });
     ht.find(".picroom").attr("onclick", "sendpicroom('" + r.id + "');");
     ht.find(".rmake").hide();
     ht.find(".rdel").parent().hide();
     bindRoomAdminSummary(ht, r, "edit");
+    renderRoomAdminAssignments(ht, r);
     send("ops", {});
 }
 window.__appRealRoomUsers = rusers;
