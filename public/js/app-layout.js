@@ -419,6 +419,8 @@ function syncLoginOnlineAvatarFrame(parts, user) {
     var shellEl = ensureLoginOnlineAvatarShell(parts);
     var hostEl = shellEl && shellEl.length ? shellEl : parts.theme.first();
     var frameEl = hostEl.children(".u-avatar-frame").first();
+    var frameSrc = String(getcover(user) || "").trim();
+    var hasCustomFrame = !!frameSrc && frameSrc !== "cover/undefined";
     var shouldShow = true;
     if (!shouldShow) {
         if (frameEl.length) {
@@ -439,10 +441,14 @@ function syncLoginOnlineAvatarFrame(parts, user) {
         height: "74px",
         "min-width": "74px",
         "min-height": "74px",
-        background: "none",
+        "background-image": hasCustomFrame ? 'url("' + frameSrc + '")' : "none",
+        "background-repeat": hasCustomFrame ? "no-repeat" : "",
+        "background-position": hasCustomFrame ? "center center" : "",
+        "background-size": hasCustomFrame ? "contain" : "",
         "pointer-events": "none",
         "z-index": "3"
     });
+    frameEl.toggleClass("has-custom-frame", hasCustomFrame);
 }
 var loginOnlineThemeMetricsCache = Object.create(null);
 var loginOnlineThemeMetricsPending = Object.create(null);

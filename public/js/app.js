@@ -7542,6 +7542,8 @@ function syncPresenceAvatarFrame(parts, user, usePlainCard) {
     var shellEl = ensurePresenceAvatarShell(parts, usePlainCard);
     var hostEl = shellEl && shellEl.length ? shellEl : themeEl;
     var frameEl = hostEl.children(".u-avatar-frame").first();
+    var frameSrc = String(getcover(user) || "").trim();
+    var hasCustomFrame = !!frameSrc && frameSrc !== "cover/undefined";
     var shouldShow = !!usePlainCard;
     if (!shouldShow) {
         if (frameEl.length) {
@@ -7562,10 +7564,14 @@ function syncPresenceAvatarFrame(parts, user, usePlainCard) {
         height: "74px",
         "min-width": "74px",
         "min-height": "74px",
-        background: "none",
+        "background-image": hasCustomFrame ? 'url("' + frameSrc + '")' : "none",
+        "background-repeat": hasCustomFrame ? "no-repeat" : "",
+        "background-position": hasCustomFrame ? "center center" : "",
+        "background-size": hasCustomFrame ? "contain" : "",
         "pointer-events": "none",
         "z-index": "3"
     });
+    frameEl.toggleClass("has-custom-frame", hasCustomFrame);
 }
 function ensurePresenceAvatarShell(parts, usePlainCard) {
     if (!parts || !parts.theme || !parts.theme.length || !parts.pic || !parts.pic.length) {
