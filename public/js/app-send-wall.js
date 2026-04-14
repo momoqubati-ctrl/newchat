@@ -1955,8 +1955,65 @@ sendSelectedWallYoutubeResult = function () {
 };
 window.__openWallYoutubeSearchDeferredLoader = openWallYoutubeSearchDialog;
 
-function pmsg1() {
-    var ht = $("#mnot");
+function ensureBroadcastModalLayout() {
+    var modal = $("#mnot");
+    if (!modal.length) {
+        return modal;
+    }
+    if (modal.attr("data-broadcast-redesign") === "1") {
+        return modal;
+    }
+    modal.attr({
+        dir: "rtl",
+        "data-broadcast-redesign": "1"
+    });
+    modal.html([
+        '<div class="modal-dialog" style="max-width: 560px; width: calc(100vw - 24px); margin: 24px auto;">',
+        '  <div class="modal-content overflow-hidden rounded-2xl border-0 bg-slate-50 shadow-2xl" style="border-radius:24px;">',
+        '    <div class="modal-header border-0 bg-gradient-to-l from-slate-900 via-indigo-900 to-violet-800 px-4 py-4 text-white sm:px-5">',
+        '      <div class="flex w-full items-start justify-between gap-4">',
+        '        <div class="flex items-center gap-3">',
+        '          <div class="flex h-12 w-12 items-center justify-center rounded-2xl bg-white/12 ring-1 ring-white/20 backdrop-blur"><i class="fa fa-bullhorn text-lg"></i></div>',
+        '          <div>',
+        '            <h3 class="modal-title m-0 text-lg font-black text-white">إرسال إعلان</h3>',
+        '            <p class="mt-1 mb-0 text-xs font-medium text-slate-200">نافذة حديثة وسريعة لإرسال إعلان عام أو خاص للسوابر.</p>',
+        '          </div>',
+        '        </div>',
+        '        <button type="button" class="broadcast-modal-close inline-flex h-11 w-11 items-center justify-center rounded-2xl border border-white/15 bg-white/10 text-white transition hover:bg-white/20 focus:outline-none focus:ring-2 focus:ring-white/40"><i class="fa fa-times"></i></button>',
+        '      </div>',
+        '    </div>',
+        '    <div class="modal-body bg-gradient-to-b from-slate-50 to-white px-4 py-4 sm:px-5">',
+        '      <div class="space-y-4">',
+        '        <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">',
+        '          <div class="mb-3 flex items-center justify-between gap-3">',
+        '            <div><div class="text-sm font-black text-slate-900">محتوى الإعلان</div><div class="mt-1 text-xs font-medium text-slate-500">اكتب الرسالة بشكل واضح ومختصر ثم اختر نوع الإرسال.</div></div>',
+        '            <span class="inline-flex items-center rounded-full bg-indigo-50 px-3 py-1 text-xs font-extrabold text-indigo-700">إعلان مباشر</span>',
+        '          </div>',
+        '          <textarea placeholder="اكتب رسالتك هنا" class="broadcast-message block min-h-[140px] w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-bold text-slate-800 placeholder-slate-400 outline-none transition focus:border-indigo-400 focus:bg-white focus:ring-4 focus:ring-indigo-100"></textarea>',
+        '          <div class="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">',
+        '            <label class="inline-flex items-center gap-3 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-extrabold text-slate-700">',
+        '              <input class="ispp h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" type="checkbox" value="" />',
+        '              <span>إعلان خاص للسوابر</span>',
+        '            </label>',
+        '            <div class="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-xs font-bold text-slate-500">سيتم إرسال الإعلان فورًا حسب نوعه المختار.</div>',
+        '          </div>',
+        '        </div>',
+        '      </div>',
+        '    </div>',
+        '    <div class="modal-footer flex flex-col-reverse gap-3 border-0 bg-white px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">',
+        '      <button type="button" class="broadcast-modal-close inline-flex h-12 items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-white px-5 text-sm font-black text-slate-700 transition hover:bg-slate-100 focus:outline-none focus:ring-4 focus:ring-slate-100"><i class="fa fa-times-circle-o"></i><span>إلغاء</span></button>',
+        '      <button type="button" class="rsave inline-flex h-12 items-center justify-center gap-2 rounded-2xl bg-gradient-to-l from-sky-600 to-indigo-600 px-5 text-sm font-black text-white shadow-lg shadow-sky-200 transition hover:from-sky-700 hover:to-indigo-700 focus:outline-none focus:ring-4 focus:ring-indigo-200"><i class="fa fa-send"></i><span>إرسال الإعلان</span></button>',
+        '    </div>',
+        '  </div>',
+        '</div>'
+    ].join(""));
+    modal.off("click.broadcastModal").on("click.broadcastModal", ".broadcast-modal-close", function () {
+        modal.modal("hide");
+    });
+    return modal;
+}
+function openBroadcastModal(sendCommand, sendPrivateCommand) {
+    var ht = ensureBroadcastModalLayout();
     ht.find(".rsave").show().off().click(function () {
         ht.modal("hide");
         var m = ht.find("textarea").val();
@@ -1968,11 +2025,11 @@ function pmsg1() {
             return;
         }
         if (ht.find(".ispp").is(":checked")) {
-            send("ppmsghide", {
+            send(sendPrivateCommand, {
                 msg: m
             });
         } else {
-            send("pmsghide", {
+            send(sendCommand, {
                 msg: m
             });
         }
@@ -1987,6 +2044,9 @@ function pmsg1() {
         ht.find(".ispp").attr("disabled", false).prop("checked", false);
     }
     ht.find("textarea").val("");
+}
+function pmsg1() {
+    openBroadcastModal("pmsghide", "ppmsghide");
 }
 
 function sendstor(wfile) {
@@ -2064,37 +2124,7 @@ function sendstor(wfile) {
 }
 
 function pmsg() {
-    var ht = $("#mnot");
-    ht.find(".rsave").show().off().click(function () {
-        ht.modal("hide");
-        var m = ht.find("textarea").val();
-        if (m == "" || m == null) {
-            return;
-        }
-        m = m.split("\n").join(" ");
-        if (m == "%0A" || m == "%0a" || m == "" || m == "\n") {
-            return;
-        }
-        if (ht.find(".ispp").is(":checked")) {
-            send("ppmsg", {
-                msg: m
-            });
-        } else {
-            send("pmsg", {
-                msg: m
-            });
-        }
-    });
-    ht.modal({
-        backdrop: "static",
-        title: "ffff"
-    });
-    if (power.publicmsg == 0) {
-        ht.find(".ispp").attr("disabled", true).prop("checked", false);
-    } else {
-        ht.find(".ispp").attr("disabled", false).prop("checked", false);
-    }
-    ht.find("textarea").val("");
+    openBroadcastModal("pmsg", "ppmsg");
 }
 
 window.removePendingWallLocalEcho = removePendingWallLocalEcho;
