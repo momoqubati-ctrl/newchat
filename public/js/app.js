@@ -7544,7 +7544,7 @@ function syncPresenceAvatarFrame(parts, user, usePlainCard) {
     var frameEl = hostEl.children(".u-avatar-frame").first();
     var frameSrc = String(getcover(user) || "").trim();
     var hasCustomFrame = !!frameSrc && frameSrc !== "cover/undefined";
-    var shouldShow = !!usePlainCard;
+    var shouldShow = !!usePlainCard && hasCustomFrame;
     if (!shouldShow) {
         if (frameEl.length) {
             frameEl.remove();
@@ -7571,7 +7571,6 @@ function syncPresenceAvatarFrame(parts, user, usePlainCard) {
         "pointer-events": "none",
         "z-index": "3"
     });
-    frameEl.toggleClass("has-custom-frame", hasCustomFrame);
 }
 function ensurePresenceAvatarShell(parts, usePlainCard) {
     if (!parts || !parts.theme || !parts.theme.length || !parts.pic || !parts.pic.length) {

@@ -10489,34 +10489,6 @@ body > div.center-block.bg.dad > div > div.break.fl > img {
         z-index: 3 !important;
     }
 
-    #users .theme.presence-plain-card .u-avatar-frame::before,
-    #users .theme.presence-plain-card .u-avatar-frame::after {
-        content: "" !important;
-        position: absolute !important;
-        inset: 0 !important;
-        border-radius: 999px !important;
-        pointer-events: none !important;
-    }
-
-    #users .theme.presence-plain-card .u-avatar-frame::before {
-        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 80'%3E%3Cg transform='rotate(-8 40 40)' fill='none' stroke='rgba(255,255,255,0.98)' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M14 25 A30 30 0 0 1 31 12'/%3E%3Cpath d='M47 11 A30 30 0 0 1 64 24'/%3E%3Cpath d='M68 38 A30 30 0 0 1 61 63'/%3E%3Cpath d='M45 69 A30 30 0 0 1 20 65'/%3E%3Cpath d='M12 54 A30 30 0 0 1 11 34'/%3E%3C/g%3E%3C/svg%3E") !important;
-        background-repeat: no-repeat !important;
-        background-position: center center !important;
-        background-size: 100% 100% !important;
-        opacity: 0.96 !important;
-    }
-
-    #users .theme.presence-plain-card .u-avatar-frame::after {
-        inset: 6px !important;
-        border: 2px solid rgba(255, 255, 255, 0.98) !important;
-        box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.25) !important;
-    }
-
-    #users .theme.presence-plain-card .u-avatar-frame.has-custom-frame::before,
-    #users .theme.presence-plain-card .u-avatar-frame.has-custom-frame::after {
-        display: none !important;
-    }
-
     #users .theme.presence-plain-card .u-verified-badge::before {
         content: "\f00c";
         font-family: FontAwesome !important;
@@ -10866,34 +10838,6 @@ body > div.center-block.bg.dad > div > div.break.fl > img {
         overflow: visible !important;
         pointer-events: none !important;
         z-index: 3 !important;
-    }
-
-    .lonline .theme.login-online-card .u-avatar-frame::before,
-    .lonline .theme.login-online-card .u-avatar-frame::after {
-        content: "" !important;
-        position: absolute !important;
-        inset: 0 !important;
-        border-radius: 999px !important;
-        pointer-events: none !important;
-    }
-
-    .lonline .theme.login-online-card .u-avatar-frame::before {
-        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 80'%3E%3Cg transform='rotate(-8 40 40)' fill='none' stroke='rgba(255,255,255,0.98)' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M14 25 A30 30 0 0 1 31 12'/%3E%3Cpath d='M47 11 A30 30 0 0 1 64 24'/%3E%3Cpath d='M68 38 A30 30 0 0 1 61 63'/%3E%3Cpath d='M45 69 A30 30 0 0 1 20 65'/%3E%3Cpath d='M12 54 A30 30 0 0 1 11 34'/%3E%3C/g%3E%3C/svg%3E") !important;
-        background-repeat: no-repeat !important;
-        background-position: center center !important;
-        background-size: 100% 100% !important;
-        opacity: 0.96 !important;
-    }
-
-    .lonline .theme.login-online-card .u-avatar-frame::after {
-        inset: 6px !important;
-        border: 2px solid rgba(255, 255, 255, 0.98) !important;
-        box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.25) !important;
-    }
-
-    .lonline .theme.login-online-card .u-avatar-frame.has-custom-frame::before,
-    .lonline .theme.login-online-card .u-avatar-frame.has-custom-frame::after {
-        display: none !important;
     }
 
     .lonline .theme.login-online-card .u-verified-badge::before {

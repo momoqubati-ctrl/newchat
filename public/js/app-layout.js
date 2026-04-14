@@ -421,7 +421,7 @@ function syncLoginOnlineAvatarFrame(parts, user) {
     var frameEl = hostEl.children(".u-avatar-frame").first();
     var frameSrc = String(getcover(user) || "").trim();
     var hasCustomFrame = !!frameSrc && frameSrc !== "cover/undefined";
-    var shouldShow = true;
+    var shouldShow = hasCustomFrame;
     if (!shouldShow) {
         if (frameEl.length) {
             frameEl.remove();
@@ -448,7 +448,6 @@ function syncLoginOnlineAvatarFrame(parts, user) {
         "pointer-events": "none",
         "z-index": "3"
     });
-    frameEl.toggleClass("has-custom-frame", hasCustomFrame);
 }
 var loginOnlineThemeMetricsCache = Object.create(null);
 var loginOnlineThemeMetricsPending = Object.create(null);
