@@ -123,12 +123,12 @@ function ensureRoomWelcomeHelp(ht) {
     if (existing.length) {
         existing.remove();
     }
-    var wrap = $('<div class="room-welcome-help" style="margin-top:8px;direction:rtl;text-align:right;font-size:12px;line-height:1.8;"></div>');
-    wrap.append('<div style="color:#1f4e79;font-weight:bold;margin-bottom:4px;">المتغيرات المدعومة: <span style="color:#444;font-weight:normal;">{user} {username} {room} {room_id} {rank} {type} {visits}</span></div>');
-    wrap.append('<div style="color:#666;margin-bottom:6px;">اضغط على أي قالب لإدخاله داخل رسالة الترحيب، ويمكنك تعديله بعد ذلك كما تريد.</div>');
-    var actions = $('<div style="display:flex;flex-wrap:wrap;gap:4px;"></div>');
+    var wrap = $('<div class="room-welcome-help mt-3 rounded-2xl border border-indigo-100 bg-indigo-50/70 p-3 text-right text-xs leading-7 text-slate-600"></div>');
+    wrap.append('<div class="mb-1 font-black text-indigo-900">المتغيرات المدعومة: <span class="font-bold text-slate-600">{user} {username} {room} {room_id} {rank} {type} {visits}</span></div>');
+    wrap.append('<div class="mb-2 font-medium text-slate-500">اضغط على أي قالب لإدخاله مباشرة داخل رسالة الترحيب، ثم عدله كما تريد.</div>');
+    var actions = $('<div class="flex flex-wrap gap-2"></div>');
     $.each(getRoomWelcomeTemplateExamples(), function (_, example) {
-        var btn = $('<button type="button" class="btn btn-xs btn-primary"></button>');
+        var btn = $('<button type="button" class="inline-flex items-center rounded-full border border-indigo-200 bg-white px-3 py-1.5 text-[11px] font-extrabold text-indigo-700 transition hover:border-indigo-300 hover:bg-indigo-100"></button>');
         btn.text(example.label);
         btn.on("click", function () {
             field.val(example.value).trigger("input");
@@ -138,6 +138,167 @@ function ensureRoomWelcomeHelp(ht) {
     });
     wrap.append(actions);
     field.after(wrap);
+}
+function ensureRoomAdminModalLayout() {
+    var modal = $("#mkr");
+    if (!modal.length) {
+        return modal;
+    }
+    if (modal.attr("data-room-admin-redesign") === "1") {
+        return modal;
+    }
+    modal.attr({
+        dir: "rtl",
+        "data-room-admin-redesign": "1"
+    }).addClass("room-admin-modal");
+    modal.html([
+        '<div class="modal-dialog modal-lg" style="max-width:960px;width:calc(100vw - 24px);margin:18px auto;">',
+        '  <div class="modal-content overflow-hidden rounded-2xl border-0 bg-slate-50 shadow-2xl" style="border-radius:24px;">',
+        '    <div class="modal-header border-0 bg-gradient-to-l from-slate-900 via-indigo-900 to-violet-800 px-4 py-4 text-white sm:px-6">',
+        '      <div class="flex w-full items-start justify-between gap-4">',
+        '        <div class="flex min-w-0 items-center gap-3">',
+        '          <div class="flex h-12 w-12 items-center justify-center rounded-2xl bg-white/12 ring-1 ring-white/20 backdrop-blur"><i class="fa fa-sliders text-lg"></i></div>',
+        '          <div class="min-w-0">',
+        '            <h3 class="modal-title m-0 text-lg font-black tracking-tight text-white sm:text-xl">إدارة الغرفة</h3>',
+        '            <p class="mt-1 mb-0 text-xs font-medium text-slate-200 sm:text-sm">واجهة حديثة ومنظمة لإعدادات الغرفة والصلاحيات والرسائل.</p>',
+        '          </div>',
+        '        </div>',
+        '        <button type="button" class="room-admin-close inline-flex h-11 w-11 items-center justify-center rounded-2xl border border-white/15 bg-white/10 text-white transition hover:bg-white/20 focus:outline-none focus:ring-2 focus:ring-white/40"><i class="fa fa-times"></i></button>',
+        '      </div>',
+        '    </div>',
+        '    <div class="modal-body max-h-[78vh] overflow-y-auto bg-gradient-to-b from-slate-50 to-white px-3 py-3 sm:px-5 sm:py-5">',
+        '      <div class="space-y-4 sm:space-y-5">',
+        '        <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">',
+        '          <div class="mb-4 flex items-center justify-between gap-3">',
+        '            <div><div class="text-sm font-black text-slate-900">بطاقة معلومات الغرفة</div><div class="mt-1 text-xs font-medium text-slate-500">تفاصيل مرتبة عن الهوية، المالك، والحالة العامة.</div></div>',
+        '            <span class="inline-flex items-center rounded-full bg-indigo-50 px-3 py-1 text-xs font-extrabold text-indigo-700">معلومات أساسية</span>',
+        '          </div>',
+        '          <div class="grid grid-cols-1 gap-4 lg:grid-cols-[1.3fr_.9fr]">',
+        '            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">',
+        '              <label class="block"><span class="mb-2 block text-sm font-extrabold text-slate-700">اسم الغرفة</span><input class="rtopic block h-12 w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 text-sm font-bold text-slate-800 placeholder-slate-400 outline-none transition focus:border-indigo-400 focus:bg-white focus:ring-4 focus:ring-indigo-100" type="text" placeholder="عنوان الغرفة" /></label>',
+        '              <label class="block"><span class="mb-2 block text-sm font-extrabold text-slate-700">صاحب الغرفة</span><select class="rowneruser block h-12 w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 text-sm font-bold text-slate-800 outline-none transition focus:border-indigo-400 focus:bg-white focus:ring-4 focus:ring-indigo-100"><option value="system">system</option></select></label>',
+        '              <label class="block sm:col-span-2"><span class="mb-2 block text-sm font-extrabold text-slate-700">وصف الغرفة</span><input class="rabout block h-12 w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 text-sm font-bold text-slate-800 placeholder-slate-400 outline-none transition focus:border-indigo-400 focus:bg-white focus:ring-4 focus:ring-indigo-100" type="text" placeholder="الوصف المختصر للغرفة" /></label>',
+        '              <label class="block"><span class="mb-2 block text-sm font-extrabold text-slate-700">حجم الغرفة</span><input class="rmax block h-12 w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 text-sm font-bold text-slate-800 placeholder-slate-400 outline-none transition focus:border-indigo-400 focus:bg-white focus:ring-4 focus:ring-indigo-100" type="number" placeholder="من 2 إلى 40" min="2" max="40" /></label>',
+        '              <label class="block"><span class="mb-2 block text-sm font-extrabold text-slate-700">عدد الزوار</span><input class="rlike block h-12 w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 text-sm font-bold text-slate-800 placeholder-slate-400 outline-none transition focus:border-indigo-400 focus:bg-white focus:ring-4 focus:ring-indigo-100" type="number" placeholder="عدد ليكات الدخول" min="0" max="1000000000000" /></label>',
+        '            </div>',
+        '            <div class="rounded-2xl border border-slate-200 bg-slate-50/80 p-4">',
+        '              <div class="flex items-start justify-between gap-3"><div><div class="text-sm font-black text-slate-800">مظهر الغرفة</div><div class="mt-1 text-xs font-medium text-slate-500">الصورة واللون يعكسان هوية الغرفة داخل الواجهة.</div></div><span class="inline-flex items-center rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-extrabold text-emerald-700">مرئي</span></div>',
+        '              <div class="mt-4 flex flex-col items-center gap-3 text-center">',
+        '                <img class="picroom h-24 w-24 rounded-2xl border border-slate-200 bg-white object-cover p-1 shadow-sm" src="">',
+        '                <div class="flex w-full flex-col gap-2">',
+        '                  <button type="button" class="room-remove-image inline-flex h-11 items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-white px-4 text-sm font-extrabold text-slate-700 transition hover:border-slate-300 hover:bg-slate-100"><i class="fa fa-image"></i><span>إزالة الصورة</span></button>',
+        '                  <label class="block text-right"><span class="mb-2 block text-sm font-extrabold text-slate-700">لون الغرفة</span><input class="color-input colorrooms block h-12 w-full rounded-2xl border border-slate-200 bg-white p-2 cursor-pointer" /></label>',
+        '                </div>',
+        '              </div>',
+        '              <div class="mt-4 grid grid-cols-2 gap-2 text-xs font-bold text-slate-600">',
+        '                <div class="rounded-xl border border-slate-200 bg-white px-3 py-2">الحالة: <span class="room-admin-state font-black text-slate-800">جاهزة</span></div>',
+        '                <div class="rounded-xl border border-slate-200 bg-white px-3 py-2">النوع: <span class="room-admin-type font-black text-slate-800">غرفة عامة</span></div>',
+        '                <div class="rounded-xl border border-slate-200 bg-white px-3 py-2">الزوار: <span class="room-admin-visitors font-black text-slate-800">0</span></div>',
+        '                <div class="rounded-xl border border-slate-200 bg-white px-3 py-2">المالك: <span class="room-admin-owner font-black text-slate-800">system</span></div>',
+        '              </div>',
+        '            </div>',
+        '          </div>',
+        '        </div>',
+        '        <div class="grid grid-cols-1 gap-4 xl:grid-cols-[1.05fr_.95fr]">',
+        '          <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">',
+        '            <div class="mb-4 flex items-center justify-between gap-3"><div><div class="text-sm font-black text-slate-900">إعدادات صلاحيات الرتب والمايك</div><div class="mt-1 text-xs font-medium text-slate-500">كل صف يعرض حالة استيج واحدة بشكل واضح ومتناسق.</div></div><span class="inline-flex items-center rounded-full bg-violet-50 px-3 py-1 text-xs font-extrabold text-violet-700">صلاحيات مباشرة</span></div>',
+        '            <div class="space-y-4">',
+        '              <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">',
+        '                <label class="block"><span class="mb-2 block text-sm font-extrabold text-slate-700">عدد المايكات</span><input class="micnumber block h-12 w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 text-sm font-bold text-slate-800 placeholder-slate-400 outline-none transition focus:border-indigo-400 focus:bg-white focus:ring-4 focus:ring-indigo-100" type="number" placeholder="عدد المايكات" min="0" max="5" /></label>',
+        '                <label class="block"><span class="mb-2 block text-sm font-extrabold text-slate-700">كلمة المرور</span><input class="rpwd block h-12 w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 text-sm font-bold text-slate-800 placeholder-slate-400 outline-none transition focus:border-indigo-400 focus:bg-white focus:ring-4 focus:ring-indigo-100" type="password" placeholder="كلمة المرور" /></label>',
+        '              </div>',
+        '              <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">',
+        '                <label class="flex items-center gap-3 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-extrabold text-slate-700"><input class="broadcast h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" type="checkbox" value="" /><span>تشغيل المايك</span></label>',
+        '                <label class="flex items-center gap-3 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-extrabold text-slate-700"><input class="rdel h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" type="checkbox" value="" /><span>تثبيت الغرفة</span></label>',
+        '              </div>',
+        '              <div class="miclocks-wrap rounded-2xl border border-slate-200 bg-slate-50 p-3 sm:p-4">',
+        '                <div class="mb-3 flex items-center justify-between gap-3"><div><div class="text-sm font-black text-slate-800">قسم صلاحيات الرتب</div><div class="mt-1 text-xs font-medium text-slate-500">إدارة حالة كل استيج داخل صف مستقل ومنظم.</div></div><span class="rounded-full border border-slate-200 bg-white px-3 py-1 text-[11px] font-extrabold text-slate-600">مفتوح / مغلق</span></div>',
+        '                <div class="space-y-2">',
+        '                  <div class="miclock-row flex items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3 transition hover:border-indigo-200 hover:bg-indigo-50/40" data-slot="1"><div><div class="text-sm font-black text-slate-800">استيج 1</div><div class="text-xs font-medium text-slate-500">حالة المنصة الأولى</div></div><select class="miclock h-11 min-w-[120px] rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm font-extrabold text-slate-700 outline-none transition focus:border-indigo-400 focus:bg-white focus:ring-4 focus:ring-indigo-100" data-slot="1"><option value="0">مفتوح</option><option value="1">مغلق</option></select></div>',
+        '                  <div class="miclock-row flex items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3 transition hover:border-indigo-200 hover:bg-indigo-50/40" data-slot="2"><div><div class="text-sm font-black text-slate-800">استيج 2</div><div class="text-xs font-medium text-slate-500">حالة المنصة الثانية</div></div><select class="miclock h-11 min-w-[120px] rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm font-extrabold text-slate-700 outline-none transition focus:border-indigo-400 focus:bg-white focus:ring-4 focus:ring-indigo-100" data-slot="2"><option value="0">مفتوح</option><option value="1">مغلق</option></select></div>',
+        '                  <div class="miclock-row flex items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3 transition hover:border-indigo-200 hover:bg-indigo-50/40" data-slot="3"><div><div class="text-sm font-black text-slate-800">استيج 3</div><div class="text-xs font-medium text-slate-500">حالة المنصة الثالثة</div></div><select class="miclock h-11 min-w-[120px] rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm font-extrabold text-slate-700 outline-none transition focus:border-indigo-400 focus:bg-white focus:ring-4 focus:ring-indigo-100" data-slot="3"><option value="0">مفتوح</option><option value="1">مغلق</option></select></div>',
+        '                  <div class="miclock-row flex items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3 transition hover:border-indigo-200 hover:bg-indigo-50/40" data-slot="4"><div><div class="text-sm font-black text-slate-800">استيج 4</div><div class="text-xs font-medium text-slate-500">حالة المنصة الرابعة</div></div><select class="miclock h-11 min-w-[120px] rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm font-extrabold text-slate-700 outline-none transition focus:border-indigo-400 focus:bg-white focus:ring-4 focus:ring-indigo-100" data-slot="4"><option value="0">مفتوح</option><option value="1">مغلق</option></select></div>',
+        '                  <div class="miclock-row flex items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3 transition hover:border-indigo-200 hover:bg-indigo-50/40" data-slot="5"><div><div class="text-sm font-black text-slate-800">استيج 5</div><div class="text-xs font-medium text-slate-500">حالة المنصة الخامسة</div></div><select class="miclock h-11 min-w-[120px] rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm font-extrabold text-slate-700 outline-none transition focus:border-indigo-400 focus:bg-white focus:ring-4 focus:ring-indigo-100" data-slot="5"><option value="0">مفتوح</option><option value="1">مغلق</option></select></div>',
+        '                </div>',
+        '              </div>',
+        '              <div class="rounded-2xl border border-slate-200 bg-slate-50 p-3 sm:p-4">',
+        '                <div class="mb-3 flex items-center justify-between gap-3"><div><div class="text-sm font-black text-slate-800">صلاحيات الرتب الحالية</div><div class="mt-1 text-xs font-medium text-slate-500">سيتم عرض القائمة الحالية هنا مع الحفاظ على نفس المنطق البرمجي.</div></div><span class="rounded-full border border-slate-200 bg-white px-3 py-1 text-[11px] font-extrabold text-slate-600">قائمة ديناميكية</span></div>',
+        '                <div id="ops" class="break min-h-[72px] rounded-2xl border border-dashed border-slate-300 bg-white p-3 text-right"></div>',
+        '              </div>',
+        '            </div>',
+        '          </div>',
+        '          <div class="space-y-4">',
+        '            <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">',
+        '              <div class="mb-4 flex items-center justify-between gap-3"><div><div class="text-sm font-black text-slate-900">قسم الرسائل والتنبيهات</div><div class="mt-1 text-xs font-medium text-slate-500">حقول موحدة للرسائل والشارة ونمط الإرسال.</div></div><span class="inline-flex items-center rounded-full bg-sky-50 px-3 py-1 text-xs font-extrabold text-sky-700">رسائل الغرفة</span></div>',
+        '              <div class="space-y-4">',
+        '                <label class="block"><span class="mb-2 block text-sm font-extrabold text-slate-700">رسالة الترحيب والتشغيل</span><input class="rwelcome block h-12 w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 text-sm font-bold text-slate-800 placeholder-slate-400 outline-none transition focus:border-indigo-400 focus:bg-white focus:ring-4 focus:ring-indigo-100" type="text" placeholder="رسالة الترحيب" /></label>',
+        '                <label class="block"><span class="mb-2 block text-sm font-extrabold text-slate-700">نوع الشارة</span><select class="rbadgeid block h-12 w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 text-sm font-bold text-slate-800 outline-none transition focus:border-indigo-400 focus:bg-white focus:ring-4 focus:ring-indigo-100"><option value="">بدون شارة</option></select></label>',
+        '                <label class="block"><span class="mb-2 block text-sm font-extrabold text-slate-700">الإرسال المحلي السريع</span><select class="rmessage-mode block h-12 w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 text-sm font-bold text-slate-800 outline-none transition focus:border-indigo-400 focus:bg-white focus:ring-4 focus:ring-indigo-100"><option value="real">إرسال حقيقي من السيرفر</option><option value="local">إرسال محلي سريع ثم تأكيد</option></select></label>',
+        '              </div>',
+        '            </div>',
+        '            <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">',
+        '              <div class="mb-4 flex items-center justify-between gap-3"><div><div class="text-sm font-black text-slate-900">ملخص سريع</div><div class="mt-1 text-xs font-medium text-slate-500">مراجعة سريعة للمعلومات المهمة قبل الحفظ.</div></div><span class="inline-flex items-center rounded-full bg-amber-50 px-3 py-1 text-xs font-extrabold text-amber-700">ملخص</span></div>',
+        '              <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">',
+        '                <div class="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3"><div class="text-xs font-bold text-slate-500">الحالة</div><div class="mt-1 room-admin-state text-sm font-black text-slate-800">جاهزة</div></div>',
+        '                <div class="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3"><div class="text-xs font-bold text-slate-500">صاحب الغرفة</div><div class="mt-1 room-admin-owner text-sm font-black text-slate-800">system</div></div>',
+        '                <div class="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3"><div class="text-xs font-bold text-slate-500">عدد الزوار</div><div class="mt-1 room-admin-visitors text-sm font-black text-slate-800">0</div></div>',
+        '                <div class="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3"><div class="text-xs font-bold text-slate-500">نوع الغرفة</div><div class="mt-1 room-admin-type text-sm font-black text-slate-800">غرفة عامة</div></div>',
+        '              </div>',
+        '            </div>',
+        '          </div>',
+        '        </div>',
+        '      </div>',
+        '    </div>',
+        '    <div class="modal-footer flex flex-col-reverse gap-3 border-0 bg-white px-3 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">',
+        '      <button type="button" class="rdelete inline-flex h-12 items-center justify-center gap-2 rounded-2xl border border-red-200 bg-red-50 px-5 text-sm font-black text-red-700 transition hover:bg-red-100 focus:outline-none focus:ring-4 focus:ring-red-100"><i class="fa fa-trash"></i><span>حذف الغرفة</span></button>',
+        '      <div class="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">',
+        '        <button type="button" class="room-admin-close inline-flex h-12 items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-white px-5 text-sm font-black text-slate-700 transition hover:bg-slate-100 focus:outline-none focus:ring-4 focus:ring-slate-100"><i class="fa fa-times-circle-o"></i><span>إلغاء</span></button>',
+        '        <button type="button" class="rmake inline-flex h-12 items-center justify-center gap-2 rounded-2xl bg-gradient-to-l from-violet-600 to-indigo-600 px-5 text-sm font-black text-white shadow-lg shadow-indigo-200 transition hover:from-violet-700 hover:to-indigo-700 focus:outline-none focus:ring-4 focus:ring-indigo-200"><i class="fa fa-plus"></i><span>إنشاء الغرفة</span></button>',
+        '        <button type="button" class="rsave inline-flex h-12 items-center justify-center gap-2 rounded-2xl bg-gradient-to-l from-sky-600 to-indigo-600 px-5 text-sm font-black text-white shadow-lg shadow-sky-200 transition hover:from-sky-700 hover:to-indigo-700 focus:outline-none focus:ring-4 focus:ring-indigo-200"><i class="fa fa-save"></i><span>حفظ التعديلات</span></button>',
+        '      </div>',
+        '    </div>',
+        '  </div>',
+        '</div>'
+    ].join(""));
+    modal.off("click.roomadmin").on("click.roomadmin", ".room-admin-close", function () {
+        modal.modal("hide");
+    }).on("click.roomadmin", ".room-remove-image", function () {
+        removeimgroom();
+    });
+    return modal;
+}
+function getRoomAdminTypeLabel(room, ht) {
+    if (room && (room.broadcast === true || room.broadcast === 1 || room.broadcast === "1")) {
+        return "غرفة مايكات";
+    }
+    if (ht && ht.find(".broadcast").prop("checked")) {
+        return "غرفة مايكات";
+    }
+    return "غرفة عامة";
+}
+function syncRoomAdminSummary(ht, room, mode) {
+    if (!ht || !ht.length) {
+        return;
+    }
+    var roomObj = room || null;
+    var roomId = roomObj && roomObj.id ? roomObj.id : (typeof myroom !== "undefined" ? myroom : "");
+    var visitors = roomId ? (rusers(roomId) || []).length : 0;
+    var ownerLabel = (ht.find(".rowneruser option:selected").text() || "system").trim() || "system";
+    var stateLabel = mode === "create" ? "غرفة جديدة" : "جاهزة للتعديل";
+    ht.find(".room-admin-owner").text(ownerLabel);
+    ht.find(".room-admin-visitors").text(String(visitors));
+    ht.find(".room-admin-type").text(getRoomAdminTypeLabel(roomObj, ht));
+    ht.find(".room-admin-state").text(stateLabel);
+}
+function bindRoomAdminSummary(ht, room, mode) {
+    if (!ht || !ht.length) {
+        return;
+    }
+    ht.off(".roomadminsummary");
+    ht.on("input.roomadminsummary change.roomadminsummary", ".rtopic,.rabout,.rmax,.rlike,.micnumber,.broadcast,.rowneruser,.rmessage-mode", function () {
+        syncRoomAdminSummary(ht, room, mode);
+    });
+    syncRoomAdminSummary(ht, room, mode);
 }
 function loadRoomBadgesCatalog(done) {
     $.get("/room_badges", function (raw) {
@@ -271,7 +432,7 @@ function populateRoomOwnerSelect(ht, roomId, selectedValue) {
 function mkr() {
     picroom = "room.png";
     $("#ops").children().remove();
-    var ht = $("#mkr");
+    var ht = ensureRoomAdminModalLayout();
     ht.find(".rsave").hide();
     ht.find(".rdelete").hide();
     ht.find(".modal-title").text("إنشاء غرفه جديدة");
@@ -293,6 +454,7 @@ function mkr() {
     ht.find(".rmessage-mode").val("real");
     loadRoomBadgesCatalog(function () {
         populateRoomBadgeSelect(ht, "");
+        syncRoomAdminSummary(ht, null, "create");
     });
     ht.find(".rdel").prop("checked", false).parent().show();
     ht.find(".broadcast").prop("checked", false).parent().show();
@@ -301,6 +463,7 @@ function mkr() {
         refreshMicLocksFormVisibility(ht);
     });
     refreshMicLocksFormVisibility(ht);
+    bindRoomAdminSummary(ht, null, "create");
     ht.find(".rmake").show().off().click(function () {
         if (ht.find(".rtopic").val().trim().length <= 0) return alert("لا يمكن ترك اسم الغرفة فارغاً ");
         if (ht.find(".rabout").val().trim().length <= 0) return alert("لا يمكن ترك وصف الغرفة فارغاً ");
@@ -400,7 +563,7 @@ function redit(e) {
     if (r == null) {
         return;
     }
-    var ht = $("#mkr");
+    var ht = ensureRoomAdminModalLayout();
     ht.find(".modal-title").text("إداره الغرفه");
     ht.find(".rsave").show().off().click(function () {
         if (ht.find(".rtopic").val().trim().length <= 0) return alert("لا يمكن ترك اسم الغرفة فارغاً ");
@@ -488,10 +651,12 @@ function redit(e) {
     populateRoomBadgeSelect(ht, selectedBadgeId);
     loadRoomBadgesCatalog(function () {
         populateRoomBadgeSelect(ht, selectedBadgeId);
+        syncRoomAdminSummary(ht, r, "edit");
     });
     ht.find(".picroom").attr("onclick", "sendpicroom('" + r.id + "');");
     ht.find(".rmake").hide();
     ht.find(".rdel").parent().hide();
+    bindRoomAdminSummary(ht, r, "edit");
     send("ops", {});
 }
 window.__appRealRoomUsers = rusers;
