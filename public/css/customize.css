@@ -3479,6 +3479,8 @@ a#remove::before,
     height: 44px;
     border: 0 !important;
     border-radius: 16px !important;
+    color: #ffffff !important;
+    background: var(--bg-primary, #40404f) !important;
     box-shadow: 0 14px 28px rgba(15, 23, 42, 0.12);
     transition: transform .18s ease, box-shadow .18s ease, filter .18s ease;
 }
@@ -3491,16 +3493,16 @@ a#remove::before,
 }
 
 #room > .tablebox.footer .room-footer-send-btn {
-    background: linear-gradient(135deg, #22c55e, #16a34a) !important;
+    background: var(--bg-primary, #40404f) !important;
 }
 
 #room > .tablebox.footer .room-composer-menu__toggle {
-    background: linear-gradient(135deg, #4f46e5, #7c3aed) !important;
+    background: var(--bg-primary, #40404f) !important;
     border-color: transparent !important;
 }
 
 #room > .tablebox.footer #carrom-btn {
-    background: linear-gradient(135deg, #f59e0b, #d97706) !important;
+    background: var(--bg-primary, #40404f) !important;
     border-color: transparent !important;
 }
 
@@ -3512,9 +3514,14 @@ a#remove::before,
 }
 
 #room > #d0 {
-    display: grid !important;
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-    gap: 10px;
+    display: flex !important;
+    align-items: stretch;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
     width: 100% !important;
     padding: 10px 12px 12px !important;
     margin: 0 !important;
@@ -3525,6 +3532,10 @@ a#remove::before,
 
 #d0 > .ae {
     position: relative;
+    flex: 1 1 0 !important;
+    width: auto !important;
+    max-width: none !important;
+    float: none !important;
     min-height: 58px;
     padding: 10px 8px !important;
     border: 1px solid rgba(148, 163, 184, 0.18);
@@ -3564,9 +3575,9 @@ a#remove::before,
 #d0 > .ae.active,
 #d0 > .ae.active:hover,
 #d0 > .ae.active:focus {
-    border-color: rgba(99, 102, 241, 0.25);
-    background: linear-gradient(135deg, #4f46e5, #2563eb) !important;
-    box-shadow: 0 18px 34px rgba(79, 70, 229, 0.24);
+    border-color: color-mix(in srgb, var(--bg-primary, #40404f) 72%, #ffffff 28%);
+    background: var(--bg-primary, #40404f) !important;
+    box-shadow: 0 18px 34px rgba(15, 23, 42, 0.18);
     color: #ffffff !important;
 }
 
@@ -3582,7 +3593,7 @@ a#remove::before,
 
 @media (max-width: 991px) {
     #room > #d0 {
-        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 8px;
     }
 }
 
@@ -3614,7 +3625,6 @@ a#remove::before,
     }
 
     #room > #d0 {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 8px;
         padding: 8px !important;
     }
@@ -3622,5 +3632,6 @@ a#remove::before,
     #d0 > .ae {
         min-height: 52px;
         padding: 8px 6px !important;
+        border-radius: 16px !important;
     }
 }
