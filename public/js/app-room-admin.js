@@ -111,9 +111,9 @@ function getRoomAdminMemberLabel(roomId, rawOwnerId) {
         if (norm !== idreg && norm !== lid && norm !== uid) {
             continue;
         }
-        return String(member.topic || member.username || member.name || ("#" + norm)).trim();
+        return String(member.topic || member.username || member.name || "عضو غير معروف").trim();
     }
-    return String(rawOwnerId || ("#" + norm)).trim();
+    return "عضو غير معروف";
 }
 function getRoomAdminBadgeNameById(badgeId) {
     var target = String(badgeId || "").trim();
@@ -129,6 +129,29 @@ function getRoomAdminBadgeNameById(badgeId) {
     }
     return target;
 }
+function getRoomAdminRoleLabel(row, fallbackLabel) {
+    var entry = row || {};
+    var label = "";
+    if (entry.badge && entry.badge.name) {
+        label = String(entry.badge.name || "").trim();
+    }
+    if (!label) {
+        label = getRoomAdminBadgeNameById(entry.badge_id);
+    }
+    if (!label && entry.role) {
+        label = String(entry.role || "").trim();
+    }
+    if (!label && entry.name) {
+        label = String(entry.name || "").trim();
+    }
+    if (!label && entry.title) {
+        label = String(entry.title || "").trim();
+    }
+    if (!label) {
+        label = String(fallbackLabel || "").trim();
+    }
+    return label;
+}
 function renderRoomAdminAssignments(ht, room) {
     if (!ht || !ht.length) {
         return;
@@ -141,45 +164,57 @@ function renderRoomAdminAssignments(ht, room) {
     var roomObj = room || null;
     var roomId = roomObj && roomObj.id ? roomObj.id : "";
     var ownerMeta = parseRoomOwnerMetaForForm(roomObj && roomObj.room_owner_meta) || {};
-    var items = [];
+    var grouped = Object.create(null);
+    function pushRole(rawOwnerId, roleName, tone) {
+        var memberKey = normalizeRoomAdminOwnerId(rawOwnerId);
+        if (!memberKey) {
+            return;
+        }
+        var memberLabel = getRoomAdminMemberLabel(roomId, rawOwnerId);
+        if (!grouped[memberKey]) {
+            grouped[memberKey] = {
+                member: memberLabel,
+                roles: [],
+                roleIndex: Object.create(null),
+                tone: tone || "from-indigo-50 to-sky-50 border-indigo-200 text-indigo-800"
+            };
+        }
+        if (roleName) {
+            var safeRole = String(roleName || "").trim();
+            if (safeRole && !grouped[memberKey].roleIndex[safeRole]) {
+                grouped[memberKey].roleIndex[safeRole] = true;
+                grouped[memberKey].roles.push(safeRole);
+            }
+        }
+        if (tone && grouped[memberKey].tone.indexOf("amber") === -1) {
+            grouped[memberKey].tone = tone;
+        }
+    }
     var ownerId = ownerMeta.ownerId || roomObj && roomObj.owner || "";
-    var ownerBadgeName = getRoomAdminBadgeNameById(ownerMeta.badge_id) || "مالك الغرفة";
+    var ownerBadgeName = getRoomAdminRoleLabel(ownerMeta, "مالك الغرفة") || "مالك الغرفة";
     if (ownerId) {
-        items.push({
-            role: ownerBadgeName || "مالك الغرفة",
-            member: getRoomAdminMemberLabel(roomId, ownerId),
-            tone: "from-amber-50 to-orange-50 border-amber-200 text-amber-800"
-        });
+        pushRole(ownerId, ownerBadgeName || "مالك الغرفة", "from-amber-50 to-orange-50 border-amber-200 text-amber-800");
     }
     var assignments = $.isArray(ownerMeta.assignments) ? ownerMeta.assignments : [];
     for (var i = 0; i < assignments.length; i++) {
         var row = assignments[i] || {};
-        var roleName = "";
-        if (row.badge && row.badge.name) {
-            roleName = String(row.badge.name || "").trim();
-        }
-        if (!roleName) {
-            roleName = getRoomAdminBadgeNameById(row.badge_id);
-        }
-        if (!roleName) {
-            roleName = "دور محفوظ";
-        }
-        items.push({
-            role: roleName,
-            member: getRoomAdminMemberLabel(roomId, row.userId || row.ownerId || ""),
-            tone: "from-indigo-50 to-sky-50 border-indigo-200 text-indigo-800"
-        });
+        var roleName = getRoomAdminRoleLabel(row, "");
+        pushRole(row.userId || row.ownerId || "", roleName, "from-indigo-50 to-sky-50 border-indigo-200 text-indigo-800");
     }
+    var items = $.map(grouped, function (entry) {
+        return entry;
+    });
     if (!items.length) {
         host.append('<div class="rounded-2xl border border-dashed border-slate-300 bg-slate-50 px-4 py-4 text-sm font-bold text-slate-500">لا توجد أدوار محفوظة حاليًا لهذه الغرفة.</div>');
         return;
     }
     $.each(items, function (_, item) {
+        var rolesText = item.roles.length ? item.roles.join("، ") : "بدون دور محدد";
         host.append(
             $('<div class="mb-2 last:mb-0 rounded-2xl border bg-gradient-to-l px-4 py-3"></div>')
                 .addClass(item.tone)
-                .append('<div class="text-sm font-black">' + escapeHtml(item.role) + '</div>')
-                .append('<div class="mt-1 text-xs font-bold text-slate-600">العضو: <span class="font-extrabold text-slate-800">' + escapeHtml(item.member) + '</span></div>')
+                .append('<div class="text-sm font-black">' + escapeHtml(item.member) + '</div>')
+                .append('<div class="mt-1 text-xs font-bold text-slate-600">الأدوار: <span class="font-extrabold text-slate-800">' + escapeHtml(rolesText) + '</span></div>')
         );
     });
 }
