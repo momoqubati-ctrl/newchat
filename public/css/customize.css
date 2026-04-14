@@ -3517,13 +3517,13 @@ a#remove::before,
     display: flex !important;
     align-items: stretch;
     justify-content: space-between;
-    gap: 8px;
+    gap: 5px;
     flex-wrap: nowrap;
     overflow-x: auto;
     overflow-y: hidden;
     -webkit-overflow-scrolling: touch;
     width: 100% !important;
-    padding: 10px 12px 12px !important;
+    padding: 6px 8px 8px !important;
     margin: 0 !important;
     background:
         linear-gradient(180deg, rgba(243, 246, 252, 0.92), rgba(236, 242, 249, 0.96));
@@ -3536,10 +3536,10 @@ a#remove::before,
     width: auto !important;
     max-width: none !important;
     float: none !important;
-    min-height: 58px;
-    padding: 10px 8px !important;
+    min-height: 48px;
+    padding: 7px 5px !important;
     border: 1px solid rgba(148, 163, 184, 0.18);
-    border-radius: 18px !important;
+    border-radius: 14px !important;
     background: linear-gradient(180deg, #ffffff, #eef3ff);
     box-shadow:
         0 10px 20px rgba(15, 23, 42, 0.06),
@@ -3561,14 +3561,14 @@ a#remove::before,
 }
 
 #d0 > .ae .badge {
-    min-width: 20px;
-    min-height: 20px;
-    padding: 2px 6px !important;
+    min-width: 18px;
+    min-height: 18px;
+    padding: 1px 5px !important;
     border-radius: 999px;
     background: rgba(79, 70, 229, 0.1) !important;
     border: 0 !important;
     color: #4338ca !important;
-    font-size: 11px !important;
+    font-size: 10px !important;
     font-weight: 800;
 }
 
@@ -3593,7 +3593,7 @@ a#remove::before,
 
 @media (max-width: 991px) {
     #room > #d0 {
-        gap: 8px;
+        gap: 4px;
     }
 }
 
@@ -3625,13 +3625,13 @@ a#remove::before,
     }
 
     #room > #d0 {
-        gap: 8px;
-        padding: 8px !important;
+        gap: 4px;
+        padding: 6px !important;
     }
 
     #d0 > .ae {
-        min-height: 52px;
-        padding: 8px 6px !important;
-        border-radius: 16px !important;
+        min-height: 44px;
+        padding: 6px 4px !important;
+        border-radius: 12px !important;
     }
 }
