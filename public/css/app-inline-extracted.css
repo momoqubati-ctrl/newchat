@@ -10499,11 +10499,11 @@ body > div.center-block.bg.dad > div > div.break.fl > img {
     }
 
     #users .theme.presence-plain-card .u-avatar-frame::before {
-        background: conic-gradient(from -12deg, rgba(255, 255, 255, 0.98) 0deg 36deg, transparent 36deg 52deg, rgba(255, 255, 255, 0.98) 52deg 104deg, transparent 104deg 124deg, rgba(255, 255, 255, 0.98) 124deg 178deg, transparent 178deg 198deg, rgba(255, 255, 255, 0.98) 198deg 248deg, transparent 248deg 268deg, rgba(255, 255, 255, 0.98) 268deg 324deg, transparent 324deg 342deg, rgba(255, 255, 255, 0.98) 342deg 360deg) !important;
-        -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 2px)) !important;
-        mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 2px)) !important;
-        transform: rotate(-8deg) !important;
-        opacity: 0.92 !important;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 80'%3E%3Cg transform='rotate(-8 40 40)' fill='none' stroke='rgba(255,255,255,0.98)' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M14 25 A30 30 0 0 1 31 12'/%3E%3Cpath d='M47 11 A30 30 0 0 1 64 24'/%3E%3Cpath d='M68 38 A30 30 0 0 1 61 63'/%3E%3Cpath d='M45 69 A30 30 0 0 1 20 65'/%3E%3Cpath d='M12 54 A30 30 0 0 1 11 34'/%3E%3C/g%3E%3C/svg%3E") !important;
+        background-repeat: no-repeat !important;
+        background-position: center center !important;
+        background-size: 100% 100% !important;
+        opacity: 0.96 !important;
     }
 
     #users .theme.presence-plain-card .u-avatar-frame::after {
@@ -10878,11 +10878,11 @@ body > div.center-block.bg.dad > div > div.break.fl > img {
     }
 
     .lonline .theme.login-online-card .u-avatar-frame::before {
-        background: conic-gradient(from -12deg, rgba(255, 255, 255, 0.98) 0deg 36deg, transparent 36deg 52deg, rgba(255, 255, 255, 0.98) 52deg 104deg, transparent 104deg 124deg, rgba(255, 255, 255, 0.98) 124deg 178deg, transparent 178deg 198deg, rgba(255, 255, 255, 0.98) 198deg 248deg, transparent 248deg 268deg, rgba(255, 255, 255, 0.98) 268deg 324deg, transparent 324deg 342deg, rgba(255, 255, 255, 0.98) 342deg 360deg) !important;
-        -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 2px)) !important;
-        mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 2px)) !important;
-        transform: rotate(-8deg) !important;
-        opacity: 0.92 !important;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 80'%3E%3Cg transform='rotate(-8 40 40)' fill='none' stroke='rgba(255,255,255,0.98)' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M14 25 A30 30 0 0 1 31 12'/%3E%3Cpath d='M47 11 A30 30 0 0 1 64 24'/%3E%3Cpath d='M68 38 A30 30 0 0 1 61 63'/%3E%3Cpath d='M45 69 A30 30 0 0 1 20 65'/%3E%3Cpath d='M12 54 A30 30 0 0 1 11 34'/%3E%3C/g%3E%3C/svg%3E") !important;
+        background-repeat: no-repeat !important;
+        background-position: center center !important;
+        background-size: 100% 100% !important;
+        opacity: 0.96 !important;
     }
 
     .lonline .theme.login-online-card .u-avatar-frame::after {
