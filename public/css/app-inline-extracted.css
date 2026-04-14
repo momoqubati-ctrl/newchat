@@ -10776,8 +10776,8 @@ body > div.center-block.bg.dad > div > div.break.fl > img {
     .lonline .theme .ustat,
     .lonline .theme .fl.ustat {
         position: absolute !important;
-        left: 7px !important;
-        top: 1px !important;
+        left: -1px !important;
+        top: -1px !important;
         width: 14px !important;
         height: 14px !important;
         min-width: 14px !important;
