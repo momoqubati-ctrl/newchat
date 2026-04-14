@@ -419,8 +419,7 @@ function syncLoginOnlineAvatarFrame(parts, user) {
     var shellEl = ensureLoginOnlineAvatarShell(parts);
     var hostEl = shellEl && shellEl.length ? shellEl : parts.theme.first();
     var frameEl = hostEl.children(".u-avatar-frame").first();
-    var frameSrc = String(getcover(user) || "").trim();
-    var shouldShow = !!frameSrc && frameSrc !== "cover/undefined";
+    var shouldShow = true;
     if (!shouldShow) {
         if (frameEl.length) {
             frameEl.remove();
@@ -440,10 +439,7 @@ function syncLoginOnlineAvatarFrame(parts, user) {
         height: "74px",
         "min-width": "74px",
         "min-height": "74px",
-        "background-image": 'url("' + frameSrc + '")',
-        "background-repeat": "no-repeat",
-        "background-position": "center center",
-        "background-size": "contain",
+        background: "none",
         "pointer-events": "none",
         "z-index": "3"
     });

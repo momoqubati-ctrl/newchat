@@ -10434,6 +10434,7 @@ body > div.center-block.bg.dad > div > div.break.fl > img {
         margin: 0 !important;
         overflow: visible !important;
         align-self: center !important;
+        isolation: isolate !important;
     }
 
     #users .theme.presence-plain-card .u-pic,
@@ -10475,17 +10476,40 @@ body > div.center-block.bg.dad > div > div.break.fl > img {
     #users .theme.presence-plain-card .u-avatar-frame {
         position: absolute !important;
         display: block !important;
-        left: -5px !important;
-        top: -5px !important;
-        width: 74px !important;
-        height: 74px !important;
-        min-width: 74px !important;
-        min-height: 74px !important;
-        background-repeat: no-repeat !important;
-        background-position: center center !important;
-        background-size: contain !important;
+        left: -8px !important;
+        top: -8px !important;
+        width: 80px !important;
+        height: 80px !important;
+        min-width: 80px !important;
+        min-height: 80px !important;
+        border-radius: 999px !important;
+        background: none !important;
+        overflow: visible !important;
         pointer-events: none !important;
         z-index: 3 !important;
+    }
+
+    #users .theme.presence-plain-card .u-avatar-frame::before,
+    #users .theme.presence-plain-card .u-avatar-frame::after {
+        content: "" !important;
+        position: absolute !important;
+        inset: 0 !important;
+        border-radius: 999px !important;
+        pointer-events: none !important;
+    }
+
+    #users .theme.presence-plain-card .u-avatar-frame::before {
+        background: conic-gradient(from -12deg, rgba(255, 255, 255, 0.98) 0deg 36deg, transparent 36deg 52deg, rgba(255, 255, 255, 0.98) 52deg 104deg, transparent 104deg 124deg, rgba(255, 255, 255, 0.98) 124deg 178deg, transparent 178deg 198deg, rgba(255, 255, 255, 0.98) 198deg 248deg, transparent 248deg 268deg, rgba(255, 255, 255, 0.98) 268deg 324deg, transparent 324deg 342deg, rgba(255, 255, 255, 0.98) 342deg 360deg) !important;
+        -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 4px)) !important;
+        mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 4px)) !important;
+        transform: rotate(-8deg) !important;
+        opacity: 0.92 !important;
+    }
+
+    #users .theme.presence-plain-card .u-avatar-frame::after {
+        inset: 6px !important;
+        border: 3px solid rgba(255, 255, 255, 0.98) !important;
+        box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.25) !important;
     }
 
     #users .theme.presence-plain-card .u-verified-badge::before {
@@ -10775,6 +10799,7 @@ body > div.center-block.bg.dad > div > div.break.fl > img {
         margin: 0 !important;
         overflow: visible !important;
         align-self: center !important;
+        isolation: isolate !important;
     }
 
     .lonline .theme.login-online-card label.fl.muted.fa {
@@ -10825,17 +10850,40 @@ body > div.center-block.bg.dad > div > div.break.fl > img {
     .lonline .theme.login-online-card .u-avatar-frame {
         position: absolute !important;
         display: block !important;
-        left: -5px !important;
-        top: -5px !important;
-        width: 74px !important;
-        height: 74px !important;
-        min-width: 74px !important;
-        min-height: 74px !important;
-        background-repeat: no-repeat !important;
-        background-position: center center !important;
-        background-size: contain !important;
+        left: -8px !important;
+        top: -8px !important;
+        width: 80px !important;
+        height: 80px !important;
+        min-width: 80px !important;
+        min-height: 80px !important;
+        border-radius: 999px !important;
+        background: none !important;
+        overflow: visible !important;
         pointer-events: none !important;
         z-index: 3 !important;
+    }
+
+    .lonline .theme.login-online-card .u-avatar-frame::before,
+    .lonline .theme.login-online-card .u-avatar-frame::after {
+        content: "" !important;
+        position: absolute !important;
+        inset: 0 !important;
+        border-radius: 999px !important;
+        pointer-events: none !important;
+    }
+
+    .lonline .theme.login-online-card .u-avatar-frame::before {
+        background: conic-gradient(from -12deg, rgba(255, 255, 255, 0.98) 0deg 36deg, transparent 36deg 52deg, rgba(255, 255, 255, 0.98) 52deg 104deg, transparent 104deg 124deg, rgba(255, 255, 255, 0.98) 124deg 178deg, transparent 178deg 198deg, rgba(255, 255, 255, 0.98) 198deg 248deg, transparent 248deg 268deg, rgba(255, 255, 255, 0.98) 268deg 324deg, transparent 324deg 342deg, rgba(255, 255, 255, 0.98) 342deg 360deg) !important;
+        -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 4px)) !important;
+        mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 4px)) !important;
+        transform: rotate(-8deg) !important;
+        opacity: 0.92 !important;
+    }
+
+    .lonline .theme.login-online-card .u-avatar-frame::after {
+        inset: 6px !important;
+        border: 3px solid rgba(255, 255, 255, 0.98) !important;
+        box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.25) !important;
     }
 
     .lonline .theme.login-online-card .u-verified-badge::before {
