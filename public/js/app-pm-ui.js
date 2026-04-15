@@ -183,26 +183,16 @@ function ensurePmRemoteAudio(id) {
 }
 
 function ensurePmVideoStage(id) {
-    var win = $(".w" + id);
-    if (!win.length) {
+    var dialog = ensurePmCallDialog();
+    if (!dialog.length) {
         return null;
     }
-    var cont = win.find(".cont").first();
-    var messagesWrap = win.find(".d2").first();
-    if (cont.length) {
-        cont.css("position", "relative");
-    }
-    if (messagesWrap.length) {
-        messagesWrap.css({
-            position: "relative",
-            "box-sizing": "border-box"
-        });
-    }
-    var stage = win.find(".pm-call-stage");
+    var body = dialog.find(".pm-call-dialog-body").first();
+    var stage = dialog.find(".pm-call-stage").first();
     if (!stage.length) {
         stage = $(
-            '<div class="pm-call-stage" style="display:none;position:absolute;top:0;left:0;right:0;z-index:3;padding:12px 10px 0 10px;box-sizing:border-box;">' +
-                '<div class="pm-call-stage-inner" style="position:relative;width:100%;max-width:280px;height:360px;max-height:calc(100vh - 230px);margin:0 auto;background:linear-gradient(180deg,#151c28 0%,#0a0f16 100%);border:1px solid rgba(255,255,255,.08);border-radius:28px;overflow:hidden;box-shadow:0 16px 40px rgba(0,0,0,.32);">' +
+            '<div class="pm-call-stage" style="display:none;width:100%;margin:0 0 16px;box-sizing:border-box;">' +
+                '<div class="pm-call-stage-inner" style="position:relative;width:100%;height:360px;max-height:calc(100vh - 260px);margin:0 auto;background:linear-gradient(180deg,#151c28 0%,#0a0f16 100%);border:1px solid rgba(255,255,255,.08);border-radius:28px;overflow:hidden;box-shadow:0 16px 40px rgba(0,0,0,.32);">' +
                     '<div class="pm-call-stage-notch" style="position:absolute;top:0;left:50%;transform:translateX(-50%);z-index:2;width:104px;height:20px;border-radius:0 0 14px 14px;background:rgba(0,0,0,.58);"></div>' +
                     '<div class="pm-call-stage-badge" style="position:absolute;top:34px;right:14px;z-index:2;padding:4px 10px;border-radius:999px;background:rgba(0,0,0,.45);color:#fff;font-size:12px;">مكالمة فيديو</div>' +
                     '<video class="pm-call-remote-video" autoplay playsinline style="display:block;width:100%;height:100%;background:#05070c;object-fit:cover;"></video>' +
@@ -211,7 +201,7 @@ function ensurePmVideoStage(id) {
                 '</div>' +
             '</div>'
         );
-        cont.prepend(stage);
+        body.prepend(stage);
     }
     return stage;
 }
@@ -227,34 +217,26 @@ function ensurePmLocalPreview(id) {
 }
 
 function syncPmCallMediaStage(id) {
-    var win = $(".w" + id);
-    if (!win.length) {
-        return;
-    }
-    var messagesWrap = win.find(".d2").first();
     var session = getPmCallSession(id, false);
     var status = String(pmCallStatus[id] || "");
     var kind = session ? normalizePmMediaKind(session.mediaKind) : "audio";
     var stage = ensurePmVideoStage(id);
+    var dialog = $("#pmCallDialog");
     if (!stage || !stage.length) {
         return;
     }
-    var showStage = !!session && kind === "video" && status && status !== "ended" && status !== "rejected";
+    var dialogPeerId = dialog.length ? String(dialog.attr("data-peer-id") || "") : "";
+    var legacyStage = $(".w" + id).find(".pm-call-stage").first();
+    if (legacyStage.length) {
+        legacyStage.hide();
+    }
+    var showStage = !!session && kind === "video" && status && status !== "ended" && status !== "rejected" && dialogPeerId === String(id || "");
     stage.find(".pm-call-stage-badge").text(getPmCallLabel(kind));
     if (!showStage) {
         stage.hide();
-        if (messagesWrap.length) {
-            messagesWrap.css("padding-top", "");
-        }
         return;
     }
     stage.show();
-    if (messagesWrap.length) {
-        messagesWrap.css({
-            "box-sizing": "border-box",
-            "padding-top": Math.max(0, Math.ceil(stage.outerHeight(true) || 0) + 8) + "px"
-        });
-    }
     var remoteVideo = ensurePmRemoteVideo(id);
     var localVideo = ensurePmLocalPreview(id);
     if (remoteVideo && remoteVideo.length && session && session.remoteStream) {
@@ -341,6 +323,24 @@ function getPmCallDialogStatusText(kind, state) {
         default:
             return normalizePmMediaKind(kind) === "video" ? "مكالمة فيديو" : "مكالمة صوتية";
     }
+}
+
+function getPmCallDialogButtonIcon(className, label) {
+    className = String(className || "");
+    label = String(label || "");
+    if (className.indexOf("btn-success") !== -1) {
+        return "fa-phone";
+    }
+    if (className.indexOf("btn-danger") !== -1) {
+        return "fa-phone";
+    }
+    if (className.indexOf("btn-primary") !== -1) {
+        return "fa-check";
+    }
+    if (label.indexOf("رفض") !== -1 || label.indexOf("إلغاء") !== -1 || label.indexOf("إغلاق") !== -1) {
+        return "fa-times";
+    }
+    return "fa-circle";
 }
 
 function cleanupPmCallDialogBackdrops() {
@@ -465,6 +465,7 @@ function hidePmCallDialog() {
     }
     cleanupPmCallDialogBackdrops();
     dialog.removeAttr("data-peer-id data-call-id data-peer-name");
+    dialog.find(".pm-call-stage").hide();
     dialog.hide();
 }
 
@@ -511,6 +512,13 @@ function renderPmCallDialog(options) {
             button.addClass("pm-call-dialog-btn--ghost");
         }
         button.text(String(btn.label || "زر"));
+        var buttonLabel = String(btn.label || "زر");
+        button.attr("aria-label", buttonLabel);
+        button.attr("title", buttonLabel);
+        button.empty();
+        button.append('<i class="fa ' + getPmCallDialogButtonIcon(className, buttonLabel) + '"></i>');
+        button.append('<span class="pm-call-dialog-btn__label"></span>');
+        button.find(".pm-call-dialog-btn__label").text(buttonLabel);
         if (btn.disabled) {
             button.prop("disabled", true);
         }
@@ -1432,6 +1440,14 @@ function clearPmMediaElement(mediaEl) {
     } catch (e) {}
 }
 
+function getPmCallDialogMediaElement(selector) {
+    var dialog = $("#pmCallDialog");
+    if (!dialog.length) {
+        return $();
+    }
+    return dialog.find(selector).first();
+}
+
 function setPmCallStatus(id, status, meta) {
     if (!id) {
         return;
@@ -1483,8 +1499,8 @@ function cleanupPmCall(id, options) {
             stopPmCallStream(session.localStream);
         }
         clearPmMediaElement(session.audioEl || $(".w" + id).find("audio.pm-call-remote"));
-        clearPmMediaElement(session.remoteVideoEl || $(".w" + id).find("video.pm-call-remote-video"));
-        clearPmMediaElement(session.localVideoEl || $(".w" + id).find("video.pm-call-local-video"));
+        clearPmMediaElement(session.remoteVideoEl || getPmCallDialogMediaElement("video.pm-call-remote-video"));
+        clearPmMediaElement(session.localVideoEl || getPmCallDialogMediaElement("video.pm-call-local-video"));
         delete pmCallSessions[String(id)];
     }
     if (!options.preserveStatus) {
