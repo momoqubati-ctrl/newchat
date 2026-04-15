@@ -3730,20 +3730,6 @@ body.entry-split .pm-window-shell .pm-window-composer .tbox {
     flex: 1 1 auto;
 }
 
-.pm-window-head__avatar-btn {
-    display: inline-flex !important;
-    align-items: center;
-    justify-content: center;
-    width: 42px;
-    height: 42px;
-    min-width: 42px;
-    border-radius: 14px !important;
-    background: linear-gradient(135deg, #f97316, #f59e0b) !important;
-    color: #fff !important;
-    border: 0 !important;
-    box-shadow: 0 10px 18px rgba(249, 115, 22, 0.24);
-}
-
 .pm-window-head__avatar {
     width: 42px !important;
     height: 42px !important;
@@ -3753,6 +3739,12 @@ body.entry-split .pm-window-shell .pm-window-composer .tbox {
     background-position: center !important;
     border: 2px solid rgba(255, 255, 255, 0.96);
     box-shadow: 0 8px 18px rgba(15, 23, 42, 0.12);
+}
+
+.pm-window-head > .uzr,
+.pm-window-head > .uhtml,
+.pm-window-head > .head {
+    display: none !important;
 }
 
 .pm-window-head__meta {
@@ -4059,11 +4051,6 @@ body.entry-split .pm-window-shell .pm-window-composer .tbox {
     transform: translateY(-1px);
 }
 
-.pm-window-composer__icon-btn--warn {
-    background: #fee2e2 !important;
-    color: #dc2626 !important;
-}
-
 .pm-window-composer__input,
 .pm-window-composer .tbox {
     width: 100% !important;
@@ -4112,7 +4099,6 @@ body.entry-split .pm-window-shell .pm-window-composer .tbox {
     }
 
     .pm-window-head__avatar,
-    .pm-window-head__avatar-btn,
     .pm-window-head__action {
         width: 38px !important;
         height: 38px !important;

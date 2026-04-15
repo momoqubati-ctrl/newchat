@@ -1105,7 +1105,6 @@ function createPmWindowTemplate() {
             'style="overflow-y:hidden;display:none;position:absolute;top:1px;min-height:260px;max-height:640px;height:62%;width:97%;max-width:460px;">' +
             '<div class="head chroo bg fl pm-window-head">' +
                 '<div class="pm-window-head__identity">' +
-                    '<button type="button" class="label fl hand fa border fa-user pm-window-head__avatar-btn" aria-label="الملف الشخصي">&nbsp;</button>' +
                     '<div class="u-pic pm-window-head__avatar"></div>' +
                     '<div class="uh pm-window-head__meta"></div>' +
                 '</div>' +
@@ -1142,7 +1141,6 @@ function createPmWindowTemplate() {
                     '</div>' +
                     '<div class="pm-window-composer__tools pm-window-composer__tools--left">' +
                         '<img tabindex="0" role="button" data-toggle="popover" data-trigger="focus" class="fl chroo emo pm-window-composer__icon" src="imgs/emoii.gif" />' +
-                        '<button style="display:none;" class="fa fa-stop stopmico fl btn btn-success pm-window-composer__icon-btn pm-window-composer__icon-btn--warn" title="إيقاف التسجيل">&nbsp;</button>' +
                         '<button class="fa fa-microphone microphone fl btn btn-success pm-window-composer__icon-btn" title="تسجيل صوتي">&nbsp;</button>' +
                         '<button class="fr fa fa-share-alt sndfile fl btn btn-primary pm-window-composer__icon-btn" title="إرسال ملف">&nbsp;</button>' +
                         '<button tabindex="0" role="button" data-toggle="popover" data-trigger="focus" class="fr fa fa-gift giftpm fl btn btn-primary pm-window-composer__icon-btn" title="إهداء">&nbsp;</button>' +
@@ -1234,9 +1232,6 @@ function openw(id, open) {
         });
         $(dod).find(".microphone").click(function () {
             StartRecorder(id);
-        });
-        $(dod).find(".stopmico").click(function () {
-            StopRecorder();
         });
         $(dod).find(".pm-window-recorder__cancel").click(function () {
             StopRecorder(false);
