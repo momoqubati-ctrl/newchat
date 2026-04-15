@@ -3779,20 +3779,20 @@ body.entry-split .pm-window-shell .pm-window-composer .tbox {
     display: block !important;
     max-width: 100% !important;
     padding: 0 !important;
-    margin: 0 0 2px !important;
+    margin: 0 !important;
     background: transparent !important;
     color: #0f172a !important;
-    font-size: 21px !important;
+    font-size: 19px !important;
     font-weight: 800 !important;
     line-height: 1.2 !important;
+    text-align: right !important;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .pm-window-head .uh .uhash {
-    display: block !important;
-    color: #64748b !important;
-    font-size: 12px !important;
-    margin: 0 !important;
-    line-height: 1.2 !important;
+    display: none !important;
 }
 
 .pm-window-head__actions {
@@ -4165,6 +4165,13 @@ body.entry-split .pm-window-shell .pm-window-composer .tbox {
 }
 
 /* Private chat message header alignment */
+[id^="d2"] > .uzr.d-flex.pmsgcxx.mm,
+[id^="d2"] > .uzr.d-flex.pmsgcx2.mm {
+    width: 100% !important;
+    display: flex !important;
+    flex-direction: row-reverse !important;
+}
+
 [id^="d2"] .pmsgcxx .d-flex:first-of-type,
 [id^="d2"] .pmsgcx2 .d-flex:first-of-type {
     direction: rtl !important;
