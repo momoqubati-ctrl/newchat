@@ -4720,12 +4720,44 @@ $(function () {
     //     }
     // });
 });
-var Mystram, mediaRecorder;
+var Mystram, mediaRecorder, currentPmRecorderId = null, pmRecorderTimerId = null, pmRecorderStartedAt = 0;
+function formatPmRecorderDuration(ms) {
+    var totalSeconds = Math.max(0, Math.floor((ms || 0) / 1000));
+    var minutes = Math.floor(totalSeconds / 60);
+    var seconds = totalSeconds % 60;
+    return minutes + ":" + (seconds < 10 ? "0" : "") + seconds;
+}
+function setPmRecorderUiState(id, isActive) {
+    var win = $(".w" + id);
+    if (!win.length) {
+        return;
+    }
+    win.toggleClass("pm-window-recording", !!isActive);
+    if (!isActive) {
+        win.find(".pm-window-recorder__time").text("0:00");
+    }
+}
+function stopPmRecorderTimer() {
+    if (pmRecorderTimerId) {
+        clearInterval(pmRecorderTimerId);
+        pmRecorderTimerId = null;
+    }
+}
+function startPmRecorderTimer(id) {
+    stopPmRecorderTimer();
+    pmRecorderStartedAt = Date.now();
+    var win = $(".w" + id);
+    if (!win.length) {
+        return;
+    }
+    win.find(".pm-window-recorder__time").text("0:00");
+    pmRecorderTimerId = setInterval(function () {
+        win.find(".pm-window-recorder__time").text(formatPmRecorderDuration(Date.now() - pmRecorderStartedAt));
+    }, 250);
+}
 function StartRecorder(id) {
     if (isrecorder == false && istalkromm == false) {
         if (id) {
-            $(".microphone").css("display", "none");
-            $(".stopmico").css("display", "block");
             navigator.mediaDevices.getUserMedia({
                 audio: true
             }).then(function (mediaStream) {
@@ -4748,7 +4780,14 @@ function StartRecorder(id) {
                     isrecorder = false;
                 };
                 isrecorder = true;
+                currentPmRecorderId = id;
+                setPmRecorderUiState(id, true);
+                startPmRecorderTimer(id);
                 mediaRecorder.start();
+            }).catch(function () {
+                currentPmRecorderId = null;
+                stopPmRecorderTimer();
+                setPmRecorderUiState(id, false);
             });
         }
     } else {
@@ -4756,10 +4795,14 @@ function StartRecorder(id) {
     }
 }
 function StopRecorder(state) {
-    $(".microphone").css("display", "block");
-    $(".stopmico").css("display", "none");
-    if (state) {
+    if (currentPmRecorderId != null) {
+        setPmRecorderUiState(currentPmRecorderId, false);
+    }
+    stopPmRecorderTimer();
+    if (state && mediaRecorder) {
         mediaRecorder.stop();
+        isrecorder = false;
+    } else {
         isrecorder = false;
     }
     if (Mystram != null) {
@@ -4768,6 +4811,7 @@ function StopRecorder(state) {
             Mystram = null;
         });
     }
+    currentPmRecorderId = null;
 }
 var tried = 0;
 var reconnectTimer = null;

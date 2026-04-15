@@ -1131,6 +1131,15 @@ function createPmWindowTemplate() {
                         '<div class="typingIndicatorBubbleDot"></div>' +
                         '<div class="typingIndicatorBubbleDot"></div>' +
                     '</div>' +
+                    '<div class="pm-window-recorder">' +
+                        '<button type="button" class="wall-voice-recorder__cancel pm-window-recorder__cancel" title="إلغاء التسجيل"><i class="fa fa-times"></i></button>' +
+                        '<div class="wall-voice-recorder__status pm-window-recorder__status">' +
+                            '<span class="wall-voice-recorder__dot"></span>' +
+                            '<span class="pm-window-recorder__label">جاري تسجيل الصوت</span>' +
+                            '<span class="wall-voice-recorder__time pm-window-recorder__time">0:00</span>' +
+                        '</div>' +
+                        '<button type="button" class="wall-voice-recorder__send pm-window-recorder__send" title="إرسال التسجيل"><i class="fa fa-send"></i></button>' +
+                    '</div>' +
                     '<div class="pm-window-composer__tools pm-window-composer__tools--left">' +
                         '<img tabindex="0" role="button" data-toggle="popover" data-trigger="focus" class="fl chroo emo pm-window-composer__icon" src="imgs/emoii.gif" />' +
                         '<button style="display:none;" class="fa fa-stop stopmico fl btn btn-success pm-window-composer__icon-btn pm-window-composer__icon-btn--warn" title="إيقاف التسجيل">&nbsp;</button>' +
@@ -1228,6 +1237,12 @@ function openw(id, open) {
         });
         $(dod).find(".stopmico").click(function () {
             StopRecorder();
+        });
+        $(dod).find(".pm-window-recorder__cancel").click(function () {
+            StopRecorder(false);
+        });
+        $(dod).find(".pm-window-recorder__send").click(function () {
+            StopRecorder(true);
         });
         $(dod).find(".call").click(function () {
             call(id);
