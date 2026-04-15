@@ -3646,6 +3646,57 @@ a#remove::before,
 }
 
 /* Private chat window refresh */
+body.entry-split .pm-window-shell,
+body.entry-split .pm-window-shell .pm-window-body,
+body.entry-split .pm-window-shell .pm-window-stage,
+body.entry-split .pm-window-shell .pm-window-messages,
+body.entry-split .pm-window-shell .pm-window-composer {
+    display: flex !important;
+    visibility: visible !important;
+    pointer-events: auto !important;
+}
+
+body.entry-split .pm-window-shell .pm-window-stage,
+body.entry-split .pm-window-shell .pm-window-body {
+    flex-direction: column;
+}
+
+body.entry-split .pm-window-shell .pm-window-messages {
+    display: block !important;
+}
+
+body.entry-split .pm-window-shell .tablebox.footer.pm-window-composer,
+body.entry-split .pm-window-shell .pm-window-composer {
+    display: flex !important;
+    visibility: visible !important;
+    pointer-events: auto !important;
+}
+
+body.entry-split .pm-window-shell .pm-window-composer__tools,
+body.entry-split .pm-window-shell .pm-window-composer__field {
+    display: flex !important;
+    visibility: visible !important;
+}
+
+body.entry-split .pm-window-shell .pm-window-composer__field {
+    flex: 1 1 auto !important;
+}
+
+body.entry-split .pm-window-shell .pm-window-composer__input,
+body.entry-split .pm-window-shell .pm-window-composer .tbox,
+body.entry-split .pm-window-shell .pm-window-composer__icon,
+body.entry-split .pm-window-shell .pm-window-composer__icon-btn,
+body.entry-split .pm-window-shell .pm-window-composer__send {
+    display: inline-flex !important;
+    visibility: visible !important;
+    pointer-events: auto !important;
+}
+
+body.entry-split .pm-window-shell .pm-window-composer__input,
+body.entry-split .pm-window-shell .pm-window-composer .tbox {
+    display: block !important;
+}
+
 .pm-window-shell {
     direction: rtl;
     display: flex;
