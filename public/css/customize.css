@@ -4179,8 +4179,8 @@ body.entry-split .pm-window-shell .pm-window-composer .tbox {
 }
 
 /* Private chat message header alignment */
-#d2 .pmsgcxx .d-flex:first-of-type,
-#d2 .pmsgcx2 .d-flex:first-of-type {
+[id^="d2"] .pmsgcxx .d-flex:first-of-type,
+[id^="d2"] .pmsgcx2 .d-flex:first-of-type {
     direction: rtl !important;
     justify-content: flex-start !important;
     text-align: right !important;
@@ -4188,8 +4188,8 @@ body.entry-split .pm-window-shell .pm-window-composer .tbox {
     flex-wrap: wrap;
 }
 
-#d2 .pmsgcxx .u-topic,
-#d2 .pmsgcx2 .u-topic {
+[id^="d2"] .pmsgcxx .u-topic,
+[id^="d2"] .pmsgcx2 .u-topic {
     direction: rtl !important;
     text-align: right !important;
     margin-inline-start: 0 !important;
@@ -4197,18 +4197,18 @@ body.entry-split .pm-window-shell .pm-window-composer .tbox {
     order: 1;
 }
 
-#d2 .pmsgcxx .co,
-#d2 .pmsgcx2 .co,
-#d2 .pmsgcxx .uhash,
-#d2 .pmsgcx2 .uhash,
-#d2 .pmsgcxx .tago,
-#d2 .pmsgcx2 .tago {
+[id^="d2"] .pmsgcxx .co,
+[id^="d2"] .pmsgcx2 .co,
+[id^="d2"] .pmsgcxx .uhash,
+[id^="d2"] .pmsgcx2 .uhash,
+[id^="d2"] .pmsgcxx .tago,
+[id^="d2"] .pmsgcx2 .tago {
     direction: rtl !important;
     text-align: right !important;
 }
 
-#d2 .pmsgcxx .co,
-#d2 .pmsgcx2 .co {
+[id^="d2"] .pmsgcxx .co,
+[id^="d2"] .pmsgcx2 .co {
     order: 0;
     margin-left: 0 !important;
     margin-right: 0 !important;
