@@ -1099,6 +1099,57 @@ function handlePmCallEnded(id, options) {
     }
 }
 
+function createPmWindowTemplate() {
+    return $(
+        '<div class="bgg border corner pm-window-shell" ' +
+            'style="overflow-y:hidden;display:none;position:absolute;top:1px;min-height:260px;max-height:640px;height:62%;width:97%;max-width:460px;">' +
+            '<div class="head chroo bg fl pm-window-head">' +
+                '<div class="pm-window-head__identity">' +
+                    '<button type="button" class="label fl hand fa border fa-user pm-window-head__avatar-btn" aria-label="الملف الشخصي">&nbsp;</button>' +
+                    '<div class="u-pic pm-window-head__avatar"></div>' +
+                    '<div class="uh pm-window-head__meta"></div>' +
+                '</div>' +
+                '<div class="pm-window-head__actions">' +
+                    '<button type="button" class="btn btn-success border fa fa-phone call pm-window-head__action" title="مكالمة صوتية" aria-label="مكالمة صوتية">&nbsp;</button>' +
+                    '<button type="button" class="btn btn-info border fa fa-video-camera videocall pm-window-head__action" title="مكالمة فيديو" aria-label="مكالمة فيديو">&nbsp;</button>' +
+                    '<button type="button" onclick="var pp=$(this).closest(\'.pm-window-shell\');if($(this).hasClass(\'fa-expand\')){pp.css(\'height\',\'86%\');}else{pp.css(\'height\',\'62%\');}$(this).toggleClass(\'fa-expand fa-compress\');fixSize();" class="btn btn-default border fa fa-expand pm-window-head__action pm-window-head__action--ghost" title="تكبير"></button>' +
+                    '<button type="button" class="btn minix border fa fa-minus phide pm-window-head__action pm-window-head__action--ghost" title="تصغير"></button>' +
+                    '<button type="button" class="btn border fa fa-times wc pm-window-head__action pm-window-head__action--danger" title="إغلاق"></button>' +
+                '</div>' +
+            '</div>' +
+            '<div class="cont fr filh pm-window-body" style="min-height:100%;width:100%;height:100%;">' +
+                '<div class="pm-window-stage">' +
+                    '<div class="pm-window-stage__hero">' +
+                        '<div class="u-pic pm-window-stage__hero-avatar"></div>' +
+                        '<div class="u-topic dots pm-window-stage__hero-name"></div>' +
+                    '</div>' +
+                    '<div class="d2 filh break light pm-window-messages" style="height:99px;"></div>' +
+                '</div>' +
+                '<div class="tablebox footer light fl pm-window-composer" style="width:100%;">' +
+                    '<div class="typ pm-window-composer__typing" style="display:flex;">' +
+                        '<div class="typingIndicatorBubbleDot"></div>' +
+                        '<div class="typingIndicatorBubbleDot"></div>' +
+                        '<div class="typingIndicatorBubbleDot"></div>' +
+                    '</div>' +
+                    '<div class="pm-window-composer__tools pm-window-composer__tools--left">' +
+                        '<img tabindex="0" role="button" data-toggle="popover" data-trigger="focus" class="fl chroo emo pm-window-composer__icon" src="imgs/emoii.gif" />' +
+                        '<button style="display:none;" class="fa fa-stop stopmico fl btn btn-success pm-window-composer__icon-btn pm-window-composer__icon-btn--warn" title="إيقاف التسجيل">&nbsp;</button>' +
+                        '<button class="fa fa-microphone microphone fl btn btn-success pm-window-composer__icon-btn" title="تسجيل صوتي">&nbsp;</button>' +
+                        '<button class="fr fa fa-share-alt sndfile fl btn btn-primary pm-window-composer__icon-btn" title="إرسال ملف">&nbsp;</button>' +
+                        '<button tabindex="0" role="button" data-toggle="popover" data-trigger="focus" class="fr fa fa-gift giftpm fl btn btn-primary pm-window-composer__icon-btn" title="إهداء">&nbsp;</button>' +
+                    '</div>' +
+                    '<div class="pm-window-composer__field">' +
+                        '<textarea placeholder="اكتب رسالتك هنا" class="fl filw corner tbox pm-window-composer__input" style="direction:rtl;text-align:left;"></textarea>' +
+                    '</div>' +
+                    '<div class="pm-window-composer__tools pm-window-composer__tools--right">' +
+                        '<button class="fa fa-send sndpm fl btn btn-primary pm-window-composer__send" title="إرسال">&nbsp;</button>' +
+                    '</div>' +
+                '</div>' +
+            '</div>' +
+        '</div>'
+    );
+}
+
 function openw(id, open) {
     var u = getuser(id);
     if (u == null) {
@@ -1121,7 +1172,7 @@ function openw(id, open) {
         });
         $("<div id='c" + id + "' onclick='' style='width:99%;padding: 2px;' class='cc noflow chroo   hand break'></div>").prependTo("#chats");
         $("#c" + id).append(uhh).append('<div onclick="wclose(\'' + id + '\')" style="margin-top: -30px;margin-right: 2px;" class="label border mini label-danger fr fa fa-times">حذف</div>').find(".uzr").css("width", "100%").attr("onclick", "openw('" + id + "',true);").find(".u-msg").addClass("dots");
-        var dod = $($("#cw").html());
+        var dod = createPmWindowTemplate();
         $(dod).addClass("w" + id);
         $(dod).find(".emo").addClass("emo" + id);
         $(dod).find(".giftpm").addClass("giftpm" + id);
@@ -1199,6 +1250,8 @@ function openw(id, open) {
             $("#upro").css("z-index", "2002");
         });
         $(dod).find(".head .u-topic").css("color", u.ucol).css("background-color", ubg).html(u.topic);
+        $(dod).find(".pm-window-stage__hero-avatar").css("background-image", "url('" + removegifpic(u.pic) + "')");
+        $(dod).find(".pm-window-stage__hero-name").css("color", u.ucol).html(u.topic);
         $(dod).find(".head .phide").click(function () {
             $(dod).removeClass("active").hide();
         });
