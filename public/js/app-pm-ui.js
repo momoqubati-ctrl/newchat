@@ -146,7 +146,8 @@ function getPmCallSession(id, createIfMissing) {
             remoteVideoEl: null,
             localVideoEl: null,
             localAudioMuted: false,
-            localVideoMuted: false
+            localVideoMuted: false,
+            remoteVideoMuted: true
         };
     }
     return pmCallSessions[key] || null;
@@ -169,6 +170,9 @@ function ensurePmCallSession(id, callId) {
     }
     if (typeof session.localVideoMuted !== "boolean") {
         session.localVideoMuted = false;
+    }
+    if (typeof session.remoteVideoMuted !== "boolean") {
+        session.remoteVideoMuted = true;
     }
     session.mediaKind = normalizePmMediaKind(session.mediaKind);
     if (callId) {
@@ -296,6 +300,47 @@ function togglePmVideoMute(id) {
     setPmTrackMuted(id, "video", !isPmTrackMuted(session.localStream, "video"));
 }
 
+function bindPmRemoteVideoTrackState(id) {
+    var session = getPmCallSession(id, false);
+    if (!session || !session.remoteStream || typeof session.remoteStream.getVideoTracks !== "function") {
+        return;
+    }
+    var remoteVideoTracks = session.remoteStream.getVideoTracks().filter(function (track) {
+        return track && track.readyState !== "ended";
+    });
+    if (!remoteVideoTracks.length) {
+        session.remoteVideoMuted = true;
+        syncPmCallMediaStage(id);
+        return;
+    }
+    var track = remoteVideoTracks[0];
+    session.remoteVideoMuted = !!track.muted;
+    track.onmute = function () {
+        var currentSession = getPmCallSession(id, false);
+        if (!currentSession) {
+            return;
+        }
+        currentSession.remoteVideoMuted = true;
+        syncPmCallMediaStage(id);
+    };
+    track.onunmute = function () {
+        var currentSession = getPmCallSession(id, false);
+        if (!currentSession) {
+            return;
+        }
+        currentSession.remoteVideoMuted = false;
+        syncPmCallMediaStage(id);
+    };
+    track.onended = function () {
+        var currentSession = getPmCallSession(id, false);
+        if (!currentSession) {
+            return;
+        }
+        currentSession.remoteVideoMuted = true;
+        syncPmCallMediaStage(id);
+    };
+}
+
 function syncPmCallMediaStage(id) {
     var session = getPmCallSession(id, false);
     var status = String(pmCallStatus[id] || "");
@@ -341,10 +386,11 @@ function syncPmCallMediaStage(id) {
         } catch (e) {}
     }
     var hasRemoteVideo = !!(session && session.remoteStream && typeof session.remoteStream.getVideoTracks === "function" && session.remoteStream.getVideoTracks().length);
+    var remoteVideoMuted = !hasRemoteVideo || !!(session && session.remoteVideoMuted);
     var localVideoMuted = !session || isPmTrackMuted(session.localStream, "video");
-    remoteFallback.toggle(!hasRemoteVideo);
+    remoteFallback.toggle(remoteVideoMuted);
     if (remoteVideo && remoteVideo.length) {
-        remoteVideo.toggle(hasRemoteVideo);
+        remoteVideo.toggle(hasRemoteVideo && !remoteVideoMuted);
     }
     localFallback.toggle(localVideoMuted);
     if (localVideo && localVideo.length) {
@@ -1794,6 +1840,10 @@ function ensurePmPeerConnection(id, callId) {
         session.remoteStream = event.streams[0];
         if (typeof session.remoteStream.getVideoTracks === "function" && session.remoteStream.getVideoTracks().length) {
             session.mediaKind = "video";
+            session.remoteVideoMuted = false;
+            bindPmRemoteVideoTrackState(id);
+        } else {
+            session.remoteVideoMuted = true;
         }
         if (normalizePmMediaKind(session.mediaKind) === "video") {
             session.remoteVideoEl = session.remoteVideoEl || ensurePmRemoteVideo(id);
