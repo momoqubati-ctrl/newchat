@@ -3698,7 +3698,7 @@ body.entry-split .pm-window-shell .pm-window-composer .tbox {
 }
 
 .pm-window-shell {
-    direction: rtl;
+    direction: ltr;
     display: flex;
     flex-direction: column;
     border: 1px solid rgba(203, 213, 225, 0.92) !important;
@@ -3720,6 +3720,7 @@ body.entry-split .pm-window-shell .pm-window-composer .tbox {
     align-items: center;
     justify-content: space-between;
     gap: 12px;
+    direction: ltr;
 }
 
 .pm-window-head__identity {
@@ -3876,6 +3877,7 @@ body.entry-split .pm-window-shell .pm-window-composer .tbox {
     background: linear-gradient(180deg, rgba(255, 255, 255, 0.78), rgba(248, 250, 252, 0.92));
     border-radius: 0;
     padding: 6px 10px 12px;
+    direction: ltr;
 }
 
 .pm-window-messages::before {
@@ -3897,6 +3899,7 @@ body.entry-split .pm-window-shell .pm-window-composer .tbox {
     margin-top: auto;
     width: 100% !important;
     overflow: visible !important;
+    direction: ltr;
 }
 
 .pm-window-recorder {
