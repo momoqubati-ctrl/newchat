@@ -3899,7 +3899,7 @@ body.entry-split .pm-window-shell .pm-window-composer .tbox {
     margin-top: auto;
     width: 100% !important;
     overflow: visible !important;
-    direction: ltr;
+    direction: rtl;
 }
 
 .pm-window-recorder {
