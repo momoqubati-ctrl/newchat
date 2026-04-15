@@ -4434,7 +4434,7 @@ body.entry-split .pm-window-shell .pm-window-composer .tbox {
         linear-gradient(135deg, rgba(71, 85, 105, 0.26), rgba(30, 41, 59, 0.3));
 }
 
-#pmCallDialog[data-media-kind="video"] .pm-call-dialog-hero {
+#pmCallDialog[data-media-kind="video"][data-call-state="active"] .pm-call-dialog-hero {
     position: absolute;
     inset: 0 0 auto 0;
     min-height: 0;
@@ -4446,56 +4446,56 @@ body.entry-split .pm-window-shell .pm-window-composer .tbox {
     pointer-events: none;
 }
 
-#pmCallDialog[data-media-kind="video"] .pm-call-dialog-cover,
-#pmCallDialog[data-media-kind="video"] .pm-call-dialog-avatar-wrap,
-#pmCallDialog[data-media-kind="video"] .pm-call-dialog-title,
-#pmCallDialog[data-media-kind="video"] .pm-call-dialog-message,
-#pmCallDialog[data-media-kind="video"] .pm-call-dialog-media-badge {
+#pmCallDialog[data-media-kind="video"][data-call-state="active"] .pm-call-dialog-cover,
+#pmCallDialog[data-media-kind="video"][data-call-state="active"] .pm-call-dialog-avatar-wrap,
+#pmCallDialog[data-media-kind="video"][data-call-state="active"] .pm-call-dialog-title,
+#pmCallDialog[data-media-kind="video"][data-call-state="active"] .pm-call-dialog-message,
+#pmCallDialog[data-media-kind="video"][data-call-state="active"] .pm-call-dialog-media-badge {
     display: none !important;
 }
 
-#pmCallDialog[data-media-kind="video"] .pm-call-dialog-close,
-#pmCallDialog[data-media-kind="video"] .pm-call-dialog-actions {
+#pmCallDialog[data-media-kind="video"][data-call-state="active"] .pm-call-dialog-close,
+#pmCallDialog[data-media-kind="video"][data-call-state="active"] .pm-call-dialog-actions {
     pointer-events: auto;
 }
 
-#pmCallDialog[data-media-kind="video"] .pm-call-dialog-close {
+#pmCallDialog[data-media-kind="video"][data-call-state="active"] .pm-call-dialog-close {
     top: 16px;
     left: 16px;
     background: rgba(15, 23, 42, 0.42);
     border: 1px solid rgba(255, 255, 255, 0.2);
 }
 
-#pmCallDialog[data-media-kind="video"] .pm-call-dialog-hero-content {
+#pmCallDialog[data-media-kind="video"][data-call-state="active"] .pm-call-dialog-hero-content {
     max-width: 62%;
     color: #fff;
 }
 
-#pmCallDialog[data-media-kind="video"] .pm-call-dialog-status {
+#pmCallDialog[data-media-kind="video"][data-call-state="active"] .pm-call-dialog-status {
     margin-bottom: 8px;
     font-size: 14px;
     color: rgba(255, 255, 255, 0.88);
 }
 
-#pmCallDialog[data-media-kind="video"] .pm-call-dialog-peer {
+#pmCallDialog[data-media-kind="video"][data-call-state="active"] .pm-call-dialog-peer {
     font-size: 31px;
     font-weight: 800;
     line-height: 1.15;
     color: #fff;
 }
 
-#pmCallDialog[data-media-kind="video"] .pm-call-dialog-body {
+#pmCallDialog[data-media-kind="video"][data-call-state="active"] .pm-call-dialog-body {
     position: relative;
     padding: 0;
     min-height: 640px;
     background: #0f172a;
 }
 
-#pmCallDialog[data-media-kind="video"] .pm-call-stage {
+#pmCallDialog[data-media-kind="video"][data-call-state="active"] .pm-call-stage {
     margin: 0 !important;
 }
 
-#pmCallDialog[data-media-kind="video"] .pm-call-stage-inner {
+#pmCallDialog[data-media-kind="video"][data-call-state="active"] .pm-call-stage-inner {
     height: 640px !important;
     max-height: min(78vh, 640px) !important;
     border: 0 !important;
@@ -4503,13 +4503,13 @@ body.entry-split .pm-window-shell .pm-window-composer .tbox {
     box-shadow: none !important;
 }
 
-#pmCallDialog[data-media-kind="video"] .pm-call-stage-badge,
-#pmCallDialog[data-media-kind="video"] .pm-call-stage-notch,
-#pmCallDialog[data-media-kind="video"] .pm-call-stage-home {
+#pmCallDialog[data-media-kind="video"][data-call-state="active"] .pm-call-stage-badge,
+#pmCallDialog[data-media-kind="video"][data-call-state="active"] .pm-call-stage-notch,
+#pmCallDialog[data-media-kind="video"][data-call-state="active"] .pm-call-stage-home {
     display: none !important;
 }
 
-#pmCallDialog[data-media-kind="video"] .pm-call-local-video {
+#pmCallDialog[data-media-kind="video"][data-call-state="active"] .pm-call-local-video {
     top: 22px;
     right: 22px;
     bottom: auto !important;
@@ -4520,7 +4520,7 @@ body.entry-split .pm-window-shell .pm-window-composer .tbox {
     box-shadow: 0 18px 34px rgba(15, 23, 42, 0.34) !important;
 }
 
-#pmCallDialog[data-media-kind="video"] .pm-call-dialog-actions {
+#pmCallDialog[data-media-kind="video"][data-call-state="active"] .pm-call-dialog-actions {
     position: absolute;
     right: 0;
     bottom: 24px;
@@ -4531,7 +4531,7 @@ body.entry-split .pm-window-shell .pm-window-composer .tbox {
     padding: 0 24px;
 }
 
-#pmCallDialog[data-media-kind="video"] .pm-call-dialog-btn {
+#pmCallDialog[data-media-kind="video"][data-call-state="active"] .pm-call-dialog-btn {
     min-width: 0;
     width: 62px;
     height: 62px;
@@ -4540,12 +4540,12 @@ body.entry-split .pm-window-shell .pm-window-composer .tbox {
     box-shadow: 0 18px 34px rgba(15, 23, 42, 0.22);
 }
 
-#pmCallDialog[data-media-kind="video"] .pm-call-dialog-btn i {
+#pmCallDialog[data-media-kind="video"][data-call-state="active"] .pm-call-dialog-btn i {
     margin: 0;
     font-size: 20px;
 }
 
-#pmCallDialog[data-media-kind="video"] .pm-call-dialog-btn__label {
+#pmCallDialog[data-media-kind="video"][data-call-state="active"] .pm-call-dialog-btn__label {
     display: none;
 }
 
@@ -4583,37 +4583,37 @@ body.entry-split .pm-window-shell .pm-window-composer .tbox {
         border-radius: 14px !important;
     }
 
-    #pmCallDialog[data-media-kind="video"] .pm-call-dialog-body {
+    #pmCallDialog[data-media-kind="video"][data-call-state="active"] .pm-call-dialog-body {
         min-height: 72vh;
     }
 
-    #pmCallDialog[data-media-kind="video"] .pm-call-stage-inner {
+    #pmCallDialog[data-media-kind="video"][data-call-state="active"] .pm-call-stage-inner {
         height: 72vh !important;
         max-height: 72vh !important;
     }
 
-    #pmCallDialog[data-media-kind="video"] .pm-call-dialog-hero {
+    #pmCallDialog[data-media-kind="video"][data-call-state="active"] .pm-call-dialog-hero {
         padding: 18px 18px 0;
     }
 
-    #pmCallDialog[data-media-kind="video"] .pm-call-dialog-peer {
+    #pmCallDialog[data-media-kind="video"][data-call-state="active"] .pm-call-dialog-peer {
         font-size: 24px;
     }
 
-    #pmCallDialog[data-media-kind="video"] .pm-call-local-video {
+    #pmCallDialog[data-media-kind="video"][data-call-state="active"] .pm-call-local-video {
         top: 18px;
         right: 18px;
         width: 96px !important;
         height: 132px !important;
     }
 
-    #pmCallDialog[data-media-kind="video"] .pm-call-dialog-actions {
+    #pmCallDialog[data-media-kind="video"][data-call-state="active"] .pm-call-dialog-actions {
         bottom: 18px;
         gap: 14px;
         padding: 0 18px;
     }
 
-    #pmCallDialog[data-media-kind="video"] .pm-call-dialog-btn {
+    #pmCallDialog[data-media-kind="video"][data-call-state="active"] .pm-call-dialog-btn {
         width: 56px;
         height: 56px;
     }

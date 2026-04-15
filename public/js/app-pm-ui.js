@@ -230,7 +230,7 @@ function syncPmCallMediaStage(id) {
     if (legacyStage.length) {
         legacyStage.hide();
     }
-    var showStage = !!session && kind === "video" && status && status !== "ended" && status !== "rejected" && dialogPeerId === String(id || "");
+    var showStage = !!session && kind === "video" && status === "active" && dialogPeerId === String(id || "");
     stage.find(".pm-call-stage-badge").text(getPmCallLabel(kind));
     if (!showStage) {
         stage.hide();
