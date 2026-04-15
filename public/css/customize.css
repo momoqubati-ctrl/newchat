@@ -3793,6 +3793,8 @@ a#remove::before,
     flex-direction: column;
     flex: 1 1 auto;
     min-height: 0;
+    height: calc(100% - 74px) !important;
+    overflow: hidden;
     background: linear-gradient(180deg, rgba(255, 255, 255, 0.98), rgba(248, 250, 252, 0.94));
 }
 
@@ -3840,6 +3842,7 @@ a#remove::before,
     position: relative;
     flex: 1 1 auto;
     min-height: 0;
+    height: 100%;
     overflow-y: auto;
     border-top: 1px solid rgba(226, 232, 240, 0.9);
     background: linear-gradient(180deg, rgba(255, 255, 255, 0.78), rgba(248, 250, 252, 0.92));
@@ -3870,6 +3873,7 @@ a#remove::before,
     background: linear-gradient(180deg, rgba(255, 255, 255, 0.96), rgba(243, 246, 251, 0.98));
     min-height: 74px;
     z-index: 2;
+    margin-top: auto;
 }
 
 .pm-window-composer__typing {
@@ -3978,6 +3982,10 @@ a#remove::before,
     .pm-window-head {
         min-height: 66px;
         padding: 10px 12px;
+    }
+
+    .pm-window-body {
+        height: calc(100% - 66px) !important;
     }
 
     .pm-window-head__avatar,
