@@ -3648,6 +3648,8 @@ a#remove::before,
 /* Private chat window refresh */
 .pm-window-shell {
     direction: rtl;
+    display: flex;
+    flex-direction: column;
     border: 1px solid rgba(203, 213, 225, 0.92) !important;
     border-radius: 26px !important;
     overflow: hidden !important;
@@ -3658,6 +3660,7 @@ a#remove::before,
 
 .pm-window-head {
     width: 100%;
+    flex: 0 0 auto;
     min-height: 74px;
     padding: 14px 16px;
     border-bottom: 1px solid rgba(226, 232, 240, 0.95);
@@ -3788,6 +3791,8 @@ a#remove::before,
 .pm-window-body {
     display: flex;
     flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
     background: linear-gradient(180deg, rgba(255, 255, 255, 0.98), rgba(248, 250, 252, 0.94));
 }
 
@@ -3795,7 +3800,7 @@ a#remove::before,
     position: relative;
     flex: 1 1 auto;
     min-height: 0;
-    padding: 14px 14px 0;
+    padding: 10px 10px 0;
     display: flex;
     flex-direction: column;
 }
@@ -3805,15 +3810,16 @@ a#remove::before,
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 10px;
-    padding: 16px 16px 18px;
+    gap: 8px;
+    padding: 10px 12px 12px;
     text-align: center;
+    flex: 0 0 auto;
 }
 
 .pm-window-stage__hero-avatar {
-    width: 112px !important;
-    height: 112px !important;
-    border-radius: 32px !important;
+    width: 84px !important;
+    height: 84px !important;
+    border-radius: 24px !important;
     background-size: cover !important;
     background-position: center !important;
     border: 5px solid rgba(255, 255, 255, 0.98);
@@ -3825,7 +3831,7 @@ a#remove::before,
     padding: 0 !important;
     background: transparent !important;
     color: #111827 !important;
-    font-size: 24px !important;
+    font-size: 20px !important;
     font-weight: 800 !important;
     line-height: 1.2 !important;
 }
@@ -3855,11 +3861,15 @@ a#remove::before,
 .pm-window-composer {
     position: relative;
     display: flex !important;
-    align-items: flex-end;
+    align-items: center;
+    flex: 0 0 auto;
+    flex-wrap: nowrap;
     gap: 10px;
     padding: 12px 14px 14px !important;
     border-top: 1px solid rgba(226, 232, 240, 0.95);
     background: linear-gradient(180deg, rgba(255, 255, 255, 0.96), rgba(243, 246, 251, 0.98));
+    min-height: 74px;
+    z-index: 2;
 }
 
 .pm-window-composer__typing {
@@ -3876,7 +3886,7 @@ a#remove::before,
 .pm-window-composer__tools {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 6px;
     flex: 0 0 auto;
 }
 
@@ -3890,8 +3900,8 @@ a#remove::before,
 
 .pm-window-composer__field {
     order: 2;
-    flex: 1 1 auto;
-    min-width: 0;
+    flex: 1 1 180px;
+    min-width: 180px;
 }
 
 .pm-window-composer__icon {
@@ -3983,23 +3993,24 @@ a#remove::before,
     }
 
     .pm-window-stage__hero {
-        padding: 10px 12px 14px;
-        gap: 8px;
+        padding: 8px 10px 10px;
+        gap: 6px;
     }
 
     .pm-window-stage__hero-avatar {
-        width: 88px !important;
-        height: 88px !important;
-        border-radius: 26px !important;
+        width: 64px !important;
+        height: 64px !important;
+        border-radius: 20px !important;
     }
 
     .pm-window-stage__hero-name {
-        font-size: 20px !important;
+        font-size: 17px !important;
     }
 
     .pm-window-composer {
         gap: 8px;
         padding: 10px !important;
+        min-height: 64px;
     }
 
     .pm-window-composer__icon,
@@ -4009,5 +4020,10 @@ a#remove::before,
         height: 36px;
         min-width: 36px;
         border-radius: 12px !important;
+    }
+
+    .pm-window-composer__field {
+        flex: 1 1 120px;
+        min-width: 120px;
     }
 }
