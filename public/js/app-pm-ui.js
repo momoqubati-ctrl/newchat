@@ -1312,11 +1312,11 @@ function createPmWindowTemplate() {
                     '<div class="uh pm-window-head__meta"></div>' +
                 '</div>' +
                 '<div class="pm-window-head__actions">' +
-                    '<button type="button" class="btn btn-success border fa fa-phone call pm-window-head__action" title="ظ…ظƒط§ظ„ظ…ط© طµظˆطھظٹط©" aria-label="ظ…ظƒط§ظ„ظ…ط© طµظˆطھظٹط©">&nbsp;</button>' +
-                    '<button type="button" class="btn btn-info border fa fa-video-camera videocall pm-window-head__action" title="ظ…ظƒط§ظ„ظ…ط© ظپظٹط¯ظٹظˆ" aria-label="ظ…ظƒط§ظ„ظ…ط© ظپظٹط¯ظٹظˆ">&nbsp;</button>' +
-                    '<button type="button" onclick="var pp=$(this).closest(\'.pm-window-shell\');if($(this).hasClass(\'fa-expand\')){pp.css(\'height\',\'86%\');}else{pp.css(\'height\',\'62%\');}$(this).toggleClass(\'fa-expand fa-compress\');fixSize();" class="btn btn-default border fa fa-expand pm-window-head__action pm-window-head__action--ghost" title="طھظƒط¨ظٹط±"></button>' +
-                    '<button type="button" class="btn minix border fa fa-minus phide pm-window-head__action pm-window-head__action--ghost" title="طھطµط؛ظٹط±"></button>' +
-                    '<button type="button" class="btn border fa fa-times wc pm-window-head__action pm-window-head__action--danger" title="ط¥ط؛ظ„ط§ظ‚"></button>' +
+                    '<button type="button" class="btn btn-success border fa fa-phone call pm-window-head__action" title="مكالمة صوتية" aria-label="مكالمة صوتية">&nbsp;</button>' +
+                    '<button type="button" class="btn btn-info border fa fa-video-camera videocall pm-window-head__action" title="مكالمة فيديو" aria-label="مكالمة فيديو">&nbsp;</button>' +
+                    '<button type="button" onclick="var pp=$(this).closest(\'.pm-window-shell\');if($(this).hasClass(\'fa-expand\')){pp.css(\'height\',\'86%\');}else{pp.css(\'height\',\'62%\');}$(this).toggleClass(\'fa-expand fa-compress\');fixSize();" class="btn btn-default border fa fa-expand pm-window-head__action pm-window-head__action--ghost" title="تكبير"></button>' +
+                    '<button type="button" class="btn minix border fa fa-minus phide pm-window-head__action pm-window-head__action--ghost" title="تصغير"></button>' +
+                    '<button type="button" class="btn border fa fa-times wc pm-window-head__action pm-window-head__action--danger" title="إغلاق"></button>' +
                 '</div>' +
             '</div>' +
             '<div class="cont fr filh pm-window-body" style="min-height:100%;width:100%;height:100%;">' +
@@ -1334,25 +1334,25 @@ function createPmWindowTemplate() {
                         '<div class="typingIndicatorBubbleDot"></div>' +
                     '</div>' +
                     '<div class="pm-window-recorder">' +
-                        '<button type="button" class="wall-voice-recorder__cancel pm-window-recorder__cancel" title="ط¥ظ„ط؛ط§ط، ط§ظ„طھط³ط¬ظٹظ„"><i class="fa fa-times"></i></button>' +
+                        '<button type="button" class="wall-voice-recorder__cancel pm-window-recorder__cancel" title="إلغاء التسجيل"><i class="fa fa-times"></i></button>' +
                         '<div class="wall-voice-recorder__status pm-window-recorder__status">' +
                             '<span class="wall-voice-recorder__dot"></span>' +
-                            '<span class="pm-window-recorder__label">ط¬ط§ط±ظٹ طھط³ط¬ظٹظ„ ط§ظ„طµظˆطھ</span>' +
+                            '<span class="pm-window-recorder__label">جاري تسجيل الصوت</span>' +
                             '<span class="wall-voice-recorder__time pm-window-recorder__time">0:00</span>' +
                         '</div>' +
-                        '<button type="button" class="wall-voice-recorder__send pm-window-recorder__send" title="ط¥ط±ط³ط§ظ„ ط§ظ„طھط³ط¬ظٹظ„"><i class="fa fa-send"></i></button>' +
+                        '<button type="button" class="wall-voice-recorder__send pm-window-recorder__send" title="إرسال التسجيل"><i class="fa fa-send"></i></button>' +
                     '</div>' +
                     '<div class="pm-window-composer__tools pm-window-composer__tools--left">' +
                         '<img tabindex="0" role="button" data-toggle="popover" data-trigger="focus" class="fl chroo emo pm-window-composer__icon" src="imgs/emoii.gif" />' +
-                        '<button class="fa fa-microphone microphone fl btn btn-success pm-window-composer__icon-btn" title="طھط³ط¬ظٹظ„ طµظˆطھظٹ">&nbsp;</button>' +
-                        '<button class="fr fa fa-share-alt sndfile fl btn btn-primary pm-window-composer__icon-btn" title="ط¥ط±ط³ط§ظ„ ظ…ظ„ظپ">&nbsp;</button>' +
-                        '<button tabindex="0" role="button" data-toggle="popover" data-trigger="focus" class="fr fa fa-gift giftpm fl btn btn-primary pm-window-composer__icon-btn" title="ط¥ظ‡ط¯ط§ط،">&nbsp;</button>' +
+                        '<button class="fa fa-microphone microphone fl btn btn-success pm-window-composer__icon-btn" title="تسجيل صوتي">&nbsp;</button>' +
+                        '<button class="fr fa fa-share-alt sndfile fl btn btn-primary pm-window-composer__icon-btn" title="إرسال ملف">&nbsp;</button>' +
+                        '<button tabindex="0" role="button" data-toggle="popover" data-trigger="focus" class="fr fa fa-gift giftpm fl btn btn-primary pm-window-composer__icon-btn" title="إهداء">&nbsp;</button>' +
                     '</div>' +
                     '<div class="pm-window-composer__field">' +
-                        '<textarea placeholder="ط§ظƒطھط¨ ط±ط³ط§ظ„طھظƒ ظ‡ظ†ط§" class="fl filw corner tbox pm-window-composer__input" style="direction:rtl;text-align:left;"></textarea>' +
+                        '<textarea placeholder="اكتب رسالتك هنا" class="fl filw corner tbox pm-window-composer__input" style="direction:rtl;text-align:left;"></textarea>' +
                     '</div>' +
                     '<div class="pm-window-composer__tools pm-window-composer__tools--right">' +
-                        '<button class="fa fa-send sndpm fl btn btn-primary pm-window-composer__send" title="ط¥ط±ط³ط§ظ„">&nbsp;</button>' +
+                        '<button class="fa fa-send sndpm fl btn btn-primary pm-window-composer__send" title="إرسال">&nbsp;</button>' +
                     '</div>' +
                 '</div>' +
             '</div>' +
