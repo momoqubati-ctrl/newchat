@@ -292,14 +292,21 @@ function ensurePmCallDialog() {
     }
     dialog = $(
         '<div id="pmCallDialog" role="dialog" aria-live="polite" style="position:fixed;top:86px;right:16px;left:auto;bottom:auto;z-index:100120 !important;display:none;pointer-events:none;max-width:calc(100vw - 20px);">' +
-            '<div class="pm-call-dialog-shell" style="width:320px;max-width:95vw;margin:0;pointer-events:auto;box-shadow:0 18px 45px rgba(0,0,0,.28);border-radius:12px;overflow:hidden;background:#fff;border:1px solid rgba(0,0,0,.08);">' +
-                '<div class="modal-header label-primary pm-call-dialog-drag-handle" style="cursor:move;user-select:none;">' +
-                    '<span class="pull-right clickable badge pm-call-dialog-close" style="display:none;"><i class="fa fa-times"></i></span>' +
-                    '<label class="mini modal-title pm-call-dialog-title" style="margin:1px;max-width:86%;">مكالمة صوتية</label>' +
+            '<div class="pm-call-dialog-shell pm-call-dialog-card" style="width:360px;max-width:95vw;margin:0;pointer-events:auto;">' +
+                '<div class="pm-call-dialog-drag-handle pm-call-dialog-hero" style="cursor:move;user-select:none;">' +
+                    '<div class="pm-call-dialog-cover"></div>' +
+                    '<button type="button" class="pm-call-dialog-close" style="display:none;" aria-label="إغلاق"><i class="fa fa-times"></i></button>' +
+                    '<div class="pm-call-dialog-media-badge"><i class="fa fa-phone"></i></div>' +
+                    '<div class="pm-call-dialog-avatar-wrap"><div class="pm-call-dialog-avatar"></div></div>' +
+                    '<div class="pm-call-dialog-hero-content">' +
+                        '<div class="pm-call-dialog-status">جارٍ الاتصال...</div>' +
+                        '<div class="pm-call-dialog-title">مكالمة صوتية</div>' +
+                        '<div class="pm-call-dialog-peer">عضو</div>' +
+                    '</div>' +
                 '</div>' +
-                '<div class="modal-body" style="padding:12px 10px;background:#f7f7f7;">' +
-                    '<div class="pm-call-dialog-message" style="line-height:1.9;text-align:center;color:#222;margin-bottom:12px;"></div>' +
-                    '<div class="pm-call-dialog-actions" style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;"></div>' +
+                '<div class="pm-call-dialog-body">' +
+                    '<div class="pm-call-dialog-message"></div>' +
+                    '<div class="pm-call-dialog-actions"></div>' +
                 '</div>' +
             '</div>' +
         '</div>'
@@ -311,6 +318,29 @@ function ensurePmCallDialog() {
     enablePmCallDialogDragging(dialog);
     applyPmCallDialogPosition(dialog);
     return dialog;
+}
+
+function getPmCallDialogPicture(peerId) {
+    var user = peerId && typeof getuser === "function" ? getuser(peerId) : null;
+    var pic = user && user.pic ? removegifpic(user.pic) : "";
+    return pic || "imgs/logo.png";
+}
+
+function getPmCallDialogStatusText(kind, state) {
+    switch (String(state || "")) {
+        case "incoming":
+            return "طلب وارد الآن";
+        case "pending":
+            return "جارٍ إرسال الطلب";
+        case "connecting":
+            return "جارٍ بدء الاتصال";
+        case "active":
+            return "المكالمة جارية";
+        case "notice":
+            return "تنبيه";
+        default:
+            return normalizePmMediaKind(kind) === "video" ? "مكالمة فيديو" : "مكالمة صوتية";
+    }
 }
 
 function cleanupPmCallDialogBackdrops() {
@@ -448,17 +478,38 @@ function renderPmCallDialog(options) {
     var message = String(options.message || "");
     var buttons = Array.isArray(options.buttons) ? options.buttons : [];
     var closable = !!options.closable;
+    var mediaKind = normalizePmMediaKind(options.mediaKind || "audio");
+    var state = String(options.state || "");
+    var picture = getPmCallDialogPicture(peerId);
+    var statusText = String(options.statusText || getPmCallDialogStatusText(mediaKind, state));
     dialog.attr("data-peer-id", peerId);
     dialog.attr("data-call-id", callId);
     dialog.attr("data-peer-name", peerName);
+    dialog.attr("data-media-kind", mediaKind);
+    dialog.attr("data-call-state", state);
     dialog.find(".pm-call-dialog-title").text(title);
+    dialog.find(".pm-call-dialog-peer").text(peerName || "عضو");
+    dialog.find(".pm-call-dialog-status").text(statusText);
     dialog.find(".pm-call-dialog-message").text(message);
+    dialog.find(".pm-call-dialog-avatar, .pm-call-dialog-cover").css("background-image", 'url("' + picture + '")');
+    dialog.find(".pm-call-dialog-media-badge i").removeClass("fa-phone fa-video-camera fa-info-circle")
+        .addClass(state === "notice" ? "fa-info-circle" : (mediaKind === "video" ? "fa-video-camera" : "fa-phone"));
     dialog.find(".pm-call-dialog-close").toggle(closable);
     var actions = dialog.find(".pm-call-dialog-actions");
     actions.empty();
     buttons.forEach(function (btn) {
-        var button = $('<button type="button" class="btn"></button>');
-        button.addClass(btn.className || "btn-default");
+        var button = $('<button type="button" class="btn pm-call-dialog-btn"></button>');
+        var className = String(btn.className || "btn-default");
+        button.addClass(className);
+        if (className.indexOf("btn-success") !== -1) {
+            button.addClass("pm-call-dialog-btn--accept");
+        } else if (className.indexOf("btn-danger") !== -1) {
+            button.addClass("pm-call-dialog-btn--danger");
+        } else if (className.indexOf("btn-primary") !== -1) {
+            button.addClass("pm-call-dialog-btn--primary");
+        } else {
+            button.addClass("pm-call-dialog-btn--ghost");
+        }
         button.text(String(btn.label || "زر"));
         if (btn.disabled) {
             button.prop("disabled", true);
@@ -484,6 +535,9 @@ function showPmCallNoticeDialog(title, message, options) {
         peerId: options.peerId || "",
         callId: options.callId || "",
         peerName: options.peerName || "",
+        mediaKind: options.mediaKind || "audio",
+        state: "notice",
+        statusText: "تنبيه",
         closable: true,
         buttons: [
             {
@@ -506,6 +560,8 @@ function showPmPendingCallDialog(id, peerName, mediaKind) {
         peerId: id,
         peerName: name,
         callId: (getPmCallSession(id, false) || {}).callId || "",
+        mediaKind: kind,
+        state: "pending",
         buttons: [
             {
                 label: "إلغاء",
@@ -528,6 +584,8 @@ function showPmConnectingCallDialog(id, peerName, mediaKind) {
         peerId: id,
         peerName: name,
         callId: (getPmCallSession(id, false) || {}).callId || "",
+        mediaKind: kind,
+        state: "connecting",
         buttons: [
             {
                 label: "إنهاء",
@@ -550,6 +608,8 @@ function showPmActiveCallDialog(id, peerName, mediaKind) {
         peerId: id,
         peerName: name,
         callId: (getPmCallSession(id, false) || {}).callId || "",
+        mediaKind: kind,
+        state: "active",
         buttons: [
             {
                 label: "إنهاء المكالمة",
@@ -572,6 +632,8 @@ function showPmIncomingCallDialog(id, peerName, callId, mediaKind) {
         peerId: id,
         peerName: name,
         callId: callId || "",
+        mediaKind: kind,
+        state: "incoming",
         buttons: [
             {
                 label: "قبول",

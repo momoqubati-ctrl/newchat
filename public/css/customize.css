@@ -4209,3 +4209,225 @@ body.entry-split .pm-window-shell .pm-window-composer .tbox {
     margin-left: 0 !important;
     margin-right: 0 !important;
 }
+
+/* Private call dialogs */
+#pmCallDialog .pm-call-dialog-card {
+    border-radius: 26px;
+    overflow: hidden;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    background: #fff;
+    box-shadow: 0 28px 68px rgba(15, 23, 42, 0.34);
+}
+
+#pmCallDialog .pm-call-dialog-hero {
+    position: relative;
+    min-height: 220px;
+    padding: 20px 20px 18px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    text-align: center;
+    overflow: hidden;
+    color: #fff;
+}
+
+#pmCallDialog .pm-call-dialog-cover {
+    position: absolute;
+    inset: 0;
+    background-size: cover;
+    background-position: center;
+    transform: scale(1.04);
+}
+
+#pmCallDialog .pm-call-dialog-cover::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background:
+        linear-gradient(180deg, rgba(15, 23, 42, 0.08), rgba(15, 23, 42, 0.68)),
+        linear-gradient(135deg, rgba(37, 99, 235, 0.32), rgba(249, 115, 22, 0.24));
+}
+
+#pmCallDialog .pm-call-dialog-close {
+    position: absolute;
+    top: 14px;
+    left: 14px;
+    z-index: 2;
+    width: 38px;
+    height: 38px;
+    border: 0;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.18);
+    color: #fff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    backdrop-filter: blur(8px);
+}
+
+#pmCallDialog .pm-call-dialog-media-badge {
+    position: absolute;
+    top: 16px;
+    right: 16px;
+    z-index: 2;
+    width: 44px;
+    height: 44px;
+    border-radius: 16px;
+    background: rgba(255, 255, 255, 0.18);
+    color: #fff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+    backdrop-filter: blur(8px);
+}
+
+#pmCallDialog .pm-call-dialog-avatar-wrap,
+#pmCallDialog .pm-call-dialog-hero-content {
+    position: relative;
+    z-index: 1;
+}
+
+#pmCallDialog .pm-call-dialog-avatar-wrap {
+    width: 110px;
+    height: 110px;
+    padding: 5px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.24);
+    box-shadow: 0 16px 36px rgba(15, 23, 42, 0.28);
+    margin-bottom: 14px;
+}
+
+#pmCallDialog .pm-call-dialog-avatar {
+    width: 100%;
+    height: 100%;
+    border-radius: 999px;
+    background-size: cover;
+    background-position: center;
+    border: 3px solid rgba(255, 255, 255, 0.95);
+}
+
+#pmCallDialog .pm-call-dialog-status {
+    margin-bottom: 6px;
+    font-size: 13px;
+    font-weight: 700;
+    color: rgba(255, 255, 255, 0.9);
+}
+
+#pmCallDialog .pm-call-dialog-title {
+    margin-bottom: 4px;
+    font-size: 27px;
+    font-weight: 800;
+    line-height: 1.2;
+}
+
+#pmCallDialog .pm-call-dialog-peer {
+    font-size: 18px;
+    font-weight: 700;
+    color: rgba(255, 255, 255, 0.94);
+}
+
+#pmCallDialog .pm-call-dialog-body {
+    padding: 18px 18px 20px;
+    background: linear-gradient(180deg, #ffffff, #f8fafc);
+}
+
+#pmCallDialog .pm-call-dialog-message {
+    margin-bottom: 16px;
+    text-align: center;
+    color: #475569;
+    line-height: 1.9;
+    font-size: 14px;
+    font-weight: 700;
+}
+
+#pmCallDialog .pm-call-dialog-actions {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+#pmCallDialog .pm-call-dialog-btn {
+    min-width: 132px;
+    height: 46px;
+    border: 0 !important;
+    border-radius: 16px !important;
+    padding: 0 18px !important;
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    font-size: 15px !important;
+    font-weight: 800 !important;
+    box-shadow: 0 12px 26px rgba(15, 23, 42, 0.12);
+}
+
+#pmCallDialog .pm-call-dialog-btn--accept {
+    background: linear-gradient(135deg, #22c55e, #16a34a) !important;
+    color: #fff !important;
+}
+
+#pmCallDialog .pm-call-dialog-btn--danger {
+    background: linear-gradient(135deg, #ef4444, #dc2626) !important;
+    color: #fff !important;
+}
+
+#pmCallDialog .pm-call-dialog-btn--primary {
+    background: linear-gradient(135deg, #2563eb, #1d4ed8) !important;
+    color: #fff !important;
+}
+
+#pmCallDialog .pm-call-dialog-btn--ghost {
+    background: #e2e8f0 !important;
+    color: #334155 !important;
+}
+
+#pmCallDialog[data-call-state="incoming"] .pm-call-dialog-cover::after {
+    background:
+        linear-gradient(180deg, rgba(15, 23, 42, 0.08), rgba(15, 23, 42, 0.72)),
+        linear-gradient(135deg, rgba(34, 197, 94, 0.24), rgba(37, 99, 235, 0.3));
+}
+
+#pmCallDialog[data-call-state="active"] .pm-call-dialog-cover::after {
+    background:
+        linear-gradient(180deg, rgba(15, 23, 42, 0.08), rgba(15, 23, 42, 0.72)),
+        linear-gradient(135deg, rgba(249, 115, 22, 0.26), rgba(37, 99, 235, 0.2));
+}
+
+#pmCallDialog[data-call-state="notice"] .pm-call-dialog-cover::after {
+    background:
+        linear-gradient(180deg, rgba(15, 23, 42, 0.12), rgba(15, 23, 42, 0.74)),
+        linear-gradient(135deg, rgba(71, 85, 105, 0.26), rgba(30, 41, 59, 0.3));
+}
+
+@media (max-width: 640px) {
+    #pmCallDialog .pm-call-dialog-card {
+        border-radius: 22px;
+    }
+
+    #pmCallDialog .pm-call-dialog-hero {
+        min-height: 190px;
+        padding: 18px 16px 16px;
+    }
+
+    #pmCallDialog .pm-call-dialog-avatar-wrap {
+        width: 92px;
+        height: 92px;
+    }
+
+    #pmCallDialog .pm-call-dialog-title {
+        font-size: 23px;
+    }
+
+    #pmCallDialog .pm-call-dialog-peer {
+        font-size: 16px;
+    }
+
+    #pmCallDialog .pm-call-dialog-btn {
+        min-width: 118px;
+        height: 42px;
+        border-radius: 14px !important;
+    }
+}
