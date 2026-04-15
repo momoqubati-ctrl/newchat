@@ -4347,6 +4347,46 @@ body.entry-split .pm-window-shell .pm-window-composer .tbox {
     direction: ltr;
 }
 
+#pmCallDialog .pm-call-remote-fallback,
+#pmCallDialog .pm-call-local-fallback {
+    position: absolute;
+    background-position: center;
+    background-repeat: no-repeat;
+    background-size: cover;
+}
+
+#pmCallDialog .pm-call-remote-fallback {
+    inset: 0;
+    background-color: #0f172a;
+}
+
+#pmCallDialog .pm-call-remote-fallback::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, rgba(15, 23, 42, 0.24), rgba(15, 23, 42, 0.52));
+}
+
+#pmCallDialog .pm-call-local-fallback {
+    right: 14px;
+    bottom: 18px;
+    z-index: 2;
+    width: 96px;
+    height: 132px;
+    border-radius: 18px;
+    border: 2px solid rgba(255, 255, 255, 0.22);
+    background-color: #0f172a;
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.28);
+    overflow: hidden;
+}
+
+#pmCallDialog .pm-call-local-fallback::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, rgba(15, 23, 42, 0.18), rgba(15, 23, 42, 0.4));
+}
+
 #pmCallDialog .pm-call-stage-inner::before {
     content: "";
     position: absolute;
@@ -4414,6 +4454,11 @@ body.entry-split .pm-window-shell .pm-window-composer .tbox {
 #pmCallDialog .pm-call-dialog-btn--ghost {
     background: #e2e8f0 !important;
     color: #334155 !important;
+}
+
+#pmCallDialog .pm-call-dialog-btn--toggled {
+    background: linear-gradient(135deg, #334155, #0f172a) !important;
+    color: #fff !important;
 }
 
 #pmCallDialog[data-call-state="incoming"] .pm-call-dialog-cover::after {
@@ -4520,6 +4565,17 @@ body.entry-split .pm-window-shell .pm-window-composer .tbox {
     box-shadow: 0 18px 34px rgba(15, 23, 42, 0.34) !important;
 }
 
+#pmCallDialog[data-media-kind="video"][data-call-state="active"] .pm-call-local-fallback {
+    top: 22px;
+    right: 22px;
+    bottom: auto;
+    width: 118px;
+    height: 158px;
+    border-radius: 18px;
+    border: 2px solid rgba(255, 255, 255, 0.28);
+    box-shadow: 0 18px 34px rgba(15, 23, 42, 0.34);
+}
+
 #pmCallDialog[data-media-kind="video"][data-call-state="active"] .pm-call-dialog-actions {
     position: absolute;
     right: 0;
@@ -4605,6 +4661,13 @@ body.entry-split .pm-window-shell .pm-window-composer .tbox {
         right: 18px;
         width: 96px !important;
         height: 132px !important;
+    }
+
+    #pmCallDialog[data-media-kind="video"][data-call-state="active"] .pm-call-local-fallback {
+        top: 18px;
+        right: 18px;
+        width: 96px;
+        height: 132px;
     }
 
     #pmCallDialog[data-media-kind="video"][data-call-state="active"] .pm-call-dialog-actions {
