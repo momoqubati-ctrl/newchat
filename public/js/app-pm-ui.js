@@ -1360,6 +1360,18 @@ function createPmWindowTemplate() {
     );
 }
 
+function positionPmWindowToRight(id) {
+    var win = $(".w" + id);
+    if (!win.length) {
+        return;
+    }
+    win.css({
+        left: "auto",
+        right: "12px",
+        top: "1px"
+    });
+}
+
 function openw(id, open) {
     var u = getuser(id);
     if (u == null) {
@@ -1479,6 +1491,7 @@ function openw(id, open) {
         $(dod).find(".head .u-topic").css("color", u.ucol).css("background-color", ubg).html(u.topic);
         $(dod).find(".pm-window-stage__hero-avatar").css("background-image", "url('" + removegifpic(u.pic) + "')");
         $(dod).find(".pm-window-stage__hero-name").css("color", u.ucol).html(u.topic);
+        positionPmWindowToRight(id);
         $(dod).find(".head .phide").click(function () {
             $(dod).removeClass("active").hide();
         });
@@ -1492,6 +1505,7 @@ function openw(id, open) {
     if (open) {
         $(".phide").trigger("click");
         $(".w" + id).css("display", "").addClass("active").show();
+        positionPmWindowToRight(id);
         $(".pn2").hide();
         setTimeout(function () {
             fixSize(1);
