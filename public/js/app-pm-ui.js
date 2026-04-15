@@ -1194,6 +1194,20 @@ function openw(id, open) {
         uh.css("width", "70%").find(".u-msg").remove();
         $(dod).find(".uh").append(uh);
         $(dod).find(".d2").attr("id", "d2" + id);
+        $(dod).find(".pm-window-body").css({
+            height: "calc(100% - 74px)",
+            maxHeight: "calc(100% - 74px)",
+            minHeight: "0",
+            overflow: "hidden"
+        });
+        $(dod).find(".pm-window-stage").css({
+            minHeight: "0",
+            overflow: "hidden"
+        });
+        $(dod).find(".pm-window-composer").css({
+            width: "100%",
+            display: "flex"
+        });
         $(dod).find(".wc").click(function () {
             wclose(id);
         });

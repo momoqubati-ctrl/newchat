@@ -3840,22 +3840,24 @@ body.entry-split .pm-window-shell .pm-window-composer .tbox {
 }
 
 .pm-window-body {
-    display: flex;
-    flex-direction: column;
-    flex: 1 1 auto;
-    min-height: 0;
+    display: flex !important;
+    flex-direction: column !important;
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
     height: calc(100% - 74px) !important;
-    overflow: hidden;
+    max-height: calc(100% - 74px) !important;
+    overflow: hidden !important;
     background: linear-gradient(180deg, rgba(255, 255, 255, 0.98), rgba(248, 250, 252, 0.94));
 }
 
 .pm-window-stage {
     position: relative;
-    flex: 1 1 auto;
-    min-height: 0;
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
     padding: 10px 10px 0;
-    display: flex;
-    flex-direction: column;
+    display: flex !important;
+    flex-direction: column !important;
+    overflow: hidden !important;
 }
 
 .pm-window-stage__hero {
@@ -3891,10 +3893,12 @@ body.entry-split .pm-window-shell .pm-window-composer .tbox {
 
 .pm-window-messages {
     position: relative;
-    flex: 1 1 auto;
-    min-height: 0;
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
     height: 100%;
-    overflow-y: auto;
+    max-height: 100% !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
     border-top: 1px solid rgba(226, 232, 240, 0.9);
     background: linear-gradient(180deg, rgba(255, 255, 255, 0.78), rgba(248, 250, 252, 0.92));
     border-radius: 20px 20px 0 0;
@@ -3925,6 +3929,8 @@ body.entry-split .pm-window-shell .pm-window-composer .tbox {
     min-height: 74px;
     z-index: 2;
     margin-top: auto;
+    width: 100% !important;
+    overflow: visible !important;
 }
 
 .pm-window-composer__typing {
@@ -4037,6 +4043,7 @@ body.entry-split .pm-window-shell .pm-window-composer .tbox {
 
     .pm-window-body {
         height: calc(100% - 66px) !important;
+        max-height: calc(100% - 66px) !important;
     }
 
     .pm-window-head__avatar,
