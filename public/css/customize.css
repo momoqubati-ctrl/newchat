@@ -1835,6 +1835,8 @@ a#remove::before,
 }
 
 #d2bc > .wall-post-card .wall-comment-author {
+    order: 1;
+    display: block;
     width: 100%;
     margin-bottom: 4px;
     color: #4f46e5;
@@ -1844,6 +1846,8 @@ a#remove::before,
 }
 
 #d2bc > .wall-post-card .wall-comment-text {
+    order: 2;
+    display: block;
     width: 100%;
     color: #475569;
     font-size: 14px;
