@@ -1991,17 +1991,17 @@ async function handlePmCallOffer(id, callId, remoteSdp) {
 
 function startPmCallRequest(id, mediaKind) {
     if (!socket || !socket.connected) {
-        showPmCallNoticeDialog("ط§ظ„ط§طھطµط§ظ„", "ط؛ظٹط± ظ…طھطµظ„ ط¨ط§ظ„ط³ظٹط±ظپط±.");
+        showPmCallNoticeDialog("الاتصال", "غير متصل بالسيرفر.");
         return;
     }
     var kind = normalizePmMediaKind(mediaKind || "audio");
     var u = getuser(id);
     if (!u) {
-        showPmCallNoticeDialog("ط§ظ„ظ…ط³طھط®ط¯ظ…", "ط§ظ„ظ…ط³طھط®ط¯ظ… ط؛ظٹط± ظ…ظˆط¬ظˆط¯.");
+        showPmCallNoticeDialog("المستخدم", "المستخدم غير موجود.");
         return;
     }
     if (String(id) === String(myid || "")) {
-        showPmCallNoticeDialog(getPmCallLabel(kind), "ظ„ط§ ظٹظ…ظƒظ†ظƒ ط¥ط¬ط±ط§ط، ظ…ظƒط§ظ„ظ…ط© ظ…ط¹ ظ†ظپط³ظƒ.");
+        showPmCallNoticeDialog(getPmCallLabel(kind), "لا يمكنك إجراء مكالمة مع نفسك.");
         return;
     }
     var currentStatus = String(pmCallStatus[id] || "");
