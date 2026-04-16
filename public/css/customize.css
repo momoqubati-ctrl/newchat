@@ -1511,20 +1511,27 @@ a#remove::before,
     display: inline-flex;
     align-items: center;
     gap: 5px;
-    color: #8a8f98;
-    font-size: 11px;
+    color: #999 !important;
+    font-size: 12px !important;
     font-weight: 500;
     white-space: nowrap;
+    font-family: system-ui !important;
 }
 
 #d2bc > .wall-post-card .wall-post-stat i {
-    color: #8a8f98;
+    color: #999 !important;
     font-size: 14px;
 }
 
 #d2bc > .wall-post-card .wall-post-stat__value {
-    color: #8a8f98;
+    color: #999 !important;
     font-weight: 500;
+}
+
+#d2bc > .wall-post-card .wall-post-stat__label {
+    color: #999 !important;
+    font-family: system-ui !important;
+    font-size: 12px !important;
 }
 
 #d2bc > .wall-post-card .wall-post-actions {
