@@ -1252,20 +1252,24 @@ a#remove::before,
 #d2bc > .wall-post-card > .wall-post-shell {
     display: flex;
     flex-direction: column;
-    gap: 14px;
-    padding: 16px;
+    gap: 0;
+    padding: 0;
 }
 
 #d2bc > .wall-post-card .wall-post-shell,
 #d2bc > .wall-post-card .wall-post-shell * {
     box-sizing: border-box;
+    font-family: "Cairo", "Segoe UI", Tahoma, sans-serif !important;
 }
 
 #d2bc > .wall-post-card .wall-post-header {
     display: flex;
     align-items: flex-start;
     justify-content: space-between;
+    flex-direction: row-reverse;
     gap: 12px;
+    padding: 16px 16px 0;
+    margin-bottom: 2px;
 }
 
 #d2bc > .wall-post-card .wall-post-identity {
@@ -1273,6 +1277,7 @@ a#remove::before,
     flex: 1 1 auto;
     display: flex;
     align-items: flex-start;
+    flex-direction: row-reverse;
     gap: 12px;
 }
 
@@ -1310,16 +1315,17 @@ a#remove::before,
     padding: 0 !important;
     display: flex;
     flex-direction: column;
-    align-items: flex-start;
-    gap: 4px;
+    align-items: flex-end;
+    text-align: right;
+    gap: 3px;
 }
 
 #d2bc > .wall-post-card .wall-post-title-row {
     width: 100% !important;
     display: flex !important;
     flex-direction: column;
-    align-items: flex-start;
-    gap: 4px;
+    align-items: flex-end;
+    gap: 6px;
 }
 
 #d2bc > .wall-post-card .wall-post-author,
@@ -1372,6 +1378,8 @@ a#remove::before,
     color: #8a8f98;
     font-size: 12px;
     font-weight: 400;
+    justify-content: flex-end;
+    margin-top: -1px;
 }
 
 #d2bc > .wall-post-card .wall-post-status-icon,
@@ -1438,14 +1446,15 @@ a#remove::before,
 #d2bc > .wall-post-card .wall-post-content {
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 8px;
+    padding: 0 16px;
 }
 
 #d2bc > .wall-post-card .wall-post-text,
 #d2bc > .wall-post-card .u-msg.wall-post-text {
     display: block !important;
     width: 100% !important;
-    margin: 18px 0 !important;
+    margin: 14px 0 16px !important;
     padding: 0 !important;
     color: #1f2937 !important;
     font-family: "Cairo", "Segoe UI", Tahoma, sans-serif !important;
@@ -1473,16 +1482,20 @@ a#remove::before,
 
 #d2bc > .wall-post-card .wall-post-stats {
     display: flex;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     align-items: center;
     justify-content: flex-start;
+    direction: rtl;
     gap: 8px 14px;
-    padding-top: 2px;
+    margin-top: 6px;
+    margin-bottom: 4px;
+    padding: 0 16px;
     color: #8a8f98;
+    overflow-x: auto;
 }
 
 #d2bc > .wall-post-card .wall-post-stat:first-child {
-    margin-left: auto;
+    margin-left: 0;
 }
 
 #d2bc > .wall-post-card .wall-post-stat {
@@ -1492,6 +1505,7 @@ a#remove::before,
     color: #8a8f98;
     font-size: 12px;
     font-weight: 500;
+    white-space: nowrap;
 }
 
 #d2bc > .wall-post-card .wall-post-stat i {
@@ -1508,10 +1522,12 @@ a#remove::before,
     display: flex !important;
     align-items: center;
     justify-content: space-around;
+    direction: rtl;
     gap: 8px;
     flex-wrap: nowrap !important;
     border-top: 1px solid #eceef2;
-    padding-top: 14px;
+    padding: 10px 16px 8px;
+    margin-top: 8px;
 }
 
 #d2bc > .wall-post-card a.like2.wall-post-action,
@@ -1527,6 +1543,7 @@ a#remove::before,
     display: inline-flex !important;
     align-items: center !important;
     justify-content: center !important;
+    flex-direction: row-reverse !important;
     gap: 8px !important;
     padding: 10px 0 !important;
     border-radius: 0 !important;
@@ -1550,7 +1567,7 @@ a#remove::before,
 }
 
 #d2bc > .wall-post-card .wall-post-action__icon {
-    font-size: 19px;
+    font-size: 21px;
     line-height: 1;
     margin: 0 !important;
     flex: 0 0 auto;
@@ -1558,24 +1575,32 @@ a#remove::before,
 
 #d2bc > .wall-post-card .wall-post-action__label {
     font-size: 13px;
-    font-weight: 700;
+    font-weight: 600;
     line-height: 1;
     white-space: nowrap;
     flex: 0 1 auto;
 }
 
 #d2bc > .wall-post-card .wall-post-action__count {
-    min-width: 0;
-    height: auto;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    padding: 0;
-    border-radius: 0;
-    background: transparent;
-    color: #374151;
-    font-size: 13px;
-    font-weight: 600;
+    display: none !important;
+}
+
+#d2bc > .wall-post-card .wall-post-action--gift .wall-post-action__label,
+#d2bc > .wall-post-card .wall-post-action--comment .wall-post-action__label {
+    display: none !important;
+}
+
+#d2bc > .wall-post-card .wall-post-action--like {
+    color: #fb7185 !important;
+}
+
+#d2bc > .wall-post-card .wall-post-action--like[data-liked="1"] {
+    color: #fb7185 !important;
+}
+
+#d2bc > .wall-post-card .wall-comment-box,
+#d2bc > .wall-post-card .wall-comments-list {
+    padding-inline: 15px;
 }
 
 #d2bc > .wall-post-card a.like2.wall-post-action::before,
@@ -1588,6 +1613,7 @@ a#remove::before,
 
 #d2bc > .wall-post-card .wall-comment-box {
     width: 100%;
+    padding-top: 10px;
 }
 
 #d2bc > .wall-post-card .wall-comment-composer {
@@ -1596,20 +1622,57 @@ a#remove::before,
     gap: 10px;
     width: 100%;
     padding: 12px;
-    background: #f8fafc;
+    background: #f9f9f9;
     border: 1px solid rgba(226, 232, 240, 0.95);
     border-radius: 14px;
+}
+
+#d2bc > .wall-post-card .wall-comment-input {
+    flex: 1 1 auto;
+    min-width: 0;
+    height: 42px;
+    padding: 0 14px;
+    border: 0 !important;
+    outline: none !important;
+    border-radius: 12px;
+    background: #ffffff;
+    color: #374151;
+    font-size: 14px;
+    box-shadow: none !important;
+}
+
+#d2bc > .wall-post-card .wall-comment-send {
+    min-width: 44px;
+    height: 42px;
+    padding: 0 14px !important;
+    border: 0 !important;
+    border-radius: 12px !important;
+    background: transparent !important;
+    color: #4f46e5 !important;
+    box-shadow: none !important;
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    font-weight: 700 !important;
+}
+
+#d2bc > .wall-post-card .wall-comment-send:hover {
+    background: #f2f4f8 !important;
 }
 
 #d2bc > .wall-post-card .wall-comments-list {
     display: flex;
     flex-direction: column;
     gap: 10px;
+    padding-top: 10px;
+    padding-bottom: 14px;
 }
 
 #d2bc > .wall-post-card .wall-comment-item {
     display: flex;
     align-items: flex-start;
+    flex-direction: row-reverse;
     gap: 10px;
 }
 
@@ -1625,10 +1688,25 @@ a#remove::before,
 #d2bc > .wall-post-card .wall-comment-bubble {
     flex: 1 1 auto;
     min-width: 0;
+    position: relative;
     padding: 12px 14px;
-    background: linear-gradient(180deg, #ffffff 0%, #f8fbff 100%);
+    background: #ffffff;
     border: 1px solid rgba(226, 232, 240, 0.95);
     border-radius: 18px;
+    box-shadow: 0 0 1px rgba(0, 0, 0, 0.1);
+}
+
+#d2bc > .wall-post-card .wall-comment-bubble::before {
+    content: "";
+    position: absolute;
+    left: -6px;
+    top: 12px;
+    width: 0;
+    height: 0;
+    border: 8px solid transparent;
+    border-left-width: 0;
+    border-right-color: #ffffff;
+    filter: drop-shadow(1px 1px 0 rgba(0, 0, 0, 0.02));
 }
 
 #d2bc > .wall-post-card .wall-comment-author {
@@ -1653,8 +1731,8 @@ a#remove::before,
     }
 
     #d2bc > .wall-post-card > .wall-post-shell {
-        padding: 14px;
-        gap: 12px;
+        padding: 0;
+        gap: 0;
     }
 
     #d2bc > .wall-post-card .wall-post-header {
@@ -1683,8 +1761,9 @@ a#remove::before,
     }
 
     #d2bc > .wall-post-card .wall-post-actions {
-        gap: 6px;
+        gap: 2px;
         flex-wrap: nowrap;
+        padding: 6px 10px;
     }
 
     #d2bc > .wall-post-card .wall-comment-composer {
