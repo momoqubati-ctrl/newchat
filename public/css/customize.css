@@ -1229,11 +1229,15 @@ a#remove::before,
 }
 
 /* Premium wall/feed post cards */
+#wall > #d2bc.wall-feed {
+    padding-inline: 8px !important;
+}
+
 #d2bc > .wall-post-card {
     direction: rtl;
     display: block !important;
-    width: auto !important;
-    margin: 12px !important;
+    width: 100% !important;
+    margin: 10px 0 !important;
     padding: 0 !important;
     background: #ffffff !important;
     border: 1px solid rgba(226, 232, 240, 0.95) !important;
@@ -1246,7 +1250,7 @@ a#remove::before,
     display: flex;
     flex-direction: column;
     gap: 14px;
-    padding: 16px;
+    padding: 14px 16px;
 }
 
 #d2bc > .wall-post-card .wall-post-shell,
@@ -1327,7 +1331,7 @@ a#remove::before,
     border-radius: 0 !important;
     color: #4f46e5 !important;
     font-family: "Cairo", "Segoe UI", Tahoma, sans-serif !important;
-    font-size: 16px !important;
+    font-size: 15px !important;
     font-weight: 700 !important;
     line-height: 1.35 !important;
     white-space: nowrap;
@@ -1441,8 +1445,8 @@ a#remove::before,
     padding: 0 !important;
     color: #1f2937 !important;
     font-family: "Cairo", "Segoe UI", Tahoma, sans-serif !important;
-    font-size: 15px !important;
-    line-height: 1.9 !important;
+    font-size: 14px !important;
+    line-height: 1.75 !important;
     text-align: right !important;
     word-break: break-word;
     overflow-wrap: anywhere;
@@ -1476,7 +1480,7 @@ a#remove::before,
     align-items: center;
     gap: 5px;
     color: #94a3b8;
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 600;
 }
 
@@ -1493,7 +1497,7 @@ a#remove::before,
 #d2bc > .wall-post-card .wall-post-actions {
     display: flex !important;
     align-items: center;
-    justify-content: space-between;
+    justify-content: space-around;
     gap: 8px;
     flex-wrap: nowrap;
 }
@@ -1524,7 +1528,7 @@ a#remove::before,
 #d2bc > .wall-post-card a#giftbc.wall-post-action:hover,
 #d2bc > .wall-post-card a#cooment.wall-post-action:hover,
 #d2bc > .wall-post-card a.wall-comment-toggle.wall-post-action:hover {
-    background: #f8fbff !important;
+    background: #f2f2f2 !important;
     border-color: rgba(191, 219, 254, 0.95) !important;
 }
 
@@ -1615,13 +1619,13 @@ a#remove::before,
 
 @media (max-width: 767px) {
     #d2bc > .wall-post-card {
-        width: calc(100% - 12px) !important;
-        margin: 8px 6px 14px !important;
-        border-radius: 20px !important;
+        width: 100% !important;
+        margin: 10px 0 !important;
+        border-radius: 16px !important;
     }
 
     #d2bc > .wall-post-card > .wall-post-shell {
-        padding: 16px;
+        padding: 14px;
         gap: 12px;
     }
 
@@ -1647,7 +1651,7 @@ a#remove::before,
 
     #d2bc > .wall-post-card .wall-post-author,
     #d2bc > .wall-post-card .u-topic.wall-post-author {
-        font-size: 16px !important;
+        font-size: 15px !important;
     }
 
     #d2bc > .wall-post-card .wall-post-actions {
