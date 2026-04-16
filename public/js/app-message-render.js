@@ -673,7 +673,7 @@ function buildWallPostOptionsMenu(bid, canDelete) {
     return '' +
         '<div class="wall-post-header-actions">' +
             '<a id="remove" href="#" title="خيارات المنشور" onclick="return toggleWallPostMenu(this)" aria-expanded="false" class="wall-post-option-btn btn minix">' +
-                '<i class="fa fa-ellipsis-v wall-post-action__icon" aria-hidden="true"></i>' +
+                '<i class="fa fa-ellipsis-h wall-post-action__icon" aria-hidden="true"></i>' +
             '</a>' +
             '<div class="wall-post-options-menu" style="display:none;">' + items + '</div>' +
         '</div>';
