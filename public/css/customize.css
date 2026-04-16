@@ -1,4 +1,44 @@
+@import url("https://fonts.googleapis.com/css2?family=Tajawal:wght@200;300;400;500;700;800;900&display=swap");
+
 /* Removable visual skin only: keeps current app logic intact */
+:root {
+    --app-ui-font-family: "Tajawal", Helvetica, sans-serif;
+}
+
+html,
+body,
+body * {
+    font-family: var(--app-ui-font-family) !important;
+}
+
+input,
+textarea,
+select,
+option,
+button {
+    font-family: inherit !important;
+}
+
+body .fa,
+body .fa::before,
+body .fa::after,
+body .fa *,
+body .fa *::before,
+body .fa *::after,
+body .ui-icon::before,
+body [data-role="icon"]::after {
+    font-family: FontAwesome !important;
+}
+
+body .glyphicon,
+body .glyphicon::before,
+body .glyphicon::after,
+body .glyphicon *,
+body .glyphicon *::before,
+body .glyphicon *::after {
+    font-family: "Glyphicons Halflings" !important;
+}
+
 @media only screen and (max-width: 980px) {
     body.entry-split {
         padding: 0 !important;
