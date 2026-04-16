@@ -50,7 +50,7 @@ function normalizePmMediaKind(kind) {
 }
 
 function getPmCallLabel(kind) {
-    return normalizePmMediaKind(kind) === "video" ? "ظ…ظƒط§ظ„ظ…ط© ظپظٹط¯ظٹظˆ" : "ظ…ظƒط§ظ„ظ…ط© طµظˆطھظٹط©";
+    return normalizePmMediaKind(kind) === "video" ? "مكالمة فيديو" : "مكالمة صوتية";
 }
 
 function getPmCallConstraints(kind) {
@@ -206,7 +206,7 @@ function ensurePmVideoStage(id) {
             '<div class="pm-call-stage" style="display:none;width:100%;margin:0 0 16px;box-sizing:border-box;">' +
                 '<div class="pm-call-stage-inner" style="position:relative;width:100%;height:360px;max-height:calc(100vh - 260px);margin:0 auto;background:linear-gradient(180deg,#151c28 0%,#0a0f16 100%);border:1px solid rgba(255,255,255,.08);border-radius:28px;overflow:hidden;box-shadow:0 16px 40px rgba(0,0,0,.32);">' +
                     '<div class="pm-call-stage-notch" style="position:absolute;top:0;left:50%;transform:translateX(-50%);z-index:2;width:104px;height:20px;border-radius:0 0 14px 14px;background:rgba(0,0,0,.58);"></div>' +
-                    '<div class="pm-call-stage-badge" style="position:absolute;top:34px;right:14px;z-index:2;padding:4px 10px;border-radius:999px;background:rgba(0,0,0,.45);color:#fff;font-size:12px;">ظ…ظƒط§ظ„ظ…ط© ظپظٹط¯ظٹظˆ</div>' +
+                    '<div class="pm-call-stage-badge" style="position:absolute;top:34px;right:14px;z-index:2;padding:4px 10px;border-radius:999px;background:rgba(0,0,0,.45);color:#fff;font-size:12px;">مكالمة فيديو</div>' +
                     '<div class="pm-call-remote-fallback"></div>' +
                     '<video class="pm-call-remote-video" autoplay playsinline style="display:block;width:100%;height:100%;background:#05070c;object-fit:cover;"></video>' +
                     '<div class="pm-call-local-fallback"></div>' +
@@ -400,12 +400,12 @@ function syncPmCallMediaStage(id) {
 
 function getPmDisplayName(id, fallbackName) {
     var user = typeof getuser === "function" ? getuser(id) : null;
-    var name = fallbackName || (user && (user.topic || user.name || user.username)) || "ط§ظ„ظ…ط³طھط®ط¯ظ…";
+    var name = fallbackName || (user && (user.topic || user.name || user.username)) || "المستخدم";
     try {
         name = gettext($("<div>" + String(name || "") + "</div>"));
     } catch (e) {}
     name = String(name || "").trim();
-    return name || "ط§ظ„ظ…ط³طھط®ط¯ظ…";
+    return name || "المستخدم";
 }
 
 function ensurePmCallDialog() {
@@ -418,13 +418,13 @@ function ensurePmCallDialog() {
             '<div class="pm-call-dialog-shell pm-call-dialog-card" style="width:360px;max-width:95vw;margin:0;pointer-events:auto;">' +
                 '<div class="pm-call-dialog-drag-handle pm-call-dialog-hero" style="cursor:move;user-select:none;">' +
                     '<div class="pm-call-dialog-cover"></div>' +
-                    '<button type="button" class="pm-call-dialog-close" style="display:none;" aria-label="ط¥ط؛ظ„ط§ظ‚"><i class="fa fa-times"></i></button>' +
+                    '<button type="button" class="pm-call-dialog-close" style="display:none;" aria-label="إغلاق"><i class="fa fa-times"></i></button>' +
                     '<div class="pm-call-dialog-media-badge"><i class="fa fa-phone"></i></div>' +
                     '<div class="pm-call-dialog-avatar-wrap"><div class="pm-call-dialog-avatar"></div></div>' +
                     '<div class="pm-call-dialog-hero-content">' +
-                        '<div class="pm-call-dialog-status">ط¬ط§ط±ظچ ط§ظ„ط§طھطµط§ظ„...</div>' +
-                        '<div class="pm-call-dialog-title">ظ…ظƒط§ظ„ظ…ط© طµظˆطھظٹط©</div>' +
-                        '<div class="pm-call-dialog-peer">ط¹ط¶ظˆ</div>' +
+                        '<div class="pm-call-dialog-status">جاري الاتصال...</div>' +
+                        '<div class="pm-call-dialog-title">مكالمة صوتية</div>' +
+                        '<div class="pm-call-dialog-peer">عضو</div>' +
                     '</div>' +
                 '</div>' +
                 '<div class="pm-call-dialog-body">' +
@@ -452,17 +452,17 @@ function getPmCallDialogPicture(peerId) {
 function getPmCallDialogStatusText(kind, state) {
     switch (String(state || "")) {
         case "incoming":
-            return "ط·ظ„ط¨ ظˆط§ط±ط¯ ط§ظ„ط¢ظ†";
+            return "طلب وارد الآن";
         case "pending":
-            return "ط¬ط§ط±ظچ ط¥ط±ط³ط§ظ„ ط§ظ„ط·ظ„ط¨";
+            return "جاري إرسال الطلب";
         case "connecting":
-            return "ط¬ط§ط±ظچ ط¨ط¯ط، ط§ظ„ط§طھطµط§ظ„";
+            return "جاري بدء الاتصال";
         case "active":
-            return "ط§ظ„ظ…ظƒط§ظ„ظ…ط© ط¬ط§ط±ظٹط©";
+            return "المكالمة جارية";
         case "notice":
-            return "طھظ†ط¨ظٹظ‡";
+            return "تنبيه";
         default:
-            return normalizePmMediaKind(kind) === "video" ? "ظ…ظƒط§ظ„ظ…ط© ظپظٹط¯ظٹظˆ" : "ظ…ظƒط§ظ„ظ…ط© طµظˆطھظٹط©";
+            return normalizePmMediaKind(kind) === "video" ? "مكالمة فيديو" : "مكالمة صوتية";
     }
 }
 
@@ -478,7 +478,7 @@ function getPmCallDialogButtonIcon(className, label) {
     if (className.indexOf("btn-primary") !== -1) {
         return "fa-check";
     }
-    if (label.indexOf("ط±ظپط¶") !== -1 || label.indexOf("ط¥ظ„ط؛ط§ط،") !== -1 || label.indexOf("ط¥ط؛ظ„ط§ظ‚") !== -1) {
+    if (label.indexOf("رفض") !== -1 || label.indexOf("إلغاء") !== -1 || label.indexOf("إغلاق") !== -1) {
         return "fa-times";
     }
     return "fa-circle";
@@ -629,7 +629,7 @@ function renderPmCallDialog(options) {
     var peerId = String(options.peerId || "");
     var callId = String(options.callId || "");
     var peerName = getPmDisplayName(peerId, options.peerName || "");
-    var title = String(options.title || "ظ…ظƒط§ظ„ظ…ط© طµظˆطھظٹط©");
+    var title = String(options.title || "مكالمة صوتية");
     var message = String(options.message || "");
     var buttons = Array.isArray(options.buttons) ? options.buttons : [];
     var closable = !!options.closable;
@@ -643,7 +643,7 @@ function renderPmCallDialog(options) {
     dialog.attr("data-media-kind", mediaKind);
     dialog.attr("data-call-state", state);
     dialog.find(".pm-call-dialog-title").text(title);
-    dialog.find(".pm-call-dialog-peer").text(peerName || "ط¹ط¶ظˆ");
+    dialog.find(".pm-call-dialog-peer").text(peerName || "عضو");
     dialog.find(".pm-call-dialog-status").text(statusText);
     dialog.find(".pm-call-dialog-message").text(message);
     dialog.find(".pm-call-dialog-avatar, .pm-call-dialog-cover").css("background-image", 'url("' + picture + '")');
@@ -665,8 +665,8 @@ function renderPmCallDialog(options) {
         } else {
             button.addClass("pm-call-dialog-btn--ghost");
         }
-        button.text(String(btn.label || "ط²ط±"));
-        var buttonLabel = String(btn.label || "ط²ط±");
+        button.text(String(btn.label || "زر"));
+        var buttonLabel = String(btn.label || "زر");
         button.attr("aria-label", buttonLabel);
         button.attr("title", buttonLabel);
         button.empty();
@@ -696,18 +696,18 @@ function renderPmCallDialog(options) {
 function showPmCallNoticeDialog(title, message, options) {
     options = options || {};
     return renderPmCallDialog({
-        title: title || "ظ…ظƒط§ظ„ظ…ط© طµظˆطھظٹط©",
+        title: title || "مكالمة صوتية",
         message: message || "",
         peerId: options.peerId || "",
         callId: options.callId || "",
         peerName: options.peerName || "",
         mediaKind: options.mediaKind || "audio",
         state: "notice",
-        statusText: "طھظ†ط¨ظٹظ‡",
+        statusText: "تنبيه",
         closable: true,
         buttons: [
             {
-                label: "ط¥ط؛ظ„ط§ظ‚",
+                label: "إغلاق",
                 className: "btn-primary",
                 onClick: function () {
                     hidePmCallDialog();
@@ -744,8 +744,8 @@ function showPmConnectingCallDialog(id, peerName, mediaKind) {
     var name = getPmDisplayName(id, peerName);
     var kind = normalizePmMediaKind(mediaKind || ((getPmCallSession(id, false) || {}).mediaKind || "audio"));
     return renderPmCallDialog({
-        title: "ط¬ط§ط±ظٹ ط§ظ„ط§طھطµط§ظ„",
-        message: "ظٹطھظ… ط§ظ„ط¢ظ† طھط¬ظ‡ظٹط² " + getPmCallLabel(kind) + " ظ…ط¹ " + name,
+        title: "جاري الاتصال",
+        message: "يتم الآن تجهيز " + getPmCallLabel(kind) + " مع " + name,
         peerId: id,
         peerName: name,
         callId: (getPmCallSession(id, false) || {}).callId || "",
@@ -753,7 +753,7 @@ function showPmConnectingCallDialog(id, peerName, mediaKind) {
         state: "connecting",
         buttons: [
             {
-                label: "ط¥ظ†ظ‡ط§ط،",
+                label: "إنهاء",
                 className: "btn-danger",
                 onClick: function () {
                     endPmCall(id);
@@ -814,8 +814,8 @@ function showPmIncomingCallDialog(id, peerName, callId, mediaKind) {
     var name = getPmDisplayName(id, peerName);
     var kind = normalizePmMediaKind(mediaKind || "audio");
     return renderPmCallDialog({
-        title: "ظ…ظƒط§ظ„ظ…ط© ظˆط§ط±ط¯ط©",
-        message: "ظ„ط¯ظٹظƒ " + getPmCallLabel(kind) + " ظ…ظ† " + name,
+        title: "مكالمة واردة",
+        message: "لديك " + getPmCallLabel(kind) + " من " + name,
         peerId: id,
         peerName: name,
         callId: callId || "",
@@ -823,7 +823,7 @@ function showPmIncomingCallDialog(id, peerName, callId, mediaKind) {
         state: "incoming",
         buttons: [
             {
-                label: "ظ‚ط¨ظˆظ„",
+                label: "قبول",
                 className: "btn-success",
                 onClick: function () {
                     setPmCallStatus(id, "connecting", {
@@ -842,7 +842,7 @@ function showPmIncomingCallDialog(id, peerName, callId, mediaKind) {
                 }
             },
             {
-                label: "ط±ظپط¶",
+                label: "رفض",
                 className: "btn-default",
                 onClick: function () {
                     setPmCallStatus(id, "rejected", {
@@ -920,30 +920,30 @@ function applyPmCallButtonState(id) {
         return;
     }
     var status = String(pmCallStatus[id] || "");
-    var title = "ظ…ظƒط§ظ„ظ…ط© طµظˆطھظٹط©";
+    var title = "مكالمة صوتية";
     btn.removeClass("btn-success btn-warning btn-danger btn-default");
     btn.removeClass("fa-phone fa-phone-square fa-phone-slash");
     btn.addClass("fa");
     switch (status) {
         case "pending":
-            title = "ط¬ط§ط±ظٹ ط¥ط±ط³ط§ظ„ ط·ظ„ط¨ ط§ظ„ظ…ظƒط§ظ„ظ…ط©";
+            title = "جاري إرسال طلب المكالمة";
             btn.addClass("btn-warning fa-phone");
             break;
         case "incoming":
-            title = "ظ…ظƒط§ظ„ظ…ط© ظˆط§ط±ط¯ط©";
+            title = "مكالمة واردة";
             btn.addClass("btn-warning fa-phone");
             break;
         case "connecting":
-            title = "ط¬ط§ط±ظٹ ط¨ط¯ط، ط§ظ„ظ…ظƒط§ظ„ظ…ط©";
+            title = "جاري بدء المكالمة";
             btn.addClass("btn-warning fa-phone");
             break;
         case "active":
-            title = "ط¥ظ†ظ‡ط§ط، ط§ظ„ظ…ظƒط§ظ„ظ…ط©";
+            title = "إنهاء المكالمة";
             btn.addClass("btn-danger fa-phone");
             break;
         case "rejected":
         case "ended":
-            title = "ط¥ط¹ط§ط¯ط© ط§ظ„ط§طھطµط§ظ„";
+            title = "إعادة الاتصال";
             btn.addClass("btn-default fa-phone");
             break;
         default:
@@ -1027,11 +1027,11 @@ function cleanupPmCall(id, options) {
 function showPmCallError(err) {
     var code = String((err && (err.name || err.code)) || "");
     if (code === "NotAllowedError" || code === "PermissionDeniedError" || code === "SecurityError") {
-        showPmCallNoticeDialog("ط¥ط°ظ† ط§ظ„ظ…ظٹظƒط±ظˆظپظˆظ†", "طھظ… ط±ظپط¶ ط¥ط°ظ† ط§ظ„ظ…ظٹظƒط±ظˆظپظˆظ†. ط§ط³ظ…ط­ ظ„ظ„ظ…طھطµظپط­ ط¨ط§ط³طھط®ط¯ط§ظ… ط§ظ„ظ…ظٹظƒط±ظˆظپظˆظ† ط«ظ… ط£ط¹ط¯ ط§ظ„ظ…ط­ط§ظˆظ„ط©.");
+        showPmCallNoticeDialog("إذن الميكروفون", "تم رفض إذن الميكروفون. اسمح للمتصفح باستخدام الميكروفون ثم أعد المحاولة.");
         return;
     }
     if (code === "NotFoundError" || code === "DevicesNotFoundError") {
-        showPmCallNoticeDialog("ط§ظ„ظ…ظٹظƒط±ظˆظپظˆظ†", "طھط¹ط°ط± ط§ظ„ط¹ط«ظˆط± ط¹ظ„ظ‰ ظ…ظٹظƒط±ظˆظپظˆظ† ظ…طھطµظ„ ط¨ط§ظ„ط¬ظ‡ط§ط².");
+        showPmCallNoticeDialog("الميكروفون", "تعذر العثور على ميكروفون متصل بالجهاز.");
         return;
     }
     showPmCallNoticeDialog("طھط¹ط°ط± ط¨ط¯ط، ط§ظ„ظ…ظƒط§ظ„ظ…ط©", "طھط¹ط°ط± ط¨ط¯ط، ط§ظ„ظ…ظƒط§ظ„ظ…ط© ط§ظ„طµظˆطھظٹط© ط§ظ„ط¢ظ†. ط­ط§ظˆظ„ ظ…ط±ط© ط£ط®ط±ظ‰.");
@@ -1344,7 +1344,7 @@ function handlePmCallEnded(id, options) {
         role: options.role || ""
     });
     if (!options.silent) {
-        alert("طھظ… ط¥ظ†ظ‡ط§ط، ط§ظ„ظ…ظƒط§ظ„ظ…ط©.");
+        alert("تم إنهاء المكالمة.");
     }
 }
 
@@ -1439,7 +1439,7 @@ function openw(id, open) {
             "background-image": 'url("' + removegifpic(u.pic) + '")'
         });
         $("<div id='c" + id + "' onclick='' style='width:99%;padding: 2px;' class='cc noflow chroo   hand break'></div>").prependTo("#chats");
-        $("#c" + id).append(uhh).append('<div onclick="wclose(\'' + id + '\')" style="margin-top: -30px;margin-right: 2px;" class="label border mini label-danger fr fa fa-times">ط­ط°ظپ</div>').find(".uzr").css("width", "100%").attr("onclick", "openw('" + id + "',true);").find(".u-msg").addClass("dots");
+        $("#c" + id).append(uhh).append('<div onclick="wclose(\'' + id + '\')" style="margin-top: -30px;margin-right: 2px;" class="label border mini label-danger fr fa fa-times">حذف</div>').find(".uzr").css("width", "100%").attr("onclick", "openw('" + id + "',true);").find(".u-msg").addClass("dots");
         var dod = createPmWindowTemplate();
         $(dod).addClass("w" + id);
         $(dod).find(".emo").addClass("emo" + id);
@@ -1569,7 +1569,7 @@ function openw(id, open) {
 
 function endPmCall(id) {
     if (!socket || !socket.connected) {
-        showPmCallNoticeDialog("ط§ظ„ط§طھطµط§ظ„", "ط؛ظٹط± ظ…طھطµظ„ ط¨ط§ظ„ط³ظٹط±ظپط±.");
+        showPmCallNoticeDialog("الاتصال", "غير متصل بالسيرفر.");
         return;
     }
     var session = getPmCallSession(id, false);
@@ -1589,16 +1589,16 @@ function endPmCall(id) {
 
 function call(id) {
     if (!socket || !socket.connected) {
-        showPmCallNoticeDialog("ط§ظ„ط§طھطµط§ظ„", "ط؛ظٹط± ظ…طھطµظ„ ط¨ط§ظ„ط³ظٹط±ظپط±.");
+        showPmCallNoticeDialog("الاتصال", "غير متصل بالسيرفر.");
         return;
     }
     var u = getuser(id);
     if (!u) {
-        showPmCallNoticeDialog("ط§ظ„ظ…ط³طھط®ط¯ظ…", "ط§ظ„ظ…ط³طھط®ط¯ظ… ط؛ظٹط± ظ…ظˆط¬ظˆط¯.");
+        showPmCallNoticeDialog("المستخدم", "المستخدم غير موجود.");
         return;
     }
     if (String(id) === String(myid || "")) {
-        showPmCallNoticeDialog("ظ…ظƒط§ظ„ظ…ط© طµظˆطھظٹط©", "ظ„ط§ ظٹظ…ظƒظ†ظƒ ط¥ط¬ط±ط§ط، ظ…ظƒط§ظ„ظ…ط© ظ…ط¹ ظ†ظپط³ظƒ.");
+        showPmCallNoticeDialog("مكالمة صوتية", "لا يمكنك إجراء مكالمة مع نفسك.");
         return;
     }
     var currentStatus = String(pmCallStatus[id] || "");
@@ -1713,7 +1713,7 @@ function applyPmCallButtonState(id) {
     var status = String(pmCallStatus[id] || "");
     var session = getPmCallSession(id, false);
     var mediaKind = normalizePmMediaKind(session && session.mediaKind ? session.mediaKind : "audio");
-    var title = mediaKind === "video" ? "ظ…ظƒط§ظ„ظ…ط© ظپظٹط¯ظٹظˆ" : "ظ…ظƒط§ظ„ظ…ط© طµظˆطھظٹط©";
+    var title = mediaKind === "video" ? "مكالمة فيديو" : "مكالمة صوتية";
     audioBtn.removeClass("btn-success btn-warning btn-danger btn-default btn-info");
     audioBtn.removeClass("fa-phone fa-phone-square fa-phone-slash");
     audioBtn.addClass("fa");
@@ -1722,34 +1722,34 @@ function applyPmCallButtonState(id) {
     videoBtn.addClass("fa");
     switch (status) {
         case "pending":
-            title = mediaKind === "video" ? "ط¬ط§ط±ظچ ط¥ط±ط³ط§ظ„ ط·ظ„ط¨ ظ…ظƒط§ظ„ظ…ط© ط§ظ„ظپظٹط¯ظٹظˆ" : "ط¬ط§ط±ظچ ط¥ط±ط³ط§ظ„ ط·ظ„ط¨ ط§ظ„ظ…ظƒط§ظ„ظ…ط© ط§ظ„طµظˆطھظٹط©";
+            title = mediaKind === "video" ? "جاري إرسال طلب مكالمة الفيديو" : "جاري إرسال طلب المكالمة الصوتية";
             audioBtn.addClass("btn-warning fa-phone");
             videoBtn.addClass("btn-warning fa-video-camera");
             break;
         case "incoming":
-            title = mediaKind === "video" ? "ظ…ظƒط§ظ„ظ…ط© ظپظٹط¯ظٹظˆ ظˆط§ط±ط¯ط©" : "ظ…ظƒط§ظ„ظ…ط© طµظˆطھظٹط© ظˆط§ط±ط¯ط©";
+            title = mediaKind === "video" ? "مكالمة فيديو واردة" : "مكالمة صوتية واردة";
             audioBtn.addClass("btn-warning fa-phone");
             videoBtn.addClass("btn-warning fa-video-camera");
             break;
         case "connecting":
-            title = mediaKind === "video" ? "ط¬ط§ط±ظٹ ط¨ط¯ط، ظ…ظƒط§ظ„ظ…ط© ط§ظ„ظپظٹط¯ظٹظˆ" : "ط¬ط§ط±ظٹ ط¨ط¯ط، ط§ظ„ظ…ظƒط§ظ„ظ…ط©";
+            title = mediaKind === "video" ? "جاري بدء مكالمة الفيديو" : "جاري بدء المكالمة";
             audioBtn.addClass("btn-warning fa-phone");
             videoBtn.addClass("btn-warning fa-video-camera");
             break;
         case "active":
-            title = mediaKind === "video" ? "ط¥ظ†ظ‡ط§ط، ظ…ظƒط§ظ„ظ…ط© ط§ظ„ظپظٹط¯ظٹظˆ" : "ط¥ظ†ظ‡ط§ط، ط§ظ„ظ…ظƒط§ظ„ظ…ط© ط§ظ„طµظˆطھظٹط©";
+            title = mediaKind === "video" ? "إنهاء مكالمة الفيديو" : "إنهاء المكالمة الصوتية";
             audioBtn.addClass("btn-danger fa-phone");
             videoBtn.addClass("btn-danger fa-video-camera");
             break;
         case "rejected":
         case "ended":
-            title = mediaKind === "video" ? "ط¥ط¹ط§ط¯ط© ظ…ظƒط§ظ„ظ…ط© ط§ظ„ظپظٹط¯ظٹظˆ" : "ط¥ط¹ط§ط¯ط© ط§ظ„ط§طھطµط§ظ„ ط§ظ„طµظˆطھظٹ";
+            title = mediaKind === "video" ? "إعادة مكالمة الفيديو" : "إعادة الاتصال الصوتي";
             audioBtn.addClass("btn-default fa-phone");
             videoBtn.addClass("btn-default fa-video-camera");
             break;
         default:
-            audioBtn.addClass("btn-success fa-phone").attr("title", "ظ…ظƒط§ظ„ظ…ط© طµظˆطھظٹط©").attr("aria-label", "ظ…ظƒط§ظ„ظ…ط© طµظˆطھظٹط©");
-            videoBtn.addClass("btn-info fa-video-camera").attr("title", "ظ…ظƒط§ظ„ظ…ط© ظپظٹط¯ظٹظˆ").attr("aria-label", "ظ…ظƒط§ظ„ظ…ط© ظپظٹط¯ظٹظˆ");
+            audioBtn.addClass("btn-success fa-phone").attr("title", "مكالمة صوتية").attr("aria-label", "مكالمة صوتية");
+            videoBtn.addClass("btn-info fa-video-camera").attr("title", "مكالمة فيديو").attr("aria-label", "مكالمة فيديو");
             syncPmCallMediaStage(id);
             return;
     }
@@ -1762,18 +1762,18 @@ function applyPmCallButtonState(id) {
 
 function showPmCallError(err, mediaKind) {
     var kind = normalizePmMediaKind(mediaKind || "audio");
-    var deviceLabel = kind === "video" ? "ط§ظ„ظƒط§ظ…ظٹط±ط§ ظˆط§ظ„ظ…ظٹظƒط±ظˆظپظˆظ†" : "ط§ظ„ظ…ظٹظƒط±ظˆظپظˆظ†";
+    var deviceLabel = kind === "video" ? "الكاميرا والميكروفون" : "الميكروفون";
     var callLabel = getPmCallLabel(kind);
     var code = String((err && (err.name || err.code)) || "");
     if (code === "NotAllowedError" || code === "PermissionDeniedError" || code === "SecurityError") {
-        showPmCallNoticeDialog("ط¥ط°ظ† " + deviceLabel, "طھظ… ط±ظپط¶ ط¥ط°ظ† " + deviceLabel + ". ط§ط³ظ…ط­ ظ„ظ„ظ…طھطµظپط­ ط¨ط§ط³طھط®ط¯ط§ظ… " + deviceLabel + " ط«ظ… ط£ط¹ط¯ ط§ظ„ظ…ط­ط§ظˆظ„ط©.");
+        showPmCallNoticeDialog("إذن " + deviceLabel, "تم رفض إذن " + deviceLabel + ". اسمح للمتصفح باستخدام " + deviceLabel + " ثم أعد المحاولة.");
         return;
     }
     if (code === "NotFoundError" || code === "DevicesNotFoundError") {
-        showPmCallNoticeDialog(deviceLabel, "طھط¹ط°ط± ط§ظ„ط¹ط«ظˆط± ط¹ظ„ظ‰ " + deviceLabel + " ظ…طھطµظ„ ط¨ط§ظ„ط¬ظ‡ط§ط².");
+        showPmCallNoticeDialog(deviceLabel, "تعذر العثور على " + deviceLabel + " متصل بالجهاز.");
         return;
     }
-    showPmCallNoticeDialog("طھط¹ط°ط± ط¨ط¯ط، ط§ظ„ظ…ظƒط§ظ„ظ…ط©", "طھط¹ط°ط± ط¨ط¯ط، " + callLabel + " ط§ظ„ط¢ظ†. ط­ط§ظˆظ„ ظ…ط±ط© ط£ط®ط±ظ‰.");
+    showPmCallNoticeDialog("تعذر بدء المكالمة", "تعذر بدء " + callLabel + " الآن. حاول مرة أخرى.");
 }
 
 function ensurePmLocalStream(id, callId, mediaKind) {
@@ -1815,7 +1815,7 @@ function ensurePmPeerConnection(id, callId) {
         return session.pc;
     }
     if (typeof RTCPeerConnection !== "function") {
-        showPmCallNoticeDialog(getPmCallLabel(session.mediaKind), "ظ…طھطµظپط­ظƒ ظ„ط§ ظٹط¯ط¹ظ… ظ…ظƒط§ظ„ظ…ط§طھ WebRTC ط§ظ„ظ…ط¨ط§ط´ط±ط©.");
+        showPmCallNoticeDialog(getPmCallLabel(session.mediaKind), "متصفحك لا يدعم مكالمات WebRTC المباشرة.");
         return null;
     }
     var pc = new RTCPeerConnection({
