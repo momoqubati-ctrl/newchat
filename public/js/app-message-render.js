@@ -664,6 +664,21 @@ function buildWallActionButton(config) {
         "</a>";
 }
 
+function buildWallPostOptionsMenu(bid, canDelete) {
+    var items = "";
+    if (canDelete) {
+        items += '<a href="#" class="wall-post-options-menu__item wall-post-options-menu__item--danger" onclick="return wallPostDeleteAction(\'' + bid + '\')"><i class="fa fa-trash"></i><span>حذف المنشور</span></a>';
+    }
+    items += '<a href="#" class="wall-post-options-menu__item" onclick="return wallPostReportAction(\'' + bid + '\')"><i class="fa fa-flag-o"></i><span>إبلاغ</span></a>';
+    return '' +
+        '<div class="wall-post-header-actions">' +
+            '<a id="remove" href="#" title="خيارات المنشور" onclick="return toggleWallPostMenu(this)" aria-expanded="false" class="wall-post-option-btn btn minix">' +
+                '<i class="fa fa-ellipsis-v wall-post-action__icon" aria-hidden="true"></i>' +
+            '</a>' +
+            '<div class="wall-post-options-menu" style="display:none;">' + items + '</div>' +
+        '</div>';
+}
+
 function buildWallCommentBoxMarkup(bid) {
     return '<div class="sco wall-comment-box" style="display:none;">' +
         '<div class="wall-comment-composer">' +
@@ -744,19 +759,8 @@ function applyWallMessageFeatures(ctx, data) {
     ctx.myUser = ctx.myUser || getuser(myid);
     var initialLikeCount = resolveWallHeartCount(data, likesPayload);
     var actionsRow = $('<div class="wall-post-actions"></div>');
-    var headerActions = $('<div class="wall-post-header-actions"></div>');
-    if (power.delbc || (ctx.myUser && data.lid == ctx.myUser.lid)) {
-        headerActions.append(
-            buildWallActionButton({
-                id: "remove",
-                title: "حذف المنشور",
-                onclick: "send('delbc',{bid:'" + data.bid + "'})",
-                className: "wall-post-option-btn btn minix",
-                icon: "fa-chevron-down",
-                label: "خيارات"
-            })
-        );
-    }
+    var canDelete = !!(power.delbc || (ctx.myUser && data.lid == ctx.myUser.lid));
+    var headerActions = $(buildWallPostOptionsMenu(data.bid, canDelete));
     actionsRow.append(
         buildWallActionButton({
             id: "like",
@@ -793,8 +797,8 @@ function applyWallMessageFeatures(ctx, data) {
             tabindex: 0,
             onclick: "wallGiftPop(this,'" + (data.lid || "") + "','" + (data.uid || "") + "',event);return false;",
             className: "wall-post-action wall-post-action--gift btn minix btn-primary",
-            icon: "fa-share-alt",
-            label: "مشاركة"
+            icon: "fa-gift",
+            label: "هدية"
         })
     );
     msgMeta.children("br").first().remove();
@@ -827,7 +831,7 @@ function applyWallMessageFeatures(ctx, data) {
     avatarWrap.append(msgPicHost.length ? msgPicHost : msgPic);
     identity.append(avatarWrap).append(msgMeta);
     header.append(identity);
-    if (headerActions.children().length) {
+    if (headerActions.length) {
         header.append(headerActions);
     }
 
