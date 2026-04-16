@@ -1609,6 +1609,10 @@ a#remove::before,
     font-family: system-ui !important;
 }
 
+#d2bc > .wall-post-card .wall-post-stat--comments {
+    cursor: pointer;
+}
+
 #d2bc > .wall-post-card .wall-post-stat i {
     color: #999 !important;
     font-size: 14px;
@@ -1730,6 +1734,7 @@ a#remove::before,
 #d2bc > .wall-post-card .wall-comment-box {
     width: 100%;
     padding-top: 10px;
+    padding-bottom: 10px;
 }
 
 #d2bc > .wall-post-card .wall-comment-composer {
@@ -1782,7 +1787,7 @@ a#remove::before,
     flex-direction: column;
     gap: 10px;
     padding-top: 0px;
-    padding-bottom: 0px;
+    padding-bottom: 14px;
 }
 
 #d2bc > .wall-post-card .wall-comment-item {
@@ -1805,11 +1810,15 @@ a#remove::before,
     flex: 1 1 auto;
     min-width: 0;
     position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
     padding: 12px 14px;
     background: #ffffff;
     border: 1px solid rgba(226, 232, 240, 0.95);
     border-radius: 18px;
     box-shadow: 0 0 1px rgba(0, 0, 0, 0.1);
+    text-align: right;
 }
 
 #d2bc > .wall-post-card .wall-comment-bubble::before {
@@ -1826,17 +1835,21 @@ a#remove::before,
 }
 
 #d2bc > .wall-post-card .wall-comment-author {
+    width: 100%;
     margin-bottom: 4px;
     color: #4f46e5;
     font-size: 13px;
     font-weight: 700;
+    text-align: right;
 }
 
 #d2bc > .wall-post-card .wall-comment-text {
+    width: 100%;
     color: #475569;
     font-size: 14px;
     line-height: 1.8;
     word-break: break-word;
+    text-align: right;
 }
 
 @media (max-width: 767px) {

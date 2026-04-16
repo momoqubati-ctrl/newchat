@@ -717,7 +717,7 @@ function createWallStatsRow(data, likeCount, commentCount) {
         "</div>"
     );
     statsRow.append(
-        '<div class="wall-post-stat wall-post-stat--comments">' +
+        '<div class="wall-post-stat wall-post-stat--comments" onclick="return toggleWallComments(this,event)">' +
             '<i class="fa fa-comment-o"></i>' +
             '<span class="wall-post-stat__value">' + commentCount + '</span>' +
             '<span class="wall-post-stat__label">تعليق</span>' +
@@ -777,7 +777,7 @@ function applyWallMessageFeatures(ctx, data) {
             buildWallActionButton({
                 id: "cooment",
                 title: "التعليقات: " + commentsPayload.length,
-                onclick: "$(this).closest('.wall-post-card').find('.sco').first().stop(true,true).slideToggle(180);return false;",
+                onclick: "return toggleWallComments(this,event)",
                 className: "wall-comment-toggle wall-post-action wall-post-action--comment btn minix btn-primary",
                 icon: "fa-comment-o",
                 label: "تعليق",
@@ -785,7 +785,7 @@ function applyWallMessageFeatures(ctx, data) {
             })
         );
         var commentBox = $(buildWallCommentBoxMarkup(data.bid));
-        var commentsWrap = $('<div class="bccos wall-comments-list"></div>');
+        var commentsWrap = $('<div class="bccos wall-comments-list" style="display:none;"></div>');
         $.each(commentsPayload, function (i, e) {
             createWallCommentNode(e).prependTo(commentsWrap);
         });

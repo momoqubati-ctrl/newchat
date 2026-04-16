@@ -5048,6 +5048,27 @@ function wallPostReportAction(bid) {
     alert("تم إرسال البلاغ");
     return false;
 }
+function toggleWallComments(el, ev) {
+    if (ev && typeof ev.preventDefault === "function") {
+        ev.preventDefault();
+    }
+    if (ev && typeof ev.stopPropagation === "function") {
+        ev.stopPropagation();
+    }
+    var card = $(el).closest(".wall-post-card");
+    if (!card.length) {
+        return false;
+    }
+    var box = card.find(".wall-comment-box, .sco").first();
+    var list = card.find(".wall-comments-list, .bccos").first();
+    if (box.length) {
+        box.stop(true, true).slideToggle(180);
+    }
+    if (list.length) {
+        list.stop(true, true).slideToggle(180);
+    }
+    return false;
+}
 function toggleWallComposerMenu() {
     var menu = $(".wall-composer-menu");
     if (!menu.length) {
@@ -11160,7 +11181,7 @@ function syncWallCommentControls() {
 
         if (cooment) {
             if (!toggle.length) {
-                toggle = $('<a id="cooment" title="التعليقات: 0" onclick="$(this).closest(\'.wall-post-card\').find(\'.sco\').first().stop(true,true).slideToggle(180);return false;" class="wall-comment-toggle wall-post-action wall-post-action--comment btn minix btn-primary"><i class="fa fa-comment-o wall-post-action__icon" aria-hidden="true"></i><span class="wall-post-action__label">تعليق</span><span class="wall-post-action__count">&nbsp;</span></a>');
+                toggle = $('<a id="cooment" title="التعليقات: 0" onclick="return toggleWallComments(this,event)" class="wall-comment-toggle wall-post-action wall-post-action--comment btn minix btn-primary"><i class="fa fa-comment-o wall-post-action__icon" aria-hidden="true"></i><span class="wall-post-action__label">تعليق</span><span class="wall-post-action__count">&nbsp;</span></a>');
                 if (giftButton.length) {
                     giftButton.after(toggle);
                 } else if (actionsRow.length) {
@@ -11184,6 +11205,9 @@ function syncWallCommentControls() {
                 } else {
                     row.append(box);
                 }
+            }
+            if (commentsWrap.length) {
+                commentsWrap.hide();
             }
         } else {
             toggle.remove();
