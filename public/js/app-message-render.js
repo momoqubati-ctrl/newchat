@@ -768,17 +768,6 @@ function applyWallMessageFeatures(ctx, data) {
             count: initialLikeCount
         })
     );
-    actionsRow.append(
-        buildWallActionButton({
-            id: "giftbc",
-            title: "إرسال هدية",
-            tabindex: 0,
-            onclick: "wallGiftPop(this,'" + (data.lid || "") + "','" + (data.uid || "") + "',event);return false;",
-            className: "wall-post-action wall-post-action--gift btn minix btn-primary",
-            icon: "fa-gift",
-            label: "هدية"
-        })
-    );
     if (cooment == true) {
         actionsRow.append(
             buildWallActionButton({
@@ -797,6 +786,17 @@ function applyWallMessageFeatures(ctx, data) {
             createWallCommentNode(e).prependTo(commentsWrap);
         });
     }
+    actionsRow.append(
+        buildWallActionButton({
+            id: "giftbc",
+            title: "إرسال هدية",
+            tabindex: 0,
+            onclick: "wallGiftPop(this,'" + (data.lid || "") + "','" + (data.uid || "") + "',event);return false;",
+            className: "wall-post-action wall-post-action--gift btn minix btn-primary",
+            icon: "fa-share-alt",
+            label: "مشاركة"
+        })
+    );
     msgMeta.children("br").first().remove();
     msgMeta.addClass("wall-post-meta");
     msgTopic.addClass("wall-post-author");
