@@ -5002,6 +5002,52 @@ function closeWallComposerMenu() {
     menu.find(".wall-composer-menu__panel").hide();
     menu.find(".wall-composer-menu__toggle").attr("aria-expanded", "false");
 }
+function closeWallPostMenus() {
+    var menu = $(".wall-post-header-actions");
+    menu.removeClass("is-open");
+    menu.find(".wall-post-options-menu").hide();
+    menu.find(".wall-post-option-btn").attr("aria-expanded", "false");
+}
+function toggleWallPostMenu(el, ev) {
+    if (ev && typeof ev.preventDefault === "function") {
+        ev.preventDefault();
+    }
+    if (ev && typeof ev.stopPropagation === "function") {
+        ev.stopPropagation();
+    }
+    var trigger = $(el);
+    var host = trigger.closest(".wall-post-header-actions");
+    if (!host.length) {
+        return false;
+    }
+    var willOpen = !host.hasClass("is-open");
+    closeWallPostMenus();
+    if (willOpen) {
+        host.addClass("is-open");
+        host.find(".wall-post-options-menu").show();
+        host.find(".wall-post-option-btn").attr("aria-expanded", "true");
+    }
+    return false;
+}
+function wallPostDeleteAction(bid) {
+    closeWallPostMenus();
+    if (confirm("هل تريد حذف المنشور؟")) {
+        send("delbc", {
+            bid: bid
+        });
+    }
+    return false;
+}
+function wallPostReportAction(bid) {
+    closeWallPostMenus();
+    try {
+        send("reportbc", {
+            bid: bid
+        });
+    } catch (err) {}
+    alert("تم إرسال البلاغ");
+    return false;
+}
 function toggleWallComposerMenu() {
     var menu = $(".wall-composer-menu");
     if (!menu.length) {
@@ -5021,10 +5067,14 @@ $(document).on("click", function (ev) {
     if (!$(ev.target).closest(".wall-composer-menu").length) {
         closeWallComposerMenu();
     }
+    if (!$(ev.target).closest(".wall-post-header-actions").length) {
+        closeWallPostMenus();
+    }
 });
 $(document).on("keydown", function (ev) {
     if (ev.key === "Escape") {
         closeWallComposerMenu();
+        closeWallPostMenus();
     }
 });
 $(document).on("click", '#d0 .ae[data-target]', function () {

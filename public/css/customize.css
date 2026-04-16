@@ -1454,6 +1454,7 @@ a#remove::before,
 #d2bc > .wall-post-card .wall-post-header-actions {
     flex: 0 0 auto;
     position: relative;
+    z-index: 8;
 }
 
 #d2bc > .wall-post-card a#remove.wall-post-option-btn,
@@ -1469,6 +1470,8 @@ a#remove::before,
     color: #64748b !important;
     border: 1px solid rgba(226, 232, 240, 0.95) !important;
     cursor: pointer !important;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
     transition: background-color 0.18s ease, color 0.18s ease, border-color 0.18s ease !important;
 }
 
@@ -1693,6 +1696,14 @@ a#remove::before,
 #d2bc > .wall-post-card .wall-post-action--comment .wall-post-action__label,
 #d2bc > .wall-post-card .wall-post-action--like .wall-post-action__label {
     display: none !important;
+}
+
+#d2bc > .wall-post-card .wall-post-action--gift {
+    color: #f59e0b !important;
+}
+
+#d2bc > .wall-post-card .wall-post-action--comment {
+    color: #64748b !important;
 }
 
 #d2bc > .wall-post-card .wall-post-action--like {
