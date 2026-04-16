@@ -11041,9 +11041,10 @@ function wallLikeClick(el, bid, state, ev) {
         return false;
     }
     btn.attr("data-like-pending", "1").addClass("disabled").css("opacity", "0.8");
-    var currentCount = parseInt($.trim(btn.text()), 10) || 0;
+    var currentCount = getWallActionCount(btn);
     btn.attr("data-liked", "1");
-    btn.text(currentCount + 1);
+    setWallActionCount(btn, currentCount + 1, "الإعجابات");
+    setWallPostStatCount(btn.closest(".bid" + bid), "likes", currentCount + 1);
     send("likebc", {
         state: state,
         bid: bid
@@ -11052,6 +11053,42 @@ function wallLikeClick(el, bid, state, ev) {
         btn.removeAttr("data-like-pending").css("opacity", "");
     }, 1200);
     return false;
+}
+
+function getWallActionCount(btn) {
+    var button = $(btn);
+    if (!button.length) {
+        return 0;
+    }
+    var countNode = button.find(".wall-post-action__count").first();
+    if (countNode.length) {
+        return parseInt($.trim(countNode.text()), 10) || 0;
+    }
+    return parseInt($.trim(button.text()), 10) || 0;
+}
+
+function setWallActionCount(btn, count, titlePrefix) {
+    var button = $(btn);
+    if (!button.length) {
+        return;
+    }
+    var normalizedCount = Math.max(0, parseInt(count, 10) || 0);
+    var countNode = button.find(".wall-post-action__count").first();
+    if (countNode.length) {
+        countNode.html(normalizedCount > 0 ? String(normalizedCount) : "&nbsp;");
+    } else {
+        button.text(normalizedCount > 0 ? normalizedCount : "\u00A0");
+    }
+    if (titlePrefix) {
+        button.attr("title", titlePrefix + ": " + normalizedCount);
+    }
+}
+
+function setWallPostStatCount(row, statName, count) {
+    var stat = $(row).find(".wall-post-stat--" + statName + " .wall-post-stat__value").first();
+    if (stat.length) {
+        stat.text(Math.max(0, parseInt(count, 10) || 0));
+    }
 }
 
 function syncWallCommentControls() {
@@ -11063,27 +11100,37 @@ function syncWallCommentControls() {
             return;
         }
         var bid = match[1];
-        var commentsWrap = row.children(".bccos").first();
+        var commentsWrap = row.find(".bccos").first();
         var commentCount = commentsWrap.length ? commentsWrap.children().length : 0;
-        var toggle = row.children(".wall-comment-toggle, #cooment").first();
-        var box = row.children(".wall-comment-box, .sco").first();
-        var giftButton = row.children("#giftbc, .fa-gift").first();
+        var toggle = row.find(".wall-comment-toggle, #cooment").first();
+        var box = row.find(".wall-comment-box, .sco").first();
+        var actionsRow = row.find(".wall-post-actions").first();
+        var shell = row.find(".wall-post-shell").first();
+        var giftButton = row.find("#giftbc, .wall-post-action--gift").first();
 
         if (cooment) {
             if (!toggle.length) {
-                toggle = $('<a id="cooment" title="التعليقات: 0" onclick="$(this).parent().children(\'.sco\').toggle();return false;" style="min-width:22px;height:18px;padding:0 3px;border:0;background:transparent !important;border-radius:0;margin:1px 2px 0 1px;display:inline-flex;align-items:center;justify-content:center;gap:3px;font-size:10px;line-height:1;color:#64748b;box-shadow:none;text-shadow:none;font-weight:700;" class="wall-comment-toggle btn minix btn-primary fa fa-comment fr"></a>');
+                toggle = $('<a id="cooment" title="التعليقات: 0" onclick="$(this).closest(\'.wall-post-card\').find(\'.sco\').first().stop(true,true).slideToggle(180);return false;" class="wall-comment-toggle wall-post-action wall-post-action--comment btn minix btn-primary"><i class="fa fa-comment-o wall-post-action__icon" aria-hidden="true"></i><span class="wall-post-action__label">تعليق</span><span class="wall-post-action__count">&nbsp;</span></a>');
                 if (giftButton.length) {
                     giftButton.after(toggle);
+                } else if (actionsRow.length) {
+                    actionsRow.append(toggle);
+                } else if (shell.length) {
+                    shell.append(toggle);
                 } else {
                     row.append(toggle);
                 }
             }
-            toggle.html(commentCount > 0 ? commentCount : "&nbsp;").show();
+            setWallActionCount(toggle, commentCount, "التعليقات");
+            setWallPostStatCount(row, "comments", commentCount);
+            toggle.show();
             if (!box.length) {
-                box = $('<div class="sco wall-comment-box" style="display: none;width: 100%;"><input class="fl" style="margin-left:10px" placeholder="أكتب تعليقك هنا" type="text" ><button style="margin-top:2px;margin-left:2px;" class="fa fa-send sndbc fl btn btn-primary">إرسال</button></div>');
-                box.find("button").attr("onclick", "send('sco',{bid:'" + bid + "',c:$(this).parent().children('input').val()});$(this).parent().toggle()");
+                box = $('<div class="sco wall-comment-box" style="display:none;"><div class="wall-comment-composer"><input class="wall-comment-input" placeholder="اكتب تعليقك هنا" type="text"><button class="sndbc wall-comment-send btn btn-primary"><i class="fa fa-send"></i><span>إرسال</span></button></div></div>');
+                box.find("button").attr("onclick", "send('sco',{bid:'" + bid + "',c:$(this).parent().children('input').val()});$(this).closest('.wall-comment-box').stop(true,true).slideUp(180)");
                 if (commentsWrap.length) {
                     commentsWrap.before(box);
+                } else if (shell.length) {
+                    shell.append(box);
                 } else {
                     row.append(box);
                 }
@@ -11197,7 +11244,8 @@ function applyWallLikeCounts(bid, likesPayload) {
     var heartBtn = row.find(".like2");
     if (heartBtn.length) {
         var heartCount = filteredArray(likesList, "state", 2).length;
-        heartBtn.text(heartCount > 0 ? heartCount : "\u00A0");
+        setWallActionCount(heartBtn, heartCount, "الإعجابات");
+        setWallPostStatCount(row, "likes", heartCount);
     }
     syncWallLikeButtonState(row, likesList);
     delete pendingWallLikeCounts[bidStr];
@@ -11221,7 +11269,8 @@ function applyWallLikeCountsFromData(data) {
     var heartBtn = row.find(".like2");
     if (heartBtn.length) {
         var heartCount = resolveWallHeartCount(data, likesList);
-        heartBtn.text(heartCount > 0 ? heartCount : "\u00A0");
+        setWallActionCount(heartBtn, heartCount, "الإعجابات");
+        setWallPostStatCount(row, "likes", heartCount);
     }
     syncWallLikeButtonState(row, likesList);
     delete pendingWallLikeCounts[bidStr];

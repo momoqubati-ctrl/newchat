@@ -640,31 +640,216 @@ function applyMessageDecorations(ctx, wid, data) {
     }
 }
 
+function resolveWallViewCount(data) {
+    var keys = ["views", "view", "seen", "watch", "watchs", "view_count"];
+    for (var i = 0; i < keys.length; i++) {
+        if (data && typeof data[keys[i]] !== "undefined" && data[keys[i]] !== null && data[keys[i]] !== "") {
+            return Math.max(0, parseInt(data[keys[i]], 10) || 0);
+        }
+    }
+    return null;
+}
+
+function buildWallActionButton(config) {
+    var id = config.id ? ' id="' + config.id + '"' : "";
+    var title = config.title ? ' title="' + config.title + '"' : "";
+    var tabindex = typeof config.tabindex !== "undefined" ? ' tabindex="' + config.tabindex + '"' : "";
+    var onclick = config.onclick ? ' onclick="' + config.onclick + '"' : "";
+    var count = typeof config.count === "number" ? config.count : null;
+    var countMarkup = count !== null ? '<span class="wall-post-action__count">' + (count > 0 ? count : "&nbsp;") + "</span>" : "";
+    return '<a' + id + title + tabindex + onclick + ' class="' + config.className + '">' +
+        '<i class="fa ' + config.icon + ' wall-post-action__icon" aria-hidden="true"></i>' +
+        '<span class="wall-post-action__label">' + config.label + "</span>" +
+        countMarkup +
+        "</a>";
+}
+
+function buildWallCommentBoxMarkup(bid) {
+    return '<div class="sco wall-comment-box" style="display:none;">' +
+        '<div class="wall-comment-composer">' +
+        '<input class="wall-comment-input" placeholder="اكتب تعليقك هنا" type="text">' +
+        '<button onclick="send(\'sco\',{bid:\'' + bid + '\',c:$(this).parent().children(\'input\').val()});$(this).closest(\'.wall-comment-box\').stop(true,true).slideUp(180)" class="sndbc wall-comment-send btn btn-primary">' +
+        '<i class="fa fa-send"></i><span>إرسال</span>' +
+        "</button>" +
+        "</div>" +
+        "</div>";
+}
+
+function createWallCommentNode(commentData) {
+    var comment = commentData || {};
+    var commentPic = removegifpic(String(comment.pic || ""));
+    var commentAuthor = String(comment.pccus || comment.user || "عضو");
+    var commentText = String(comment.topic || comment.msg || "");
+    return $(
+        '<div class="wall-comment-item">' +
+            '<img class="wall-comment-avatar" src="' + commentPic + '" alt="">' +
+            '<div class="wall-comment-bubble">' +
+                '<div class="wall-comment-author">' + commentAuthor + "</div>" +
+                '<div class="wall-comment-text">' + commentText + "</div>" +
+            "</div>" +
+        "</div>"
+    );
+}
+
+function createWallStatsRow(data, likeCount, commentCount) {
+    var statsRow = $('<div class="wall-post-stats"></div>');
+    var viewsCount = resolveWallViewCount(data);
+    statsRow.append(
+        '<div class="wall-post-stat wall-post-stat--likes">' +
+            '<i class="fa fa-heart"></i>' +
+            '<span class="wall-post-stat__value">' + likeCount + '</span>' +
+            '<span class="wall-post-stat__label">إعجاب</span>' +
+        "</div>"
+    );
+    statsRow.append(
+        '<div class="wall-post-stat wall-post-stat--comments">' +
+            '<i class="fa fa-comment-o"></i>' +
+            '<span class="wall-post-stat__value">' + commentCount + '</span>' +
+            '<span class="wall-post-stat__label">تعليق</span>' +
+        "</div>"
+    );
+    if (viewsCount !== null) {
+        statsRow.append(
+            '<div class="wall-post-stat wall-post-stat--views">' +
+                '<i class="fa fa-eye"></i>' +
+                '<span class="wall-post-stat__value">' + viewsCount + '</span>' +
+                '<span class="wall-post-stat__label">مشاهدة</span>' +
+            "</div>"
+        );
+    }
+    return statsRow;
+}
+
 function applyWallMessageFeatures(ctx, data) {
+    var msg = ctx.msg;
+    var msgPic = $(ctx.msgPicEl || []);
+    var msgPicHost = msg.find(".u-avatar-verified-shell").first();
+    var msgAgo = $(ctx.msgAgoEl || []);
+    var msgMeta = $(ctx.msgUserRowEl || []);
+    var msgBody = $(ctx.msgBodyEl || []);
+    var msgReply = $(ctx.msgReplyEl || []);
+    var msgIcon = $(ctx.msgIconEl || []);
+    var msgTopic = $(ctx.msgTopicEl || []);
+
     if (ctx.msgUserRowEl) {
-        ctx.msgUserRowEl.style.width = "78%";
+        ctx.msgUserRowEl.style.width = "";
     }
     if (ctx.msgEl) {
         ctx.msgEl.style.width = "100%";
     }
     ctx.msg.addClass("bid" + data.bid);
+    ctx.msg.addClass("wall-post-card");
     var commentsPayload = parseArrayPayload(data.bcc);
     var likesPayload = parseArrayPayload(data.likes);
     ctx.myUser = ctx.myUser || getuser(myid);
-    if (power.delbc || (ctx.myUser && data.lid == ctx.myUser.lid)) {
-        ctx.msg.append('<a id="remove" title="حذف" onclick="send(\'delbc\',{bid:\'' + data.bid + '\'})" style="width:18px;height:18px;padding:0;border:0;background:transparent !important;border-radius:0;margin:1px 4px 0 1px;display:inline-flex;align-items:center;justify-content:center;font-size:0;line-height:1;color:#c1121f;box-shadow:none;" class="btn minix fa fa-times ' + (dbcb == false ? "fl" : "fr") + '">&nbsp;</a>');
-    }
     var initialLikeCount = resolveWallHeartCount(data, likesPayload);
-    ctx.msg.append("<a id='like' title='الإعجابات: " + initialLikeCount + "' onclick=\"return wallLikeClick(this,'" + data.bid + "',2,event)\" style=\"min-width:22px;height:18px;padding:0 3px;border:0;background:transparent;border-radius:0;margin:1px 4px 0 1px;display:inline-flex;align-items:center;justify-content:center;gap:3px;font-size:10px;line-height:1;color:#e11d48;box-shadow:none;text-shadow:none;font-weight:700;\" class=\"like2 btn minix btn-danger fa fa-heart fr\">" + (initialLikeCount > 0 ? initialLikeCount : "&nbsp;") + "</a>");
-    ctx.msg.append('<a id="giftbc" title="إرسال هدية" tabindex="0" onclick="wallGiftPop(this,\'' + (data.lid || "") + '\',\'' + (data.uid || "") + '\',event);return false;" style="width:18px;height:18px;padding:0;border:0;background:transparent !important;border-radius:0;margin:1px 2px 0 1px;display:inline-flex;align-items:center;justify-content:center;font-size:0;line-height:1;color:#6b7280;box-shadow:none;" class="btn minix btn-primary fa fa-gift fr">&nbsp;</a>');
+    var actionsRow = $('<div class="wall-post-actions"></div>');
+    var headerActions = $('<div class="wall-post-header-actions"></div>');
+    if (power.delbc || (ctx.myUser && data.lid == ctx.myUser.lid)) {
+        headerActions.append(
+            buildWallActionButton({
+                id: "remove",
+                title: "حذف المنشور",
+                onclick: "send('delbc',{bid:'" + data.bid + "'})",
+                className: "wall-post-option-btn btn minix",
+                icon: "fa-chevron-down",
+                label: "خيارات"
+            })
+        );
+    }
+    actionsRow.append(
+        buildWallActionButton({
+            id: "like",
+            title: "الإعجابات: " + initialLikeCount,
+            onclick: "return wallLikeClick(this,'" + data.bid + "',2,event)",
+            className: "like2 wall-post-action wall-post-action--like btn minix btn-danger",
+            icon: "fa-heart",
+            label: "إعجاب",
+            count: initialLikeCount
+        })
+    );
+    actionsRow.append(
+        buildWallActionButton({
+            id: "giftbc",
+            title: "إرسال هدية",
+            tabindex: 0,
+            onclick: "wallGiftPop(this,'" + (data.lid || "") + "','" + (data.uid || "") + "',event);return false;",
+            className: "wall-post-action wall-post-action--gift btn minix btn-primary",
+            icon: "fa-gift",
+            label: "هدية"
+        })
+    );
     if (cooment == true) {
-        ctx.msg.append('<a id="cooment" title="التعليقات: ' + commentsPayload.length + '" onclick="$(this).parent().children(\'.sco\').toggle();return false;" style="min-width:22px;height:18px;padding:0 3px;border:0;background:transparent !important;border-radius:0;margin:1px 2px 0 1px;display:inline-flex;align-items:center;justify-content:center;gap:3px;font-size:10px;line-height:1;color:#64748b;box-shadow:none;text-shadow:none;font-weight:700;" class="wall-comment-toggle btn minix btn-primary fa fa-comment fr">' + (commentsPayload.length || 0) + '</a>');
-        ctx.msg.append('<div class="sco wall-comment-box" style="display: none;width: 100%;"><input class="fl" style="margin-left:10px" placeholder="أكتب تعليقك هنا" type="text" ><button onclick="send(\'sco\',{bid:\'' + data.bid + '\',c:$(this).parent().children(\'input\').val()});$(this).parent().toggle()" style="margin-top:2px;margin-left:2px;" class="fa fa-send sndbc fl btn btn-primary">إرسال</button></div>');
-        var commentsWrap = $('<div class="bccos" style="float: right;width: 100%;padding: 2px" ></div>');
+        actionsRow.append(
+            buildWallActionButton({
+                id: "cooment",
+                title: "التعليقات: " + commentsPayload.length,
+                onclick: "$(this).closest('.wall-post-card').find('.sco').first().stop(true,true).slideToggle(180);return false;",
+                className: "wall-comment-toggle wall-post-action wall-post-action--comment btn minix btn-primary",
+                icon: "fa-comment-o",
+                label: "تعليق",
+                count: commentsPayload.length
+            })
+        );
+        var commentBox = $(buildWallCommentBoxMarkup(data.bid));
+        var commentsWrap = $('<div class="bccos wall-comments-list"></div>');
         $.each(commentsPayload, function (i, e) {
-            $('<div style="border: 1px solid;float: right;width: 100%;padding: 2px;margin-bottom: -1px;" class="fl"><div class="fl" style="width: 87%;text-align: right;" c><span class="fr" style="width: 100%;">' + e.topic + '</span><span class="fl" style="color: #7e7c7c;width: 100%">' + e.pccus + '</span></div><img class="fr" src="' + e.pic + '" style="width: 30px;"></div>').prependTo(commentsWrap);
+            createWallCommentNode(e).prependTo(commentsWrap);
         });
-        ctx.msg.append(commentsWrap);
+    }
+    msgMeta.children("br").first().remove();
+    msgMeta.addClass("wall-post-meta");
+    msgTopic.addClass("wall-post-author");
+    msgBody.addClass("wall-post-text");
+    msgReply.addClass("wall-post-reply");
+    msgIcon.addClass("wall-post-status-icon");
+    msgAgo.addClass("wall-post-time");
+
+    var rawTitleRow = msgMeta.find("> div.fl").first();
+    rawTitleRow.addClass("wall-post-title-row");
+    if (msgIcon.length && msgIcon.parent()[0] !== rawTitleRow[0]) {
+        rawTitleRow.prepend(msgIcon);
+    }
+    var subline = $('<div class="wall-post-subline"></div>');
+    if (msgIcon.length) {
+        subline.append(msgIcon);
+    }
+    if (msgAgo.length) {
+        subline.append(msgAgo);
+    }
+    if (subline.children().length) {
+        msgMeta.append(subline);
+    }
+
+    var header = $('<div class="wall-post-header"></div>');
+    var identity = $('<div class="wall-post-identity"></div>');
+    var avatarWrap = $('<div class="wall-post-avatar-wrap"></div>');
+    avatarWrap.append(msgPicHost.length ? msgPicHost : msgPic);
+    identity.append(avatarWrap).append(msgMeta);
+    header.append(identity);
+    if (headerActions.children().length) {
+        header.append(headerActions);
+    }
+
+    var content = $('<div class="wall-post-content"></div>');
+    if (msgReply.length && $.trim(msgReply.text())) {
+        content.append(msgReply);
+    }
+    content.append(msgBody);
+
+    var shell = $('<div class="wall-post-shell"></div>');
+    shell.append(header);
+    shell.append(content);
+    shell.append(createWallStatsRow(data, initialLikeCount, commentsPayload.length));
+    shell.append(actionsRow);
+    if (cooment == true) {
+        shell.append(commentBox);
+        shell.append(commentsWrap);
+    }
+
+    ctx.msg.empty().append(shell);
+    if (msgBody.find("img, video, iframe, audio").length) {
+        ctx.msg.addClass("wall-post-has-media");
     }
 }
 
