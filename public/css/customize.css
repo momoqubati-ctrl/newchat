@@ -1256,10 +1256,19 @@ a#remove::before,
     padding: 0;
 }
 
-#d2bc > .wall-post-card .wall-post-shell,
-#d2bc > .wall-post-card .wall-post-shell * {
+#d2bc > .wall-post-card .wall-post-shell {
     box-sizing: border-box;
     font-family: "Cairo", "Segoe UI", Tahoma, sans-serif !important;
+}
+
+#d2bc > .wall-post-card .wall-post-shell * {
+    box-sizing: border-box;
+}
+
+#d2bc > .wall-post-card .wall-post-shell .fa,
+#d2bc > .wall-post-card .wall-post-shell .fa::before,
+#d2bc > .wall-post-card .wall-post-shell .fa::after {
+    font-family: FontAwesome !important;
 }
 
 #d2bc > .wall-post-card .wall-post-header {
@@ -1586,7 +1595,8 @@ a#remove::before,
 }
 
 #d2bc > .wall-post-card .wall-post-action--gift .wall-post-action__label,
-#d2bc > .wall-post-card .wall-post-action--comment .wall-post-action__label {
+#d2bc > .wall-post-card .wall-post-action--comment .wall-post-action__label,
+#d2bc > .wall-post-card .wall-post-action--like .wall-post-action__label {
     display: none !important;
 }
 
