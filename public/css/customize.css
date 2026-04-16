@@ -1499,7 +1499,7 @@ a#remove::before,
     align-items: center;
     justify-content: space-around;
     gap: 8px;
-    flex-wrap: nowrap;
+    flex-wrap: nowrap !important;
 }
 
 #d2bc > .wall-post-card a.like2.wall-post-action,
@@ -1510,17 +1510,21 @@ a#remove::before,
     flex: 1 1 0;
     width: 0 !important;
     min-width: 0 !important;
-    height: 40px !important;
+    height: auto !important;
+    min-height: 0 !important;
     display: inline-flex !important;
     align-items: center !important;
     justify-content: center !important;
     gap: 6px !important;
-    padding: 0 10px !important;
-    border-radius: 10px !important;
+    padding: 6px 10px !important;
+    border-radius: 8px !important;
     border: 1px solid rgba(226, 232, 240, 0.95) !important;
     background: #ffffff !important;
     color: #334155 !important;
     cursor: pointer !important;
+    float: none !important;
+    min-width: 0 !important;
+    max-width: none !important;
     transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease !important;
 }
 
@@ -1535,6 +1539,8 @@ a#remove::before,
 #d2bc > .wall-post-card .wall-post-action__icon {
     font-size: 14px;
     line-height: 1;
+    margin: 0 !important;
+    flex: 0 0 auto;
 }
 
 #d2bc > .wall-post-card .wall-post-action__label {
@@ -1542,6 +1548,7 @@ a#remove::before,
     font-weight: 700;
     line-height: 1;
     white-space: nowrap;
+    flex: 0 1 auto;
 }
 
 #d2bc > .wall-post-card .wall-post-action__count {
@@ -1556,6 +1563,14 @@ a#remove::before,
     color: #64748b;
     font-size: 10px;
     font-weight: 700;
+}
+
+#d2bc > .wall-post-card a.like2.wall-post-action::before,
+#d2bc > .wall-post-card a#giftbc.wall-post-action::before,
+#d2bc > .wall-post-card a#cooment.wall-post-action::before,
+#d2bc > .wall-post-card a.wall-comment-toggle.wall-post-action::before {
+    content: none !important;
+    display: none !important;
 }
 
 #d2bc > .wall-post-card .wall-comment-box {
