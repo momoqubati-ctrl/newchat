@@ -125,6 +125,66 @@ function upsertMailRow(list, row) {
     return next;
 }
 
+function markInboxMessageReadIfNeeded(id) {
+    var safeId = parseInt(id, 10) || 0;
+    if (!safeId) {
+        return false;
+    }
+    var row = findMailRow(mailState.inbox, safeId);
+    if (!row || row.is_read) {
+        return false;
+    }
+    mailState.inbox = upsertMailRow(mailState.inbox, $.extend({}, row, {
+        is_read: true,
+        read_at: Date.now()
+    }));
+    mailState.unreadCount = Math.max(0, (parseInt(mailState.unreadCount, 10) || 0) - 1);
+    send("mail_mark_read", { id: safeId });
+    return true;
+}
+
+function getMailReplyTarget(kind, row) {
+    if (!row) {
+        return null;
+    }
+    var isSent = kind === "sent";
+    var uid = String(isSent ? (row.to_uid || "") : (row.from_uid || "")).trim();
+    if (!uid || uid === "system") {
+        return null;
+    }
+    return {
+        uid: uid,
+        username: String(isSent ? (row.to_username || "") : (row.from_username || "")),
+        topic: String(isSent ? (row.to_topic || "") : (row.from_topic || "")),
+        pic: String(isSent ? (row.to_pic || "") : (row.from_pic || "")) || "pic.png"
+    };
+}
+
+function openMailReply(kind, row) {
+    var target = getMailReplyTarget(kind, row);
+    if (!target) {
+        notifyMail("لا يمكن الرد على هذه الرسالة", "warning");
+        return;
+    }
+    mailState.selectedTarget = target;
+    mailState.searchQuery = target.topic || target.username || "";
+    mailState.searchResults = [];
+    mailState.activeTab = "compose";
+    renderMailBody();
+}
+
+function injectMailReplyButton(kind, row, html) {
+    var target = getMailReplyTarget(kind, row);
+    if (!target || !html) {
+        return html;
+    }
+    var replyButton = '<button type="button" data-mail-reply="' + escapeHtml(kind) + '" class="rounded-[18px] border border-cyan-300/30 bg-cyan-400/10 px-4 py-2 text-xs font-black text-cyan-100 transition hover:border-cyan-200/60 hover:bg-cyan-400/20"><i class="fa fa-reply"></i> رد</button>';
+    return String(html).replace(
+        '<div class="mt-4 flex flex-wrap items-center justify-between gap-3">',
+        '<div class="mt-4 flex flex-wrap items-center justify-between gap-3">' + replyButton
+    );
+}
+
 function ensureMailTrigger() {
     if ($("#mailNavTrigger").length) {
         return;
@@ -231,6 +291,13 @@ function ensureMailRoot() {
     root.on("click", "[data-mail-open-sent]", function () {
         selectMailMessage(parseInt($(this).attr("data-mail-open-sent"), 10) || 0, "sent");
     });
+    root.on("click", "[data-mail-reply]", function () {
+        var kind = String($(this).attr("data-mail-reply") || "inbox");
+        var row = kind === "sent"
+            ? findMailRow(mailState.sent, mailState.selectedSentId)
+            : findMailRow(mailState.inbox, mailState.selectedInboxId);
+        openMailReply(kind, row);
+    });
     root.on("click", "[data-mail-action='refresh']", function () {
         requestMailFolder("inbox");
         requestMailFolder("sent");
@@ -311,10 +378,7 @@ function selectMailMessage(id, folder) {
     }
     mailState.activeTab = "inbox";
     mailState.selectedInboxId = safeId;
-    var row = findMailRow(mailState.inbox, safeId);
-    if (row && !row.is_read) {
-        send("mail_mark_read", { id: safeId });
-    }
+    markInboxMessageReadIfNeeded(safeId);
     renderMailBody();
 }
 
@@ -467,6 +531,11 @@ function renderFolderPanel(kind) {
             mailState.selectedInboxId = parseInt(selectedRow.id, 10) || 0;
         }
     }
+    if (kind === "inbox" && selectedRow) {
+        markInboxMessageReadIfNeeded(selectedRow.id);
+        selectedRow = findMailRow(mailState.inbox, selectedRow.id) || selectedRow;
+    }
+    var previewHtml = injectMailReplyButton(kind, selectedRow, renderFolderPreview(kind, selectedRow));
     return '' +
         '<div class="grid gap-4 xl:grid-cols-[360px_minmax(0,1fr)] sm:gap-5">' +
             '<div class="rounded-[28px] border border-white/10 bg-slate-950/50 p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.03)]">' +
@@ -479,7 +548,7 @@ function renderFolderPanel(kind) {
                 '</div>' +
                 '<div class="max-h-[520px] overflow-auto pr-1">' + renderFolderList(kind, list, selectedId) + '</div>' +
             '</div>' +
-            renderFolderPreview(kind, selectedRow) +
+            previewHtml +
         '</div>';
 }
 

@@ -9567,32 +9567,7 @@ function emitUnreadGiftNotifications(socket, userRecord) {
                 return;
             }
             const now = new Date().getTime();
-            for (const row of list) {
-                const fromName = String(row.from_topic || "مستخدم").trim() || "مستخدم";
-                const giftFile = String(row.gift_file || "").trim();
-                const giftMeta = giftFile ? getGiftMetaByFile(giftFile) : null;
-                const giftName = String(giftMeta && giftMeta.name || "").trim() || "هدية";
-                const giftCoin = Math.max(0, parseInt(row.coin, 10) || 0);
-                const mailBody = giftCoin > 0
-                    ? ("تم إرسال لك هدية أثناء عدم اتصالك.\n\nالمرسل: " + fromName + "\nالهدية: " + giftName + "\nالقيمة: " + giftCoin + " كوين")
-                    : ("تم إرسال لك هدية أثناء عدم اتصالك.\n\nالمرسل: " + fromName + "\nالهدية: " + giftName);
-                await InternalMailRepo.create({
-                    from_uid: "system",
-                    from_username: "system",
-                    from_topic: "النظام",
-                    from_pic: "",
-                    to_uid: String(userRecord.uid),
-                    to_username: String(userRecord.username || ""),
-                    to_topic: String(userRecord.topic || ""),
-                    to_pic: String(userRecord.pic || ""),
-                    body: mailBody,
-                    is_read: 0,
-                    created_at: now,
-                    read_at: 0
-                }).catch((err) => console.log(err));
-            }
             await GiftNotificationsRepo.markAllRead(String(userRecord.uid), now).catch((err) => console.log(err));
-            await emitInternalMailUnreadCountToSocket(socket, userRecord.uid).catch(() => {});
         }).catch((error) => {
             console.log(error);
         });
