@@ -23610,9 +23610,7 @@ io.on("connection", function (socket) {
 
                                 const successMessage = {
                                     topic: "",
-                                    msg: quantityLabel > 1
-                                        ? ("تم إرسال " + quantityLabel + "x " + giftDisplayName + " بنجاح. تم خصم " + totalCoinLabel + " كوين، وسيصل " + receiverCoinLabel + " كوين للطرف الآخر (رسوم " + feeCoinLabel + " كوين).")
-                                        : ("تم إرسال " + giftDisplayName + " بنجاح. تم خصم " + totalCoinLabel + " كوين، وسيصل " + receiverCoinLabel + " كوين للطرف الآخر (رسوم " + feeCoinLabel + " كوين)."),
+                                    msg: "تم إرسال الهدية إلى " + (receiver.topic || receiver.username || "العضو") + " بنجاح",
                                     user: "",
                                     force: 1
                                 };

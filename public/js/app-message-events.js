@@ -526,9 +526,20 @@ function ondata(cmd, data) {
                         var coinFx = Math.max(0, parseInt(data.coin, 10) || 0);
                         var fromNameFx = String(data.from_name || "مستخدم");
                         var toNameFx = String(data.to_name || "عضو");
-                        var giftNameFx = String(data.file || "").replace(/\.[a-z0-9]+$/i, "").replace(/[_-]+/g, " ").trim() || "هدية";
+                        var giftFileFx = String(data.file || "");
+                        var giftMetaFx = null;
+                        $.each(giftsGit || [], function (_, giftItem) {
+                            if (giftItem && String(giftItem.file || "") === giftFileFx) {
+                                giftMetaFx = giftItem;
+                                return false;
+                            }
+                        });
+                        var giftNameFx = $.trim(String(giftMetaFx && (giftMetaFx.name || giftMetaFx.title) || ""));
+                        if (!giftNameFx) {
+                            giftNameFx = giftFileFx.replace(/\.[a-z0-9]+$/i, "").replace(/[_-]+/g, " ").trim() || "هدية";
+                        }
                         window.__appLayoutShowGiftOverlay({
-                            file: String(data.file || ""),
+                            file: giftFileFx,
                             quantity: qtyFx,
                             coin: coinFx,
                             avatar: String(data.from_pic || ""),
