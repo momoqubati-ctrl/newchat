@@ -748,9 +748,9 @@ buildGiftMiniCardsHtml = function (mode, targetId, targetBox, activeCategory) {
             + ' data-coin="' + coin + '"'
             + ' data-quantity="' + getGiftMiniSelectedQuantity(mode) + '"'
             + ' data-target="' + giftMiniEscapeHtml(targetBox || "") + '"'
-            + ' onmousedown="' + buildGiftMiniAction(mode, targetId, card.file, coin) + '">';
-        html += '<span style="position:absolute;top:3px;left:3px;width:14px;height:14px;line-height:14px;text-align:center;font-size:10px;border-radius:999px;background:#fff;border:1px solid #d9e2f1;color:' + (favorite ? '#f59e0b' : '#94a3b8') + ';"'
-            + ' onmousedown="return giftMiniToggleFavorite(event,this,\'' + giftMiniJsString(mode) + '\',\'' + giftMiniJsString(targetId || "") + '\',\'' + giftMiniJsString(targetBox || "") + '\',\'' + giftMiniJsString(card.file) + '\',\'' + giftMiniJsString(activeCategory || "") + '\');">&#9733;</span>';
+            + ' onclick="' + buildGiftMiniAction(mode, targetId, card.file, coin) + '">';
+        html += '<span class="gift-mini-card__favorite' + (favorite ? ' is-active' : '') + '" style="position:absolute;top:6px;left:6px;width:22px;height:22px;line-height:22px;text-align:center;font-size:12px;border-radius:999px;background:#fff;border:1px solid #d9e2f1;color:' + (favorite ? '#f59e0b' : '#94a3b8') + ';display:grid;place-items:center;cursor:pointer;"'
+            + ' onclick="event.stopPropagation(); return giftMiniToggleFavorite(event,this,\'' + giftMiniJsString(mode) + '\',\'' + giftMiniJsString(targetId || "") + '\',\'' + giftMiniJsString(targetBox || "") + '\',\'' + giftMiniJsString(card.file) + '\',\'' + giftMiniJsString(activeCategory || "") + '\');">&#9733;</span>';
         html += '<img style="width:64px;height:64px;object-fit:cover;border-radius:14px;background:#eef2f7;display:block;margin:0 auto;" src="gifts_git/' + giftMiniEscapeHtml(card.file) + '" alt="' + giftMiniEscapeHtml(name) + '">';
         html += '<div style="margin-top:5px;color:#111827;font-size:11px;line-height:1.1;min-height:24px;display:flex;align-items:center;justify-content:center;text-align:center;overflow:hidden;">' + giftMiniEscapeHtml(name) + '</div>';
         html += '<div style="margin-top:5px;display:inline-flex;align-items:center;gap:2px;padding:2px 5px;border-radius:999px;background:linear-gradient(135deg,#fff6d8,#ffe89a);color:#8a5a00;font-size:9px;line-height:1;box-shadow:inset 0 0 0 1px rgba(214,167,34,.25);">'
@@ -864,6 +864,12 @@ function giftMiniHideShell(shell) {
     }, 120);
 }
 giftMiniOpenRecharge = function () {
+    try {
+        $(".gift-sheet-popover, .popover").removeClass("in").hide();
+        setTimeout(function () {
+            $(".gift-sheet-popover, .popover").remove();
+        }, 120);
+    } catch (e) { }
     if (typeof openCoinTopupModal === "function") {
         openCoinTopupModal();
         return false;

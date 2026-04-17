@@ -6736,3 +6736,448 @@ body.entry-split .pm-window-shell .pm-window-composer .tbox {
         border-radius: 12px !important;
     }
 }
+
+.gift-target-picker {
+    min-width: 320px;
+    max-width: 460px;
+    max-height: min(70vh, 520px);
+    padding: 12px;
+    border-radius: 18px;
+    background: linear-gradient(180deg, #f8fbff 0%, #eef4ff 100%);
+    color: #0f172a;
+    overflow: hidden;
+}
+
+.gift-target-picker__header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 10px;
+}
+
+.gift-target-picker__title {
+    font-size: 18px;
+    font-weight: 800;
+    line-height: 1.35;
+    color: #0f172a;
+}
+
+.gift-target-picker__qty {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 32px;
+    min-height: 24px;
+    margin-inline-start: 6px;
+    padding: 0 8px;
+    border-radius: 999px;
+    background: linear-gradient(135deg, #ff2d78 0%, #ff0059 100%);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 800;
+}
+
+.gift-target-picker__meta {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 6px;
+    flex: 0 0 auto;
+}
+
+.gift-target-picker__price,
+.gift-target-picker__count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 28px;
+    padding: 0 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 800;
+    white-space: nowrap;
+}
+
+.gift-target-picker__price {
+    background: linear-gradient(135deg, #1d4ed8 0%, #1e40af 100%);
+    color: #fff;
+    box-shadow: 0 10px 18px rgba(37, 99, 235, .18);
+}
+
+.gift-target-picker__count {
+    background: rgba(15, 23, 42, .06);
+    color: #475569;
+}
+
+.gift-target-picker__search {
+    position: relative;
+    margin-bottom: 10px;
+}
+
+.gift-target-picker__search-icon {
+    position: absolute;
+    top: 50%;
+    right: 14px;
+    transform: translateY(-50%);
+    color: #64748b;
+    font-size: 14px;
+    pointer-events: none;
+}
+
+.gift-target-picker__input {
+    width: 100%;
+    height: 46px;
+    padding: 0 42px 0 14px;
+    border: 1px solid rgba(148, 163, 184, .32);
+    border-radius: 14px;
+    background: rgba(255,255,255,.92);
+    color: #0f172a;
+    font-size: 14px;
+    font-weight: 700;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.72);
+    outline: 0;
+    transition: border-color .18s ease, box-shadow .18s ease, background-color .18s ease;
+}
+
+.gift-target-picker__input:focus {
+    border-color: rgba(37, 99, 235, .48);
+    box-shadow: 0 0 0 4px rgba(59, 130, 246, .12);
+    background: #fff;
+}
+
+.gift-target-picker__list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-height: min(52vh, 360px);
+    overflow-y: auto;
+    padding-inline-end: 2px;
+}
+
+.gift-target-picker__item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid rgba(148, 163, 184, .18);
+    border-radius: 16px;
+    background: linear-gradient(180deg, rgba(255,255,255,.98) 0%, rgba(244,247,255,.98) 100%);
+    color: #0f172a;
+    text-align: right;
+    box-shadow: 0 12px 28px rgba(15, 23, 42, .06);
+    transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+}
+
+.gift-target-picker__item:hover {
+    transform: translateY(-1px);
+    border-color: rgba(37, 99, 235, .26);
+    box-shadow: 0 16px 28px rgba(37, 99, 235, .10);
+}
+
+.gift-target-picker__avatar {
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    object-fit: cover;
+    flex: 0 0 auto;
+    border: 2px solid rgba(255,255,255,.92);
+    box-shadow: 0 6px 16px rgba(15, 23, 42, .12);
+    background: #fff;
+}
+
+.gift-target-picker__name {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    color: #0f172a;
+    font-size: 16px;
+    font-weight: 800;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.gift-target-picker__coin {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 32px;
+    padding: 0 10px;
+    border-radius: 999px;
+    background: linear-gradient(135deg, #f8d66d 0%, #f1b60f 52%, #d89500 100%);
+    color: #4a2d00;
+    font-size: 12px;
+    font-weight: 800;
+    white-space: nowrap;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.36);
+}
+
+.gift-target-picker__empty {
+    margin-top: 10px;
+    padding: 16px;
+    border: 1px dashed rgba(148, 163, 184, .32);
+    border-radius: 16px;
+    background: rgba(255,255,255,.66);
+    color: #64748b;
+    font-size: 14px;
+    font-weight: 700;
+    text-align: center;
+}
+
+@media (max-width: 640px) {
+    .gift-target-picker {
+        min-width: 0;
+        max-width: calc(100vw - 24px);
+        max-height: min(72vh, 520px);
+        padding: 10px;
+        border-radius: 16px;
+    }
+
+    .gift-target-picker__header {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .gift-target-picker__meta {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+    }
+
+    .gift-target-picker__title {
+        font-size: 16px;
+    }
+
+    .gift-target-picker__list {
+        max-height: min(50vh, 330px);
+    }
+
+    .gift-target-picker__item {
+        padding: 9px 10px;
+        border-radius: 14px;
+    }
+
+    .gift-target-picker__avatar {
+        width: 38px;
+        height: 38px;
+    }
+
+    .gift-target-picker__name {
+        font-size: 14px;
+    }
+
+    .gift-target-picker__coin {
+        min-height: 28px;
+        padding: 0 8px;
+        font-size: 11px;
+    }
+}
+
+.gift-confirm-dialog {
+    min-width: 320px;
+    max-width: 420px;
+    padding: 14px 14px 18px;
+    border-radius: 20px;
+    background: linear-gradient(180deg, #f9fbff 0%, #eef4ff 100%);
+    color: #0f172a;
+    overflow: visible;
+}
+
+.gift-confirm-dialog__header {
+    margin-bottom: 12px;
+}
+
+.gift-confirm-dialog__eyebrow {
+    margin-bottom: 6px;
+    color: #2563eb;
+    font-size: 12px;
+    font-weight: 800;
+}
+
+.gift-confirm-dialog__title {
+    color: #0f172a;
+    font-size: 20px;
+    font-weight: 800;
+    line-height: 1.35;
+}
+
+.gift-confirm-dialog__target,
+.gift-confirm-dialog__gift {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 12px;
+    padding: 12px;
+    border: 1px solid rgba(148, 163, 184, .18);
+    border-radius: 18px;
+    background: linear-gradient(180deg, rgba(255,255,255,.98) 0%, rgba(244,247,255,.98) 100%);
+    box-shadow: 0 14px 28px rgba(15, 23, 42, .06);
+}
+
+.gift-confirm-dialog__avatar {
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 2px solid rgba(255,255,255,.95);
+    box-shadow: 0 8px 18px rgba(15, 23, 42, .12);
+    background: #fff;
+}
+
+.gift-confirm-dialog__gift-media {
+    width: 72px;
+    height: 72px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+    border-radius: 18px;
+    background: radial-gradient(circle at 50% 30%, rgba(255,255,255,.95), rgba(241,245,249,.9));
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.8), 0 10px 22px rgba(15, 23, 42, .08);
+}
+
+.gift-confirm-dialog__gift-img {
+    width: 78%;
+    height: 78%;
+    object-fit: contain;
+}
+
+.gift-confirm-dialog__target-copy,
+.gift-confirm-dialog__gift-copy {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.gift-confirm-dialog__label {
+    margin-bottom: 4px;
+    color: #64748b;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.gift-confirm-dialog__name,
+.gift-confirm-dialog__gift-name {
+    color: #0f172a;
+    font-size: 18px;
+    font-weight: 800;
+    line-height: 1.3;
+}
+
+.gift-confirm-dialog__gift-meta {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: 8px;
+}
+
+.gift-confirm-dialog__qty,
+.gift-confirm-dialog__coin {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 30px;
+    padding: 0 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 800;
+    white-space: nowrap;
+}
+
+.gift-confirm-dialog__qty {
+    background: rgba(37, 99, 235, .10);
+    color: #1d4ed8;
+}
+
+.gift-confirm-dialog__coin {
+    background: linear-gradient(135deg, #f8d66d 0%, #f1b60f 52%, #d89500 100%);
+    color: #4a2d00;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.36);
+}
+
+.gift-confirm-dialog__actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin-top: 10px;
+    padding-top: 4px;
+}
+
+.gift-confirm-dialog__btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-height: 46px;
+    padding: 0 14px;
+    border: 0;
+    border-radius: 14px;
+    font-size: 14px;
+    font-weight: 800;
+    transition: transform .18s ease, box-shadow .18s ease, opacity .18s ease;
+}
+
+.gift-confirm-dialog__btn:hover {
+    transform: translateY(-1px);
+}
+
+.gift-confirm-dialog__btn--secondary {
+    background: rgba(15, 23, 42, .08);
+    color: #0f172a;
+    box-shadow: inset 0 0 0 1px rgba(148, 163, 184, .18);
+}
+
+.gift-confirm-dialog__btn--primary {
+    background: linear-gradient(135deg, #ff2d78 0%, #ff0059 100%);
+    color: #fff;
+    box-shadow: 0 16px 28px rgba(255, 0, 89, .22);
+}
+
+@media (max-width: 640px) {
+    .gift-confirm-dialog {
+        min-width: 0;
+        max-width: calc(100vw - 24px);
+        padding: 12px 12px 16px;
+        border-radius: 18px;
+    }
+
+    .gift-confirm-dialog__title {
+        font-size: 17px;
+    }
+
+    .gift-confirm-dialog__target,
+    .gift-confirm-dialog__gift {
+        gap: 10px;
+        padding: 10px;
+        border-radius: 16px;
+    }
+
+    .gift-confirm-dialog__avatar {
+        width: 46px;
+        height: 46px;
+    }
+
+    .gift-confirm-dialog__gift-media {
+        width: 64px;
+        height: 64px;
+        border-radius: 16px;
+    }
+
+    .gift-confirm-dialog__name,
+    .gift-confirm-dialog__gift-name {
+        font-size: 16px;
+    }
+
+    .gift-confirm-dialog__actions {
+        gap: 8px;
+        margin-top: 8px;
+    }
+
+    .gift-confirm-dialog__btn {
+        min-height: 42px;
+        padding: 0 10px;
+        border-radius: 13px;
+        font-size: 13px;
+    }
+}
