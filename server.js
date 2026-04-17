@@ -23651,7 +23651,7 @@ io.on("connection", function (socket) {
                                         data: {
                                             file: selectedGift,
                                             quantity: quantityLabel,
-                                            coin: receiverCoinLabel,
+                                            coin: totalCoinLabel,
                                             source: giftSource,
                                             from_id: socket.id,
                                             from_name: sender.topic || sender.username || "مستخدم",

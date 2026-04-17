@@ -1371,16 +1371,15 @@ confirmGiftToUser = function (user, file, coin, quantity, source) {
     okBtn.on("click", function () {
         body.pop("hide");
         var me = getuser(myid) || {};
-        var sourceLabel = giftSource === "wall" ? "هدية من الحائط" : (giftSource === "room" ? "هدية من الغرفة" : "تم إرسال هدية");
         showGiftOverlay({
             file: file,
             quantity: safeQuantity,
-            coin: receiverCoin,
+            coin: senderDebitCoin,
             avatar: me.pic || "",
             memberName: me.topic || me.username || "أنت",
             toAvatar: user.pic || "",
             toName: buildGiftTargetDisplayName(user),
-            title: sourceLabel,
+            title: giftName,
             subtitle: "إلى " + buildGiftTargetDisplayName(user) + (safeQuantity > 1 ? (" • x" + safeQuantity) : ""),
             key: String(file || "") + "|send"
         });
