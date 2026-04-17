@@ -1,0 +1,11 @@
+cd /var/www/alhawia
+git stash push -u -m "before-update"
+git pull --rebase origin main
+git stash pop
+pm2 restart all
+pm2 status
+------------------------------
+git status
+git add public\js\app-layout.js
+git commit -m "Widen gift card and refine coin badge layout"
+git push origin main
