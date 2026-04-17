@@ -13078,7 +13078,7 @@ function ensureAppSocialLoaded() {
             return;
         }
         var script = document.createElement("script");
-        script.src = "/js/app-social.js?z4";
+        script.src = "/js/app-social.js?z7-gift-grid-scroll-3";
         script.async = true;
         script.defer = true;
         script.setAttribute("data-app-social", "1");

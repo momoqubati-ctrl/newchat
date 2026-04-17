@@ -3858,6 +3858,1059 @@ a#remove::before,
 
 #upro .safarihost.spic2::before {
     content: "";
+}
+
+/* Gift sheet redesign */
+.gift-sheet-popover {
+    position: fixed !important;
+    inset: auto auto 16px 50% !important;
+    transform: translateX(-50%) !important;
+    width: min(680px, calc(100vw - 24px)) !important;
+    max-width: 680px !important;
+    min-width: min(680px, calc(100vw - 24px)) !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 28px !important;
+    box-shadow: 0 28px 80px rgba(0, 0, 0, .52) !important;
+    background: transparent !important;
+}
+
+.gift-sheet-popover.top,
+.gift-sheet-popover.bottom,
+.gift-sheet-popover.left,
+.gift-sheet-popover.right {
+    margin: 0 !important;
+    left: 50% !important;
+    right: auto !important;
+    transform: translateX(-50%) !important;
+}
+
+.gift-sheet-popover .arrow {
+    display: none !important;
+}
+
+.gift-sheet-popover {
+    position: fixed !important;
+    top: auto !important;
+    bottom: 18% !important;
+    left: 50% !important;
+    right: auto !important;
+    transform: translateX(-50%) !important;
+    width: min(680px, calc(100vw - 24px)) !important;
+    max-width: 680px !important;
+    min-width: min(680px, calc(100vw - 24px)) !important;
+    height: min(76vh, 640px) !important;
+    max-height: min(76vh, 640px) !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 28px !important;
+    box-shadow: 0 28px 80px rgba(0, 0, 0, .52) !important;
+    background: transparent !important;
+}
+
+.gift-sheet-popover .popover-content {
+    display: flex !important;
+    flex-direction: column !important;
+    width: 100% !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    max-height: 100% !important;
+    padding: 0 !important;
+    border-radius: 28px !important;
+    background:
+        radial-gradient(circle at top, rgba(62, 62, 66, .96) 0%, rgba(36, 36, 39, .985) 42%, rgba(24, 24, 27, .995) 100%),
+        linear-gradient(180deg, rgba(32,32,35,.98) 0%, rgba(20,20,23,.99) 100%) !important;
+    border: 1px solid rgba(255,255,255,.06) !important;
+    overflow: hidden !important;
+}
+
+.gift-sheet-popover .popover-content .gift-mini-pop {
+    display: flex !important;
+    flex-direction: column !important;
+    height: 100% !important;
+    min-height: 0 !important;
+}
+
+.gift-mini-pop {
+    direction: rtl;
+    color: #f8fafc;
+}
+
+.gift-mini-pop__handle {
+    width: 58px;
+    height: 6px;
+    margin: 12px auto 0;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, .18);
+}
+
+.gift-mini-pop__body {
+    padding: 16px 18px 12px;
+}
+
+.gift-mini-pop__topbar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 12px;
+    align-items: stretch;
+    margin-bottom: 14px;
+}
+
+.gift-mini-balance {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 4px;
+    min-height: 72px;
+    padding: 14px 16px;
+    border: 1px solid rgba(255, 255, 255, .08);
+    border-radius: 22px;
+    background:
+        linear-gradient(135deg, rgba(255,255,255,.08) 0%, rgba(255,255,255,.03) 100%),
+        linear-gradient(180deg, rgba(43,43,47,.95) 0%, rgba(28,28,32,.98) 100%);
+    box-shadow:
+        0 14px 28px rgba(0, 0, 0, .24),
+        inset 0 1px 0 rgba(255,255,255,.06);
+}
+
+.gift-mini-balance__label,
+.gift-mini-summary__label,
+.gift-mini-qty-group__label {
+    font-size: 12px;
+    font-weight: 700;
+    color: #a1a1aa;
+}
+
+.gift-mini-balance__value {
+    font-size: 20px;
+    font-weight: 800;
+    color: #f8fafc;
+}
+
+.gift-mini-qty-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    padding: 10px;
+    border: 1px solid rgba(255,255,255,.07);
+    border-radius: 22px;
+    background: rgba(255,255,255,.03);
+    box-shadow:
+        inset 0 1px 0 rgba(255,255,255,.04),
+        0 10px 20px rgba(0,0,0,.14);
+}
+
+.gift-mini-qty,
+.gift-mini-tab {
+    border: 0;
+    outline: 0;
+    transition: transform .18s ease, box-shadow .22s ease, background-color .22s ease, color .22s ease, border-color .22s ease;
+}
+
+.gift-mini-qty {
+    min-width: 52px;
+    height: 40px;
+    padding: 0 16px;
+    border-radius: 999px;
+    background: rgba(255,255,255,.04);
+    color: #f4f4f5;
+    font-size: 14px;
+    font-weight: 800;
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,.08);
+}
+
+.gift-mini-qty.is-active {
+    background: linear-gradient(135deg, #ff2d78 0%, #ff0059 100%);
+    color: #fff;
+    box-shadow: 0 14px 28px rgba(255, 0, 89, .35);
+}
+
+.gift-mini-tabs {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+}
+
+.gift-mini-tab {
+    min-height: 40px;
+    padding: 0 15px;
+    border-radius: 999px;
+    background: rgba(255,255,255,.04);
+    color: #d4d4d8;
+    font-size: 13px;
+    font-weight: 800;
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,.08);
+}
+
+.gift-mini-tab.is-active {
+    background: linear-gradient(135deg, #ffffff 0%, #ececec 100%);
+    color: #111111;
+    box-shadow: 0 14px 30px rgba(0, 0, 0, .28);
+}
+
+.gift-mini-grid::-webkit-scrollbar {
+    width: 6px;
+}
+
+.gift-mini-grid::-webkit-scrollbar-thumb {
+    background: rgba(255,255,255,.16);
+    border-radius: 999px;
+}
+
+.gift-mini-grid::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.gift-mini-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 8px;
+    aspect-ratio: 1 / 1;
+    width: 100%;
+    padding: 10px 10px 10px;
+    border: 1px solid rgba(255, 255, 255, .06);
+    border-radius: 15px;
+    background:
+        radial-gradient(circle at 50% 18%, rgba(255,255,255,.06) 0%, rgba(255,255,255,.025) 40%, rgba(255,255,255,.015) 100%),
+        linear-gradient(180deg, rgba(52,52,56,.96) 0%, rgba(32,32,36,.98) 100%);
+    box-shadow:
+        0 14px 24px rgba(0, 0, 0, .22),
+        inset 0 1px 0 rgba(255,255,255,.05);
+    cursor: pointer;
+    text-align: center;
+    overflow: hidden;
+    transform-origin: center center;
+    transition:
+        transform .24s ease,
+        box-shadow .24s ease,
+        border-color .24s ease,
+        background .24s ease,
+        filter .24s ease;
+}
+
+.gift-mini-card:hover {
+    transform: translateY(-2px) scale(1.05);
+    box-shadow:
+        0 22px 38px rgba(0, 0, 0, .34),
+        0 0 20px rgba(255, 255, 255, .05);
+    border-color: rgba(255, 255, 255, .12);
+    filter: saturate(1.08);
+}
+
+.gift-mini-card.is-selected {
+    border-color: rgba(255, 45, 120, .88);
+    box-shadow:
+        0 0 0 2px rgba(255, 45, 120, .18),
+        0 0 28px rgba(255, 45, 120, .20),
+        0 20px 40px rgba(0, 0, 0, .32);
+    background:
+        radial-gradient(circle at 50% 18%, rgba(255,255,255,.08) 0%, rgba(255,45,120,.08) 42%, rgba(255,255,255,.02) 100%),
+        linear-gradient(180deg, rgba(60,60,66,.98) 0%, rgba(34,34,38,.99) 100%);
+}
+
+.gift-mini-card:active {
+    transform: scale(.97);
+}
+
+.gift-mini-card__favorite {
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    width: 22px;
+    height: 22px;
+    display: grid;
+    place-items: center;
+    border-radius: 999px;
+    background: rgba(0,0,0,.24);
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,.08);
+    color: rgba(255,255,255,.42);
+    font-size: 10px;
+    opacity: .9;
+    transition: transform .2s ease, box-shadow .22s ease, color .22s ease, background-color .22s ease;
+}
+
+.gift-mini-card__favorite.is-active {
+    color: #ff6aa7;
+    background: rgba(255, 45, 120, .12);
+}
+
+.gift-mini-card:hover .gift-mini-card__favorite {
+    transform: scale(1.06);
+}
+
+.gift-mini-card__media {
+    display: grid;
+    place-items: center;
+    width: calc(100% - 10px);
+    height: 58%;
+    min-width: 0;
+    min-height: 88px;
+    max-width: none;
+    max-height: none;
+    border-radius: 16px;
+    background:
+        radial-gradient(circle at 50% 26%, rgba(255,255,255,.08) 0%, rgba(255,255,255,.03) 48%, rgba(255,255,255,.01) 100%);
+    box-shadow:
+        inset 0 1px 0 rgba(255,255,255,.05),
+        0 16px 24px rgba(0,0,0,.14);
+    flex: 0 0 auto;
+    transition: transform .24s ease, box-shadow .24s ease, background .24s ease;
+    overflow: hidden;
+}
+
+.gift-mini-card__img {
+    width: 88%;
+    height: 88%;
+    min-width: 72px;
+    min-height: 72px;
+    max-width: 110px;
+    max-height: 110px;
+    object-fit: cover;
+    border-radius: 18px;
+    filter:
+        drop-shadow(0 16px 24px rgba(0, 0, 0, .28))
+        drop-shadow(0 0 12px rgba(255, 255, 255, .08));
+    transition: transform .24s ease, filter .24s ease;
+}
+
+.gift-mini-card:hover .gift-mini-card__media,
+.gift-mini-card.is-selected .gift-mini-card__media {
+    transform: translateY(-2px);
+    box-shadow:
+        inset 0 1px 0 rgba(255,255,255,.06),
+        0 22px 32px rgba(0,0,0,.18),
+        0 0 22px rgba(255,255,255,.04);
+}
+
+.gift-mini-card:hover .gift-mini-card__img,
+.gift-mini-card.is-selected .gift-mini-card__img {
+    transform: scale(1.05);
+    filter:
+        drop-shadow(0 18px 28px rgba(0, 0, 0, .34))
+        drop-shadow(0 0 14px rgba(255, 255, 255, .10));
+}
+
+.gift-mini-card__name {
+    display: -webkit-box;
+    min-height: 32px;
+    max-width: calc(100% - 8px);
+    overflow: hidden;
+    color: #f5f5f5;
+    font-size: 14px;
+    font-weight: 800;
+    line-height: 1.2;
+    text-align: center;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    flex: 0 0 auto;
+    letter-spacing: -.01em;
+}
+
+.gift-mini-card__price {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 38px;
+    width: 100%;
+    margin: 0;
+    padding: 0 10px;
+    border-radius: 0 0 15px 15px;
+    background: linear-gradient(135deg, #f8d66d 0%, #f1b60f 52%, #d89500 100%);
+    color: #4a2d00;
+    font-size: 15px;
+    font-weight: 800;
+    box-shadow:
+        inset 0 1px 0 rgba(255,255,255,.4),
+        inset 0 1px 8px rgba(255,255,255,.16);
+    flex: 0 0 auto;
+    transition: transform .24s ease, box-shadow .24s ease;
+}
+
+.gift-mini-card:hover .gift-mini-card__price,
+.gift-mini-card.is-selected .gift-mini-card__price {
+    transform: none;
+    box-shadow:
+        inset 0 1px 0 rgba(255,255,255,.4),
+        inset 0 1px 8px rgba(255,255,255,.16);
+}
+
+.gift-mini-card__coin {
+    width: 17px;
+    height: 17px;
+    object-fit: contain;
+    filter: drop-shadow(0 1px 2px rgba(91, 58, 0, .18));
+}
+
+.gift-mini-empty {
+    grid-column: 1 / -1;
+    padding: 40px 16px;
+    border: 1px dashed rgba(255,255,255,.10);
+    border-radius: 24px;
+    color: #a1a1aa;
+    font-size: 14px;
+    font-weight: 700;
+    text-align: center;
+    background: rgba(255,255,255,.02);
+}
+
+.gift-mini-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: nowrap;
+    gap: 12px;
+    padding: 10px 14px;
+    border-top: 1px solid rgba(255,255,255,.08);
+    background: rgba(15, 15, 18, .88);
+    backdrop-filter: blur(12px);
+}
+
+.gift-mini-footer__info {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    font-size: 12px;
+    color: rgba(255,255,255,.72);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.gift-mini-footer__info span {
+    display: inline-block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.gift-mini-summary {
+    display: none !important;
+}
+
+.gift-mini-summary__title {
+    display: none;
+}
+
+.gift-mini-summary__balance {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 28px;
+    margin-bottom: 6px;
+    padding: 0 10px;
+    border-radius: 999px;
+    background: rgba(255,255,255,.06);
+    color: #f3f4f6;
+    font-size: 12px;
+    font-weight: 800;
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,.08);
+}
+
+.gift-mini-summary__title.is-empty {
+    color: #71717a;
+}
+
+.gift-mini-summary__meta {
+    margin-top: 4px;
+    color: #a1a1aa;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.gift-mini-footer__actions {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.gift-mini-action {
+    min-width: 128px;
+    min-height: 48px;
+    padding: 0 20px;
+    border: 0;
+    border-radius: 16px;
+    font-size: 14px;
+    font-weight: 800;
+    transition: transform .18s ease, box-shadow .22s ease, opacity .22s ease, background-color .22s ease, color .22s ease;
+}
+
+.gift-mini-action--secondary {
+    background: rgba(255,255,255,.06);
+    color: #fafafa;
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,.08);
+}
+
+.gift-mini-action--primary {
+    background: linear-gradient(135deg, #ff2d78 0%, #ff0059 100%);
+    color: #fff;
+    box-shadow: 0 16px 30px rgba(255, 0, 89, .28);
+}
+
+.gift-mini-action.is-disabled {
+    opacity: .5;
+    pointer-events: none;
+}
+
+@media (hover: hover) {
+    .gift-mini-qty:hover,
+    .gift-mini-tab:hover,
+    .gift-mini-action:hover {
+        transform: translateY(-2px);
+    }
+}
+
+@media (max-width: 720px) {
+    .gift-sheet-popover,
+    .gift-sheet-popover.top,
+    .gift-sheet-popover.bottom,
+    .gift-sheet-popover.left,
+    .gift-sheet-popover.right {
+        position: fixed !important;
+        top: auto !important;
+        bottom: 8px !important;
+        left: 50% !important;
+        right: auto !important;
+        transform: translateX(-50%) !important;
+        inset: auto auto 8px 50% !important;
+        width: calc(100vw - 12px) !important;
+        max-width: calc(100vw - 12px) !important;
+        min-width: calc(100vw - 12px) !important;
+        height: min(92vh, calc(100vh - 16px)) !important;
+        max-height: calc(100vh - 16px) !important;
+        border-radius: 24px 24px 20px 20px !important;
+    }
+
+    .gift-sheet-popover .popover-content {
+        border-radius: 24px 24px 20px 20px !important;
+    }
+
+    .gift-mini-pop__body {
+        padding: 10px 10px 6px;
+    }
+
+    .gift-mini-pop__topbar {
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 8px;
+        margin-bottom: 8px;
+    }
+
+    .gift-mini-balance {
+        min-height: 46px;
+        padding: 8px 10px;
+        border-radius: 16px;
+    }
+
+    .gift-mini-balance__label,
+    .gift-mini-summary__label,
+    .gift-mini-qty-group__label {
+        font-size: 11px;
+    }
+
+    .gift-mini-balance__value {
+        font-size: 16px;
+    }
+
+    .gift-mini-qty-group {
+        gap: 5px;
+        flex-wrap: nowrap;
+        padding: 5px;
+        border-radius: 16px;
+    }
+
+    .gift-mini-qty {
+        min-width: 38px;
+        height: 32px;
+        padding: 0 10px;
+        font-size: 12px;
+    }
+
+    .gift-mini-tabs {
+        gap: 6px;
+        margin-bottom: 8px;
+    }
+
+    .gift-mini-tab {
+        min-height: 34px;
+        padding: 0 12px;
+        font-size: 12px;
+    }
+
+    .gift-mini-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 7px;
+        max-height: min(24vh, 180px);
+        padding: 1px 1px 2px;
+    }
+
+    .gift-mini-card {
+        min-height: 122px !important;
+        border-radius: 13px !important;
+    }
+
+    .gift-mini-card__body {
+        gap: 4px !important;
+        padding: 5px 5px 3px !important;
+    }
+
+    .gift-mini-card__media {
+        width: calc(100% - 2px) !important;
+        height: 60px !important;
+        min-width: 0;
+        min-height: 60px !important;
+        border-radius: 12px !important;
+    }
+
+    .gift-mini-card__img {
+        width: 82% !important;
+        height: 82% !important;
+        min-width: 46px !important;
+        min-height: 46px !important;
+        max-width: 74px !important;
+        max-height: 74px !important;
+        object-fit: contain !important;
+    }
+
+    .gift-mini-card__name {
+        min-height: 22px !important;
+        font-size: 11px !important;
+        line-height: 1.05 !important;
+    }
+
+    .gift-mini-card__price {
+        min-height: 27px !important;
+        font-size: 11px !important;
+        border-radius: 0 0 13px 13px !important;
+    }
+
+    .gift-mini-card__coin {
+        width: 14px !important;
+        height: 14px !important;
+    }
+
+    .gift-mini-footer__actions {
+        width: 100%;
+    }
+
+    .gift-mini-footer {
+        grid-template-columns: 1fr;
+        gap: 6px;
+        padding: 6px 8px 8px;
+    }
+
+    .gift-mini-summary__title {
+        font-size: 14px;
+    }
+
+    .gift-mini-summary__meta {
+        font-size: 10px;
+    }
+
+    .gift-mini-summary__balance {
+        min-height: 22px;
+        margin-bottom: 3px;
+        padding: 0 7px;
+        font-size: 10px;
+    }
+
+    .gift-mini-action {
+        flex: 1 1 0;
+        min-width: 0;
+        min-height: 36px;
+        padding: 0 10px;
+        border-radius: 12px;
+        font-size: 12px;
+    }
+}
+
+@media (max-width: 440px) {
+    .gift-mini-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        max-height: min(28vh, 200px);
+    }
+}
+
+/* Force final gift card skin above legacy popover/button styles */
+.gift-sheet-popover,
+.gift-sheet-popover .popover-content,
+.popover .gift-mini-pop {
+    background: transparent !important;
+}
+
+.popover .gift-mini-pop {
+    display: flex !important;
+    flex-direction: column !important;
+    width: 100% !important;
+    height: min(92vh, 760px) !important;
+    max-height: calc(100vh - 24px) !important;
+    min-height: 0 !important;
+    border-radius: 28px !important;
+    background:
+        radial-gradient(circle at top, rgba(62, 62, 66, .98) 0%, rgba(36, 36, 39, .992) 42%, rgba(24, 24, 27, .998) 100%) !important;
+    color: #f8fafc !important;
+    overflow: hidden !important;
+}
+
+.popover .gift-mini-pop__body {
+    display: flex !important;
+    flex-direction: column !important;
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    overflow: hidden !important;
+    overscroll-behavior: contain !important;
+}
+
+.popover .gift-mini-footer {
+    position: relative !important;
+    bottom: auto !important;
+    z-index: 6 !important;
+    flex: 0 0 auto !important;
+    margin-top: 8px !important;
+    padding: 10px 14px !important;
+    background: rgba(15, 15, 18, .92) !important;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.04), 0 -8px 18px rgba(0,0,0,.16) !important;
+}
+
+.popover .gift-mini-footer__actions {
+    display: flex !important;
+    align-items: center !important;
+    gap: 10px !important;
+    flex-wrap: nowrap !important;
+}
+
+.popover .gift-mini-footer__info {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+    min-width: 0 !important;
+    font-size: 12px !important;
+    color: rgba(255,255,255,.72) !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+}
+
+.popover .gift-mini-action {
+    min-width: 110px !important;
+    min-height: 38px !important;
+    padding: 0 16px !important;
+    border-radius: 999px !important;
+    font-size: 13px !important;
+}
+
+.popover .gift-mini-grid {
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 10px !important;
+    align-content: start !important;
+    grid-auto-rows: auto !important;
+    flex: 1 1 0 !important;
+    min-height: 0 !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    padding-right: 2px !important;
+    padding-bottom: 16px !important;
+}
+
+.popover button.gift-mini-card,
+.popover .gift-mini-card {
+    appearance: none !important;
+    -webkit-appearance: none !important;
+    display: block !important;
+    position: relative !important;
+    width: 100% !important;
+    min-height: 200px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 1px solid rgba(255,255,255,.06) !important;
+    border-radius: 15px !important;
+    background:
+        radial-gradient(circle at 50% 18%, rgba(255,255,255,.06) 0%, rgba(255,255,255,.025) 40%, rgba(255,255,255,.015) 100%),
+        linear-gradient(180deg, rgba(52,52,56,.96) 0%, rgba(32,32,36,.98) 100%) !important;
+    box-shadow:
+        0 14px 24px rgba(0,0,0,.22),
+        inset 0 1px 0 rgba(255,255,255,.05) !important;
+    color: #f5f5f5 !important;
+    text-align: center !important;
+    overflow: hidden !important;
+    cursor: pointer !important;
+    transition: transform .24s ease, box-shadow .24s ease, border-color .24s ease, background .24s ease !important;
+}
+
+.popover .gift-mini-card__body {
+    display: flex !important;
+    flex: 1 1 auto !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    gap: 8px !important;
+    padding: 10px 10px 54px !important;
+    min-height: 0 !important;
+}
+
+.popover button.gift-mini-card:hover,
+.popover .gift-mini-card:hover {
+    transform: translateY(-2px) scale(1.05) !important;
+    box-shadow:
+        0 22px 38px rgba(0,0,0,.34),
+        0 0 20px rgba(255,255,255,.05) !important;
+}
+
+.popover button.gift-mini-card.is-selected,
+.popover .gift-mini-card.is-selected {
+    border-color: rgba(255,45,120,.88) !important;
+    box-shadow:
+        0 0 0 2px rgba(255,45,120,.18),
+        0 0 28px rgba(255,45,120,.20),
+        0 20px 40px rgba(0,0,0,.32) !important;
+}
+
+.popover .gift-mini-card__media {
+    display: grid !important;
+    place-items: center !important;
+    width: calc(100% - 4px) !important;
+    height: 86px !important;
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    min-height: 86px !important;
+    max-width: none !important;
+    max-height: none !important;
+    border-radius: 16px !important;
+    overflow: hidden !important;
+    background: radial-gradient(circle at 50% 26%, rgba(255,255,255,.08) 0%, rgba(255,255,255,.03) 48%, rgba(255,255,255,.01) 100%) !important;
+    box-shadow:
+        inset 0 1px 0 rgba(255,255,255,.05),
+        0 16px 24px rgba(0,0,0,.14) !important;
+}
+
+.popover .gift-mini-card__img {
+    width: 92% !important;
+    height: 92% !important;
+    min-width: 72px !important;
+    min-height: 72px !important;
+    max-width: 116px !important;
+    max-height: 116px !important;
+    object-fit: contain !important;
+    border-radius: 18px !important;
+}
+
+.popover .gift-mini-card__name {
+    display: -webkit-box !important;
+    min-height: 34px !important;
+    max-width: calc(100% - 10px) !important;
+    overflow: hidden !important;
+    color: #f5f5f5 !important;
+    font-size: 15px !important;
+    font-weight: 800 !important;
+    line-height: 1.15 !important;
+    text-align: center !important;
+    -webkit-line-clamp: 2 !important;
+    -webkit-box-orient: vertical !important;
+    margin-top: 2px !important;
+}
+
+.popover .gift-mini-card__price {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 6px !important;
+    min-height: 42px !important;
+    width: 100% !important;
+    position: absolute !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    margin: 0 !important;
+    padding: 0 10px !important;
+    border-radius: 0 0 15px 15px !important;
+    background: linear-gradient(135deg, #f8d66d 0%, #f1b60f 52%, #d89500 100%) !important;
+    color: #4a2d00 !important;
+    font-size: 15px !important;
+    font-weight: 800 !important;
+    box-shadow:
+        inset 0 1px 0 rgba(255,255,255,.4),
+        inset 0 1px 8px rgba(255,255,255,.16) !important;
+    flex-shrink: 0 !important;
+}
+
+.popover .gift-mini-card__coin {
+    width: 17px !important;
+    height: 17px !important;
+}
+
+@media (max-width: 720px) {
+    .popover .gift-mini-pop {
+        height: 50vh !important;
+        max-height: 50vh !important;
+    }
+
+    .popover .gift-mini-pop__body {
+        display: flex !important;
+        flex-direction: column !important;
+        flex: 1 1 auto !important;
+        min-height: 0 !important;
+        overflow: hidden !important;
+        padding: 10px 10px 4px !important;
+    }
+
+    .popover .gift-mini-pop__topbar {
+        grid-template-columns: minmax(0, 1fr) auto !important;
+        align-items: stretch !important;
+        gap: 8px !important;
+        margin-bottom: 8px !important;
+    }
+
+    .popover .gift-mini-balance {
+        min-height: 46px !important;
+        padding: 8px 10px !important;
+        border-radius: 16px !important;
+    }
+
+    .popover .gift-mini-balance__label {
+        font-size: 10px !important;
+    }
+
+    .popover .gift-mini-balance__value {
+        font-size: 15px !important;
+        line-height: 1.05 !important;
+    }
+
+    .popover .gift-mini-qty-group {
+        gap: 5px !important;
+        flex-wrap: nowrap !important;
+        padding: 5px !important;
+        border-radius: 16px !important;
+    }
+
+    .popover .gift-mini-qty-group__label {
+        font-size: 10px !important;
+        white-space: nowrap !important;
+    }
+
+    .popover .gift-mini-qty {
+        min-width: 36px !important;
+        height: 32px !important;
+        padding: 0 9px !important;
+        font-size: 12px !important;
+    }
+
+    .popover .gift-mini-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+        gap: 6px !important;
+        flex: 1 1 0 !important;
+        min-height: 0 !important;
+        overflow-y: auto !important;
+        overflow-x: hidden !important;
+        align-content: start !important;
+        max-height: none !important;
+        padding: 1px 1px 16px !important;
+    }
+
+    .popover button.gift-mini-card,
+    .popover .gift-mini-card {
+        min-height: 112px !important;
+        border-radius: 12px !important;
+    }
+
+    .popover .gift-mini-card__body {
+        gap: 3px !important;
+        padding: 4px 4px 28px !important;
+    }
+
+    .popover .gift-mini-card__media {
+        width: calc(100% - 2px) !important;
+        height: 52px !important;
+        min-height: 52px !important;
+        border-radius: 10px !important;
+    }
+
+    .popover .gift-mini-card__img {
+        width: 74% !important;
+        height: 74% !important;
+        min-width: 38px !important;
+        min-height: 38px !important;
+        max-width: 54px !important;
+        max-height: 54px !important;
+        object-fit: contain !important;
+    }
+
+    .popover .gift-mini-card__name {
+        min-height: 20px !important;
+        font-size: 10px !important;
+        line-height: 1.05 !important;
+        margin-top: 0 !important;
+    }
+
+    .popover .gift-mini-card__price {
+        min-height: 22px !important;
+        padding: 0 6px !important;
+        font-size: 10px !important;
+        border-radius: 0 0 12px 12px !important;
+    }
+
+    .popover .gift-mini-card__coin {
+        width: 11px !important;
+        height: 11px !important;
+    }
+
+    .popover .gift-mini-footer {
+        position: sticky !important;
+        bottom: 0 !important;
+        z-index: 8 !important;
+        grid-template-columns: 1fr !important;
+        gap: 6px !important;
+        padding: 8px 8px 10px !important;
+        margin-top: 8px !important;
+        background: linear-gradient(180deg, rgba(30,30,33,.96) 0%, rgba(19,19,22,1) 100%) !important;
+        box-shadow: 0 -10px 24px rgba(0,0,0,.24) !important;
+    }
+
+    .popover .gift-mini-summary__balance {
+        min-height: 22px !important;
+        margin-bottom: 3px !important;
+        padding: 0 7px !important;
+        font-size: 10px !important;
+    }
+
+    .popover .gift-mini-summary__title {
+        font-size: 14px !important;
+    }
+
+    .popover .gift-mini-summary__meta {
+        font-size: 10px !important;
+    }
+
+    .popover .gift-mini-footer__actions {
+        width: 100% !important;
+        display: grid !important;
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 8px !important;
+    }
+
+    .popover .gift-mini-action {
+        min-width: 0 !important;
+        min-height: 38px !important;
+        padding: 0 10px !important;
+        border-radius: 12px !important;
+        font-size: 12px !important;
+    }
+}
+
+.popover .gift-mini-qty-group,
+.popover .gift-mini-balance,
+.popover .gift-mini-tabs,
+.popover .gift-mini-footer {
+    background-clip: padding-box !important;
+}
+
+#upro .safarihost.spic2::after {
+    content: "";
     position: absolute;
     inset: auto 0 0 0;
     height: 108px;
