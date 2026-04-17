@@ -3503,9 +3503,9 @@ $('#sett_head').val(data1.setthead);
 					return 'العمولة: ' + ((commissionValue % 1 === 0) ? commissionValue.toFixed(0) : commissionValue.toFixed(2)) + '%';
 				}
 				if (commissionType === 'fixed') {
-					return 'التسعير: سعر ثابت ' + formatAdminMoney(commissionValue, '');
+					return 'العمولة: قيمة ثابتة ' + formatAdminMoney(commissionValue, '');
 				}
-				return 'العمولة: فرق سعر ' + formatAdminMoney(commissionValue, '');
+				return 'العمولة: قيمة إضافية ' + formatAdminMoney(commissionValue, '');
 			}
 			function buildAdminReportCurrency(report) {
 				if (!report) {
@@ -3778,7 +3778,7 @@ $('#sett_head').val(data1.setthead);
 					row.append(meta);
 					var actions = $('<div style="display:flex;gap:8px;flex-wrap:wrap;"></div>');
 					var toggleBtn = $('<button class="btn ' + (agent.status === 'active' ? 'btn-warning' : 'btn-success') + '" type="button">' + toggleLabel + '</button>');
-					var commissionType = $('<select class="form-control" style="width:150px;"><option value="spread">فرق سعر</option><option value="percent">نسبة</option><option value="fixed">سعر ثابت</option></select>');
+					var commissionType = $('<select class="form-control" style="width:150px;"><option value="spread">عمولة إضافية</option><option value="percent">نسبة</option><option value="fixed">عمولة ثابتة</option></select>');
 					var commissionValue = $('<input class="form-control" type="number" min="0" step="0.01" style="width:130px;" placeholder="العمولة">');
 					var saveCommissionBtn = $('<button class="btn btn-primary" type="button">حفظ العمولة</button>');
 					commissionType.val(normalizeAdminCommissionType(agent.commission_type));

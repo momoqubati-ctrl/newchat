@@ -7792,6 +7792,7 @@ function normalizeTopupOrderRow(row) {
     const agentProfitLocal = row.agent_profit_local != null && String(row.agent_profit_local) !== ""
         ? Number(row.agent_profit_local || 0)
         : (customerPriceLocal - packagePriceLocal);
+    const agentCommissionCoins = Math.max(0, parseInt(row.agent_commission_coins, 10) || 0);
     return {
         id: parseInt(row.id, 10) || 0,
         order_no: String(row.order_no || ""),
@@ -7811,6 +7812,7 @@ function normalizeTopupOrderRow(row) {
         package_price_local: packagePriceLocal,
         customer_price_local: customerPriceLocal,
         agent_profit_local: agentProfitLocal,
+        agent_commission_coins: agentCommissionCoins,
         agent_commission_type: normalizeAgentCommissionType(row.agent_commission_type),
         agent_commission_value: Number(row.agent_commission_value || 0),
         currency: normalizeCurrencyCode(row.currency),
@@ -7902,22 +7904,32 @@ function calculateTopupAgentPricing(basePriceRaw, commissionTypeRaw, commissionV
     const basePrice = Math.max(0, roundTopupMoney(basePriceRaw));
     const commissionType = normalizeAgentCommissionType(commissionTypeRaw);
     const commissionValue = Math.max(0, roundTopupMoney(commissionValueRaw));
-    let customerPrice = basePrice;
+    let agentProfitLocal = 0;
     if (commissionType === "fixed") {
-        customerPrice = commissionValue;
+        agentProfitLocal = Math.max(0, commissionValue - basePrice);
     } else if (commissionType === "percent") {
-        customerPrice = basePrice + ((basePrice * commissionValue) / 100);
+        agentProfitLocal = (basePrice * commissionValue) / 100;
     } else {
-        customerPrice = basePrice + commissionValue;
+        agentProfitLocal = commissionValue;
     }
-    customerPrice = Math.max(0, roundTopupMoney(customerPrice));
+    agentProfitLocal = Math.max(0, roundTopupMoney(agentProfitLocal));
     return {
         base_price_local: basePrice,
-        customer_price_local: customerPrice,
-        agent_profit_local: roundTopupMoney(customerPrice - basePrice),
+        customer_price_local: basePrice,
+        agent_profit_local: agentProfitLocal,
         agent_commission_type: commissionType,
         agent_commission_value: commissionValue
     };
+}
+
+function calculateTopupAgentCommissionCoins(packageCoinsRaw, basePriceRaw, commissionLocalRaw) {
+    const packageCoins = Math.max(0, parseInt(packageCoinsRaw, 10) || 0);
+    const basePrice = Math.max(0, roundTopupMoney(basePriceRaw));
+    const commissionLocal = Math.max(0, roundTopupMoney(commissionLocalRaw));
+    if (packageCoins < 1 || basePrice <= 0 || commissionLocal <= 0) {
+        return 0;
+    }
+    return Math.max(1, Math.round((commissionLocal / basePrice) * packageCoins));
 }
 
 function buildTopupOrderNo() {
@@ -8966,6 +8978,11 @@ function createTopupOrderAtomic(userRow, payload, sourceIp) {
             agentRow.commission_value
         );
         const coinsAmount = Math.max(0, parseInt(packageRow.coins_amount, 10) || 0);
+        const commissionCoins = calculateTopupAgentCommissionCoins(
+            coinsAmount,
+            pricing.base_price_local,
+            pricing.agent_profit_local
+        );
         const agentBalance = Math.max(0, parseInt(walletRow.balance_coins, 10) || 0);
         const agentReserved = Math.max(0, parseInt(walletRow.reserved_coins, 10) || 0);
         const agentAvailable = Math.max(0, agentBalance - agentReserved);
@@ -9004,6 +9021,7 @@ function createTopupOrderAtomic(userRow, payload, sourceIp) {
             package_price_local: pricing.base_price_local,
             customer_price_local: pricing.customer_price_local,
             agent_profit_local: pricing.agent_profit_local,
+            agent_commission_coins: commissionCoins,
             agent_commission_type: pricing.agent_commission_type,
             agent_commission_value: pricing.agent_commission_value,
             currency: normalizeCurrencyCode(packageRow.currency),
@@ -9028,7 +9046,13 @@ function createTopupOrderAtomic(userRow, payload, sourceIp) {
             eventNoteParts.push("وسيلة الدفع: " + String(normalizedPaymentMethod.method_name || ""));
         }
         if (pricing.customer_price_local > 0) {
-            eventNoteParts.push("السعر النهائي: " + String(pricing.customer_price_local) + (packageRow.currency ? (" " + normalizeCurrencyCode(packageRow.currency)) : ""));
+            eventNoteParts.push("سعر الباقة: " + String(pricing.customer_price_local) + (packageRow.currency ? (" " + normalizeCurrencyCode(packageRow.currency)) : ""));
+        }
+        if (pricing.agent_profit_local > 0) {
+            eventNoteParts.push("عمولة الوكيل: " + String(pricing.agent_profit_local) + (packageRow.currency ? (" " + normalizeCurrencyCode(packageRow.currency)) : ""));
+        }
+        if (commissionCoins > 0) {
+            eventNoteParts.push("عمولة كوين للوكيل: " + String(commissionCoins));
         }
         eventNoteParts.push("تم حجز " + String(coinsAmount) + " coin من رصيد الوكيل");
         if (paymentReference) {
@@ -9065,7 +9089,7 @@ function approveTopupOrderAtomic(actor, orderIdRaw, noteRaw) {
         return Promise.reject(err);
     }
     const txid = makeCoinTxId("topup");
-    return db.transaction(async (tx) => {
+    return ensureSiteMasterWalletReady().then(() => db.transaction(async (tx) => {
         const orderRow = await tx.get("SELECT * FROM topup_orders WHERE id = ? FOR UPDATE", [orderId]);
         if (!orderRow) {
             const err = new Error("TOPUP_ORDER_NOT_FOUND");
@@ -9082,6 +9106,10 @@ function approveTopupOrderAtomic(actor, orderIdRaw, noteRaw) {
             const err = new Error("AGENT_WALLET_NOT_FOUND");
             err.code = "AGENT_WALLET_NOT_FOUND";
             throw err;
+        }
+        const masterRow = await tx.get("SELECT * FROM site_master_wallet WHERE site_id = ? FOR UPDATE", [SITE_MASTER_WALLET_SITE_ID]);
+        if (!masterRow) {
+            throw new Error("MASTER_WALLET_NOT_FOUND");
         }
         const userRow = await tx.get("SELECT idreg,uid,topic,username,coins FROM users WHERE idreg = ? FOR UPDATE", [parseInt(orderRow.user_idreg, 10) || 0]);
         if (!userRow) {
@@ -9102,12 +9130,28 @@ function approveTopupOrderAtomic(actor, orderIdRaw, noteRaw) {
             err.code = "AGENT_WALLET_INSUFFICIENT";
             throw err;
         }
+        const commissionCoins = Math.max(
+            0,
+            parseInt(orderRow.agent_commission_coins, 10) || calculateTopupAgentCommissionCoins(coinsAmount, orderRow.package_price_local, orderRow.agent_profit_local)
+        );
+        const masterBefore = Math.max(0, parseInt(masterRow.balance_coins, 10) || 0);
+        const masterAfter = masterBefore - commissionCoins;
+        if (masterAfter < 0) {
+            const err = new Error("MASTER_WALLET_INSUFFICIENT");
+            err.code = "MASTER_WALLET_INSUFFICIENT";
+            throw err;
+        }
         const userBefore = Math.max(0, parseInt(userRow.coins, 10) || 0);
-        const agentAfter = agentBefore - coinsAmount;
+        const agentAfterSale = agentBefore - coinsAmount;
         const agentReservedAfter = Math.max(0, agentReservedBefore - coinsAmount);
+        const agentAfter = agentAfterSale + commissionCoins;
         const userAfter = userBefore + coinsAmount;
         const actorLabel = buildWalletActorLabel(actor);
         const now = Date.now();
+        await tx.run(
+            "UPDATE site_master_wallet SET balance_coins = ?, updated_at = ? WHERE site_id = ?",
+            [masterAfter, now, SITE_MASTER_WALLET_SITE_ID]
+        );
         await tx.run(
             "UPDATE agent_wallets SET balance_coins = ?, reserved_coins = ?, updated_at = ? WHERE agent_id = ?",
             [agentAfter, agentReservedAfter, now, parseInt(orderRow.agent_id, 10) || 0]
@@ -9134,7 +9178,7 @@ function approveTopupOrderAtomic(actor, orderIdRaw, noteRaw) {
             event_type: "topup_order_sale",
             amount: -coinsAmount,
             before_balance: agentBefore,
-            after_balance: agentAfter,
+            after_balance: agentAfterSale,
             actor_type: "owner",
             actor_id: actorLabel,
             counterparty_type: "user",
@@ -9144,6 +9188,40 @@ function approveTopupOrderAtomic(actor, orderIdRaw, noteRaw) {
             reference_id: orderId,
             created_at: now
         }, tx);
+        if (commissionCoins > 0) {
+            await SiteMasterWalletLedgerRepo.create({
+                txid: txid,
+                site_id: SITE_MASTER_WALLET_SITE_ID,
+                event_type: "topup_agent_commission",
+                amount: -commissionCoins,
+                before_balance: masterBefore,
+                after_balance: masterAfter,
+                actor_type: "owner",
+                actor_id: actorLabel,
+                counterparty_type: "agent",
+                counterparty_id: String(orderRow.agent_id || ""),
+                note: "commission for order " + String(orderRow.order_no || ""),
+                reference_table: "topup_orders",
+                reference_id: orderId,
+                created_at: now
+            }, tx);
+            await AgentWalletLedgerRepo.create({
+                txid: txid,
+                agent_id: parseInt(orderRow.agent_id, 10) || 0,
+                event_type: "topup_order_commission",
+                amount: commissionCoins,
+                before_balance: agentAfterSale,
+                after_balance: agentAfter,
+                actor_type: "owner",
+                actor_id: actorLabel,
+                counterparty_type: "master_wallet",
+                counterparty_id: String(SITE_MASTER_WALLET_SITE_ID),
+                note: "commission for order " + String(orderRow.order_no || "") + (processedNote ? (" | " + processedNote) : ""),
+                reference_table: "topup_orders",
+                reference_id: orderId,
+                created_at: now
+            }, tx);
+        }
         await CoinLedgerRepo.create({
             txid: txid,
             event_type: "topup_order_receive",
@@ -9166,7 +9244,7 @@ function approveTopupOrderAtomic(actor, orderIdRaw, noteRaw) {
             txid,
             orderRow,
             actorLabel,
-            "customer=" + String(orderRow.customer_price_local || 0) + " | site_share=" + String(orderRow.package_price_local || 0) + " | agent_profit=" + String(orderRow.agent_profit_local || 0) + (processedNote ? (" | " + processedNote) : ""),
+            "customer=" + String(orderRow.customer_price_local || 0) + " | site_share=" + String(orderRow.package_price_local || 0) + " | agent_profit=" + String(orderRow.agent_profit_local || 0) + " | agent_commission_coins=" + String(commissionCoins) + (processedNote ? (" | " + processedNote) : ""),
             now
         );
         return {
@@ -9186,7 +9264,7 @@ function approveTopupOrderAtomic(actor, orderIdRaw, noteRaw) {
             userAfter: userAfter,
             agentAfter: agentAfter
         };
-    });
+    }));
 }
 
 function rejectTopupOrderAtomic(actor, orderIdRaw, reasonRaw) {
@@ -9362,7 +9440,7 @@ function approveTopupOrderByAgentAtomic(agentRow, orderIdRaw, noteRaw) {
         return Promise.reject(err);
     }
     const txid = makeCoinTxId("agent_topup");
-    return db.transaction(async (tx) => {
+    return ensureSiteMasterWalletReady().then(() => db.transaction(async (tx) => {
         const orderRow = await tx.get("SELECT * FROM topup_orders WHERE id = ? FOR UPDATE", [orderId]);
         if (!orderRow || parseInt(orderRow.agent_id, 10) !== parseInt(agentRow.id, 10)) {
             const err = new Error("TOPUP_ORDER_NOT_FOUND");
@@ -9379,6 +9457,10 @@ function approveTopupOrderByAgentAtomic(agentRow, orderIdRaw, noteRaw) {
             const err = new Error("AGENT_WALLET_NOT_FOUND");
             err.code = "AGENT_WALLET_NOT_FOUND";
             throw err;
+        }
+        const masterRow = await tx.get("SELECT * FROM site_master_wallet WHERE site_id = ? FOR UPDATE", [SITE_MASTER_WALLET_SITE_ID]);
+        if (!masterRow) {
+            throw new Error("MASTER_WALLET_NOT_FOUND");
         }
         const userRow = await tx.get("SELECT idreg,uid,topic,username,coins FROM users WHERE idreg = ? FOR UPDATE", [parseInt(orderRow.user_idreg, 10) || 0]);
         if (!userRow) {
@@ -9399,12 +9481,28 @@ function approveTopupOrderByAgentAtomic(agentRow, orderIdRaw, noteRaw) {
             err.code = "AGENT_WALLET_INSUFFICIENT";
             throw err;
         }
+        const commissionCoins = Math.max(
+            0,
+            parseInt(orderRow.agent_commission_coins, 10) || calculateTopupAgentCommissionCoins(coinsAmount, orderRow.package_price_local, orderRow.agent_profit_local)
+        );
+        const masterBefore = Math.max(0, parseInt(masterRow.balance_coins, 10) || 0);
+        const masterAfter = masterBefore - commissionCoins;
+        if (masterAfter < 0) {
+            const err = new Error("MASTER_WALLET_INSUFFICIENT");
+            err.code = "MASTER_WALLET_INSUFFICIENT";
+            throw err;
+        }
         const userBefore = Math.max(0, parseInt(userRow.coins, 10) || 0);
-        const agentAfter = agentBefore - coinsAmount;
+        const agentAfterSale = agentBefore - coinsAmount;
         const agentReservedAfter = Math.max(0, agentReservedBefore - coinsAmount);
+        const agentAfter = agentAfterSale + commissionCoins;
         const userAfter = userBefore + coinsAmount;
         const actorLabel = buildAgentActorLabel(agentRow);
         const now = Date.now();
+        await tx.run(
+            "UPDATE site_master_wallet SET balance_coins = ?, updated_at = ? WHERE site_id = ?",
+            [masterAfter, now, SITE_MASTER_WALLET_SITE_ID]
+        );
         await tx.run(
             "UPDATE agent_wallets SET balance_coins = ?, reserved_coins = ?, updated_at = ? WHERE agent_id = ?",
             [agentAfter, agentReservedAfter, now, parseInt(agentRow.id, 10) || 0]
@@ -9431,7 +9529,7 @@ function approveTopupOrderByAgentAtomic(agentRow, orderIdRaw, noteRaw) {
             event_type: "topup_order_sale",
             amount: -coinsAmount,
             before_balance: agentBefore,
-            after_balance: agentAfter,
+            after_balance: agentAfterSale,
             actor_type: "agent",
             actor_id: actorLabel,
             counterparty_type: "user",
@@ -9441,6 +9539,40 @@ function approveTopupOrderByAgentAtomic(agentRow, orderIdRaw, noteRaw) {
             reference_id: orderId,
             created_at: now
         }, tx);
+        if (commissionCoins > 0) {
+            await SiteMasterWalletLedgerRepo.create({
+                txid: txid,
+                site_id: SITE_MASTER_WALLET_SITE_ID,
+                event_type: "topup_agent_commission",
+                amount: -commissionCoins,
+                before_balance: masterBefore,
+                after_balance: masterAfter,
+                actor_type: "agent",
+                actor_id: actorLabel,
+                counterparty_type: "agent",
+                counterparty_id: String(agentRow.id || ""),
+                note: "commission for order " + String(orderRow.order_no || ""),
+                reference_table: "topup_orders",
+                reference_id: orderId,
+                created_at: now
+            }, tx);
+            await AgentWalletLedgerRepo.create({
+                txid: txid,
+                agent_id: parseInt(agentRow.id, 10) || 0,
+                event_type: "topup_order_commission",
+                amount: commissionCoins,
+                before_balance: agentAfterSale,
+                after_balance: agentAfter,
+                actor_type: "agent",
+                actor_id: actorLabel,
+                counterparty_type: "master_wallet",
+                counterparty_id: String(SITE_MASTER_WALLET_SITE_ID),
+                note: "commission for order " + String(orderRow.order_no || "") + (processedNote ? (" | " + processedNote) : ""),
+                reference_table: "topup_orders",
+                reference_id: orderId,
+                created_at: now
+            }, tx);
+        }
         await CoinLedgerRepo.create({
             txid: txid,
             event_type: "topup_order_receive",
@@ -9463,7 +9595,7 @@ function approveTopupOrderByAgentAtomic(agentRow, orderIdRaw, noteRaw) {
             txid,
             orderRow,
             actorLabel,
-            "customer=" + String(orderRow.customer_price_local || 0) + " | site_share=" + String(orderRow.package_price_local || 0) + " | agent_profit=" + String(orderRow.agent_profit_local || 0) + (processedNote ? (" | " + processedNote) : ""),
+            "customer=" + String(orderRow.customer_price_local || 0) + " | site_share=" + String(orderRow.package_price_local || 0) + " | agent_profit=" + String(orderRow.agent_profit_local || 0) + " | agent_commission_coins=" + String(commissionCoins) + (processedNote ? (" | " + processedNote) : ""),
             now
         );
         return {
@@ -9483,7 +9615,7 @@ function approveTopupOrderByAgentAtomic(agentRow, orderIdRaw, noteRaw) {
             userAfter: userAfter,
             agentAfter: agentAfter
         };
-    });
+    }));
 }
 
 function rejectTopupOrderByAgentAtomic(agentRow, orderIdRaw, reasonRaw) {
@@ -12116,6 +12248,10 @@ app.get("/agent/topup.nd", function (req, res) {
                         res.json({ err: true, msg: "رصيدك غير كاف لاعتماد هذا الطلب" });
                         return;
                     }
+                    if (err && err.code === "MASTER_WALLET_INSUFFICIENT") {
+                        res.json({ err: true, msg: "رصيد محفظة الشات غير كاف لإيداع عمولة هذا الطلب" });
+                        return;
+                    }
                     res.json({ err: true, msg: "تعذر اعتماد الطلب" });
                 });
                 return;
@@ -13265,6 +13401,10 @@ app.get("/cp/cp.nd", function (req, res) {
                         }
                         if (err && err.code === "AGENT_WALLET_INSUFFICIENT") {
                             res.end(JSON.stringify({ err: true, msg: "رصيد الوكيل غير كاف لاعتماد هذا الطلب" }));
+                            return;
+                        }
+                        if (err && err.code === "MASTER_WALLET_INSUFFICIENT") {
+                            res.end(JSON.stringify({ err: true, msg: "رصيد محفظة الشات غير كاف لإيداع عمولة هذا الطلب" }));
                             return;
                         }
                         if (err && err.code === "TOPUP_USER_NOT_FOUND") {

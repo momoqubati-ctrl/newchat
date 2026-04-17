@@ -98,9 +98,9 @@
             return "العمولة: " + ((commissionValue % 1 === 0) ? commissionValue.toFixed(0) : commissionValue.toFixed(2)) + "%";
         }
         if (commissionType === "fixed") {
-            return "التسعير: سعر ثابت " + formatMoney(commissionValue, "");
+            return "العمولة: قيمة ثابتة " + formatMoney(commissionValue, "");
         }
-        return "العمولة: فرق سعر " + formatMoney(commissionValue, "");
+        return "العمولة: قيمة إضافية " + formatMoney(commissionValue, "");
     }
 
     function getReportCurrency(report) {

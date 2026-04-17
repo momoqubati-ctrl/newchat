@@ -587,19 +587,19 @@ function calculateTopupAgentPricingClient(basePrice, agent) {
     var normalizedBase = Math.max(0, roundTopupClientMoney(basePrice));
     var commissionType = normalizeTopupCommissionType(agent && agent.commission_type);
     var commissionValue = Math.max(0, roundTopupClientMoney(agent && agent.commission_value));
-    var customerPrice = normalizedBase;
+    var agentProfit = 0;
     if (commissionType === "fixed") {
-        customerPrice = commissionValue;
+        agentProfit = Math.max(0, commissionValue - normalizedBase);
     } else if (commissionType === "percent") {
-        customerPrice = normalizedBase + ((normalizedBase * commissionValue) / 100);
+        agentProfit = (normalizedBase * commissionValue) / 100;
     } else {
-        customerPrice = normalizedBase + commissionValue;
+        agentProfit = commissionValue;
     }
-    customerPrice = Math.max(0, roundTopupClientMoney(customerPrice));
+    agentProfit = Math.max(0, roundTopupClientMoney(agentProfit));
     return {
         base_price_local: normalizedBase,
-        customer_price_local: customerPrice,
-        agent_profit_local: roundTopupClientMoney(customerPrice - normalizedBase),
+        customer_price_local: normalizedBase,
+        agent_profit_local: agentProfit,
         agent_commission_type: commissionType,
         agent_commission_value: commissionValue
     };
@@ -612,9 +612,9 @@ function buildTopupCommissionLabel(agent, pricing, currency) {
         return "عمولة الوكيل: " + (commissionValue % 1 === 0 ? commissionValue.toFixed(0) : commissionValue.toFixed(2)) + "%";
     }
     if (commissionType === "fixed") {
-        return "السعر المحدد للوكيل: " + formatCoinTopupMoney(pricing.customer_price_local, currency);
+        return "عمولة ثابتة: " + formatCoinTopupMoney(pricing.agent_profit_local, currency);
     }
-    return "فرق السعر: " + formatCoinTopupMoney(commissionValue, currency);
+    return "عمولة إضافية: " + formatCoinTopupMoney(pricing.agent_profit_local, currency);
 }
 
 function buildTopupOrderPriceSummary(basePrice, customerPrice, currency, profit) {
@@ -1754,7 +1754,7 @@ function renderCoinTopupPackages() {
         var pricing = calculateTopupAgentPricingClient(pkg.price_local, agent);
         if (!agent) {
             agentMeta.text("اختر الوكيل المناسب لهذه الباقة.");
-            priceMeta.html("السعر الأساسي: " + escapeHtml(formatCoinTopupMoney(pkg.price_local || 0, pkg.currency || "")) + "<br>اختر الوكيل لعرض السعر النهائي الخاص به.");
+            priceMeta.html("سعر الباقة: " + escapeHtml(formatCoinTopupMoney(pkg.price_local || 0, pkg.currency || "")) + "<br>اختر الوكيل لعرض تفاصيل العمولة الداخلية.");
             renderPaymentMethods();
             methodMeta.html("اختر الوكيل أولاً لعرض وسائل الدفع المتاحة.");
             return;
@@ -1763,9 +1763,8 @@ function renderCoinTopupPackages() {
         lines.push("الوكيل: " + (agent.name || "-") + (agent.phone ? (" | " + agent.phone) : "") + (agent.city ? (" | " + agent.city) : ""));
         agentMeta.html(escapeHtml(lines.join("\n")).replace(/\n/g, "<br>"));
         priceMeta.html(escapeHtml([
-            "السعر الأساسي: " + formatCoinTopupMoney(pricing.base_price_local, pkg.currency || ""),
-            "السعر النهائي لهذا الوكيل: " + formatCoinTopupMoney(pricing.customer_price_local, pkg.currency || ""),
-            buildTopupCommissionLabel(agent, pricing, pkg.currency || "") + (Math.abs(pricing.agent_profit_local) >= 0.0001 ? (" | هامش الوكيل: " + formatCoinTopupMoney(pricing.agent_profit_local, pkg.currency || "")) : "")
+            "سعر الباقة على العميل: " + formatCoinTopupMoney(pricing.customer_price_local, pkg.currency || ""),
+            buildTopupCommissionLabel(agent, pricing, pkg.currency || "") + (Math.abs(pricing.agent_profit_local) >= 0.0001 ? (" | تسوية داخلية فقط") : "")
         ].join("\n")).replace(/\n/g, "<br>"));
         var methods = renderPaymentMethods();
         if (!methods.length) {
@@ -2126,16 +2125,15 @@ function renderCoinTopupCheckoutForm(pkg, formWrap) {
         var pricing = calculateTopupAgentPricingClient(pkg.price_local, agent);
         if (!agent) {
             agentMeta.text("اختر الوكيل المناسب لهذه الباقة.");
-            priceMeta.html("السعر الأساسي: " + escapeHtml(formatCoinTopupMoney(pkg.price_local || 0, pkg.currency || "")) + "<br>اختر الوكيل لعرض السعر النهائي الخاص به.");
+            priceMeta.html("سعر الباقة: " + escapeHtml(formatCoinTopupMoney(pkg.price_local || 0, pkg.currency || "")) + "<br>اختر الوكيل لعرض تفاصيل العمولة الداخلية.");
             renderPaymentMethods();
             methodMeta.html("اختر الوكيل أولاً لعرض وسائل الدفع المتاحة.");
             return;
         }
         agentMeta.html(escapeHtml("الوكيل: " + (agent.name || "-") + (agent.phone ? (" | " + agent.phone) : "") + (agent.city ? (" | " + agent.city) : "")).replace(/\n/g, "<br>"));
         priceMeta.html(escapeHtml([
-            "السعر الأساسي: " + formatCoinTopupMoney(pricing.base_price_local, pkg.currency || ""),
-            "السعر النهائي لهذا الوكيل: " + formatCoinTopupMoney(pricing.customer_price_local, pkg.currency || ""),
-            buildTopupCommissionLabel(agent, pricing, pkg.currency || "") + (Math.abs(pricing.agent_profit_local) >= 0.0001 ? (" | هامش الوكيل: " + formatCoinTopupMoney(pricing.agent_profit_local, pkg.currency || "")) : "")
+            "سعر الباقة على العميل: " + formatCoinTopupMoney(pricing.customer_price_local, pkg.currency || ""),
+            buildTopupCommissionLabel(agent, pricing, pkg.currency || "") + (Math.abs(pricing.agent_profit_local) >= 0.0001 ? (" | تسوية داخلية فقط") : "")
         ].join("\n")).replace(/\n/g, "<br>"));
         var methods = renderPaymentMethods();
         if (!methods.length) {
@@ -12879,7 +12877,7 @@ function ensureAppUsersLoaded() {
             return;
         }
         var script = document.createElement("script");
-        script.src = "/js/app-users.js?v=20260410-profile-dialog-premium-1";
+        script.src = "/js/app-users.js?v=20260417-profile-popover-position-1";
         script.async = true;
         script.defer = true;
         script.setAttribute("data-app-users", "1");
