@@ -4825,18 +4825,18 @@ a#remove::before,
 
     .popover .gift-mini-card__media {
         width: calc(100% - 2px) !important;
-        height: 52px !important;
-        min-height: 52px !important;
+        height: 66px !important;
+        min-height: 66px !important;
         border-radius: 10px !important;
     }
 
     .popover .gift-mini-card__img {
-        width: 74% !important;
-        height: 74% !important;
-        min-width: 38px !important;
-        min-height: 38px !important;
-        max-width: 54px !important;
-        max-height: 54px !important;
+        width: 84% !important;
+        height: 84% !important;
+        min-width: 44px !important;
+        min-height: 44px !important;
+        max-width: 64px !important;
+        max-height: 64px !important;
         object-fit: contain !important;
     }
 
