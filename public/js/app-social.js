@@ -739,7 +739,7 @@ buildGiftMiniCardsHtml = function (mode, targetId, targetBox, activeCategory) {
         var name = getGiftMiniName(g, card.i);
         var favorite = card.fav;
         html += '<button type="button" class="gift-mini-card"'
-            + ' style="position:relative;border:1px solid #d9e2f1;background:#fff;border-radius:10px;padding:4px 3px 5px;text-align:center;box-shadow:0 3px 10px rgba(15,23,42,.05);"'
+            + ' style="position:relative;border:1px solid #d9e2f1;background:#fff;border-radius:12px;padding:5px 4px 7px;text-align:center;box-shadow:0 4px 12px rgba(15,23,42,.05);min-height:112px;"'
             + ' data-file="' + giftMiniEscapeHtml(card.file) + '"'
             + ' data-coin="' + coin + '"'
             + ' data-quantity="' + getGiftMiniSelectedQuantity(mode) + '"'
@@ -747,9 +747,9 @@ buildGiftMiniCardsHtml = function (mode, targetId, targetBox, activeCategory) {
             + ' onmousedown="' + buildGiftMiniAction(mode, targetId, card.file, coin) + '">';
         html += '<span style="position:absolute;top:3px;left:3px;width:14px;height:14px;line-height:14px;text-align:center;font-size:10px;border-radius:999px;background:#fff;border:1px solid #d9e2f1;color:' + (favorite ? '#f59e0b' : '#94a3b8') + ';"'
             + ' onmousedown="return giftMiniToggleFavorite(event,this,\'' + giftMiniJsString(mode) + '\',\'' + giftMiniJsString(targetId || "") + '\',\'' + giftMiniJsString(targetBox || "") + '\',\'' + giftMiniJsString(card.file) + '\',\'' + giftMiniJsString(activeCategory || "") + '\');">&#9733;</span>';
-        html += '<img style="width:36px;height:36px;object-fit:cover;border-radius:10px;background:#eef2f7;" src="gifts_git/' + giftMiniEscapeHtml(card.file) + '" alt="' + giftMiniEscapeHtml(name) + '">';
-        html += '<div style="margin-top:3px;color:#111827;font-size:10px;line-height:1.05;min-height:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + giftMiniEscapeHtml(name) + '</div>';
-        html += '<div style="margin-top:4px;display:inline-flex;align-items:center;gap:2px;padding:1px 4px;border-radius:999px;background:linear-gradient(135deg,#fff6d8,#ffe89a);color:#8a5a00;font-size:8px;line-height:1;box-shadow:inset 0 0 0 1px rgba(214,167,34,.25);">'
+        html += '<img style="width:64px;height:64px;object-fit:cover;border-radius:14px;background:#eef2f7;display:block;margin:0 auto;" src="gifts_git/' + giftMiniEscapeHtml(card.file) + '" alt="' + giftMiniEscapeHtml(name) + '">';
+        html += '<div style="margin-top:5px;color:#111827;font-size:11px;line-height:1.1;min-height:24px;display:flex;align-items:center;justify-content:center;text-align:center;overflow:hidden;">' + giftMiniEscapeHtml(name) + '</div>';
+        html += '<div style="margin-top:5px;display:inline-flex;align-items:center;gap:2px;padding:2px 5px;border-radius:999px;background:linear-gradient(135deg,#fff6d8,#ffe89a);color:#8a5a00;font-size:9px;line-height:1;box-shadow:inset 0 0 0 1px rgba(214,167,34,.25);">'
             + '<img src="imgs/coin-icon.jpg" alt="" style="width:14px;height:14px;object-fit:contain;">'
             + '<span>' + coin + '</span>'
             + '</div>';
