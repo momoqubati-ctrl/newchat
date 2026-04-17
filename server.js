@@ -23540,6 +23540,7 @@ io.on("connection", function (socket) {
                                 return;
                             }
 
+                            const giftSource = String(data.data["source"] || "profile").trim().toLowerCase();
                             const requestId = String(data.data["request_id"] || data.data["rid"] || "").trim();
                             const idemKey = buildGiftIdempotencyKey(socket.id, data.data["id"], selectedGift, requestId);
                             const idem = beginGiftIdempotent(idemKey);
@@ -23639,13 +23640,19 @@ io.on("connection", function (socket) {
                                     || receiver.roomid
                                     || ""
                                 ).trim();
-                                if (senderRoomId && receiverRoomId && senderRoomId === receiverRoomId) {
+                                if (
+                                    (giftSource === "room" || giftSource === "wall")
+                                    && senderRoomId
+                                    && receiverRoomId
+                                    && senderRoomId === receiverRoomId
+                                ) {
                                     io.to(senderRoomId).emit("msg", {
                                         cmd: "gift_room_fx",
                                         data: {
                                             file: selectedGift,
                                             quantity: quantityLabel,
                                             coin: receiverCoinLabel,
+                                            source: giftSource,
                                             from_id: socket.id,
                                             from_name: sender.topic || sender.username || "مستخدم",
                                             from_pic: sender.pic || "",

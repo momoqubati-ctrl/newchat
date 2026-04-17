@@ -931,10 +931,11 @@ function pickedgift(e) {
     var file = e.attr("data-file") || "";
     var coin = Math.max(1, parseInt(e.attr("data-coin"), 10) || 1);
     var quantity = Math.max(1, parseInt(e.attr("data-quantity"), 10) || 1);
+    var source = String(e.attr("data-gift-source") || e.attr("data-source") || "room").trim().toLowerCase();
     if (!file) return false;
     $(".giftbox,.giftbc,.popover").popover("hide");
     $(".giftbox,.giftbc").blur();
-    pickGiftTarget(file, coin, quantity);
+    pickGiftTarget(file, coin, quantity, source);
     return false;
 }
 function isRegisteredGiftTarget(user) {
@@ -1034,8 +1035,10 @@ function ensureGiftFxRoot() {
             + '#gift-fx-overlay.show{opacity:1;animation:giftRoyalIn .48s cubic-bezier(.2,.9,.22,1);}'
             + '#gift-fx-overlay .gift-fx-card{padding:10px 12px;border-radius:16px;background:linear-gradient(130deg,rgba(13,35,82,.96),rgba(71,25,132,.95));box-shadow:0 14px 32px rgba(15,23,42,.42),inset 0 0 0 1px rgba(255,255,255,.16);border:1px solid rgba(255,230,170,.35);color:#fff;}'
             + '#gift-fx-overlay .gift-fx-member{display:flex;align-items:center;gap:7px;margin-bottom:8px;padding-bottom:7px;border-bottom:1px solid rgba(255,255,255,.15);}'
+            + '#gift-fx-overlay .gift-fx-member--to{margin-top:8px;margin-bottom:0;padding-top:7px;padding-bottom:0;border-bottom:0;border-top:1px solid rgba(255,255,255,.12);}'
             + '#gift-fx-overlay .gift-fx-avatar{width:30px;height:30px;border-radius:50%;object-fit:cover;border:1px solid rgba(255,255,255,.55);background:#fff;}'
             + '#gift-fx-overlay .gift-fx-name{font-size:12px;font-weight:700;max-width:165px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}'
+            + '#gift-fx-overlay .gift-fx-role{font-size:10px;opacity:.8;margin-bottom:1px;}'
             + '#gift-fx-overlay .gift-fx-royal-dot{margin-right:auto;width:11px;height:11px;border-radius:50%;background:radial-gradient(circle at 30% 30%,#fff7cf,#f4c24f);box-shadow:0 0 12px rgba(255,218,120,.85),0 0 2px rgba(255,255,255,.8);}'
             + '#gift-fx-overlay .gift-fx-card::after{content:\"\";position:absolute;top:0;left:0;width:38%;height:100%;background:linear-gradient(100deg,rgba(255,255,255,0),rgba(255,255,255,.24),rgba(255,255,255,0));animation:giftRoyalShine 1.3s ease-out 1;}'
             + '#gift-fx-overlay .gift-fx-card{position:relative;overflow:hidden;}'
@@ -1065,9 +1068,14 @@ function renderGiftOverlayCard(payload, comboCount, comboCoin, pulseBadge) {
     var sub = String(safePayload.subtitle || "");
     var memberName = String(safePayload.memberName || "عضو");
     var avatar = String(safePayload.avatar || safePayload.pic || "").trim();
+    var toName = String(safePayload.toName || "").trim();
+    var toAvatar = String(safePayload.toAvatar || "").trim();
     var file = String(safePayload.file || "").trim();
     var avatarHtml = avatar
         ? '<img class="gift-fx-avatar" src="' + removegifpic(avatar).replace(/"/g, "") + '">'
+        : '<div class="gift-fx-avatar" style="display:flex;align-items:center;justify-content:center;">&#128100;</div>';
+    var toAvatarHtml = toAvatar
+        ? '<img class="gift-fx-avatar" src="' + removegifpic(toAvatar).replace(/"/g, "") + '">'
         : '<div class="gift-fx-avatar" style="display:flex;align-items:center;justify-content:center;">&#128100;</div>';
     var imgHtml = file
         ? '<img class="gift-fx-img" src="gifts_git/' + file.replace(/"/g, "") + '">'
@@ -1076,7 +1084,7 @@ function renderGiftOverlayCard(payload, comboCount, comboCoin, pulseBadge) {
         + '<div class="gift-fx-card">'
         + '<div class="gift-fx-member">'
         + avatarHtml
-        + '<div class="gift-fx-name">' + memberName + '</div>'
+        + '<div><div class="gift-fx-role">من</div><div class="gift-fx-name">' + memberName + '</div></div>'
         + '<div class="gift-fx-royal-dot"></div>'
         + "</div>"
         + '<div class="gift-fx-body">'
@@ -1087,6 +1095,9 @@ function renderGiftOverlayCard(payload, comboCount, comboCoin, pulseBadge) {
         + "</div>"
         + '<div class="gift-fx-badge' + (pulseBadge ? " pulse" : "") + '">*' + Math.max(qty, comboCount || 1) + (showCoin > 0 ? (" - " + showCoin + " كوين") : "") + "</div>"
         + "</div>"
+        + (toName
+            ? ('<div class="gift-fx-member gift-fx-member--to">' + toAvatarHtml + '<div><div class="gift-fx-role">إلى</div><div class="gift-fx-name">' + toName + '</div></div><div class="gift-fx-royal-dot"></div></div>')
+            : '')
         + "</div>";
 }
 function playGiftStepSound() {
@@ -1270,27 +1281,116 @@ function confirmGiftToUser(user, file, coin, quantity) {
     showGiftPopup("تأكيد الهدية", body);
     return false;
 }
-function pickGiftTarget(file, coin, quantity) {
+function pickGiftTarget(file, coin, quantity, source) {
     var safeQuantity = Math.max(1, parseInt(quantity, 10) || 1);
+    var giftSource = String(source || "room").trim().toLowerCase();
     var targets = getOnlineGiftTargets();
     if (!targets.length) {
         ondata("not", { force: true, msg: "لا يوجد أعضاء متواجدين لإرسال الهدية" });
         return;
     }
-    var body = $('<div class="break light" style="min-width:320px;max-width:420px;max-height:350px;overflow:auto;"></div>');
-    body.append('<div class="label label-info" style="display:block;margin-bottom:6px;">اختر العضو المراد إرسال الهدية له' + (safeQuantity > 1 ? (' (الكمية x' + safeQuantity + ')') : '') + '</div>');
+    var totalCoin = Math.max(1, parseInt(coin, 10) || 1) * safeQuantity;
+    var body = $('<div class="gift-target-picker" dir="rtl"></div>');
+    var header = $('<div class="gift-target-picker__header"></div>');
+    var title = $('<div class="gift-target-picker__title">اختر العضو المراد إرسال الهدية له' + (safeQuantity > 1 ? (' <span class="gift-target-picker__qty">x' + safeQuantity + "</span>") : "") + '</div>');
+    var meta = $('<div class="gift-target-picker__meta"><span class="gift-target-picker__price">' + totalCoin + ' كوين</span><span class="gift-target-picker__count"></span></div>');
+    header.append(title).append(meta);
+
+    var searchWrap = $('<div class="gift-target-picker__search"></div>');
+    var searchInput = $('<input type="search" class="gift-target-picker__input" placeholder="ابحث عن عضو بالاسم">');
+    searchWrap.append('<span class="gift-target-picker__search-icon glyphicon glyphicon-search"></span>').append(searchInput);
+
+    var list = $('<div class="gift-target-picker__list"></div>');
+    var empty = $('<div class="gift-target-picker__empty" style="display:none;">لا توجد نتائج مطابقة للبحث</div>');
+
+    function normalizeGiftTargetText(value) {
+        return String(value || "")
+            .toLowerCase()
+            .replace(/\s+/g, " ")
+            .trim();
+    }
+
     $.each(targets, function (i, u) {
-        var row = $('<div class="borderg hand" style="display:flex;align-items:center;gap:8px;padding:6px;margin:4px 0;border-radius:6px;"></div>');
-        row.append('<img src="' + removegifpic(u.pic || "pic.png") + '" style="width:32px;height:32px;border-radius:50%;">');
-        row.append('<span class="dots" style="flex:1;">' + buildGiftTargetDisplayName(u) + '</span>');
-        row.append('<span class="label label-primary">' + (Math.max(1, parseInt(coin, 10) || 1) * safeQuantity) + " كوين</span>");
+        var displayName = buildGiftTargetDisplayName(u);
+        var row = $('<button type="button" class="gift-target-picker__item"></button>');
+        row.attr("data-name", normalizeGiftTargetText(displayName));
+        row.append('<img class="gift-target-picker__avatar" src="' + removegifpic(u.pic || "pic.png") + '">');
+        row.append('<span class="gift-target-picker__name">' + displayName + '</span>');
+        row.append('<span class="gift-target-picker__coin">' + totalCoin + ' كوين</span>');
         row.on("click", function () {
             body.pop("hide");
-            confirmGiftToUser(u, file, coin, safeQuantity);
+            confirmGiftToUser(u, file, coin, safeQuantity, giftSource);
         });
-        body.append(row);
+        list.append(row);
     });
+
+    function updateGiftTargetCount(visibleCount) {
+        meta.find(".gift-target-picker__count").text(visibleCount + " عضو");
+        empty.toggle(visibleCount === 0);
+    }
+
+    searchInput.on("input", function () {
+        var query = normalizeGiftTargetText($(this).val());
+        var visibleCount = 0;
+        list.children(".gift-target-picker__item").each(function () {
+            var item = $(this);
+            var matches = !query || item.attr("data-name").indexOf(query) !== -1;
+            item.toggle(matches);
+            if (matches) {
+                visibleCount += 1;
+            }
+        });
+        updateGiftTargetCount(visibleCount);
+    });
+
+    updateGiftTargetCount(list.children(".gift-target-picker__item").length);
+    body.append(header).append(searchWrap).append(list).append(empty);
     showGiftPopup("إرسال هدية", body);
+}
+confirmGiftToUser = function (user, file, coin, quantity, source) {
+    if (!user || !user.id || !file) {
+        return false;
+    }
+    var safeQuantity = Math.max(1, parseInt(quantity, 10) || 1);
+    var giftSource = String(source || "profile").trim().toLowerCase();
+    var giftName = String(file || "").replace(/\.[a-z0-9]+$/i, "").replace(/[_-]+/g, " ").trim() || "هدية";
+    var senderDebitCoin = Math.max(1, parseInt(coin, 10) || 1) * safeQuantity;
+    var receiverCoin = Math.max(1, Math.floor((senderDebitCoin * 60) / 100));
+    var body = $('<div class="gift-confirm-dialog" dir="rtl"></div>');
+    var actions = $('<div class="gift-confirm-dialog__actions"></div>');
+    var cancelBtn = $('<button type="button" class="gift-confirm-dialog__btn gift-confirm-dialog__btn--secondary">إلغاء</button>');
+    var okBtn = $('<button type="button" class="gift-confirm-dialog__btn gift-confirm-dialog__btn--primary">موافق</button>');
+
+    body.append('<div class="gift-confirm-dialog__header"><div class="gift-confirm-dialog__eyebrow">تأكيد الإرسال</div><div class="gift-confirm-dialog__title">راجع تفاصيل الهدية قبل الإرسال</div></div>');
+    body.append('<div class="gift-confirm-dialog__target"><img class="gift-confirm-dialog__avatar" src="' + removegifpic(user.pic || "pic.png") + '"><div class="gift-confirm-dialog__target-copy"><div class="gift-confirm-dialog__label">سيتم الإرسال إلى</div><div class="gift-confirm-dialog__name">' + buildGiftTargetDisplayName(user) + '</div></div></div>');
+    body.append('<div class="gift-confirm-dialog__gift"><div class="gift-confirm-dialog__gift-media"><img class="gift-confirm-dialog__gift-img" src="gifts_git/' + String(file || "").replace(/"/g, "") + '"></div><div class="gift-confirm-dialog__gift-copy"><div class="gift-confirm-dialog__label">الهدية المختارة</div><div class="gift-confirm-dialog__gift-name">' + giftName + '</div><div class="gift-confirm-dialog__gift-meta"><span class="gift-confirm-dialog__qty">الكمية x' + safeQuantity + '</span><span class="gift-confirm-dialog__coin">' + senderDebitCoin + ' كوين</span></div></div></div>');
+
+    cancelBtn.on("click", function () {
+        body.pop("hide");
+    });
+    okBtn.on("click", function () {
+        body.pop("hide");
+        var me = getuser(myid) || {};
+        var sourceLabel = giftSource === "wall" ? "هدية من الحائط" : (giftSource === "room" ? "هدية من الغرفة" : "تم إرسال هدية");
+        showGiftOverlay({
+            file: file,
+            quantity: safeQuantity,
+            coin: receiverCoin,
+            avatar: me.pic || "",
+            memberName: me.topic || me.username || "أنت",
+            toAvatar: user.pic || "",
+            toName: buildGiftTargetDisplayName(user),
+            title: sourceLabel,
+            subtitle: "إلى " + buildGiftTargetDisplayName(user) + (safeQuantity > 1 ? (" • x" + safeQuantity) : ""),
+            key: String(file || "") + "|send"
+        });
+        gift(user.id, file, coin, safeQuantity, giftSource);
+    });
+
+    actions.append(cancelBtn).append(okBtn);
+    body.append(actions);
+    showGiftPopup("تأكيد الهدية", body);
+    return false;
 }
 function setRoomMicsVisibility(show) {
     var room = $("#room");

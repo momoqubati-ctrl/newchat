@@ -526,14 +526,18 @@ function ondata(cmd, data) {
                         var coinFx = Math.max(0, parseInt(data.coin, 10) || 0);
                         var fromNameFx = String(data.from_name || "مستخدم");
                         var toNameFx = String(data.to_name || "عضو");
+                        var sourceFx = String(data.source || "room").toLowerCase();
+                        var sourceLabelFx = sourceFx === "wall" ? "هدية من الحائط" : "هدية من الغرفة";
                         window.__appLayoutShowGiftOverlay({
                             file: String(data.file || ""),
                             quantity: qtyFx,
                             coin: coinFx,
                             avatar: String(data.from_pic || ""),
                             memberName: fromNameFx,
-                            title: "إهداء إلى " + toNameFx,
-                            subtitle: qtyFx > 1 ? ("كومبو x" + qtyFx) : "هدية داخل الغرفة",
+                            toAvatar: String(data.to_pic || ""),
+                            toName: toNameFx,
+                            title: sourceLabelFx,
+                            subtitle: "إلى " + toNameFx + (qtyFx > 1 ? (" • كومبو x" + qtyFx) : ""),
                             key: String(data.file || "gift-room") + "|" + String(data.from_id || "") + "|" + String(data.to_id || "")
                         });
                     } catch (giftRoomFxErr) {}

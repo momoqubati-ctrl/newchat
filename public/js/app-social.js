@@ -440,9 +440,9 @@ function giftMiniToggleFavorite(ev, btn, mode, targetId, targetBox, giftFile, ac
 function buildGiftMiniAction(mode, targetId, giftFile, coin) {
     var safeCoin = Math.max(1, parseInt(coin, 10) || 1);
     if (mode === "pm" || mode === "wall") {
-        return "var q=getGiftMiniSelectedQuantity('" + giftMiniJsString(mode) + "');gift('" + giftMiniJsString(targetId) + "','" + giftMiniJsString(giftFile) + "','" + safeCoin + "',q);$('.popover').popover('hide');return false;";
+        return "var q=getGiftMiniSelectedQuantity('" + giftMiniJsString(mode) + "');gift('" + giftMiniJsString(targetId) + "','" + giftMiniJsString(giftFile) + "','" + safeCoin + "',q,'" + giftMiniJsString(mode) + "');$('.popover').popover('hide');return false;";
     }
-    return "var q=getGiftMiniSelectedQuantity('room');this.setAttribute('data-quantity',q);pickedgift(this);return false;";
+    return "var q=getGiftMiniSelectedQuantity('room');this.setAttribute('data-quantity',q);this.setAttribute('data-gift-source','room');pickedgift(this);return false;";
 }
 function buildGiftMiniCardsHtml(mode, targetId, targetBox, activeCategory) {
     var html = "";
@@ -531,7 +531,7 @@ function pmgiftpop(eid, targetId) {
         title: "",
     });
 }
-function gift(id, dr3, coin, quantity) {
+function gift(id, dr3, coin, quantity, source) {
     var rid = "g" + new Date().getTime() + "_" + stringGen(6);
     send("action", {
         cmd: "gift",
@@ -539,6 +539,7 @@ function gift(id, dr3, coin, quantity) {
         gift: dr3,
         coin: Math.max(1, parseInt(coin || 1, 10) || 1),
         quantity: Math.max(1, parseInt(quantity || 1, 10) || 1),
+        source: String(source || "profile"),
         request_id: rid
     });
 }
@@ -606,7 +607,7 @@ pmgiftpop = function (eid, targetId) {
     });
 };
 
-gift = function (id, dr3, coin, quantity) {
+gift = function (id, dr3, coin, quantity, source) {
     var rid = "g" + new Date().getTime() + "_" + stringGen(6);
     send("action", {
         cmd: "gift",
@@ -614,6 +615,7 @@ gift = function (id, dr3, coin, quantity) {
         gift: dr3,
         coin: Math.max(1, parseInt(coin || 1, 10) || 1),
         quantity: Math.max(1, parseInt(quantity || 1, 10) || 1),
+        source: String(source || "profile"),
         request_id: rid
     });
 };
@@ -971,9 +973,9 @@ giftMiniConfirmSend = function (btn, mode, targetId, targetBox) {
     var shell = $(btn).closest(".gift-mini-pop");
     if (!selectedCard) return false;
     if (key === "room") {
-        pickedgift($('<button data-file="' + giftMiniEscapeHtml(selectedCard.file) + '" data-coin="' + selectedCard.coin + '" data-quantity="' + getGiftMiniSelectedQuantity(key) + '"></button>'));
+        pickedgift($('<button data-file="' + giftMiniEscapeHtml(selectedCard.file) + '" data-coin="' + selectedCard.coin + '" data-quantity="' + getGiftMiniSelectedQuantity(key) + '" data-gift-source="room"></button>'));
     } else {
-        gift(targetId, selectedCard.file, selectedCard.coin, getGiftMiniSelectedQuantity(key));
+        gift(targetId, selectedCard.file, selectedCard.coin, getGiftMiniSelectedQuantity(key), key);
     }
     if (shell.length) {
         giftMiniHideShell(shell);
