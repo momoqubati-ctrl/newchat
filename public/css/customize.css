@@ -1341,6 +1341,8 @@ a#remove::before,
     flex: 0 0 56px;
     width: 56px;
     height: 56px;
+    min-width: 56px;
+    min-height: 56px;
 }
 
 #d2bc > .wall-post-card .wall-post-avatar-wrap > .u-avatar-verified-shell,
@@ -1466,8 +1468,8 @@ a#remove::before,
 #d2bc > .wall-post-card a#remove.wall-post-option-btn,
 #d2bc > .wall-post-card .wall-post-option-btn {
     all: unset !important;
-    width: 22px !important;
-    height: 22px !important;
+    width: 21px !important;
+    height: 21px !important;
     display: inline-flex !important;
     align-items: center !important;
     justify-content: center !important;
@@ -1475,7 +1477,7 @@ a#remove::before,
     background: linear-gradient(180deg, #fbfdff 0%, #f1f5f9 100%) !important;
     color: #475569 !important;
     border: 1px solid rgba(226, 232, 240, 0.95) !important;
-    box-shadow: 0 4px 10px rgba(15, 23, 42, 0.06) !important;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05) !important;
     cursor: pointer !important;
     touch-action: manipulation;
     -webkit-tap-highlight-color: transparent;
@@ -1553,7 +1555,7 @@ a#remove::before,
 #d2bc > .wall-post-card .wall-post-content {
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: 4px;
     padding: 0 16px;
     min-height: 0 !important;
 }
@@ -1562,7 +1564,7 @@ a#remove::before,
 #d2bc > .wall-post-card .u-msg.wall-post-text {
     display: block !important;
     width: 100% !important;
-    margin: 6px 0 10px !important;
+    margin: 4px 0 8px !important;
     padding: 0 !important;
     color: #1f2937 !important;
     font-family: "Cairo", "Segoe UI", Tahoma, sans-serif !important;
@@ -1671,7 +1673,7 @@ a#remove::before,
     direction: rtl;
     gap: 10px 18px;
     margin-top: 4px;
-    margin-bottom: 8px;
+    margin-bottom: 12px;
     padding: 0 16px;
     color: #97a1af;
     overflow-x: auto;
