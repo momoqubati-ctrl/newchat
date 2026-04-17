@@ -4374,15 +4374,15 @@ a#remove::before,
     .gift-sheet-popover.right {
         position: fixed !important;
         top: auto !important;
-        bottom: 8px !important;
+        bottom: calc(110px + env(safe-area-inset-bottom, 0px)) !important;
         left: 50% !important;
         right: auto !important;
         transform: translateX(-50%) !important;
-        inset: auto auto 8px 50% !important;
+        inset: auto auto calc(110px + env(safe-area-inset-bottom, 0px)) 50% !important;
         width: calc(100vw - 12px) !important;
         max-width: calc(100vw - 12px) !important;
         min-width: calc(100vw - 12px) !important;
-        height: min(92vh, calc(100vh - 16px)) !important;
+        height: 50vh !important;
         max-height: calc(100vh - 16px) !important;
         border-radius: 24px 24px 20px 20px !important;
     }
