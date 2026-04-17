@@ -1324,7 +1324,7 @@ a#remove::before,
     flex-direction: row-reverse;
     gap: 12px;
     padding: 16px 16px 0;
-    margin-bottom: 8px;
+    margin-bottom: 4px;
 }
 
 #d2bc > .wall-post-card .wall-post-identity {
@@ -1484,7 +1484,7 @@ a#remove::before,
 
 #d2bc > .wall-post-card a#remove.wall-post-option-btn:hover,
 #d2bc > .wall-post-card .wall-post-option-btn:hover {
-    background: #f1f5f9 !important;
+    background: #eef2f7 !important;
     color: #2563eb !important;
     border-color: rgba(191, 219, 254, 0.95) !important;
 }
@@ -1553,7 +1553,7 @@ a#remove::before,
 #d2bc > .wall-post-card .wall-post-content {
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: 6px;
     padding: 0 16px;
     min-height: 0 !important;
 }
@@ -1562,7 +1562,7 @@ a#remove::before,
 #d2bc > .wall-post-card .u-msg.wall-post-text {
     display: block !important;
     width: 100% !important;
-    margin: 8px 0 14px !important;
+    margin: 6px 0 10px !important;
     padding: 0 !important;
     color: #1f2937 !important;
     font-family: "Cairo", "Segoe UI", Tahoma, sans-serif !important;
@@ -1669,11 +1669,11 @@ a#remove::before,
     align-items: center;
     justify-content: flex-start;
     direction: rtl;
-    gap: 10px 20px;
-    margin-top: 6px;
-    margin-bottom: 10px;
+    gap: 10px 18px;
+    margin-top: 4px;
+    margin-bottom: 8px;
     padding: 0 16px;
-    color: #98a2b3;
+    color: #97a1af;
     overflow-x: auto;
 }
 
@@ -1684,8 +1684,8 @@ a#remove::before,
 #d2bc > .wall-post-card .wall-post-stat {
     display: inline-flex;
     align-items: center;
-    gap: 7px;
-    color: #a3acb9 !important;
+    gap: 6px;
+    color: #97a1af !important;
     font-size: 12px !important;
     font-weight: 400;
     white-space: nowrap;
@@ -1698,7 +1698,7 @@ a#remove::before,
 }
 
 #d2bc > .wall-post-card .wall-post-stat i {
-    color: #a3acb9 !important;
+    color: #97a1af !important;
     font-size: 15px;
     line-height: 1;
     vertical-align: middle;
@@ -1708,12 +1708,12 @@ a#remove::before,
 }
 
 #d2bc > .wall-post-card .wall-post-stat__value {
-    color: #a3acb9 !important;
+    color: #97a1af !important;
     font-weight: 400;
 }
 
 #d2bc > .wall-post-card .wall-post-stat__label {
-    color: #a3acb9 !important;
+    color: #97a1af !important;
     font-family: system-ui !important;
     font-size: 12px !important;
 }
@@ -1727,7 +1727,7 @@ a#remove::before,
     flex-wrap: nowrap !important;
     border-top: 1px solid #eceef2;
     padding: 10px 16px;
-    margin-top: 6px;
+    margin-top: 4px;
 }
 
 #d2bc > .wall-post-card a.like2.wall-post-action,
@@ -1744,7 +1744,7 @@ a#remove::before,
     align-items: center !important;
     justify-content: center !important;
     flex-direction: row-reverse !important;
-    gap: 9px !important;
+    gap: 8px !important;
     padding: 10px 0 !important;
     border-radius: 10px !important;
     border: none !important;
