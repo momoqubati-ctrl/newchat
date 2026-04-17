@@ -1287,6 +1287,12 @@ a#remove::before,
     max-width: none !important;
     transform: none !important;
     position: relative !important;
+    transition: box-shadow 0.22s ease, transform 0.22s ease !important;
+}
+
+#d2bc > .wall-post-card:hover {
+    box-shadow: 0 10px 24px rgba(15, 23, 42, 0.1) !important;
+    transform: translateY(-1px) !important;
 }
 
 #d2bc > .wall-post-card > .wall-post-shell {
@@ -1318,7 +1324,7 @@ a#remove::before,
     flex-direction: row-reverse;
     gap: 12px;
     padding: 16px 16px 0;
-    margin-bottom: 6px;
+    margin-bottom: 8px;
 }
 
 #d2bc > .wall-post-card .wall-post-identity {
@@ -1389,7 +1395,7 @@ a#remove::before,
     border-radius: 0 !important;
     color: #4f46e5 !important;
     font-family: "Cairo", "Segoe UI", Tahoma, sans-serif !important;
-    font-size: 16px !important;
+    font-size: 15.5px !important;
     font-weight: 700 !important;
     line-height: 1.2 !important;
     white-space: nowrap;
@@ -1446,8 +1452,8 @@ a#remove::before,
 #d2bc > .wall-post-card .tago.wall-post-time {
     margin: 0 !important;
     padding: 0 !important;
-    color: #a0a7b4 !important;
-    font-size: 12px !important;
+    color: #a8b0bd !important;
+    font-size: 11px !important;
     font-weight: 300 !important;
 }
 
@@ -1555,7 +1561,7 @@ a#remove::before,
 #d2bc > .wall-post-card .u-msg.wall-post-text {
     display: block !important;
     width: 100% !important;
-    margin: 12px 0 14px !important;
+    margin: 10px 0 16px !important;
     padding: 0 !important;
     color: #1f2937 !important;
     font-family: "Cairo", "Segoe UI", Tahoma, sans-serif !important;
@@ -1661,9 +1667,9 @@ a#remove::before,
     align-items: center;
     justify-content: flex-start;
     direction: rtl;
-    gap: 8px 16px;
+    gap: 10px 18px;
     margin-top: 6px;
-    margin-bottom: 6px;
+    margin-bottom: 10px;
     padding: 0 16px;
     color: #98a2b3;
     overflow-x: auto;
@@ -1677,9 +1683,9 @@ a#remove::before,
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    color: #98a2b3 !important;
+    color: #a3acb9 !important;
     font-size: 12px !important;
-    font-weight: 500;
+    font-weight: 400;
     white-space: nowrap;
     font-family: system-ui !important;
 }
@@ -1689,18 +1695,19 @@ a#remove::before,
 }
 
 #d2bc > .wall-post-card .wall-post-stat i {
-    color: #98a2b3 !important;
-    font-size: 15px;
+    color: #a3acb9 !important;
+    font-size: 16px;
     line-height: 1;
+    vertical-align: middle;
 }
 
 #d2bc > .wall-post-card .wall-post-stat__value {
-    color: #98a2b3 !important;
-    font-weight: 500;
+    color: #a3acb9 !important;
+    font-weight: 400;
 }
 
 #d2bc > .wall-post-card .wall-post-stat__label {
-    color: #98a2b3 !important;
+    color: #a3acb9 !important;
     font-family: system-ui !important;
     font-size: 12px !important;
 }
@@ -1714,7 +1721,7 @@ a#remove::before,
     flex-wrap: nowrap !important;
     border-top: 1px solid #eceef2;
     padding: 10px 16px;
-    margin-top: 8px;
+    margin-top: 6px;
 }
 
 #d2bc > .wall-post-card a.like2.wall-post-action,
@@ -1731,7 +1738,7 @@ a#remove::before,
     align-items: center !important;
     justify-content: center !important;
     flex-direction: row-reverse !important;
-    gap: 8px !important;
+    gap: 9px !important;
     padding: 10px 0 !important;
     border-radius: 10px !important;
     border: none !important;
@@ -1742,7 +1749,7 @@ a#remove::before,
     float: none !important;
     min-width: 0 !important;
     max-width: none !important;
-    transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease !important;
+    transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease, transform 0.18s ease !important;
 }
 
 #d2bc > .wall-post-card a.like2.wall-post-action:hover,
@@ -1751,6 +1758,7 @@ a#remove::before,
 #d2bc > .wall-post-card a.wall-comment-toggle.wall-post-action:hover {
     background: #f7f8fb !important;
     border-color: transparent !important;
+    transform: translateY(-1px);
 }
 
 #d2bc > .wall-post-card .wall-post-action__icon {
@@ -1765,7 +1773,7 @@ a#remove::before,
 
 #d2bc > .wall-post-card .wall-post-action__label {
     font-size: 13px;
-    font-weight: 600;
+    font-weight: 500;
     line-height: 1;
     white-space: nowrap;
     flex: 0 1 auto;
