@@ -1133,8 +1133,8 @@ function decoratePendingRoomLocalEcho(rendered, cid) {
     rendered.find(".u-msg").prepend('<span class="room-local-pending-note" style="display:none;margin-left:6px;color:rgba(49,112,143,.42);font-size:12px;vertical-align:middle;"><i class="fa fa-clock-o" title="بانتظار تأكيد السيرفر"></i></span>');
     if (power.delmsg && !rendered.find(".room-local-delete-placeholder").length) {
         var actionsWrap = rendered.find(".room-msg-inline-actions").first();
+        var bodyRow = rendered.find(".room-msg-theme-bubble-body-row").first();
         if (!actionsWrap.length) {
-            var bodyRow = rendered.find(".room-msg-theme-bubble-body-row").first();
             if (!bodyRow.length) {
                 var msgBody = rendered.find(".u-msg").first();
                 if (msgBody.length) {
@@ -1149,11 +1149,39 @@ function decoratePendingRoomLocalEcho(rendered, cid) {
             }
         }
         var placeholderHtml = '<span title="بانتظار تأكيد الإرسال" aria-label="بانتظار تأكيد الإرسال" style="opacity:.38;pointer-events:none;" class="room-msg-inline-action room-msg-inline-action-delete room-local-delete-placeholder fa fa-times"></span>';
+        if (bodyRow.length) {
+            bodyRow.css({
+                display: "inline-flex",
+                "align-items": "flex-end",
+                gap: "4px",
+                "margin-top": "3px",
+                "max-width": "min(100%, 340px)"
+            });
+        }
         if (actionsWrap.length) {
+            actionsWrap.css({
+                display: "inline-flex",
+                "align-items": "flex-end",
+                gap: "4px",
+                margin: "0",
+                padding: "0",
+                "flex-shrink": "0"
+            });
             actionsWrap.append(placeholderHtml);
         } else {
             rendered.append(placeholderHtml);
         }
+        rendered.find(".room-local-delete-placeholder").first().css({
+            opacity: ".38",
+            "pointer-events": "none",
+            display: "inline-flex",
+            "align-items": "center",
+            "justify-content": "center",
+            width: "22px",
+            height: "22px",
+            "flex-shrink": "0",
+            margin: "0"
+        });
     }
 }
 
