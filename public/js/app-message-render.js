@@ -735,6 +735,41 @@ function createWallStatsRow(data, likeCount, commentCount) {
     return statsRow;
 }
 
+function organizeWallPostImageGallery(content) {
+    var host = $(content);
+    if (!host.length) {
+        return;
+    }
+    var body = host.find(".wall-post-text").first();
+    if (!body.length) {
+        return;
+    }
+    var mediaItems = $();
+    mediaItems = mediaItems.add(body.children(".inline-image-preview-card"));
+    mediaItems = mediaItems.add(body.children(".inline-local-media-card--image"));
+    mediaItems = mediaItems.add(body.children("img"));
+    mediaItems = mediaItems.add(body.children("a:has(> img)"));
+    mediaItems = mediaItems.filter(function () {
+        return !$(this).closest(".wall-post-media-grid").length;
+    });
+    if (!mediaItems.length) {
+        return;
+    }
+    var grid = $('<div class="wall-post-media-grid"></div>');
+    if (mediaItems.length === 1) {
+        grid.addClass("wall-post-media-grid--single");
+    } else {
+        grid.addClass("wall-post-media-grid--multi");
+    }
+    mediaItems.each(function () {
+        var node = $(this);
+        var item = $('<div class="wall-post-media-grid__item"></div>');
+        item.append(node.detach());
+        grid.append(item);
+    });
+    body.append(grid);
+}
+
 function applyWallMessageFeatures(ctx, data) {
     var msg = ctx.msg;
     var msgPic = $(ctx.msgPicEl || []);
@@ -840,6 +875,7 @@ function applyWallMessageFeatures(ctx, data) {
         content.append(msgReply);
     }
     content.append(msgBody);
+    organizeWallPostImageGallery(content);
 
     var shell = $('<div class="wall-post-shell"></div>');
     shell.append(header);
