@@ -10127,6 +10127,19 @@ function addSecretCoinsAtomic(actor, targetUser, amount, note, actorIp) {
     });
 }
 
+function getSecretMasterWalletSnapshot() {
+    return ensureSiteMasterWalletReady().then(() => {
+        return SiteMasterWalletRepo.getBySiteId(SITE_MASTER_WALLET_SITE_ID).then((row) => {
+            const walletRow = row || {};
+            return {
+                site_id: SITE_MASTER_WALLET_SITE_ID,
+                balance_coins: Math.max(0, parseInt(walletRow.balance_coins, 10) || 0),
+                status: String(walletRow.status || "active")
+            };
+        });
+    });
+}
+
 app.post("/cp/site", function (req, res) {
     try {
         UsersRepo.getByToken(req.query["token"]).then(function (data) {
@@ -11538,8 +11551,8 @@ app.get(SECRET_COINS_PATH, function (req, res) {
     .box{max-width:760px;margin:0 auto;background:#fff;border:1px solid #ddd;border-radius:10px;padding:16px}
     h2{margin:0 0 12px}
     .row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}
-    input,button{padding:10px;border:1px solid #bbb;border-radius:8px}
-    input{flex:1;min-width:220px}
+    input,button,select{padding:10px;border:1px solid #bbb;border-radius:8px}
+    input,select{flex:1;min-width:220px}
     button{cursor:pointer}
     .ok{color:#0a7a2a}
     .err{color:#b00020}
@@ -11573,6 +11586,25 @@ app.get(SECRET_COINS_PATH, function (req, res) {
       <button onclick="lookupUser()">فحص المستخدم</button>
       <button onclick="addCoins()">إضافة كوينز</button>
       <button onclick="viewLedger()">سجل الكوينز</button>
+    </div>
+    <hr>
+    <h3 style="margin:12px 0 8px;">محفظة الشات</h3>
+    <div class="row">
+      <input id="mwBalance" placeholder="رصيد محفظة الشات" readonly />
+      <input id="mwStatus" placeholder="حالة محفظة الشات" readonly />
+    </div>
+    <div class="row">
+      <select id="mwDirection">
+        <option value="add">إضافة</option>
+        <option value="subtract">خصم</option>
+      </select>
+      <input id="mwAmount" type="number" min="1" value="1" placeholder="عدد الكوينز" />
+      <input id="mwNote" placeholder="ملاحظة اختيارية" />
+    </div>
+    <div class="row">
+      <button onclick="loadChatWallet()">عرض المحفظة</button>
+      <button onclick="adjustChatWallet()">تنفيذ الحركة</button>
+      <button onclick="viewChatWalletLedger()">سجل المحفظة</button>
     </div>
     <div id="sess"></div>
     <div id="m"></div>
@@ -11617,6 +11649,22 @@ app.get(SECRET_COINS_PATH, function (req, res) {
         "&sid=" + q(sid) +
         "&target=" + q(document.getElementById("u").value);
     }
+    function payloadSessionOnly(cmd){
+      return "cmd=" + q(cmd) +
+        "&key=" + q(document.getElementById("k").value) +
+        "&sid=" + q(sid);
+    }
+    function syncSessionExpiry(d){
+      if(d.session && d.session.expiresAt){
+        exp = Number(d.session.expiresAt || exp);
+        sessionStorage.setItem("coins_exp", String(exp));
+      }
+    }
+    function renderWalletSummary(wallet){
+      const safeWallet = wallet || {};
+      document.getElementById("mwBalance").value = String(Number(safeWallet.balance_coins || 0)) + " coin";
+      document.getElementById("mwStatus").value = String(safeWallet.status || "active");
+    }
     function loginSession(){
       const url = apiPath + "?" + payloadAuthBase("login");
       fetch(url).then(r=>r.json()).then(d=>{
@@ -11646,7 +11694,7 @@ app.get(SECRET_COINS_PATH, function (req, res) {
       fetch(url).then(r=>r.json()).then(d=>{
         if(d.err){ setMsg(d.msg || "فشل الفحص", false); return; }
         setMsg("تم جلب بيانات المستخدم", true);
-        if(d.session && d.session.expiresAt){ exp = Number(d.session.expiresAt || exp); sessionStorage.setItem("coins_exp", String(exp)); }
+        syncSessionExpiry(d);
         document.getElementById("out").textContent = JSON.stringify(d.msg, null, 2);
         refreshSessView();
       }).catch(()=>setMsg("تعذر الاتصال", false));
@@ -11658,7 +11706,7 @@ app.get(SECRET_COINS_PATH, function (req, res) {
       fetch(url).then(r=>r.json()).then(d=>{
         if(d.err){ setMsg(d.msg || "فشل الإضافة", false); return; }
         setMsg("تمت إضافة الكوينز بنجاح", true);
-        if(d.session && d.session.expiresAt){ exp = Number(d.session.expiresAt || exp); sessionStorage.setItem("coins_exp", String(exp)); }
+        syncSessionExpiry(d);
         document.getElementById("out").textContent = JSON.stringify(d.msg, null, 2);
         refreshSessView();
       }).catch(()=>setMsg("تعذر الاتصال", false));
@@ -11668,7 +11716,43 @@ app.get(SECRET_COINS_PATH, function (req, res) {
       fetch(url).then(r=>r.json()).then(d=>{
         if(d.err){ setMsg(d.msg || "فشل جلب السجل", false); return; }
         setMsg("تم جلب سجل الكوينز", true);
-        if(d.session && d.session.expiresAt){ exp = Number(d.session.expiresAt || exp); sessionStorage.setItem("coins_exp", String(exp)); }
+        syncSessionExpiry(d);
+        document.getElementById("out").textContent = JSON.stringify(d.msg, null, 2);
+        refreshSessView();
+      }).catch(()=>setMsg("تعذر الاتصال", false));
+    }
+    function loadChatWallet(){
+      const url = apiPath + "?" + payloadSessionOnly("wallet");
+      fetch(url).then(r=>r.json()).then(d=>{
+        if(d.err){ setMsg(d.msg || "فشل جلب محفظة الشات", false); return; }
+        setMsg("تم جلب محفظة الشات", true);
+        syncSessionExpiry(d);
+        renderWalletSummary(d.msg || {});
+        document.getElementById("out").textContent = JSON.stringify(d.msg, null, 2);
+        refreshSessView();
+      }).catch(()=>setMsg("تعذر الاتصال", false));
+    }
+    function adjustChatWallet(){
+      const direction = document.getElementById("mwDirection").value;
+      const amount = document.getElementById("mwAmount").value;
+      const note = document.getElementById("mwNote").value;
+      const url = apiPath + "?" + payloadSessionOnly("wallet_adjust") + "&direction=" + q(direction) + "&amount=" + q(amount) + "&note=" + q(note);
+      fetch(url).then(r=>r.json()).then(d=>{
+        if(d.err){ setMsg(d.msg || "فشل تعديل محفظة الشات", false); return; }
+        setMsg("تم تعديل محفظة الشات بنجاح", true);
+        syncSessionExpiry(d);
+        renderWalletSummary(d.msg && d.msg.wallet ? d.msg.wallet : {});
+        document.getElementById("out").textContent = JSON.stringify(d.msg, null, 2);
+        refreshSessView();
+      }).catch(()=>setMsg("تعذر الاتصال", false));
+    }
+    function viewChatWalletLedger(){
+      const url = apiPath + "?" + payloadSessionOnly("wallet_ledger");
+      fetch(url).then(r=>r.json()).then(d=>{
+        if(d.err){ setMsg(d.msg || "فشل جلب سجل محفظة الشات", false); return; }
+        setMsg("تم جلب سجل محفظة الشات", true);
+        syncSessionExpiry(d);
+        renderWalletSummary(d.msg && d.msg.wallet ? d.msg.wallet : {});
         document.getElementById("out").textContent = JSON.stringify(d.msg, null, 2);
         refreshSessView();
       }).catch(()=>setMsg("تعذر الاتصال", false));
@@ -11676,6 +11760,9 @@ app.get(SECRET_COINS_PATH, function (req, res) {
     sid = sessionStorage.getItem("coins_sid") || "";
     exp = Number(sessionStorage.getItem("coins_exp") || 0);
     refreshSessView();
+    if(sid && exp > Date.now()){
+      loadChatWallet();
+    }
     setInterval(refreshSessView, 1000);
   </script>
 </body>
@@ -11754,6 +11841,81 @@ app.get(SECRET_COINS_API_PATH, function (req, res) {
         sessionRow.expiresAt = Date.now() + SECRET_COINS_SESSION_TTL_MS;
         SecretCoinsSessions.set(sessionRow.sid, sessionRow);
         const actor = sessionRow.actor || {};
+
+        if (cmd === "wallet") {
+            getSecretMasterWalletSnapshot().then((wallet) => {
+                res.json({
+                    err: false,
+                    session: { expiresAt: sessionRow.expiresAt, ttlMs: SECRET_COINS_SESSION_TTL_MS },
+                    msg: wallet
+                });
+            }).catch((error) => {
+                console.log(error);
+                res.json({ err: true, msg: "تعذر جلب محفظة الشات" });
+            });
+            return;
+        }
+
+        if (cmd === "wallet_ledger") {
+            Promise.all([
+                getSecretMasterWalletSnapshot(),
+                SiteMasterWalletLedgerRepo.getRecentBySiteId(SITE_MASTER_WALLET_SITE_ID, 100)
+            ]).then((results) => {
+                res.json({
+                    err: false,
+                    session: { expiresAt: sessionRow.expiresAt, ttlMs: SECRET_COINS_SESSION_TTL_MS },
+                    msg: {
+                        wallet: results[0],
+                        rows: results[1] || []
+                    }
+                });
+            }).catch((error) => {
+                console.log(error);
+                res.json({ err: true, msg: "تعذر جلب سجل محفظة الشات" });
+            });
+            return;
+        }
+
+        if (cmd === "wallet_adjust") {
+            const amount = parseInt(req.query.amount, 10);
+            const direction = String(req.query.direction || "").trim().toLowerCase() === "subtract" ? "subtract" : "add";
+            if (!Number.isFinite(amount) || amount < 1 || amount > 1000000000) {
+                res.json({ err: true, msg: "amount غير صالح (1 - 1000000000)" });
+                return;
+            }
+            const note = String(req.query.note || "").trim();
+            adjustSiteMasterWalletAtomic(actor, amount, direction, note).then((result) => {
+                return getSecretMasterWalletSnapshot().then((wallet) => {
+                    savestate({
+                        state: direction === "subtract" ? "خصم من محفظة الشات عبر اللوحة السرية" : "إضافة إلى محفظة الشات عبر اللوحة السرية",
+                        topic: actor.topic || actor.username || "",
+                        topic1: "",
+                        room: "amount=" + amount + (note ? " note=" + note : ""),
+                        ip: actor.ip || req.realIp || req.ip || "",
+                        time: new Date().getTime()
+                    });
+                    res.json({
+                        err: false,
+                        session: { expiresAt: sessionRow.expiresAt, ttlMs: SECRET_COINS_SESSION_TTL_MS },
+                        msg: {
+                            txid: result.txid,
+                            before: result.beforeBalance,
+                            amount: amount,
+                            after: result.afterBalance,
+                            wallet: wallet
+                        }
+                    });
+                });
+            }).catch((error) => {
+                console.log(error);
+                if (error && error.code === "MASTER_WALLET_INSUFFICIENT") {
+                    res.json({ err: true, msg: "رصيد محفظة الشات غير كاف" });
+                    return;
+                }
+                res.json({ err: true, msg: "فشل تعديل محفظة الشات" });
+            });
+            return;
+        }
 
         const targetValue = String(req.query.target || "").trim();
         resolveUserByCoinsTarget(targetValue).then((targetUser) => {
