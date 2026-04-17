@@ -11113,7 +11113,7 @@ function wallLikeClick(el, bid, state, ev) {
     }
     btn.attr("data-like-pending", "1").addClass("disabled").css("opacity", "0.8");
     var currentCount = getWallActionCount(btn);
-    btn.attr("data-liked", "1");
+    btn.attr("data-liked", "1").addClass("liked");
     setWallActionCount(btn, currentCount + 1, "الإعجابات");
     setWallPostStatCount(btn.closest(".bid" + bid), "likes", currentCount + 1);
     send("likebc", {
@@ -11298,9 +11298,9 @@ function syncWallLikeButtonState(row, likesList) {
         return;
     }
     if (wallLikesContainsCurrentUser(likesList)) {
-        heartBtn.attr("data-liked", "1").addClass("disabled").css("opacity", "0.85");
+        heartBtn.attr("data-liked", "1").addClass("disabled liked").css("opacity", "0.85");
     } else {
-        heartBtn.removeAttr("data-liked").removeClass("disabled").css("opacity", "");
+        heartBtn.removeAttr("data-liked").removeClass("disabled liked").css("opacity", "");
     }
 }
 

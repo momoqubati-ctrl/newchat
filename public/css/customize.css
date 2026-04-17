@@ -1292,7 +1292,7 @@ a#remove::before,
 
 #d2bc > .wall-post-card:hover {
     box-shadow: 0 10px 24px rgba(15, 23, 42, 0.1) !important;
-    transform: translateY(-1px) !important;
+    transform: translateY(-2px) !important;
 }
 
 #d2bc > .wall-post-card > .wall-post-shell {
@@ -1667,7 +1667,7 @@ a#remove::before,
     display: flex;
     flex-wrap: nowrap;
     align-items: center;
-    justify-content: flex-start;
+    justify-content: space-between;
     direction: rtl;
     gap: 10px 18px;
     margin-top: 4px;
@@ -1678,7 +1678,7 @@ a#remove::before,
 }
 
 #d2bc > .wall-post-card .wall-post-stat:first-child {
-    margin-left: 0;
+    margin-left: auto;
 }
 
 #d2bc > .wall-post-card .wall-post-stat {
@@ -1810,7 +1810,8 @@ a#remove::before,
     color: #ef4444 !important;
 }
 
-#d2bc > .wall-post-card .wall-post-action--like[data-liked="1"] {
+#d2bc > .wall-post-card .wall-post-action--like[data-liked="1"],
+#d2bc > .wall-post-card .wall-post-action--like.liked {
     color: #ef4444 !important;
     animation: wall-like-pop 0.22s ease-out;
 }
