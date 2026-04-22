@@ -931,7 +931,7 @@ $(document).ready(function () {
         striker.vy = vY;
 
         function draw() {
-            var subSteps = 16; // High precision for accurate pocket detection
+            var subSteps = 4; // Reduced from 16 to 4 for massive mobile performance boost
             var dt = 1 / subSteps;
 
             // Pocket centers for sweep testing
