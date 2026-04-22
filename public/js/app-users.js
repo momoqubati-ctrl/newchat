@@ -51,6 +51,112 @@ function loadprofile() {
         return null;
     }
 }
+function getProfileActionPopoverSelectors() {
+    return ".ugift, .ugiftico, .ubnr, .uthem, .ucover";
+}
+function getProfileActionPopoverScopedSelectors() {
+    return $.map(getProfileActionPopoverSelectors().split(","), function (selector) {
+        selector = $.trim(selector || "");
+        return selector ? "#upro " + selector : null;
+    }).join(", ");
+}
+function destroyProfileActionPopovers(ht) {
+    var selectors = getProfileActionPopoverSelectors();
+    $(document.body).find(".upro-action-popover").remove();
+    if (!ht || !ht.length) {
+        return;
+    }
+    ht.find(selectors).each(function () {
+        var trigger = $(this);
+        trigger.removeData("upro-popover-open");
+        try {
+            trigger.popover("destroy");
+        } catch (err) {}
+    });
+}
+function placeProfileActionPopover(trigger) {
+    if (!trigger || !trigger.length) {
+        return;
+    }
+    var instance = trigger.data("bs.popover");
+    if (!instance) {
+        return;
+    }
+    var tip = typeof instance.tip === "function" ? instance.tip() : instance.$tip;
+    var pop = tip && tip.jquery ? tip : $(tip || []);
+    if (!pop.length) {
+        return;
+    }
+    var rect = trigger[0].getBoundingClientRect();
+    var viewportWidth = window.innerWidth || document.documentElement.clientWidth || 0;
+    var viewportHeight = window.innerHeight || document.documentElement.clientHeight || 0;
+    var padding = viewportWidth <= 480 ? 10 : 12;
+    var gap = 10;
+    pop.css({
+        position: "fixed",
+        inset: "auto",
+        left: 0,
+        top: 0,
+        right: "auto",
+        bottom: "auto",
+        display: "block"
+    });
+    var popWidth = pop.outerWidth() || 0;
+    var popHeight = pop.outerHeight() || 0;
+    var canOpenBelow = rect.bottom + gap + popHeight <= viewportHeight - padding;
+    var top = canOpenBelow ? rect.bottom + gap : rect.top - popHeight - gap;
+    top = Math.max(padding, Math.min(viewportHeight - popHeight - padding, top));
+    var left = rect.right - popWidth;
+    left = Math.max(padding, Math.min(viewportWidth - popWidth - padding, left));
+    pop.removeClass("upro-action-popover--above upro-action-popover--below");
+    pop.addClass(canOpenBelow ? "upro-action-popover--below" : "upro-action-popover--above");
+    pop.css({
+        top: Math.round(top) + "px",
+        left: Math.round(left) + "px"
+    });
+}
+function bindProfileActionPopover(ht, selector, title, contentFactory) {
+    var trigger = ht.find(selector);
+    try {
+        trigger.popover("destroy");
+    } catch (err) {}
+    trigger.off("hidden.bs.popover.uproPopoverState").on("hidden.bs.popover.uproPopoverState", function () {
+        $(this).removeData("upro-popover-open");
+    });
+    trigger.css("background-color", "").off(".uproPopover").on("click.uproPopover", function (event) {
+        event.preventDefault();
+        event.stopPropagation();
+        var btn = $(this);
+        var alreadyOpen = btn.data("upro-popover-open") === true;
+        destroyProfileActionPopovers(ht);
+        if (alreadyOpen) {
+            btn.removeData("upro-popover-open");
+            return;
+        }
+        var dd = contentFactory();
+        btn.data("upro-popover-open", true);
+        btn.popover({
+            placement: "bottom",
+            container: "body",
+            trigger: "manual",
+            sanitize: false,
+            html: true,
+            title: title,
+            content: dd[0].outerHTML + "",
+            template: '<div class="popover upro-action-popover" role="tooltip"><div class="arrow"></div><h3 class="popover-title"></h3><div class="popover-content"></div></div>'
+        }).popover("show");
+        var instance = btn.data("bs.popover");
+        var tip = instance && typeof instance.tip === "function" ? instance.tip() : instance && instance.$tip;
+        var pop = tip && tip.jquery ? tip : $(tip || []);
+        if (pop.length) {
+            pop.off(".uproPopover").on("click.uproPopover", function (e) {
+                e.stopPropagation();
+            });
+            pop.find(".popover-content").html(dd[0].outerHTML);
+        }
+        placeProfileActionPopover(btn);
+    });
+}
 
 function upro(id) {
     var rowner = power.roomowner;
@@ -489,7 +595,22 @@ function upro(id) {
             msg: m
         });
     });
-    ht.find(".ugift").popover("hide").css("background-color", "").off().click(function () {
+    $(document).off("click.uproPopoverProfile").on("click.uproPopoverProfile", function (event) {
+        if ($(event.target).closest(".upro-action-popover, " + getProfileActionPopoverScopedSelectors()).length) {
+            return;
+        }
+        destroyProfileActionPopovers($("#upro"));
+    });
+    $(window).off("resize.uproPopoverProfile").on("resize.uproPopoverProfile", function () {
+        destroyProfileActionPopovers($("#upro"));
+    });
+    ht.off("scroll.uproPopoverProfile").on("scroll.uproPopoverProfile", function () {
+        destroyProfileActionPopovers(ht);
+    });
+    ht.off("hidden.bs.modal.uproPopoverProfile").on("hidden.bs.modal.uproPopoverProfile", function () {
+        destroyProfileActionPopovers(ht);
+    });
+    bindProfileActionPopover(ht, ".ugift", "أرسل هديه !", function () {
         var dd = $('<div class="break fl" style="height:50%;min-width:340px;background-color:white;"></div>');
         $.each(giftsGit, function (i, g) {
             if (!g || !g.file) return;
@@ -501,16 +622,9 @@ function upro(id) {
             );
         });
         dd.append("<button style='padding:5px;margin:4px;' class='btn btn-primary hand borderg corner fa fa-ban'  onclick='gift(\"" + id + '","");$(this).parent().pop("remove")\\\'>إزاله الهديه</button>');
-        ht.find(".ugift").popover({
-            placment: "bottom",
-            content: dd[0].outerHTML + "",
-            trigger: "focus",
-            title: "أرسل هديه !",
-            html: true
-        }).popover("show");
-        $(".popover-content").html(dd[0].outerHTML);
+        return dd;
     });
-    ht.find(".ugiftico").popover("hide").css("background-color", "").off().click(function () {
+    bindProfileActionPopover(ht, ".ugiftico", "إهداء أيقونة", function () {
         var dd = $('<div class="break fl" style="height:50%;min-width:340px;background-color:white;"></div>');
         $.each(dro3, function (i, e) {
             if (!e) return;
@@ -525,59 +639,31 @@ function upro(id) {
             );
         });
         dd.append("<button style='padding:5px;margin:4px;' class='btn btn-primary hand borderg corner fa fa-ban' onclick='giftIcon(\"" + id + "\",\"\");$(this).parent().pop(\"remove\")'>إزاله الهدية</button>");
-        ht.find(".ugiftico").popover({
-            placment: "bottom",
-            content: dd[0].outerHTML + "",
-            trigger: "focus",
-            title: "إهداء أيقونة",
-            html: true
-        }).popover("show");
-        $(".popover-content").html(dd[0].outerHTML);
+        return dd;
     });
-    ht.find(".ubnr").popover("hide").css("background-color", "").off().click(function () {
+    bindProfileActionPopover(ht, ".ubnr", "البنر", function () {
         var dd = $('<div class="break" style="height:50%;min-width:340px;background-color:white;"></div>');
         $.each(sico, function (i, e) {
             dd.append("<img style='padding:5px;margin:4px;max-width:160px;max-height:40px;' class='btn hand borderg corner' src='sico/" + e + "' onclick='ubnr(\"" + id + "\",\"" + e + "\");$(this).parent().pop(\"remove\")'>");
         });
         dd.append("<button style='padding:5px;margin:4px;' class='btn btn-primary hand borderg corner fa fa-ban' onclick='ubnr(\"" + id + "\",\"\");$(this).parent().pop(\"remove\")'>إزاله البنر</button>");
-        ht.find(".ubnr").popover({
-            placment: "bottom",
-            content: dd[0].outerHTML + "",
-            trigger: "focus",
-            title: "البنر",
-            html: true
-        }).popover("show");
-        $(".popover-content").html(dd[0].outerHTML);
+        return dd;
     });
-    ht.find(".uthem").popover("hide").css("background-color", "").off().click(function () {
+    bindProfileActionPopover(ht, ".uthem", "الثيم", function () {
         var dd = $('<div class="break" style="height:50%;min-width:340px;background-color:white;"></div>');
         $.each(them, function (i, e) {
             dd.append("<img style='padding:5px;margin:4px;max-width:160px;max-height:40px;' class='btn hand borderg corner' src='them/" + e + "' onclick='uthem(\"" + id + "\",\"" + e + "\");$(this).parent().pop(\"remove\")'>");
         });
         dd.append("<button style='padding:5px;margin:4px;' class='btn btn-primary hand borderg corner fa fa-ban' onclick='uthem(\"" + id + "\",\"\");$(this).parent().pop(\"remove\")'>إزاله الثيم</button>");
-        ht.find(".uthem").popover({
-            placment: "bottom",
-            content: dd[0].outerHTML + "",
-            trigger: "focus",
-            title: "الثيم",
-            html: true
-        }).popover("show");
-        $(".popover-content").html(dd[0].outerHTML);
+        return dd;
     });
-    ht.find(".ucover").popover("hide").css("background-color", "").off().click(function () {
+    bindProfileActionPopover(ht, ".ucover", "الاطار", function () {
         var dd = $('<div class="break" style="height:50%;min-width:340px;background-color:white;"></div>');
         $.each(cover, function (i, e) {
             dd.append("<img style='padding:5px;margin:4px;max-width:160px;max-height:40px;' class='btn hand borderg corner' src='cover/" + e + "' onclick='ucover(\"" + id + "\",\"" + e + "\");$(this).parent().pop(\"remove\")'>");
         });
         dd.append("<button style='padding:5px;margin:4px;' class='btn btn-primary hand borderg corner fa fa-ban' onclick='ucover(\"" + id + "\",\"\");$(this).parent().pop(\"remove\")'>إزاله الاطار</button>");
-        ht.find(".ucover").popover({
-            placment: "bottom",
-            content: dd[0].outerHTML + "",
-            trigger: "focus",
-            title: "الاطار",
-            html: true
-        }).popover("show");
-        $(".popover-content").html(dd[0].outerHTML);
+        return dd;
     });
     ht.modal({
         backdrop: "static"

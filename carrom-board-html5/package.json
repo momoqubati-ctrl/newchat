@@ -1,0 +1,14 @@
+{
+  "name": "carrom-board-html5-multiplayer",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Node.js multiplayer server for the HTML5 Carrom game",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "socket.io": "^4.8.1"
+  }
+}

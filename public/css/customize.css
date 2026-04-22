@@ -5222,6 +5222,84 @@ a#remove::before,
     outline: none;
 }
 
+.upro-action-popover {
+    z-index: 2100 !important;
+    width: min(420px, calc(100vw - 20px)) !important;
+    max-width: min(420px, calc(100vw - 20px)) !important;
+    border: 1px solid rgba(148, 163, 184, 0.24) !important;
+    border-radius: 22px !important;
+    overflow: hidden;
+    background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%) !important;
+    box-shadow: 0 24px 54px rgba(15, 23, 42, 0.28), 0 8px 18px rgba(15, 23, 42, 0.12) !important;
+}
+
+.upro-action-popover .arrow {
+    display: none !important;
+}
+
+.upro-action-popover .popover-title {
+    padding: 14px 16px 12px !important;
+    border: 0 !important;
+    background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%) !important;
+    color: #ffffff !important;
+    font-size: 16px !important;
+    font-weight: 900 !important;
+}
+
+.upro-action-popover .popover-content {
+    max-height: min(52vh, 380px);
+    overflow: auto;
+    padding: 12px !important;
+    background: linear-gradient(180deg, rgba(248, 250, 252, 0.94), rgba(241, 245, 249, 0.96)) !important;
+}
+
+.upro-action-popover .break {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 8px;
+    min-width: 0 !important;
+    height: auto !important;
+    background: transparent !important;
+}
+
+.upro-action-popover .popover-content .btn.hand.borderg.corner {
+    border-radius: 14px !important;
+    border: 1px solid rgba(203, 213, 225, 0.92) !important;
+    background: #ffffff !important;
+    box-shadow: 0 10px 22px rgba(15, 23, 42, 0.08) !important;
+}
+
+.upro-action-popover .popover-content button.btn {
+    width: 100%;
+    border-radius: 14px !important;
+    padding: 10px 14px !important;
+    font-size: 14px !important;
+    font-weight: 800 !important;
+    margin-top: 4px !important;
+}
+
+@media (max-width: 480px) {
+    .upro-action-popover {
+        width: calc(100vw - 16px) !important;
+        max-width: calc(100vw - 16px) !important;
+        border-radius: 18px !important;
+    }
+
+    .upro-action-popover .popover-title {
+        padding: 12px 14px 10px !important;
+        font-size: 15px !important;
+    }
+
+    .upro-action-popover .popover-content {
+        max-height: min(48vh, 320px);
+        padding: 10px !important;
+    }
+
+    .upro-action-popover .break {
+        gap: 6px;
+    }
+}
+
 #upro .upro-profile-legacy .prf {
     display: flex !important;
     align-items: center !important;

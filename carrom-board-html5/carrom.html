@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+	<meta name="description" content="A browser-based Carrom board game built with HTML5 canvas and JavaScript." />
+	<title>Carrom - Online Board Game</title>
+	<link rel="stylesheet" type="text/css" href="css/main.css">
+	<link rel="preconnect" href="https://fonts.googleapis.com">
+	<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;800&display=swap" rel="stylesheet">
+	<script type="text/javascript" src="js/jquery.js"></script>
+	<script type="text/javascript" src="/socket.io/socket.io.js"></script>
+</head>
+
+<body class="bodybgblue">
+	<canvas id="effects">Your browser does not support the HTML5 canvas tag.</canvas>
+
+	<div id="game-wrapper">
+		<!-- Top Bar -->
+		<div class="top-bar">
+			<div class="top-bar-left">
+				<button class="icon-circle" aria-label="Back">
+					<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+						stroke-width="2.5">
+						<polyline points="15 18 9 12 15 6"></polyline>
+					</svg>
+				</button>
+			</div>
+			<div class="top-bar-center">
+				<div class="room-name-text">Game Room</div>
+				<div class="room-id-text" id="roomBadge">Room: -</div>
+			</div>
+			<div class="top-bar-right">
+				<div class="avatar-ring gold">
+					<img id="playerBadgeAvatar" class="playerBadgeAvatar" src="" alt="Player avatar" />
+				</div>
+			</div>
+		</div>
+
+		<!-- Header Row -->
+		<div class="header-row">
+			<div class="header-side">
+				<div class="circle-btn green s">
+					<img id="s1" src="./assets/images/s1.svg" width="26" height="26" />
+				</div>
+			</div>
+			<div class="header-center">
+				<img class="carrom-logo-img" src="./assets/images/logo_premium.png" alt="CARROM"
+					onerror="this.style.display='none';this.nextElementSibling.style.display='block'" />
+				<span class="carrom-logo-fallback" style="display:none">CARROM</span>
+			</div>
+			<div class="header-side">
+				<div class="circle-btn green b b4" id="config">
+					<img src="./assets/images/help.svg" width="26" height="26" />
+				</div>
+			</div>
+		</div>
+
+		<!-- Score Bar (Moved Above Board) -->
+		<div class="score-bar">
+			<div class="player-side player-left">
+				<div class="player-avatar-small"><img src="./assets/images/game-icon.jpg" alt="P1" /></div>
+				<div class="jumbotron one">
+					<h3><b><span id="player1Label">Player 1</span></b></h3>
+					<p><b><span id="0">0</span> <img src="./assets/images/black.png" class="coin-mini" /></b></p>
+				</div>
+			</div>
+			<div class="turn-badge-area">
+				<span id="turnBadge" class="networkHint turn-pill">Waiting</span>
+			</div>
+			<div class="player-side player-right">
+				<div class="jumbotron two">
+					<h3><b><span id="player2Label">Player 2</span></b></h3>
+					<p><b><img src="./assets/images/white.png" class="coin-mini" /> <span id="1">0</span></b></p>
+				</div>
+				<div class="player-avatar-small"><img src="./assets/images/game-icon.jpg" alt="P2" /></div>
+			</div>
+		</div>
+
+		<!-- Board Container -->
+		<div id="container">
+			<div id="msgs">
+				<div id="msgbox">Welcome!</div>
+			</div>
+			<div class="board-wrapper">
+				<canvas id="bg" width="520" height="520">Your browser does not support the HTML5 canvas tag.</canvas>
+				<canvas id="Carrom" width="520" height="520">Your browser does not support the HTML5 canvas
+					tag.</canvas>
+				<canvas id="Striker" width="520" height="520">Your browser does not support the HTML5 canvas
+					tag.</canvas>
+			</div>
+		</div>
+
+		<!-- Inline Chat Area (Below Board) -->
+		<div class="inline-chat-container">
+			<div id="inlineChatMessages" class="inline-chat-messages">
+				<!-- Chat messages will be appended here -->
+			</div>
+			<div class="inline-chat-input-area">
+				<div class="gift-circle-small">
+					<img src="./assets/images/gift_premium.png" alt="Gift"
+						onerror="this.parentElement.innerHTML='🎁'" />
+				</div>
+				<input id="inlineChatInput" type="text" placeholder="Type a message..." maxlength="200"
+					autocomplete="off" />
+				<button id="inlineSendChatBtn" class="chat-send-btn-small">
+					<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+						<path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z" />
+					</svg>
+				</button>
+			</div>
+		</div>
+
+		<!-- Hidden: playerBadge for JS compatibility -->
+		<div style="display:none">
+			<p id="playerBadge" class="networkValue">Not joined</p>
+		</div>
+
+		<!-- Hidden Options (preserves ALL original selectors for JS) -->
+		<div class="options-panel" style="display:none">
+			<div class="title">
+				<h1>C</h1>
+				<h1>A</h1>
+				<h1>R</h1>
+				<h1>R</h1>
+				<h1>O</h1>
+				<h1>M</h1>
+			</div>
+			<div class="controls">
+				<div class="networkCard"></div>
+				<div class="con">
+					<div class="b b1 active"></div>
+					<div class="b b2"></div>
+					<div class="b b3"></div>
+				</div>
+				<div class="con">
+					<div class="g g1 active" style="background-color:#ebdfc3;">
+						<img src="./assets/images/windRose.svg" width="31" height="31" />
+					</div>
+					<div class="g g2" style="background-color:#ebdfc3;">
+						<img src="./assets/images/windRose1.svg" width="31" height="31" />
+					</div>
+				</div>
+				<div class="con">
+					<div class="bg bg1 blue active"></div>
+					<div class="bg bg2 black"></div>
+					<div class="bg bg3 imgbg"></div>
+					<div class="bg bg4 imgbg1"></div>
+				</div>
+			</div>
+		</div>
+
+		<!-- Popups (ALL IDs and classes preserved exactly) -->
+		<div id="popup" class="popup">
+			<h2>Game Over</h2>
+			<h1 class="t" data-text="Congratulations">Congratulations</h1>
+			<h3>Player <span id="w1">1</span> wins</h3>
+			<a href="javascript:void(0)" id="playAgain" class="myButton2">Play Again</a>
+		</div>
+
+		<div id="roomPopup" class="popup popup2 roomPopup lobbyPopup">
+			<!-- Profile Setup -->
+			<div class="lobby-profile-bar">
+				<div class="lobby-avatar-edit">
+					<img id="lobbyAvatarPreview" src="./assets/images/game-icon.jpg" alt="You" />
+				</div>
+				<div class="lobby-profile-inputs">
+					<input id="playerNameInput" type="text" maxlength="24" placeholder="Your name" autocomplete="off" />
+					<input id="playerAvatarInput" type="text" maxlength="300" placeholder="Profile image URL (optional)"
+						autocomplete="off" />
+				</div>
+			</div>
+
+			<!-- Game Selection Cards -->
+			<div class="lobby-games-grid">
+				<div class="game-card game-card-carrom" id="createRoomBtn">
+					<img src="./assets/images/game-icon.png" alt="Carrom" class="game-card-icon" />
+					<div class="game-card-name">Carrom</div>
+					<div class="game-card-players">
+						<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor">
+							<path
+								d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5z" />
+						</svg>
+						<span>Play</span>
+					</div>
+				</div>
+			</div>
+
+			<!-- Room Header -->
+			<div class="lobby-rooms-header">
+				<span class="lobby-rooms-title">غرف الألعاب</span>
+				<a href="javascript:void(0)" id="refreshRoomsBtn" class="lobby-refresh-btn">
+					<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+						<path
+							d="M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z" />
+					</svg>
+				</a>
+			</div>
+
+			<!-- Rooms List -->
+			<div id="roomsList" class="roomsList"></div>
+
+			<p id="roomStatus" class="roomStatus">Connecting to multiplayer server...</p>
+		</div>
+
+		<div id="vsOverlay" class="popup vsOverlay">
+			<div class="vsGame">CARROM</div>
+			<div class="vsPlayers">
+				<div class="vsCard left">
+					<img id="vsAvatarOne" class="vsAvatarImage" src="" alt="Player one avatar" />
+					<div class="vsAvatar">You</div>
+					<div id="vsPlayerOne" class="vsName">Player 1</div>
+				</div>
+				<div class="vsText">VS</div>
+				<div class="vsCard right">
+					<img id="vsAvatarTwo" class="vsAvatarImage" src="" alt="Player two avatar" />
+					<div class="vsAvatar">Rival</div>
+					<div id="vsPlayerTwo" class="vsName">Player 2</div>
+				</div>
+			</div>
+		</div>
+
+		<div id="popup1" class="popup">
+			<h2>Game Guide</h2>
+			<div id="msgs1">
+				<ul>
+					<li><img src="./assets/images/black.png" />10 <img src="./assets/images/white.png" />20 <img
+							src="./assets/images/red.png" />50</li>
+					<li>Move striker with mouse.</li>
+					<li>Click to place.</li>
+					<li>Press escape to reposition.</li>
+					<li>After placing move mouse towards player side.</li>
+					<li>Click to hit.</li>
+					<li>Hitting blue highlighted coins attract penalty.</li>
+				</ul>
+			</div>
+			<a href="javascript:void(0)" id="start" class="myButton2">Start</a>
+		</div>
+	</div>
+
+	<img id="cc" src="./assets/images/cc.jpg" style="display: none;" />
+
+	<script type="text/javascript" src="js/shapeFunc.js"></script>
+	<script type="text/javascript" src="js/boardSetup.js"></script>
+	<script type="text/javascript" src="js/coinFunc.js?v=2"></script>
+	<script type="text/javascript" src="js/main.js?v=2"></script>
+	<script type="text/javascript" src="js/rain.js"></script>
+	<script type="text/javascript">
+		var c = document.getElementById("Carrom");
+		var rect = c.getBoundingClientRect();
+		initializePlayers(2);
+	</script>
+</body>
+
+</html>

@@ -1,0 +1,16 @@
+# Static project validation for a browser-based HTML5 game.
+
+image: node:18
+
+pipelines:
+  default:
+    - step:
+        name: Validate project structure
+        script:
+          - test -f carrom.html
+          - test -f README.md
+          - test -f js/main.js
+          - test -f js/boardSetup.js
+          - test -f js/coinFunc.js
+          - test -f css/main.css
+          - test -d assets

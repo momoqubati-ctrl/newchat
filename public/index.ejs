@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="ar" hreflang="ar-sa">
 
 <head>
@@ -3121,21 +3121,19 @@ data-toggle="tab" data-target="#topWall3" class="border btn fl" aria-expanded="t
                 </div>
                 <div class="brb-bot-body">
                     <div class="brb-bot-grid">
-                        <button type="button" class="brb-bot-action active" data-action="start" onclick="setBrbBotDialogAction('start')">بدء</button>
-                        <button type="button" class="brb-bot-action" data-action="reset" onclick="setBrbBotDialogAction('reset')">إعادة</button>
-                        <button type="button" class="brb-bot-action" data-action="stop" onclick="setBrbBotDialogAction('stop')">إيقاف</button>
-                    </div>
-                    <label class="brb-bot-field-label" for="brbBotPicInput">صورة البوت</label>
-                    <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;">
-                        <img id="brbBotPicPreview" src="/imgs/brb-bot.svg" alt="bot preview" style="width:54px;height:54px;border-radius:14px;object-fit:cover;background:#eef6f2;border:1px solid #d5e6dd;">
-                        <div style="flex:1;">
-                            <input id="brbBotPicInput" class="brb-bot-pic-input" type="text" placeholder="رابط أو مسار الصورة">
-                            <div style="display:flex;gap:8px;margin-top:8px;">
-                                <button type="button" class="brb-bot-cancel" style="flex:1;" onclick="pickBrbBotImage()">رفع صورة</button>
-                                <button type="button" class="brb-bot-cancel" style="flex:1;" onclick="resetBrbBotImage()">افتراضية</button>
-                            </div>
-                        </div>
-                    </div>
+                        <button type="button" class="brb-bot-action" data-action="reset" onclick="setBrbBotDialogAction('reset')">�����</button>
+                        <button type="button" class="brb-bot-action" data-action="stop" onclick="setBrbBotDialogAction('stop')">�����</button>
+                    </div>
+                    <label class="brb-bot-field-label" for="brbBotPicInput">���� �����</label>
+                    <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;">
+                        <img id="brbBotPicPreview" src="/imgs/brb-bot.svg" alt="bot preview" style="width:54px;height:54px;border-radius:14px;object-fit:cover;background:#eef6f2;border:1px solid #d5e6dd;">
+                        <div style="flex:1;">
+                            <input id="brbBotPicInput" class="brb-bot-pic-input" type="text" placeholder="���� �� ���� ������">
+                            <div style="display:flex;gap:8px;margin-top:8px;">
+                                <button type="button" class="brb-bot-cancel" style="flex:1;" onclick="pickBrbBotImage()">��� ����</button>
+                                <button type="button" class="brb-bot-cancel" style="flex:1;" onclick="resetBrbBotImage()">��������</button>
+                            </div>
+                        </div>
                     <label class="brb-bot-field-label" for="brbBotRoom">الغرفة أو الهدف</label>
                     <select id="brbBotRoom" class="brb-bot-room"></select>
                     <label class="brb-bot-field-label" for="brbBotPoints">نقاط الفوز</label>
@@ -3149,84 +3147,7 @@ data-toggle="tab" data-target="#topWall3" class="border btn fl" aria-expanded="t
             </div>
         </div>
     </div>
-    <div class="modal carrom-modal" id="carromModal" role="dialog" style="z-index:100070 !important;">
-        <div class="modal-dialog">
-            <div class="modal-content carrom-shell">
-                <div class="carrom-head">
-                    <div class="carrom-head-top">
-                        <div class="carrom-head-copy">
-                            <div class="carrom-head-icon"><i class="fa fa-circle-o"></i></div>
-                            <div>
-                                <div class="carrom-title">لعبة الكيرم</div>
-                                <div class="carrom-subtitle">مباراة مباشرة داخل الغرفة مع مشاهدين وتناوب أدوار</div>
-                                <div id="carromRoomLabel" class="carrom-room-label">الغرفة الحالية</div>
-                            </div>
-                        </div>
-                        <button type="button" class="btn btn-danger" onclick="$('#carromModal').modal('hide')" style="border-radius:14px;padding:8px 14px;">
-                            <i class="fa fa-times"></i>
-                        </button>
-                    </div>
-                </div>
-                <div class="carrom-body">
-                    <div class="carrom-grid">
-                        <div class="carrom-board-shell">
-                            <div class="carrom-canvas-wrap">
-                                <canvas id="carromCanvas" width="620" height="620"></canvas>
-                            </div>
-                            <div class="carrom-board-hint">
-                                اسحب السترايكر أفقيًا لضبط مكانه، ثم اسحبه للخلف. سترى المضرب ثلاثي الأبعاد، وخط التصويب المتوقع، والكرة الشبحية، وخط خروج تقريبي للكرة الهدف لقراءة الضربات الدقيقة قبل الإفلات.
-                            </div>
-                        </div>
-                        <div class="carrom-side-card">
-                            <div id="carromManageBlock">
-                                <div class="carrom-section-title">إدارة اللعبة</div>
-                                <div class="carrom-manage-actions">
-                                    <button type="button" class="btn btn-success" onclick="manageCarromGame('start')">بدء</button>
-                                    <button type="button" class="btn btn-warning" onclick="manageCarromGame('reset')">إعادة</button>
-                                    <button type="button" class="btn btn-danger" onclick="manageCarromGame('stop')">إيقاف</button>
-                                </div>
-                            </div>
-                            <div class="carrom-section-title">المقاعد والنتيجة</div>
-                            <div id="carromSeats"></div>
-                            <div class="carrom-turn-pill">
-                                <div class="carrom-turn-dot"></div>
-                                <div id="carromTurnInfo">
-                                    <strong>بانتظار بدء اللعبة</strong>
-                                    <span>سيظهر اللاعب الذي عليه الدور هنا</span>
-                                </div>
-                            </div>
-                            <div id="carromSpectators" class="carrom-spectators">المشاهدون: 0</div>
-                            <div class="carrom-section-title" style="margin-top:14px;">تنفيذ الضربة</div>
-                            <div class="carrom-shot-grid">
-                                <div>
-                                    <div class="carrom-control-label">موضع السترايكر</div>
-                                    <input id="carromOffset" type="range" min="-220" max="220" value="0" step="0.5" oninput="updateCarromControlReadout(); drawCarromBoard();">
-                                </div>
-                                <div>
-                                    <div class="carrom-control-label">الزاوية</div>
-                                    <input id="carromAngle" type="range" min="-359" max="359" value="-90" step="0.25" oninput="updateCarromControlReadout(); drawCarromBoard();">
-                                </div>
-                                <div>
-                                    <div class="carrom-control-label">القوة</div>
-                                    <input id="carromPower" type="range" min="18" max="100" value="64" step="0.5" oninput="updateCarromControlReadout(); drawCarromBoard();">
-                                </div>
-                                <div id="carromShotReadout" class="carrom-shot-readout">
-                                    <span>الموضع: 0</span>
-                                    <span>الزاوية: -90°</span>
-                                    <span>القوة: 64%</span>
-                                </div>
-                            </div>
-                            <div id="carromStatusBox" class="carrom-status-box">افتح اللعبة من داخل أي غرفة، ثم ابدأ مباراة جديدة أو انضم إلى أحد المقعدين.</div>
-                            <div class="carrom-footer-actions">
-                                <button type="button" class="btn btn-default carrom-ghost-btn" onclick="sendCarromSync()">تحديث</button>
-                                <button type="button" class="btn btn-default carrom-ghost-btn" onclick="leaveCarromSeat()">مغادرة المقعد</button>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
+    <!-- OLD CARROM MODAL REMOVED -->
 
     <x id="qzbc2x" style="display: none;">
         <div style="position: absolute; top: 0;">
@@ -3484,3 +3405,5 @@ crossorigin="anonymous"></script> -->
 </html>
 
 
+
+                        <button type="button" class="brb-bot-action active" data-action="start" onclick="setBrbBotDialogAction('start')">���</button>

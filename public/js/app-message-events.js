@@ -1,4 +1,4 @@
-﻿(function () {
+(function () {
 
 var pmCallStatus = window.pmCallStatus || {};
 window.pmCallStatus = pmCallStatus;
@@ -268,6 +268,13 @@ function ondata(cmd, data) {
                     window.handleCarromStateUpdate(data);
                 }
                 break;
+            case "carrom_shot_fired":
+                if (typeof window.runCarromPhysicsSimulation === "function") {
+                    if (!(window.carromFxState && Number(window.carromFxState.localShotEchoUntil || 0) > Date.now())) {
+                        window.runCarromPhysicsSimulation(data.state, data.seat, data.shotData);
+                    }
+                }
+                break;
             case "carrom_notice":
                 if (typeof window.handleCarromNotice === "function") {
                     window.handleCarromNotice(data);
@@ -282,26 +289,19 @@ function ondata(cmd, data) {
                 if (myid) {
                     $(".spic").attr("src", data);
                 };
-
                 break;
-                case "savepic2":
-                    if (myid) {
-                        $(".spic2").attr("src", data);
-                    };
-                    
-                    break;
+            case "savepic2":
+                if (myid) {
+                    $(".spic2").attr("src", data);
+                };
+                break;
             case "lavedon":
                 if (myid) {
                     send("rleave", {});
-             
-                };
-                break;
-            case "rjoinad":
-                if (myid) {
-                    rjoinAdmin(data.rid, data.pwd);
-                };
+                }
                 break;
             case "ok":
+
                 $(".ovr div").attr("class", "label-success").find("div").text("متصل ..");
                 tried = 0;
                 setTimeout(function () {

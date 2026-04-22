@@ -5,7 +5,7 @@ git stash pop
 pm2 restart all
 pm2 status
 ------------------------------
-git status
-git add public\js\app-layout.js
-git commit -m "Widen gift card and refine coin badge layout"
+git add public/js/app-send-room.js
+git commit -m "Stabilize room pending message action alignment"
 git push origin main
+
