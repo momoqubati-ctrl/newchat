@@ -6142,18 +6142,7 @@ function buildOnlineUserSnapshot(userRow) {
     if (!userRow || !userRow.id) {
         return null;
     }
-    const fields = [
-        "id", "topic", "pic", "roomid", "stat", "rank", "mcol", 
-        "islogin", "country", "lid", "uid", "v", "s", "mood", 
-        "evaluation", "rep", "bg", "class", "sex", "age", "gift"
-    ];
-    const payload = {};
-    for (var i = 0; i < fields.length; i++) {
-        var key = fields[i];
-        if (userRow[key] !== undefined) {
-            payload[key] = userRow[key];
-        }
-    }
+    const payload = Object.assign({}, userRow);
     const liveRoomId = userRow.roomid;
     payload.roomid = (liveRoomId === undefined || liveRoomId === null || liveRoomId === "")
         ? null
