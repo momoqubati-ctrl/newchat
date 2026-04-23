@@ -7,6 +7,7 @@ const passwordHash = require("password-hash");
 const cp = require("child_process");
 const crypto = require("crypto");
 const { monitorEventLoopDelay } = require("perf_hooks");
+const compression = require("compression");
 const app = express();
 app.use(compression());
 app.set("trust proxy", true);
@@ -26,7 +27,7 @@ const isPowers = require("./powers");
 const NoNames = require("./names");
 const Config = require("./config");
 const cors = require("cors");
-const compression = require("compression");
+
 const AppDataBase = require("./database/database");
 const EnsureIndexes = require("./database/ensure-indexes");
 const GetBots = require("./router/bots_list");
