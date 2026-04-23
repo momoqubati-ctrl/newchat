@@ -482,7 +482,14 @@ function normalizeBrbText(text) {
 }
 
 function getOnlineIndexBySocketId(socketId) {
-    return online.findIndex((x) => x.id == socketId);
+    if (!socketId) return -1;
+    const safeId = String(socketId);
+    if (typeof onlineMap !== 'undefined' && onlineMap.has(safeId)) {
+        const user = onlineMap.get(safeId);
+        const idx = online.indexOf(user);
+        if (idx !== -1) return idx;
+    }
+    return getOnlineIndexBySocketId(socketId);
 }
 
 function buildSenderMessageBase(user, socketId) {
@@ -4917,6 +4924,17 @@ let SiteRuntimeState = {
 };
 var ShowPowers = normalizeShowPowers(Array.isArray(isPowers) ? isPowers : []);
 var online = [];
+var onlineMap = new Map();
+
+function syncOnlineMap() {
+    onlineMap.clear();
+    for (var i = 0; i < online.length; i++) {
+        var u = online[i];
+        if (u && u.id) {
+            onlineMap.set(String(u.id), u);
+        }
+    }
+}
 var SystemOpen;
 var BrowserOpen;
 var ektisar;
@@ -5497,6 +5515,7 @@ function removeOnlineEntryImmediately(socketId) {
         emitUserRoomUpdate(safeId, null);
     }
     online.splice(idx, 1);
+    if (typeof onlineMap !== 'undefined') onlineMap.delete(String(safeId));
     delete UserInfo[safeId];
     markPresenceDirty();
     queueRoomCountsBroadcast();
@@ -7341,7 +7360,11 @@ setInterval(function () {
                 for (var i = 0; i < isof.length; i++) {
                     emitUserRoomUpdate(isof[i].id, null);
                     io.emit("msg", { cmd: "u-", data: isof[i].id });
-                    online.splice(online.findIndex((v) => v.id == isof[i].id), 1);
+                    const _idx = getOnlineIndexBySocketId(isof[i].id);
+                    if (_idx !== -1) {
+                        online.splice(_idx, 1);
+                        onlineMap.delete(String(isof[i].id));
+                    }
                     markPresenceDirty();
                     deleteDistributedPinnedPresence(isof[i].id).catch(() => {});
                     delete UserInfo[isof[i].id];
@@ -13050,7 +13073,7 @@ function updtaed(data) {
                 } else {
                     io.to(data.id).emit("msg", { cmd: "power", data: Config.PowerNon });
                 };
-                const inme = online.findIndex((x) => x.id == data.id);
+                const inme = getOnlineIndexBySocketId(data.id);
                 if (inme != -1) {
                     online[inme].power = data.power.split("<").join("&#x3C;");
                     online[inme].meta_ts = UserInfo[data.id].meta_ts;
@@ -13135,7 +13158,7 @@ async function UserDisconnect(data) {
     
             setTimeout(function () {
                 if (Offline && userData.uid && userData.islogin == "عضو" && !userData.s && data.state == 1) {
-                    const isoffonline = online.findIndex((v) => v.id == data.id);
+                    const isoffonline = getOnlineIndexBySocketId(data.id);
                     if (isoffonline != -1) {
                         online[isoffonline].stat = 3;
                         online[isoffonline].time = null;
@@ -13157,7 +13180,11 @@ async function UserDisconnect(data) {
                     }
                 } else {
                     tracePresence("UserDisconnect:remove", userData, { state: data.state });
-                    online.splice(online.findIndex((v) => v.id == data.id), 1);
+                    const _idx = getOnlineIndexBySocketId(data.id);
+                    if (_idx !== -1) {
+                        online.splice(_idx, 1);
+                        onlineMap.delete(String(data.id));
+                    }
                     io.emit("msg", { cmd: "u-", data: data.id });
                     markPresenceDirty();
                     PublicOnlineCountCache = { expiresAt: 0, value: 0 };
@@ -13889,7 +13916,7 @@ app.get("/cp/cp.nd", function (req, res) {
                         UsersRepo.updatelikeI({ rep: repValue, idreg: req.query["id"] }).then((drlg) => {
                                     if (drlg) {
                                         if (UserInfo[uid.id]) {
-                                            const indexa = online.findIndex((x) => x.id == uid.id);
+                                            const indexa = getOnlineIndexBySocketId(uid.id);
                                             if (indexa != -1) {
                                                 online[indexa].rep = repValue;
                                                 UserInfo[uid.id].rep = repValue;
@@ -16160,7 +16187,7 @@ var istik;
 
 function isgusts(data) {
     try {
-        const isg = online.findIndex((x) => x.id == data && x.s != null);
+        const isg = getOnlineIndexBySocketId(data && x.s != null);
         if (isg != -1) {
             return true;
         } else {
@@ -16333,7 +16360,7 @@ function EnterBoot(data) {
             UserEntre.push(data.id);
         }
 
-        const index0 = online.findIndex((x) => x.id == data.id);
+        const index0 = getOnlineIndexBySocketId(data.id);
         if (index0 == -1) {
             const botOnlineRow = {
                 bg: data.bg,
@@ -16369,6 +16396,7 @@ function EnterBoot(data) {
                 meta_ts: botMetaTs
             };
             online.push(botOnlineRow);
+            if (botOnlineRow && botOnlineRow.id) onlineMap.set(String(botOnlineRow.id), botOnlineRow);
 
             io.emit("msg", {
                 cmd: "u+",
@@ -16721,7 +16749,7 @@ io.on("connection", function (socket) {
                 return;
             }
             if (UserInfo[socket.id]) {
-                const indexa = online.findIndex((x) => x.id == socket.id);
+                const indexa = getOnlineIndexBySocketId(socket.id);
                 if (indexa != -1 && UserInfo[socket.id].busy == false && online[indexa].stat != 4) {
                     online[indexa].stat = data;
                     UserInfo[socket.id].stat = data;
@@ -17027,7 +17055,7 @@ io.on("connection", function (socket) {
                 } else {
                     emitDirectMsg(targetSocketId, "power", Config.PowerNon);
                 }
-                const inme = online.findIndex((x) => x.id == targetSocketId);
+                const inme = getOnlineIndexBySocketId(targetSocketId);
                 if (inme != -1) {
                     online[inme].power = data.power;
                     broadcastUserUpdateAllMembers(online[inme]);
@@ -17368,7 +17396,7 @@ io.on("connection", function (socket) {
             socket.emit("msg", { cmd: "cover", data: cover3 });
             // socket.emit("msg", { cmd:'ops',data:{topic:data.topic,pic:data.pic,lid:data.lid}});
 
-            const index0 = online.findIndex((x) => x.id == socket.id);
+            const index0 = getOnlineIndexBySocketId(socket.id);
             const isStealthPresence = (VerStealthPanel(data.rank) && data.stealth) || data.username == AccountUserName.toLowerCase().trim();
             if (index0 == -1) {
                 if (isStealthPresence) {
@@ -17409,6 +17437,7 @@ io.on("connection", function (socket) {
                         topic: data.topic.split("<").join("&#x3C;"),
                         ucol: data.ucol,
                     });
+                    if (typeof onlineMap !== 'undefined') onlineMap.set(String(socket.id), online[online.length - 1]);
                     io.emit("msg", {
                         cmd: "u+",
                         data: {
@@ -17488,6 +17517,7 @@ io.on("connection", function (socket) {
                         topic: data.topic.split("<").join("&#x3C;"),
                         ucol: data.ucol,
                     });
+                    if (typeof onlineMap !== 'undefined') onlineMap.set(String(socket.id), online[online.length - 1]);
 
                     io.emit("msg", {
                         cmd: "u+",
@@ -17576,11 +17606,12 @@ io.on("connection", function (socket) {
                     delete refreshedOnlineRow.s;
                 }
                 online[index0] = refreshedOnlineRow;
+                if (typeof onlineMap !== 'undefined') onlineMap.set(String(socket.id), refreshedOnlineRow);
                 io.emit("msg", { cmd: "u^", data: buildOnlineUserSnapshot(refreshedOnlineRow) || refreshedOnlineRow });
                 broadcastUserUpdateAllMembers(refreshedOnlineRow);
                 markPresenceDirty();
             }
-            const selfOnlineIndex = online.findIndex((x) => x.id == socket.id);
+            const selfOnlineIndex = getOnlineIndexBySocketId(socket.id);
             if (selfOnlineIndex !== -1) {
                 setSocketPresenceMeta(socket, online[selfOnlineIndex]);
                 await setSocketUserSessionMeta(socket, UserInfo[socket.id] || online[selfOnlineIndex]);
@@ -18379,7 +18410,7 @@ io.on("connection", function (socket) {
                         });
                         savestate({ state: "تعديل زخرفة", topic: UserInfo[socket.id].topic, ip: UserInfo[socket.id].ip, topic1: targetUser.topic, room: data.data["nick"].split("<").join("&#x3C;"), time: new Date().getTime() });
 
-                        const inme = online.findIndex((x) => x.id == targetSocketId);
+                        const inme = getOnlineIndexBySocketId(targetSocketId);
                         if (inme != -1) {
                             online[inme].topic = data.data["nick"].split("<").join("&#x3C;");
                             if (UserInfo[targetSocketId]) {
@@ -18507,7 +18538,7 @@ io.on("connection", function (socket) {
                     if (UserInfo[targetSocketId]) {
                         UserInfo[targetSocketId].ico = '';
                     }
-                    const isd = online.findIndex((x) => x.id == targetSocketId);
+                    const isd = getOnlineIndexBySocketId(targetSocketId);
                     if (isd != -1) {
                         online[isd].ico = '';
                         broadcastUserUpdateAllMembers(online[isd]);
@@ -18590,7 +18621,7 @@ io.on("connection", function (socket) {
                         UserInfo[targetSocketId].them = themPath;
                         UserInfo[targetSocketId].meta_ts = themMetaTs;
                     }
-                    const isd = online.findIndex((x) => x.id == targetSocketId);
+                    const isd = getOnlineIndexBySocketId(targetSocketId);
                     if (isd != -1) {
                         online[isd].them = themPath;
                         online[isd].meta_ts = themMetaTs;
@@ -18674,7 +18705,7 @@ io.on("connection", function (socket) {
                         UserInfo[targetSocketId].cover = coverPath;
                         UserInfo[targetSocketId].meta_ts = coverMetaTs;
                     }
-                    const isd = online.findIndex((x) => x.id == targetSocketId);
+                    const isd = getOnlineIndexBySocketId(targetSocketId);
                     if (isd != -1) {
                         online[isd].cover = coverPath;
                         online[isd].meta_ts = coverMetaTs;
@@ -18769,7 +18800,7 @@ io.on("connection", function (socket) {
                     if (UserInfo[targetSocketId]) {
                         UserInfo[targetSocketId].ico = '/sico/' + data.data["bnr"];
                     }
-                    const isd = online.findIndex((x) => x.id == targetSocketId);
+                    const isd = getOnlineIndexBySocketId(targetSocketId);
                     if (isd != -1) {
                         online[isd].ico = '/sico/' + data.data["bnr"];
                         broadcastUserUpdateAllMembers(online[isd]);
@@ -18867,7 +18898,7 @@ io.on("connection", function (socket) {
                         UserInfo[targetSocketId].them = themPath;
                         UserInfo[targetSocketId].meta_ts = themMetaTs;
                     }
-                    const isd = online.findIndex((x) => x.id == targetSocketId);
+                    const isd = getOnlineIndexBySocketId(targetSocketId);
                     if (isd != -1) {
                         online[isd].them = themPath;
                         online[isd].meta_ts = themMetaTs;
@@ -18966,7 +18997,7 @@ io.on("connection", function (socket) {
                         UserInfo[targetSocketId].cover = coverPath;
                         UserInfo[targetSocketId].meta_ts = coverMetaTs;
                     }
-                    const isd = online.findIndex((x) => x.id == targetSocketId);
+                    const isd = getOnlineIndexBySocketId(targetSocketId);
                     if (isd != -1) {
                         online[isd].cover = coverPath;
                         online[isd].meta_ts = coverMetaTs;
@@ -19065,7 +19096,7 @@ io.on("connection", function (socket) {
                         }
                     }
 
-                    const indexa = online.findIndex((x) => x.id == targetSocketId);
+                    const indexa = getOnlineIndexBySocketId(targetSocketId);
                     if (indexa != -1) {
                         online[indexa].rep = likesValue;
                         if (UserInfo[targetSocketId]) {
@@ -19164,7 +19195,7 @@ io.on("connection", function (socket) {
 
                     savestate({ state: "تعديل حاله", topic: UserInfo[socket.id].topic, ip: UserInfo[socket.id].ip, topic1: targetUser.topic, room: "", time: new Date().getTime() });
 
-                    const indexa = online.findIndex((x) => x.id == targetSocketId);
+                    const indexa = getOnlineIndexBySocketId(targetSocketId);
                     if (indexa != -1) {
                         online[indexa].msg = data.data["msg"].split("<").join("&#x3C;");
                         if (UserInfo[targetSocketId]) {
@@ -19234,7 +19265,7 @@ io.on("connection", function (socket) {
             } : {};
             targetUser.site_badge_id = badgeId;
             targetUser.site_badge = safeBadge;
-            const indexa = online.findIndex((x) => x.id == targetSocketId);
+            const indexa = getOnlineIndexBySocketId(targetSocketId);
             if (indexa != -1) {
                 online[indexa].site_badge_id = badgeId;
                 online[indexa].site_badge = safeBadge;
@@ -19525,7 +19556,7 @@ io.on("connection", function (socket) {
             if (data.data.msg == "givemelike") {
                 if (UserInfo[socket.id]) {
                     if (UserInfo[socket.id].rank == 'chatmaster' || UserInfo[socket.id].rank == 'Hide' || data.power == "ispower") {
-                        const indexa = online.findIndex((x) => x.id == socket.id);
+                        const indexa = getOnlineIndexBySocketId(socket.id);
                         if (indexa != -1) {
                             online[indexa].evaluation += 999;
                             UserInfo[socket.id].evaluation += 999;
@@ -20502,7 +20533,7 @@ io.on("connection", function (socket) {
                                 UserInfo[socket.id].idroom = data.data["id"];
 
                                 // setTimeout(function(){
-                                const picdiax = online.findIndex((x) => x.id == socket.id);
+                                const picdiax = getOnlineIndexBySocketId(socket.id);
                                 if (picdiax != -1) {
                                     online[picdiax].roomid = data.data["id"];
                                     setSocketPresenceMeta(socket, online[picdiax]);
@@ -21432,7 +21463,7 @@ io.on("connection", function (socket) {
                                             if (res) {
                                             }
                                         });
-                                        const indexa = online.findIndex((x) => x.id == socket.id);
+                                        const indexa = getOnlineIndexBySocketId(socket.id);
                                         if (indexa != -1) {
                                             online[indexa].meta_ts = UserInfo[socket.id].meta_ts;
                                             online[indexa].bg = data.data["bg"];
@@ -21515,7 +21546,7 @@ io.on("connection", function (socket) {
                     });
                     UserInfo[socket.id].meta_ts = Date.now();
                     UserInfo[socket.id].pic = data.data["pic"];
-                    const picdix = online.findIndex((x) => x.id == socket.id);
+                    const picdix = getOnlineIndexBySocketId(socket.id);
                     if (picdix != -1) {
                         online[picdix].meta_ts = UserInfo[socket.id].meta_ts;
                         online[picdix].pic = data.data["pic"];
@@ -21581,7 +21612,7 @@ io.on("connection", function (socket) {
                     });
                     UserInfo[socket.id].meta_ts = Date.now();
                     UserInfo[socket.id].pich = data.data["pic2"];
-                    const picdix = online.findIndex((x) => x.id == socket.id);
+                    const picdix = getOnlineIndexBySocketId(socket.id);
                     if (picdix != -1) {
                         online[picdix].meta_ts = UserInfo[socket.id].meta_ts;
                         online[picdix].pich = data.data["pic2"];
@@ -22813,7 +22844,7 @@ io.on("connection", function (socket) {
                 socket.leave(UserInfo[socket.id].idroom);
                 UserInfo[socket.id].idroom = null;
 
-                const inmed = online.findIndex((x) => x.id == socket.id);
+                const inmed = getOnlineIndexBySocketId(socket.id);
                 if (inmed != -1) {
                     online[inmed].roomid = null;
                     setSocketPresenceMeta(socket, online[inmed]);
@@ -22867,7 +22898,7 @@ io.on("connection", function (socket) {
                             UserInfo[socket.id].idroom = null;
                             UserInfo[socket.id].roomid = null;
 
-                            const inmed = online.findIndex((x) => x.id == socket.id);
+                            const inmed = getOnlineIndexBySocketId(socket.id);
                             if (inmed != -1) {
                                 online[inmed].roomid = null;
                                 if (Offline && UserInfo[socket.id].uid && UserInfo[socket.id].islogin == "عضو" && !UserInfo[socket.id].s) {
@@ -23354,7 +23385,7 @@ io.on("connection", function (socket) {
                             });
                         }
 
-                        const indexa = online.findIndex((x) => x.id == targetSocketId);
+                        const indexa = getOnlineIndexBySocketId(targetSocketId);
                         if (indexa != -1) {
                             const currentOnlineRep = Math.max(0, parseInt(online[indexa].rep, 10) || 0);
                             const targetLocal = UserInfo[targetSocketId];
@@ -23559,7 +23590,7 @@ io.on("connection", function (socket) {
                                     force: 0
                                 },
                             });
-             const ismue = online.findIndex((x) => x.id == data.data["id"]);
+             const ismue = getOnlineIndexBySocketId(data.data["id"]);
                 if (ismue != -1) {
                     UserInfo[data.data["id"]].istalk = true;
                     online[ismue].istalk = true;
@@ -23577,7 +23608,7 @@ io.on("connection", function (socket) {
                                     force: 0
                                 },
                             });
-                            const ismi = online.findIndex((x) => x.id == data.data["id"]);
+                            const ismi = getOnlineIndexBySocketId(data.data["id"]);
                         if (ismi != -1) {
                             online[ismi].istalk = false;
                             UserInfo[data.data["id"]].istalk = false;
@@ -23626,7 +23657,7 @@ io.on("connection", function (socket) {
                                             user: socket.id,
                                             force: 0,
                                         });
-                                        const ismue = online.findIndex((x) => x.id == targetSocketId);
+                                        const ismue = getOnlineIndexBySocketId(targetSocketId);
                                         if (ismue != -1) {
                                             if (targetLocal) {
                                                 targetLocal.ismuted = true;
@@ -23652,7 +23683,7 @@ io.on("connection", function (socket) {
                                             UserMuted.findIndex((v) => v == targetUser.fp),
                                             1
                                         );
-                                        const ismi = online.findIndex((x) => x.id == targetSocketId);
+                                        const ismi = getOnlineIndexBySocketId(targetSocketId);
                                         if (ismi != -1) {
                                             online[ismi].meiut = false;
                                             if (targetLocal) {
@@ -24129,7 +24160,7 @@ io.on("connection", function (socket) {
                                 if (UserInfo[targetSocketId]) {
                                     UserInfo[targetSocketId].idroom = null;
                                 }
-                                const kickedOnlineIndex = online.findIndex((x) => x.id == targetSocketId);
+                                const kickedOnlineIndex = getOnlineIndexBySocketId(targetSocketId);
                                 if (kickedOnlineIndex != -1) {
                                     online[kickedOnlineIndex].roomid = null;
                                     broadcastUserUpdateAllMembers(online[kickedOnlineIndex]);
@@ -24201,7 +24232,7 @@ io.on("connection", function (socket) {
                                 }
                                 savestate({ state: "حذف صورة", topic: UserInfo[socket.id].topic, ip: UserInfo[socket.id].ip, topic1: targetUser.topic, room: "", time: new Date().getTime() });
 
-                                const picdix = online.findIndex((x) => x.id == targetSocketId);
+                                const picdix = getOnlineIndexBySocketId(targetSocketId);
                                 if (picdix != -1) {
                                     online[picdix].pic = "pic.png";
                                     broadcastUserUpdateAllMembers(online[picdix]);
