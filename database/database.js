@@ -104,8 +104,7 @@ class AppDataBase {
                     reject(err);
                 } else {
                     logSlowQuery("get", sql, startedAt, params);
-                    const rows = JSON.parse(JSON.stringify(result));
-                    resolve(rows[0]);
+                    resolve(result[0]);
                 }
             });
         });
@@ -121,7 +120,7 @@ class AppDataBase {
                     reject(err);
                 } else {
                     logSlowQuery("all", sql, startedAt, params);
-                    resolve(JSON.parse(JSON.stringify(rows)));
+                    resolve(rows);
                 }
             });
         });
@@ -167,8 +166,7 @@ class AppDataBase {
                                 return;
                             }
                             logSlowQuery("tx.get", sql, startedAt, params);
-                            const list = JSON.parse(JSON.stringify(rows || []));
-                            resolve(list[0]);
+                            resolve(rows[0]);
                         });
                     });
                 },
@@ -181,7 +179,7 @@ class AppDataBase {
                                 return;
                             }
                             logSlowQuery("tx.all", sql, startedAt, params);
-                            resolve(JSON.parse(JSON.stringify(rows || [])));
+                            resolve(rows || []);
                         });
                     });
                 }
