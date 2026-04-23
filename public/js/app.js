@@ -3280,17 +3280,26 @@ function StopRecorder(state) {
         setPmRecorderUiState(currentPmRecorderId, false);
     }
     stopPmRecorderTimer();
-    if (state && mediaRecorder) {
-        mediaRecorder.stop();
-        isrecorder = false;
-    } else {
-        isrecorder = false;
+
+    if (mediaRecorder) {
+        if (state) {
+            // Normal stop (triggers onstop -> send)
+            mediaRecorder.stop();
+        } else {
+            // Cancel (prevent sending)
+            mediaRecorder.onstop = null;
+            if (mediaRecorder.state !== "inactive") {
+                mediaRecorder.stop();
+            }
+        }
     }
+    isrecorder = false;
+
     if (Mystram != null) {
         Mystram.getTracks().forEach(function (track) {
             track.stop();
-            Mystram = null;
         });
+        Mystram = null;
     }
     currentPmRecorderId = null;
 }

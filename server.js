@@ -20997,10 +20997,14 @@ io.on("connection", function (socket) {
                 };
 
                 let fileName = stringGen(20) + ".wav";
-                setTimeout(function () {
-                    fs.writeFileSync("uploads/recorder/" + fileName, data.data["voice"], "utf8");
+                // Optimized: Async write and no artificial delay
+                fs.writeFile("uploads/recorder/" + fileName, data.data["voice"], (err) => {
+                    if (err) {
+                        console.error("[VoiceSaveError]:", err);
+                        return;
+                    }
                     socket.emit("msg", { cmd: "pmf", data: { file: "/recorder/" + fileName, id: targetSocketId } });
-                }, 500);
+                });
             } else if (UserInfo[socket.id]) {
                 socket.emit("msg", {
                     cmd: "not",
@@ -21111,32 +21115,39 @@ io.on("connection", function (socket) {
 
 
                 if (UserInfo[socket.id].rep >= SiteSetting["pmlikes"]) {
-                    FilterChat(data.data.msg, buildFilterActorMeta(UserInfo[socket.id], {
-                        source: "الخاص",
-                        target: targetUser && targetUser.topic ? targetUser.topic : ""
-                    }));
                     if (data.data.msg || data.data.link) {
                         const pmMsgLimit = getWallLikeNumber("lengthMsgPm", 250);
                         if (pmMsgLimit <= 0) {
                             emitLengthLimitNotice(socket, "lengthMsgPm");
                             return;
                         }
-                        UserInfo[socket.id].tikmsg += 1;
+
+                        const pmUser = UserInfo[socket.id];
+                        pmUser.tikmsg += 1;
                         clearTimeout(istime);
-                        if (UserInfo[socket.id].tikmsg >= MaxRep) {
-                            if (UserInfo[socket.id].isload == false) {
+                        if (pmUser.tikmsg >= MaxRep) {
+                            if (pmUser.isload == false) {
                                 GoToBand();
-                                UserInfo[socket.id].isload = true;
+                                pmUser.isload = true;
                                 socket.emit("msg", { cmd: "ev", data: 'window.onbeforeunload = null; location.href="/";' });
-                                // socket.emit("msg", { cmd: "kicked", data: {} });
                             }
                             return;
                         }
                         istime = setTimeout(function () {
-                            if (UserInfo[socket.id]) {
-                                UserInfo[socket.id].tikmsg = 0;
-                            }
+                            if (UserInfo[socket.id]) UserInfo[socket.id].tikmsg = 0;
                         }, 500);
+
+                        // Defer filtering to background
+                        setImmediate(() => {
+                            try {
+                                FilterChat(data.data.msg, buildFilterActorMeta(pmUser, {
+                                    source: "الخاص",
+                                    target: targetUser && targetUser.topic ? targetUser.topic : ""
+                                }));
+                            } catch (e) {
+                                console.log("[PM:BG] Filter Error:", e);
+                            }
+                        });
 
                         /*UsersRepo.getAll().then((repu) => {
                         if (repu) {
