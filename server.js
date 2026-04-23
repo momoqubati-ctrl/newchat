@@ -19623,22 +19623,17 @@ io.on("connection", function (socket) {
                                 ? String(data.data._rawmsg || "")
                                 : incomingDisplayRoomMsg;
                             const idmsg = stringGen(10);
-                            const roomGameKey = getBrbGameKey("room", UserInfo[socket.id].idroom);
+                            const senderUser = UserInfo[socket.id];
+                            if (!senderUser) return;
+                            const roomGameKey = getBrbGameKey("room", senderUser.idroom);
                             const hasCachedCompetitionHint = !!CompetitionHints[roomGameKey];
                             const hasLocalCompetitionGame = !!(BrbGames[roomGameKey] || CapitalsGames[roomGameKey]);
                             const competitionHint = (hasCachedCompetitionHint || hasLocalCompetitionGame)
                                 ? peekCompetitionHint(roomGameKey)
-                                : await getCompetitionHint(roomGameKey);
-                            const shouldCheckCompetitions = !!(competitionHint && (competitionHint.activeBrb || competitionHint.activeCapitals));
-                            const competitionGames = shouldCheckCompetitions
-                                ? await Promise.all([
-                                    loadBrbGame(roomGameKey),
-                                    loadCapitalsGame(roomGameKey)
-                                ])
-                                : [null, null];
-                            const brbGame = competitionGames[0];
-                            const capitalsGame = competitionGames[1];
-                            const competitionRoundOpen = isCompetitionRoundOpen(brbGame, capitalsGame);
+                                : null; // Defer DB call
+                            const brbGame = null; // Defer load
+                            const capitalsGame = null; // Defer load
+                            const competitionRoundOpen = false; // Defer check
                             if (UserInfo[socket.id] && !competitionRoundOpen) {
                                 UserInfo[socket.id].tikmsg += 1;
                                 clearTimeout(istime);
@@ -19661,40 +19656,6 @@ io.on("connection", function (socket) {
                             const normalizedBrbMsg = normalizeBrbText(incomingRoomMsg);
                             var brbRoundWinner = null;
                             var capitalsRoundWinner = null;
-                            if (brbGame && brbGame.enabled && brbGame.roundOpen && normalizedBrbMsg === "برب") {
-                                brbGame.roundOpen = false;
-                                const playerKey = String(UserInfo[socket.id].lid || socket.id);
-                                if (!brbGame.scores[playerKey]) {
-                                    brbGame.scores[playerKey] = {
-                                        id: playerKey,
-                                        topic: UserInfo[socket.id].topic,
-                                        points: 0
-                                    };
-                                }
-                                brbGame.scores[playerKey].topic = UserInfo[socket.id].topic;
-                                brbGame.scores[playerKey].points += 1;
-                                brbRoundWinner = {
-                                    game: brbGame,
-                                    points: brbGame.scores[playerKey].points
-                                };
-                            }
-                            if (capitalsGame && capitalsGame.enabled && capitalsGame.roundOpen && capitalsGame.currentQuestion && isCapitalsAnswerCorrect(capitalsGame.currentQuestion, incomingRoomMsg)) {
-                                capitalsGame.roundOpen = false;
-                                const playerKey = String(UserInfo[socket.id].lid || socket.id);
-                                if (!capitalsGame.scores[playerKey]) {
-                                    capitalsGame.scores[playerKey] = {
-                                        id: playerKey,
-                                        topic: UserInfo[socket.id].topic,
-                                        points: 0
-                                    };
-                                }
-                                capitalsGame.scores[playerKey].topic = UserInfo[socket.id].topic;
-                                capitalsGame.scores[playerKey].points += 1;
-                                capitalsRoundWinner = {
-                                    game: capitalsGame,
-                                    points: capitalsGame.scores[playerKey].points
-                                };
-                            }
                             // io.to(UserInfo[socket.id].idroom).emit("tyoff", { id: socket.id });
 
                             /*UsersRepo.getAll().then((repu) => {
@@ -19776,100 +19737,85 @@ io.on("connection", function (socket) {
                             const mentionTargetIdreg = incomingRoomMsg.includes("@")
                                 ? String((incomingRoomMsg.split("@")[1] || "").split(" ")[0] || "").trim()
                                 : "";
-                            setImmediate(function () {
-                                FilterChat(incomingRoomMsg, buildFilterActorMeta(senderUser, {
-                                    source: "الغرفة: " + String(getname(senderRoomId) || senderRoomId || "غير معروفة")
-                                }));
-                                if (!mentionTargetIdreg) {
-                                    return;
-                                }
-                                let taggedOnlineIndex = getOnlineIndexByIdregCached(mentionTargetIdreg, false);
-                                if (taggedOnlineIndex === -1) {
-                                    taggedOnlineIndex = getOnlineIndexByIdregCached(mentionTargetIdreg, true);
-                                }
-                                if (taggedOnlineIndex == -1 || !online[taggedOnlineIndex]) {
-                                    return;
-                                }
-                                const taggedOnlineRow = online[taggedOnlineIndex];
-                                const taggedUser = UserInfo[taggedOnlineRow.id];
-                                if (!taggedUser) {
-                                    return;
-                                }
-                                if (taggedUser.idroom != senderRoomId || taggedOnlineRow.id == socket.id) {
-                                    return;
-                                }
-                                io.to(taggedOnlineRow.id).emit("msg", {
-                                    cmd: "not",
-                                    data: {
-                                        topic: senderBase.topic,
-                                        force: 1,
-                                        msg: "هذا المستخدم قام بلاشارة اليك",
-                                        user: socket.id,
-                                    }
-                                });
-                            });
-                            if (brbRoundWinner) {
-                                emitBrbRoomMessage(
-                                    brbRoundWinner.game.targetId,
-                                    "فاز " + UserInfo[socket.id].topic + " بهذه الجولة. النقاط: " +
-                                    brbRoundWinner.points + "/" + brbRoundWinner.game.targetPoints,
-                                    "pmsgc"
-                                );
-                                emitBrbTargetMessage(
-                                    brbRoundWinner.game.targetType,
-                                    brbRoundWinner.game.targetId,
-                                    "الترتيب الحالي: " + buildBrbScoreboardText(brbRoundWinner.game),
-                                    "hmsg"
-                                );
+                            setImmediate(async () => {
+                                try {
+                                    const roomGameKey = getBrbGameKey("room", senderRoomId);
+                                    // Fetch games in background
+                                    const competitionHint = await getCompetitionHint(roomGameKey);
+                                    const shouldCheckCompetitions = !!(competitionHint && (competitionHint.activeBrb || competitionHint.activeCapitals));
+                                    const competitionGames = shouldCheckCompetitions
+                                        ? await Promise.all([loadBrbGame(roomGameKey), loadCapitalsGame(roomGameKey)])
+                                        : [null, null];
+                                    const bgBrbGame = competitionGames[0];
+                                    const bgCapitalsGame = competitionGames[1];
+                                    
+                                    const normalizedBrbMsg = normalizeBrbText(incomingRoomMsg);
+                                    var brbRoundWinner = null;
+                                    var capitalsRoundWinner = null;
 
-                                if (brbRoundWinner.points >= brbRoundWinner.game.targetPoints) {
-                                    emitBrbWinnerMessage(brbRoundWinner.game.targetType, brbRoundWinner.game.targetId, UserInfo[socket.id], brbRoundWinner.game, true);
-                                    await stopBrbGame(
-                                        brbRoundWinner.game.key,
-                                        "انتهت اللعبة. الفائز هو " + UserInfo[socket.id].topic + " بعدد " + brbRoundWinner.game.targetPoints + " نقاط."
-                                    );
-                                } else {
-                                    await saveBrbGame(brbRoundWinner.game);
-                                    scheduleBrbRound(brbRoundWinner.game.key, 3000);
+                                    if (bgBrbGame && bgBrbGame.enabled && bgBrbGame.roundOpen && normalizedBrbMsg === "برب") {
+                                        bgBrbGame.roundOpen = false;
+                                        const playerKey = String(senderUser.lid || socket.id);
+                                        if (!bgBrbGame.scores[playerKey]) bgBrbGame.scores[playerKey] = { id: playerKey, topic: senderUser.topic, points: 0 };
+                                        bgBrbGame.scores[playerKey].topic = senderUser.topic;
+                                        bgBrbGame.scores[playerKey].points += 1;
+                                        brbRoundWinner = { game: bgBrbGame, points: bgBrbGame.scores[playerKey].points };
+                                    }
+
+                                    if (bgCapitalsGame && bgCapitalsGame.enabled && bgCapitalsGame.roundOpen && bgCapitalsGame.currentQuestion && isCapitalsAnswerCorrect(bgCapitalsGame.currentQuestion, incomingRoomMsg)) {
+                                        bgCapitalsGame.roundOpen = false;
+                                        const playerKey = String(senderUser.lid || socket.id);
+                                        if (!bgCapitalsGame.scores[playerKey]) bgCapitalsGame.scores[playerKey] = { id: playerKey, topic: senderUser.topic, points: 0 };
+                                        bgCapitalsGame.scores[playerKey].topic = senderUser.topic;
+                                        bgCapitalsGame.scores[playerKey].points += 1;
+                                        capitalsRoundWinner = { game: bgCapitalsGame, points: bgCapitalsGame.scores[playerKey].points };
+                                    }
+
+                                    // Filter & Mentions
+                                    FilterChat(incomingRoomMsg, buildFilterActorMeta(senderUser, {
+                                        source: "الغرفة: " + String(getname(senderRoomId) || senderRoomId || "غير معروفة")
+                                    }));
+
+                                    const mentionTargetIdreg = incomingRoomMsg.includes("@") ? String((incomingRoomMsg.split("@")[1] || "").split(" ")[0] || "").trim() : "";
+                                    if (mentionTargetIdreg) {
+                                        let taggedOnlineIndex = getOnlineIndexByIdregCached(mentionTargetIdreg, false);
+                                        if (taggedOnlineIndex === -1) taggedOnlineIndex = getOnlineIndexByIdregCached(mentionTargetIdreg, true);
+                                        if (taggedOnlineIndex != -1 && online[taggedOnlineIndex]) {
+                                            const taggedOnlineRow = online[taggedOnlineIndex];
+                                            const taggedUser = UserInfo[taggedOnlineRow.id];
+                                            if (taggedUser && taggedUser.idroom == senderRoomId && taggedOnlineRow.id != socket.id) {
+                                                io.to(taggedOnlineRow.id).emit("msg", { cmd: "not", data: { topic: senderBase.topic, force: 1, msg: "هذا المستخدم قام بلاشارة اليك", user: socket.id } });
+                                            }
+                                        }
+                                    }
+
+                                    // Emit Winners
+                                    if (brbRoundWinner) {
+                                        emitBrbRoomMessage(brbRoundWinner.game.targetId, "فاز " + senderUser.topic + " بهذه الجولة. النقاط: " + brbRoundWinner.points + "/" + brbRoundWinner.game.targetPoints, "pmsgc");
+                                        emitBrbTargetMessage(brbRoundWinner.game.targetType, brbRoundWinner.game.targetId, "الترتيب الحالي: " + buildBrbScoreboardText(brbRoundWinner.game), "hmsg");
+                                        if (brbRoundWinner.points >= brbRoundWinner.game.targetPoints) {
+                                            emitBrbWinnerMessage(brbRoundWinner.game.targetType, brbRoundWinner.game.targetId, senderUser, brbRoundWinner.game, true);
+                                            await stopBrbGame(brbRoundWinner.game.key, "انتهت اللعبة. الفائز هو " + senderUser.topic + " بعدد " + brbRoundWinner.game.targetPoints + " نقاط.");
+                                        } else {
+                                            await saveBrbGame(brbRoundWinner.game);
+                                            scheduleBrbRound(brbRoundWinner.game.key, 3000);
+                                        }
+                                    }
+                                    if (capitalsRoundWinner) {
+                                        emitCapitalsWinnerMessage(capitalsRoundWinner.game.targetType, capitalsRoundWinner.game.targetId, senderUser, capitalsRoundWinner.game, false);
+                                        emitCapitalsTargetMessage(capitalsRoundWinner.game.targetType, capitalsRoundWinner.game.targetId, "إجابة صحيحة من " + senderUser.topic + ". العاصمة هي " + capitalsRoundWinner.game.currentQuestion.capital + ". النقاط: " + capitalsRoundWinner.points + "/" + capitalsRoundWinner.game.targetPoints, "pmsgc");
+                                        if (capitalsRoundWinner.points >= capitalsRoundWinner.game.targetPoints) {
+                                            emitCapitalsWinnerMessage(capitalsRoundWinner.game.targetType, capitalsRoundWinner.game.targetId, senderUser, capitalsRoundWinner.game, true);
+                                            await stopCapitalsGame(capitalsRoundWinner.game.key, "انتهت اللعبة. الفائز هو " + senderUser.topic + " بعدد " + capitalsRoundWinner.game.targetPoints + " نقاط.");
+                                        } else {
+                                            await saveCapitalsGame(capitalsRoundWinner.game);
+                                            scheduleCapitalsRound(capitalsRoundWinner.game.key, 3000);
+                                        }
+                                    }
+                                } catch (e) {
+                                    console.log("[RoomMsg:BG] Error:", e);
                                 }
-                            }
-                            if (capitalsRoundWinner) {
-                                emitCapitalsWinnerMessage(
-                                    capitalsRoundWinner.game.targetType,
-                                    capitalsRoundWinner.game.targetId,
-                                    UserInfo[socket.id],
-                                    capitalsRoundWinner.game,
-                                    false
-                                );
-                                emitCapitalsTargetMessage(
-                                    capitalsRoundWinner.game.targetType,
-                                    capitalsRoundWinner.game.targetId,
-                                    "إجابة صحيحة من " + UserInfo[socket.id].topic + ". العاصمة هي " + capitalsRoundWinner.game.currentQuestion.capital + ". النقاط: " + capitalsRoundWinner.points + "/" + capitalsRoundWinner.game.targetPoints,
-                                    "pmsgc"
-                                );
-                                emitCapitalsTargetMessage(
-                                    capitalsRoundWinner.game.targetType,
-                                    capitalsRoundWinner.game.targetId,
-                                    buildCapitalsScoreboardText(capitalsRoundWinner.game),
-                                    "hmsg"
-                                );
-                                if (capitalsRoundWinner.points >= capitalsRoundWinner.game.targetPoints) {
-                                    emitCapitalsWinnerMessage(
-                                        capitalsRoundWinner.game.targetType,
-                                        capitalsRoundWinner.game.targetId,
-                                        UserInfo[socket.id],
-                                        capitalsRoundWinner.game,
-                                        true
-                                    );
-                                    await stopCapitalsGame(
-                                        capitalsRoundWinner.game.key,
-                                        "انتهت اللعبة. الفائز هو " + UserInfo[socket.id].topic + " بعدد " + capitalsRoundWinner.game.targetPoints + " نقاط."
-                                    );
-                                } else {
-                                    await saveCapitalsGame(capitalsRoundWinner.game);
-                                    scheduleCapitalsRound(capitalsRoundWinner.game.key, 3000);
-                                }
-                            }
+                            });
                         };
                     };
                 };
