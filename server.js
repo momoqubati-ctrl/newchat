@@ -19677,7 +19677,6 @@ io.on("connection", function (socket) {
                             };
                             };
                             });*/
-                            const senderUser = UserInfo[socket.id];
                             const senderRoomId = senderUser.idroom;
                             const senderBase = buildSenderMessageBase(senderUser, senderUser.id);
                             const roomRawMsg = incomingRoomMsg.slice(0, msgRoomLimit);
