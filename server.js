@@ -8,6 +8,7 @@ const cp = require("child_process");
 const crypto = require("crypto");
 const { monitorEventLoopDelay } = require("perf_hooks");
 const app = express();
+app.use(compression());
 app.set("trust proxy", true);
 const options = {
     key: fs.readFileSync("key.pem"),
@@ -4925,15 +4926,30 @@ let SiteRuntimeState = {
 var ShowPowers = normalizeShowPowers(Array.isArray(isPowers) ? isPowers : []);
 var online = [];
 var onlineMap = new Map();
+var onlineLidMap = new Map();
+var onlineUidMap = new Map();
 
 function syncOnlineMap() {
     onlineMap.clear();
+    onlineLidMap.clear();
+    onlineUidMap.clear();
     for (var i = 0; i < online.length; i++) {
-        var u = online[i];
-        if (u && u.id) {
-            onlineMap.set(String(u.id), u);
-        }
+        setUserInMaps(online[i]);
     }
+}
+
+function setUserInMaps(u) {
+    if (!u) return;
+    if (u.id) onlineMap.set(String(u.id), u);
+    if (u.lid) onlineLidMap.set(String(u.lid), u);
+    if (u.uid) onlineUidMap.set(String(u.uid), u);
+}
+
+function removeUserFromMaps(u) {
+    if (!u) return;
+    if (u.id) onlineMap.delete(String(u.id));
+    if (u.lid) onlineLidMap.delete(String(u.lid));
+    if (u.uid) onlineUidMap.delete(String(u.uid));
 }
 var SystemOpen;
 var BrowserOpen;
@@ -5515,7 +5531,7 @@ function removeOnlineEntryImmediately(socketId) {
         emitUserRoomUpdate(safeId, null);
     }
     online.splice(idx, 1);
-    if (typeof onlineMap !== 'undefined') onlineMap.delete(String(safeId));
+    removeUserFromMaps(existing);
     delete UserInfo[safeId];
     markPresenceDirty();
     queueRoomCountsBroadcast();
@@ -11336,26 +11352,26 @@ app.use(
     express.static(path.join(__dirname, "public"), {
         etag: true,
         lastModified: true,
-        maxAge: "1h",
+        maxAge: "30d",
         setHeaders: setPublicStaticHeaders
     })
 );
 app.use("/carrom-game", express.static(path.join(__dirname, "carrom-board-html5"), {
     etag: true,
     lastModified: true,
-    maxAge: "1h",
+    maxAge: "30d",
     setHeaders: setPublicStaticHeaders
 }));
 app.use("/zuck", express.static(path.join(__dirname, "public", "zuck.js"), {
     etag: true,
     lastModified: true,
-    maxAge: "1h",
+    maxAge: "30d",
     setHeaders: setPublicStaticHeaders
 }));
 app.use("/js/zuck", express.static(path.join(__dirname, "public", "js", "zuck.js"), {
     etag: true,
     lastModified: true,
-    maxAge: "1h",
+    maxAge: "30d",
     setHeaders: setPublicStaticHeaders
 }));
 app.get("/fonts/fontawesome-webfont.woff2", function (req, res) {
@@ -13182,8 +13198,9 @@ async function UserDisconnect(data) {
                     tracePresence("UserDisconnect:remove", userData, { state: data.state });
                     const _idx = getOnlineIndexBySocketId(data.id);
                     if (_idx !== -1) {
+                        const u = online[_idx];
                         online.splice(_idx, 1);
-                        onlineMap.delete(String(data.id));
+                        removeUserFromMaps(u);
                     }
                     io.emit("msg", { cmd: "u-", data: data.id });
                     markPresenceDirty();
@@ -16095,7 +16112,7 @@ app.use(
     express.static("uploads", {
         etag: true,
         lastModified: true,
-        maxAge: "10m",
+        maxAge: "7d",
         setHeaders: setUploadStaticHeaders
     })
 );
@@ -16396,7 +16413,7 @@ function EnterBoot(data) {
                 meta_ts: botMetaTs
             };
             online.push(botOnlineRow);
-            if (botOnlineRow && botOnlineRow.id) onlineMap.set(String(botOnlineRow.id), botOnlineRow);
+            if (botOnlineRow) setUserInMaps(botOnlineRow);
 
             io.emit("msg", {
                 cmd: "u+",
@@ -16572,36 +16589,41 @@ io.on("connection", function (socket) {
                 if (sagin) {
                     tracePresence("rc:found-user", sagin, { socketId: socket.id });
                     deleteDistributedPinnedPresence(sagin.id).catch(() => {});
-                    let islog = online.findIndex((v) => v.lid == sagin.lid)
-                    if (islog != -1) {
-                        const previousSocketId = online[islog].id;
-                        const previousUser = UserInfo[previousSocketId] || online[islog];
-                        if (previousUser && (previousUser.offline === true || (parseInt(online[islog].stat, 10) || 0) === 3)) {
+                    let existingUser = onlineLidMap.get(String(sagin.lid));
+                    if (existingUser) {
+                        const previousSocketId = existingUser.id;
+                        const previousUser = UserInfo[previousSocketId] || existingUser;
+                        if (previousUser && (previousUser.offline === true || (parseInt(existingUser.stat, 10) || 0) === 3)) {
                             removeOnlineEntryImmediately(previousSocketId);
-                            islog = online.findIndex((v) => v.lid == sagin.lid);
+                            existingUser = onlineLidMap.get(String(sagin.lid));
                         }
                     }
-                    if (islog != -1) {
-                        if (UserInfo[online[islog].id]) {
-                            UserInfo[online[islog].id].id = socket.id;
+                    if (existingUser) {
+                        const oldSocketId = existingUser.id;
+                        if (UserInfo[oldSocketId]) {
+                            UserInfo[oldSocketId].id = socket.id;
                         };
-                        UserInfo[socket.id] = UserInfo[online[islog].id];
-                        io.emit("msg", { cmd: "u-", data: online[islog].id });
-                        emitUserRoomUpdate(online[islog].id, null);
+                        UserInfo[socket.id] = UserInfo[oldSocketId];
+                        io.emit("msg", { cmd: "u-", data: oldSocketId });
+                        emitUserRoomUpdate(oldSocketId, null);
                         queueRoomCountsBroadcast();
-                        delete UserInfo[online[islog].id];
-                        online[islog].id = socket.id;
+                        delete UserInfo[oldSocketId];
+
+                        removeUserFromMaps(existingUser);
+                        existingUser.id = socket.id;
+                        setUserInMaps(existingUser);
+
                         setTimeout(async function () {
-                            setSocketPresenceMeta(socket, online[islog]);
-                            await setSocketUserSessionMeta(socket, UserInfo[socket.id] || online[islog]);
+                            setSocketPresenceMeta(socket, existingUser);
+                            await setSocketUserSessionMeta(socket, UserInfo[socket.id] || existingUser);
                             markPresenceDirty();
-                            io.emit("msg", { cmd: "u+", data: buildOnlineUserSnapshot(online[islog]) || online[islog] });
+                            io.emit("msg", { cmd: "u+", data: buildOnlineUserSnapshot(existingUser) || existingUser });
                             await emitAuthoritativePresenceToSocket(socket);
                             scheduleAuthoritativePresenceBootstrap(socket);
                             setTimeout(function () {
-                                // socket.join(online[islog].roomid);
-                                if (online[islog]) {
-                                    emitUserRoomUpdate(socket.id, online[islog].roomid);
+                                // socket.join(existingUser.roomid);
+                                if (existingUser) {
+                                    emitUserRoomUpdate(socket.id, existingUser.roomid);
                                     queueRoomCountsBroadcast();
                                 };
                             }, 500);
@@ -17437,7 +17459,7 @@ io.on("connection", function (socket) {
                         topic: data.topic.split("<").join("&#x3C;"),
                         ucol: data.ucol,
                     });
-                    if (typeof onlineMap !== 'undefined') onlineMap.set(String(socket.id), online[online.length - 1]);
+                    setUserInMaps(online[online.length - 1]);
                     io.emit("msg", {
                         cmd: "u+",
                         data: {
@@ -17517,7 +17539,7 @@ io.on("connection", function (socket) {
                         topic: data.topic.split("<").join("&#x3C;"),
                         ucol: data.ucol,
                     });
-                    if (typeof onlineMap !== 'undefined') onlineMap.set(String(socket.id), online[online.length - 1]);
+                    setUserInMaps(online[online.length - 1]);
 
                     io.emit("msg", {
                         cmd: "u+",
@@ -17606,7 +17628,7 @@ io.on("connection", function (socket) {
                     delete refreshedOnlineRow.s;
                 }
                 online[index0] = refreshedOnlineRow;
-                if (typeof onlineMap !== 'undefined') onlineMap.set(String(socket.id), refreshedOnlineRow);
+                setUserInMaps(refreshedOnlineRow);
                 io.emit("msg", { cmd: "u^", data: buildOnlineUserSnapshot(refreshedOnlineRow) || refreshedOnlineRow });
                 broadcastUserUpdateAllMembers(refreshedOnlineRow);
                 markPresenceDirty();
@@ -24620,8 +24642,7 @@ io.on("connection", function (socket) {
                                             idreg: "#" + sagin.idreg
                                         }, socket.id);
                                         duplicateSessionIds.forEach(function (previousSocketId) {
-                                            const previousOnlineIndex = online.findIndex((v) => String(v && v.id || "") === previousSocketId);
-                                            const previousUser = UserInfo[previousSocketId] || (previousOnlineIndex !== -1 ? online[previousOnlineIndex] : null);
+                                            const previousUser = onlineMap.get(String(previousSocketId)) || UserInfo[previousSocketId];
                                             tracePresence("sagin:existing-session", previousUser || {
                                                 id: previousSocketId,
                                                 lid: sagin.lid,
