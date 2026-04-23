@@ -19940,203 +19940,137 @@ io.on("connection", function (socket) {
                         return;
                     }
                     if (ektisara(data.data.msg) || data.data.link) {
-                        const wallBrbGame = await loadBrbGame(getBrbGameKey("wall", "wall"));
-                        const wallCapitalsGame = await loadCapitalsGame(getBrbGameKey("wall", "wall"));
-                        const normalizedWallBrbMsg = normalizeBrbText(data.data.msg || "");
-                        var wallBrbRoundWinner = null;
-                        var wallCapitalsRoundWinner = null;
-                        if (wallBrbGame && wallBrbGame.enabled && wallBrbGame.roundOpen && normalizedWallBrbMsg === "برب") {
-                            wallBrbGame.roundOpen = false;
-                            const playerKey = String(UserInfo[socket.id].lid || socket.id);
-                            if (!wallBrbGame.scores[playerKey]) {
-                                wallBrbGame.scores[playerKey] = {
-                                    id: playerKey,
-                                    topic: UserInfo[socket.id].topic,
-                                    points: 0
-                                };
-                            }
-                            wallBrbGame.scores[playerKey].topic = UserInfo[socket.id].topic;
-                            wallBrbGame.scores[playerKey].points += 1;
-                            wallBrbRoundWinner = {
-                                game: wallBrbGame,
-                                points: wallBrbGame.scores[playerKey].points
-                            };
-                            await saveBrbGame(wallBrbGame);
-                        }
-                        if (wallCapitalsGame && wallCapitalsGame.enabled && wallCapitalsGame.roundOpen && wallCapitalsGame.currentQuestion && isCapitalsAnswerCorrect(wallCapitalsGame.currentQuestion, data.data.msg || "")) {
-                            wallCapitalsGame.roundOpen = false;
-                            const playerKey = String(UserInfo[socket.id].lid || socket.id);
-                            if (!wallCapitalsGame.scores[playerKey]) {
-                                wallCapitalsGame.scores[playerKey] = {
-                                    id: playerKey,
-                                    topic: UserInfo[socket.id].topic,
-                                    points: 0
-                                };
-                            }
-                            wallCapitalsGame.scores[playerKey].topic = UserInfo[socket.id].topic;
-                            wallCapitalsGame.scores[playerKey].points += 1;
-                            wallCapitalsRoundWinner = {
-                                game: wallCapitalsGame,
-                                points: wallCapitalsGame.scores[playerKey].points
-                            };
-                            await saveCapitalsGame(wallCapitalsGame);
-                        }
-                        const wallCompetitionRoundOpen = isCompetitionRoundOpen(wallBrbGame, wallCapitalsGame);
-                        if (UserInfo[socket.id] && !wallCompetitionRoundOpen) {
-                            UserInfo[socket.id].tikmsg += 1;
+                        const wallUser = UserInfo[socket.id];
+                        if (!wallUser) return;
+                        const wallGameKey = getBrbGameKey("wall", "wall");
+                        const wallCompetitionRoundOpen = !!(BrbGames[wallGameKey] && BrbGames[wallGameKey].roundOpen) || !!(CapitalsGames[wallGameKey] && CapitalsGames[wallGameKey].roundOpen);
+
+                        if (!wallCompetitionRoundOpen) {
+                            wallUser.tikmsg += 1;
                             clearTimeout(istime);
-                            if (UserInfo[socket.id].tikmsg >= MaxRep) {
-                                if (UserInfo[socket.id].isload == false) {
-                                    UserInfo[socket.id].isload = true;
+                            if (wallUser.tikmsg >= MaxRep) {
+                                if (wallUser.isload == false) {
+                                    wallUser.isload = true;
                                     GoToBand();
                                     socket.emit("msg", { cmd: "ev", data: 'window.onbeforeunload = null; location.href="/";' });
-                                    // socket.emit("msg", { cmd: "kicked", data: {} });
                                 }
                                 return;
                             }
                             istime = setTimeout(function () {
-                                if (UserInfo[socket.id]) {
-                                    UserInfo[socket.id].tikmsg = 0;
-                                }
+                                if (UserInfo[socket.id]) UserInfo[socket.id].tikmsg = 0;
                             }, 500);
-                        } else if (UserInfo[socket.id]) {
-                            UserInfo[socket.id].tikmsg = 0;
+                        } else {
+                            wallUser.tikmsg = 0;
                         }
-                        try {
-                            if (data.data.link) {
-                                if (data.data.link.includes("undefined")) {
-                                    socket.emit("msg", {
-                                        cmd: "not",
-                                        data: {
-                                            topic: "",
-                                            force: 1,
-                                            msg: "خطاء في التحميل",
-                                            user: "",
-                                        },
-                                    });
-                                    return;
-                                }
-                            }
-                        } catch (error) {
-                           console.log(error) ;
+
+                        if (data.data.link && data.data.link.includes("undefined")) {
+                            socket.emit("msg", { cmd: "not", data: { topic: "", force: 1, msg: "خطاء في التحميل", user: "" } });
+                            return;
                         }
                        
-                        const senderBase = buildSenderMessageBase(UserInfo[socket.id], socket.id);
+                        const senderBase = buildSenderMessageBase(wallUser, socket.id);
                         const wallMsg = buildWallTextMessage(data.data.msg, data.data.link, bcMsgLimit);
                         const isidbar = stringGen(10);
-                        if (BarFix) {
-                            try {
-                                if (wallCooldownMinutes > 0 && WaitBarSend[socket.id]) {
-                                    WaitBarSend[socket.id].bar = true;
-                                }
-                                saves_bar({
-                                    bg: senderBase.bg,
-                                    bid: isidbar,
-                                    lid: UserInfo[socket.id].lid,
-                                    uid: socket.id,
-                                    mcol: senderBase.mcol,
-                                    pic: senderBase.pic,
-                                    msg: wallMsg,
-                                    topic: senderBase.topic,
-                                    ucol: senderBase.ucol,
-                                });
-                            } catch (error) {
-                               console.log(error) ;
-                            }      
-                        }
-                        FilterChat(data.data.msg, buildFilterActorMeta(UserInfo[socket.id], {
-                            source: "الحائط"
-                        }));
-                        try {
-                            const wallPayload = {
-                                numb: 1,
-                                _cid: data.data._cid || "",
-                                _cts: data.data._cts || 0,
-                                _sts: Date.now(),
-                                t: Date.now(),
-                                like2_count: 0,
-                                bcc: JSON.stringify([]),
-                                likes: JSON.stringify([]),
-                                bg: senderBase.bg,
-                                bid: isidbar,
-                                lid: UserInfo[socket.id].lid,
-                                uid: socket.id,
-                                mcol: senderBase.mcol,
-                                msg: wallMsg,
-                                pic: senderBase.pic,
-                                topic: senderBase.topic,
-                                ucol: senderBase.ucol
-                            };
-                            emitSocketMessage(io, "bc", wallPayload);
-                            queueRecentChatMessageCache("wall", "wall", wallPayload);
-    
-                        } catch (error) {
-                           console.log(error) ;
-                        }
-                        if (wallBrbRoundWinner) {
-                            emitBrbTargetMessage(
-                                "wall",
-                                "wall",
-                                "فاز " + UserInfo[socket.id].topic + " بهذه الجولة. النقاط: " + wallBrbRoundWinner.points + "/" + wallBrbRoundWinner.game.targetPoints,
-                                "pmsgc"
-                            );
-                            emitBrbTargetMessage(
-                                "wall",
-                                "wall",
-                                "الترتيب الحالي: " + buildBrbScoreboardText(wallBrbRoundWinner.game),
-                                "hmsg"
-                            );
-                            if (wallBrbRoundWinner.points >= wallBrbRoundWinner.game.targetPoints) {
-                                emitBrbWinnerMessage("wall", "wall", UserInfo[socket.id], wallBrbRoundWinner.game, true);
-                                await stopBrbGame(
-                                    wallBrbRoundWinner.game.key,
-                                    "انتهت اللعبة. الفائز هو " + UserInfo[socket.id].topic + " بعدد " + wallBrbRoundWinner.game.targetPoints + " نقاط."
-                                );
-                            } else {
-                                await saveBrbGame(wallBrbRoundWinner.game);
-                                scheduleBrbRound(wallBrbRoundWinner.game.key, 3000);
-                            }
-                        }
-                        if (wallCapitalsRoundWinner) {
-                            emitCapitalsWinnerMessage(
-                                "wall",
-                                "wall",
-                                UserInfo[socket.id],
-                                wallCapitalsRoundWinner.game,
-                                false
-                            );
-                            emitCapitalsTargetMessage(
-                                "wall",
-                                "wall",
-                                "إجابة صحيحة من " + UserInfo[socket.id].topic + ". العاصمة هي " + wallCapitalsRoundWinner.game.currentQuestion.capital + ". النقاط: " + wallCapitalsRoundWinner.points + "/" + wallCapitalsRoundWinner.game.targetPoints,
-                                "pmsgc"
-                            );
-                            emitCapitalsTargetMessage(
-                                "wall",
-                                "wall",
-                                buildCapitalsScoreboardText(wallCapitalsRoundWinner.game),
-                                "hmsg"
-                            );
-                            if (wallCapitalsRoundWinner.points >= wallCapitalsRoundWinner.game.targetPoints) {
-                                emitCapitalsWinnerMessage(
-                                    "wall",
-                                    "wall",
-                                    UserInfo[socket.id],
-                                    wallCapitalsRoundWinner.game,
-                                    true
-                                );
-                                await stopCapitalsGame(
-                                    wallCapitalsRoundWinner.game.key,
-                                    "انتهت اللعبة. الفائز هو " + UserInfo[socket.id].topic + " بعدد " + wallCapitalsRoundWinner.game.targetPoints + " نقاط."
-                                );
-                            } else {
-                                await saveCapitalsGame(wallCapitalsRoundWinner.game);
-                                scheduleCapitalsRound(wallCapitalsRoundWinner.game.key, 3000);
-                            }
-                        }
-                       
+                        const wallPayload = {
+                            numb: 1,
+                            _cid: data.data._cid || "",
+                            _cts: data.data._cts || 0,
+                            _sts: Date.now(),
+                            t: Date.now(),
+                            like2_count: 0,
+                            bcc: JSON.stringify([]),
+                            likes: JSON.stringify([]),
+                            bg: senderBase.bg,
+                            bid: isidbar,
+                            lid: wallUser.lid,
+                            uid: socket.id,
+                            mcol: senderBase.mcol,
+                            msg: wallMsg,
+                            pic: senderBase.pic,
+                            topic: senderBase.topic,
+                            ucol: senderBase.ucol
+                        };
 
-                        bumpSenderEvaluation(socket.id, 1);
+                        // 1. BROADCAST IMMEDIATELY
+                        emitSocketMessage(io, "bc", wallPayload);
+                        queueRecentChatMessageCache("wall", "wall", wallPayload);
+
+                        // 2. BACKGROUND PROCESSING
+                        setImmediate(async () => {
+                            try {
+                                if (BarFix) {
+                                    if (wallCooldownMinutes > 0 && WaitBarSend[socket.id]) {
+                                        WaitBarSend[socket.id].bar = true;
+                                    }
+                                    saves_bar({
+                                        bg: senderBase.bg,
+                                        bid: isidbar,
+                                        lid: wallUser.lid,
+                                        uid: socket.id,
+                                        mcol: senderBase.mcol,
+                                        pic: senderBase.pic,
+                                        msg: wallMsg,
+                                        topic: senderBase.topic,
+                                        ucol: senderBase.ucol,
+                                    });
+                                }
+
+                                FilterChat(data.data.msg, buildFilterActorMeta(wallUser, { source: "الحائط" }));
+
+                                const bgBrbGame = await loadBrbGame(wallGameKey);
+                                const bgCapitalsGame = await loadCapitalsGame(wallGameKey);
+                                const normalizedMsg = normalizeBrbText(data.data.msg || "");
+                                var brbWinner = null;
+                                var capWinner = null;
+
+                                if (bgBrbGame && bgBrbGame.enabled && bgBrbGame.roundOpen && normalizedMsg === "برب") {
+                                    bgBrbGame.roundOpen = false;
+                                    const playerKey = String(wallUser.lid || socket.id);
+                                    if (!bgBrbGame.scores[playerKey]) bgBrbGame.scores[playerKey] = { id: playerKey, topic: wallUser.topic, points: 0 };
+                                    bgBrbGame.scores[playerKey].topic = wallUser.topic;
+                                    bgBrbGame.scores[playerKey].points += 1;
+                                    brbWinner = { game: bgBrbGame, points: bgBrbGame.scores[playerKey].points };
+                                    await saveBrbGame(bgBrbGame);
+                                }
+
+                                if (bgCapitalsGame && bgCapitalsGame.enabled && bgCapitalsGame.roundOpen && bgCapitalsGame.currentQuestion && isCapitalsAnswerCorrect(bgCapitalsGame.currentQuestion, data.data.msg || "")) {
+                                    bgCapitalsGame.roundOpen = false;
+                                    const playerKey = String(wallUser.lid || socket.id);
+                                    if (!bgCapitalsGame.scores[playerKey]) bgCapitalsGame.scores[playerKey] = { id: playerKey, topic: wallUser.topic, points: 0 };
+                                    bgCapitalsGame.scores[playerKey].topic = wallUser.topic;
+                                    bgCapitalsGame.scores[playerKey].points += 1;
+                                    capWinner = { game: bgCapitalsGame, points: bgCapitalsGame.scores[playerKey].points };
+                                    await saveCapitalsGame(bgCapitalsGame);
+                                }
+
+                                if (brbWinner) {
+                                    emitBrbTargetMessage("wall", "wall", "فاز " + wallUser.topic + " بهذه الجولة. النقاط: " + brbWinner.points + "/" + brbWinner.game.targetPoints, "pmsgc");
+                                    emitBrbTargetMessage("wall", "wall", "الترتيب الحالي: " + buildBrbScoreboardText(brbWinner.game), "hmsg");
+                                    if (brbWinner.points >= brbWinner.game.targetPoints) {
+                                        emitBrbWinnerMessage("wall", "wall", wallUser, brbWinner.game, true);
+                                        await stopBrbGame(brbWinner.game.key, "انتهت اللعبة. الفائز هو " + wallUser.topic + " بعدد " + brbWinner.game.targetPoints + " نقاط.");
+                                    } else {
+                                        scheduleBrbRound(brbWinner.game.key, 3000);
+                                    }
+                                }
+
+                                if (capWinner) {
+                                    emitCapitalsWinnerMessage("wall", "wall", wallUser, capWinner.game, false);
+                                    emitCapitalsTargetMessage("wall", "wall", "إجابة صحيحة من " + wallUser.topic + ". العاصمة هي " + capWinner.game.currentQuestion.capital + ". النقاط: " + capWinner.points + "/" + capWinner.game.targetPoints, "pmsgc");
+                                    emitCapitalsTargetMessage("wall", "wall", buildCapitalsScoreboardText(capWinner.game), "hmsg");
+                                    if (capWinner.points >= capWinner.game.targetPoints) {
+                                        emitCapitalsWinnerMessage("wall", "wall", wallUser, capWinner.game, true);
+                                        await stopCapitalsGame(capWinner.game.key, "انتهت اللعبة. الفائز هو " + wallUser.topic + " بعدد " + capWinner.game.targetPoints + " نقاط.");
+                                    } else {
+                                        scheduleCapitalsRound(capWinner.game.key, 3000);
+                                    }
+                                }
+
+                                bumpSenderEvaluation(socket.id, 1);
+                            } catch (e) {
+                                console.log("[WallMsg:BG] Error:", e);
+                            }
+                        });
                     };
                 };
             };
