@@ -489,7 +489,7 @@ function getOnlineIndexBySocketId(socketId) {
         const idx = online.indexOf(user);
         if (idx !== -1) return idx;
     }
-    return getOnlineIndexBySocketId(socketId);
+    return online.findIndex((x) => x && x.id == socketId);
 }
 
 function buildSenderMessageBase(user, socketId) {
