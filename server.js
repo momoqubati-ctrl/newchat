@@ -4928,11 +4928,30 @@ var online = [];
 var onlineMap = new Map();
 var onlineLidMap = new Map();
 var onlineUidMap = new Map();
+var onlineRoomCounts = new Map();
+
+function incrementRoomCount(roomId) {
+    if (roomId === null || roomId === undefined || roomId === "") return;
+    const rid = String(roomId);
+    onlineRoomCounts.set(rid, (onlineRoomCounts.get(rid) || 0) + 1);
+}
+
+function decrementRoomCount(roomId) {
+    if (roomId === null || roomId === undefined || roomId === "") return;
+    const rid = String(roomId);
+    const count = onlineRoomCounts.get(rid) || 0;
+    if (count <= 1) {
+        onlineRoomCounts.delete(rid);
+    } else {
+        onlineRoomCounts.set(rid, count - 1);
+    }
+}
 
 function syncOnlineMap() {
     onlineMap.clear();
     onlineLidMap.clear();
     onlineUidMap.clear();
+    onlineRoomCounts.clear();
     for (var i = 0; i < online.length; i++) {
         setUserInMaps(online[i]);
     }
@@ -4943,6 +4962,7 @@ function setUserInMaps(u) {
     if (u.id) onlineMap.set(String(u.id), u);
     if (u.lid) onlineLidMap.set(String(u.lid), u);
     if (u.uid) onlineUidMap.set(String(u.uid), u);
+    if (u.roomid) incrementRoomCount(u.roomid);
 }
 
 function removeUserFromMaps(u) {
@@ -4950,6 +4970,7 @@ function removeUserFromMaps(u) {
     if (u.id) onlineMap.delete(String(u.id));
     if (u.lid) onlineLidMap.delete(String(u.lid));
     if (u.uid) onlineUidMap.delete(String(u.uid));
+    if (u.roomid) decrementRoomCount(u.roomid);
 }
 var SystemOpen;
 var BrowserOpen;
@@ -6120,7 +6141,18 @@ function buildOnlineUserSnapshot(userRow) {
     if (!userRow || !userRow.id) {
         return null;
     }
-    const payload = Object.assign({}, userRow);
+    const fields = [
+        "id", "topic", "pic", "roomid", "stat", "rank", "mcol", 
+        "islogin", "country", "lid", "uid", "v", "s", "mood", 
+        "evaluation", "rep", "bg", "class", "sex", "age", "gift"
+    ];
+    const payload = {};
+    for (var i = 0; i < fields.length; i++) {
+        var key = fields[i];
+        if (userRow[key] !== undefined) {
+            payload[key] = userRow[key];
+        }
+    }
     const liveRoomId = userRow.roomid;
     payload.roomid = (liveRoomId === undefined || liveRoomId === null || liveRoomId === "")
         ? null
@@ -6562,6 +6594,12 @@ if (SHARED_STATE_ENABLED && DISTRIBUTED_PRESENCE_HEARTBEAT_MS > 0) {
 
 function emitUserRoomUpdate(userId, roomId) {
     io.emit("msg", { cmd: "ur", data: [userId, roomId, Date.now()] });
+    const userRow = onlineMap.get(String(userId));
+    if (userRow) {
+        if (userRow.roomid) decrementRoomCount(userRow.roomid);
+        userRow.roomid = roomId;
+        if (userRow.roomid) incrementRoomCount(userRow.roomid);
+    }
     if (UserInfo[userId]) {
         UserInfo[userId].idroom = roomId;
         UserInfo[userId].roomid = roomId;
@@ -16696,9 +16734,9 @@ io.on("connection", function (socket) {
     try {
         function MyRoom(data) {
             const ismax = roomslists.findIndex((x) => x.id == RoomEnter);
-            var maxroom = online.filter((a) => a.roomid == RoomEnter);
-            if (maxroom && ismax != -1) {
-                if (maxroom.length == roomslists[ismax].max || isBandRoom({ user: data, room: RoomEnter })) {
+            const maxroomCount = onlineRoomCounts.get(String(RoomEnter)) || 0;
+            if (ismax != -1) {
+                if (maxroomCount == roomslists[ismax].max || isBandRoom({ user: data, room: RoomEnter })) {
                     return null;
                 } else {
                     return RoomEnter;
@@ -20405,10 +20443,10 @@ io.on("connection", function (socket) {
                         UserInfo[socket.id].tikroom = 0;
                     }
                 }, 500);
-                const iszeros = online.filter((a) => a.roomid == UserInfo[socket.id].idroom);
+                const iszerosCount = onlineRoomCounts.get(String(UserInfo[socket.id].idroom)) || 0;
                 const iszero = roomslists.findIndex((x) => x.id == UserInfo[socket.id].idroom);
                 if (iszero != -1) {
-                    if ((roomslists[iszero].deleted == null || roomslists[iszero].deleted == false) && iszeros.length == 1) {
+                    if ((roomslists[iszero].deleted == null || roomslists[iszero].deleted == false) && iszerosCount == 1) {
                         RoomsRepo.delete(roomslists[iszero].id).then((res) => {
                             if (res) {
                                 io.emit("msg", { cmd: "r-", data: roomslists[iszero].id });
@@ -20418,10 +20456,10 @@ io.on("connection", function (socket) {
                     }
                 }
 
-                const maxroom = online.filter((a) => a.roomid == data.data["id"]);
+                const maxroomCount = onlineRoomCounts.get(String(data.data["id"])) || 0;
                 const ismax = roomslists.findIndex((x) => x.id == data.data["id"]);
-                if (maxroom && ismax != -1) {
-                    if (maxroom.length == roomslists[ismax].max && VerRoomsOwner(UserInfo[socket.id].rank) == false) {
+                if (ismax != -1) {
+                    if (maxroomCount == roomslists[ismax].max && VerRoomsOwner(UserInfo[socket.id].rank) == false) {
                         socket.emit("msg", {
                             cmd: "not",
                             data: {
