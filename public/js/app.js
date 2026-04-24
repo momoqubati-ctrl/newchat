@@ -11256,7 +11256,7 @@ function ensureAppLayoutLoaded() {
             return;
         }
         var script = document.createElement("script");
-        script.src = buildVersionedBundleSrc("/js/app-layout.js", "20260417-gift-notice-scope-target-3");
+        script.src = buildVersionedBundleSrc("/js/app-layout.js", "20260425-login-online-refresh-1");
         script.async = true;
         script.defer = true;
         script.charset = "UTF-8";

@@ -674,6 +674,9 @@ function renderOnlinePayload(d, requestId) {
     var renderToken = loginOnlineRenderToken;
     var visibleOnlineList = [];
     var nextCardIds = Object.create(null);
+    if (lonline.length && lonline[0]) {
+        lonline.empty();
+    }
     for (var listIndex = 0; listIndex < onlineList.length; listIndex++) {
         var onlineUser = onlineList[listIndex];
         if (!onlineUser || onlineUser.s == true || !onlineUser.id) {
@@ -839,7 +842,7 @@ function refreshonline() {
         }, 10000);
     });
 }
-hydrateInitialOnlinePayload();
+refreshonline();
 var pendingRoomFeedScrollStateAfterFixSize = null;
 function fixSize(again) {
     var viewportHeight = (window.visualViewport && window.visualViewport.height) ? window.visualViewport.height : $(window).height();
