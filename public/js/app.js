@@ -11597,6 +11597,35 @@ function ensureAppSocialLoaded() {
 }
 
 var __appMicProvidersLoaderPromise = null;
+var __micProviderRuntimeLoaderPromise = null;
+function refreshMicProviderRuntimeSetting() {
+    if (__micProviderRuntimeLoaderPromise) {
+        return __micProviderRuntimeLoaderPromise;
+    }
+    __micProviderRuntimeLoaderPromise = fetch("/micprovider.nd?ts=" + Date.now(), {
+        method: "GET",
+        credentials: "same-origin",
+        cache: "no-store"
+    }).then(function (resp) {
+        if (!resp.ok) {
+            return null;
+        }
+        return resp.json();
+    }).then(function (payload) {
+        if (payload && payload.micProvider) {
+            window.MIC_PROVIDER = normalizeMicProviderName(payload.micProvider);
+            if (window.MIC_PROVIDER === "JITSI") {
+                window.LIVEKIT_WS_URL = "";
+                window.LIVEKIT_TOKEN = "";
+                window.LIVEKIT_ROOM_NAME = "";
+            }
+        }
+        return window.MIC_PROVIDER;
+    }).catch(function () {
+        return window.MIC_PROVIDER;
+    });
+    return __micProviderRuntimeLoaderPromise;
+}
 function ensureAppMicProvidersLoaded() {
     if (window.__appMicProvidersReady) {
         return Promise.resolve(true);
@@ -11604,7 +11633,8 @@ function ensureAppMicProvidersLoaded() {
     if (__appMicProvidersLoaderPromise) {
         return __appMicProvidersLoaderPromise;
     }
-    __appMicProvidersLoaderPromise = new Promise(function (resolve, reject) {
+    __appMicProvidersLoaderPromise = refreshMicProviderRuntimeSetting().then(function () {
+        return new Promise(function (resolve, reject) {
         var existing = document.querySelector('script[data-app-mic-providers="1"]');
         if (existing) {
             existing.addEventListener("load", function () {
@@ -11618,7 +11648,7 @@ function ensureAppMicProvidersLoaded() {
             return;
         }
         var script = document.createElement("script");
-        script.src = buildVersionedBundleSrc("/js/app-mic-providers.js", "20260425-jitsi-no-livekit-2");
+        script.src = buildVersionedBundleSrc("/js/app-mic-providers.js", "20260425-jitsi-no-livekit-3");
         script.async = true;
         script.defer = true;
         script.setAttribute("data-app-mic-providers", "1");
@@ -11631,6 +11661,7 @@ function ensureAppMicProvidersLoaded() {
             reject(new Error("Failed to load app mic providers"));
         };
         document.head.appendChild(script);
+        });
     });
     return __appMicProvidersLoaderPromise;
 }

@@ -10960,6 +10960,26 @@ app.get("/getonline", async function (req, res, next) {
   
 });
 
+app.get("/micprovider.nd", function (req, res) {
+    res.set("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
+    res.set("Pragma", "no-cache");
+    res.set("Expires", "0");
+    const hostIndex = ListHost.findIndex((x) => x && x.hostname && x.hostname.includes(req.hostname));
+    const settingId = hostIndex !== -1 ? (ListHost[hostIndex].setting || 1) : 1;
+    SettingRepo.getById(settingId).then((row) => {
+        let siteData = {};
+        try {
+            siteData = row && row.site ? JSON.parse(row.site) : {};
+        } catch (error) {
+            siteData = {};
+        }
+        res.json({ micProvider: normalizeMicProviderSetting(siteData.micprovider) });
+    }).catch((error) => {
+        console.log(error);
+        res.json({ micProvider: "LIVEKIT" });
+    });
+});
+
 
 
 app.get("/top10", function (req, res, next) {
@@ -15292,6 +15312,8 @@ app.get("/cp/cp.nd", function (req, res) {
                         }
                         siteData.micprovider = normalizeMicProviderSetting(req.query.provider);
                         SettingRepo.updateSite({ site: JSON.stringify(siteData), id: req.query.domin || 1 }).then((done) => {
+                            HomePageRenderCache.clear();
+                            HomePageHtmlCache.clear();
                             if (!done) {
                                 res.end(JSON.stringify({ err: true, msg: "تعذر حفظ المزود" }));
                                 return;
