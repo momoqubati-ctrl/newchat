@@ -176,6 +176,7 @@ function upro(id) {
     var ht = $("#upro");
     ht.attr("data-profile-user-id", id);
     ht.attr("data-profile-user-lid", String((u && u.lid) || ""));
+    ht.attr("data-profile-user-uid", String((u && u.uid) || ""));
     ht.find(".city").hide();
     ht.find("#Paris").show();
     ht.find(".tablink").removeClass("w3-red");
@@ -598,6 +599,7 @@ function upro(id) {
     });
     var me = typeof getuser === "function" ? getuser(myid) : null;
     var targetId = u && u.uid ? String(u.uid) : String(id || "");
+    var targetSocketId = String(id || "");
     var myFollowId = me && me.uid ? String(me.uid) : String(myid || "");
     var followBtn = ht.find(".upro-follow-btn");
 
@@ -611,20 +613,23 @@ function upro(id) {
             }
             var isFollowing = btn.attr("data-following") === "true";
             btn.attr("data-follow-pending", "1").prop("disabled", true);
+            btn.find(".follow-text").text("جاري...");
             if (isFollowing) {
-                send("unfollow_user", { target_id: targetId });
+                send("unfollow_user", { target_id: targetId, target_uid: targetId, target_socket_id: targetSocketId });
             } else {
-                send("follow_user", { target_id: targetId });
+                send("follow_user", { target_id: targetId, target_uid: targetId, target_socket_id: targetSocketId });
             }
             setTimeout(function () {
-                btn.removeAttr("data-follow-pending").prop("disabled", false);
+                if (btn.attr("data-follow-pending") === "1") {
+                    updateFollowUI(targetId, isFollowing, null);
+                }
             }, 1500);
         });
-        send("get_follow_info", { target_id: targetId });
+        send("get_follow_info", { target_id: targetId, target_uid: targetId, target_socket_id: targetSocketId });
     } else {
         followBtn.addClass("hidden").hide();
         if (targetId) {
-            send("get_follow_info", { target_id: targetId });
+            send("get_follow_info", { target_id: targetId, target_uid: targetId, target_socket_id: targetSocketId });
         }
     }
 

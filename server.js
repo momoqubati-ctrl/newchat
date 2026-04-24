@@ -18872,40 +18872,53 @@ io.on("connection", function (socket) {
         } else if (data.cmd == "follow_user") {
             if (typeof data.data != "object" || !data.data.target_id) { return; }
             const me = UserInfo[socket.id];
-            if (!me || me.uid === data.data.target_id || me.islogin !== "عضو") { return; }
-
-            const targetUser = UserInfo[data.data.target_id];
-            const targetId = String((targetUser && targetUser.uid) || data.data.target_id || "").trim();
+            const targetSocketId = String(data.data.target_socket_id || data.data.target_id || "").trim();
+            const targetUser = UserInfo[targetSocketId] || UserInfo[data.data.target_id];
+            const targetId = String(data.data.target_uid || (targetUser && targetUser.uid) || data.data.target_id || "").trim();
             const myFollowId = String(me && me.uid || "").trim();
-            if (!myFollowId || !targetId || myFollowId === targetId) { return; }
+            if (!me || me.islogin !== "عضو" || !myFollowId) {
+                socket.emit("msg", { cmd: "not", data: { topic: "", force: 1, msg: "المتابعة متاحة للأعضاء فقط", user: "" } });
+                return;
+            }
+            if (!targetId || myFollowId === targetId) { return; }
 
             FollowersRepo.follow(myFollowId, targetId).then(() => {
                 FollowersRepo.getFollowStats(targetId).then(stats => {
                     socket.emit("msg", { cmd: "follow_updated", target_id: targetId, following: true, stats: stats });
                 });
-            }).catch(err => console.log("Follow error:", err));
+            }).catch(err => {
+                console.log("Follow error:", err);
+                socket.emit("msg", { cmd: "not", data: { topic: "", force: 1, msg: "تعذر تنفيذ المتابعة الآن", user: "" } });
+            });
         } else if (data.cmd == "unfollow_user") {
             if (typeof data.data != "object" || !data.data.target_id) { return; }
             const me = UserInfo[socket.id];
-            if (!me || me.islogin !== "عضو") { return; }
-
-            const targetUser = UserInfo[data.data.target_id];
-            const targetId = String((targetUser && targetUser.uid) || data.data.target_id || "").trim();
+            const targetSocketId = String(data.data.target_socket_id || data.data.target_id || "").trim();
+            const targetUser = UserInfo[targetSocketId] || UserInfo[data.data.target_id];
+            const targetId = String(data.data.target_uid || (targetUser && targetUser.uid) || data.data.target_id || "").trim();
             const myFollowId = String(me && me.uid || "").trim();
-            if (!myFollowId || !targetId || myFollowId === targetId) { return; }
+            if (!me || me.islogin !== "عضو" || !myFollowId) {
+                socket.emit("msg", { cmd: "not", data: { topic: "", force: 1, msg: "المتابعة متاحة للأعضاء فقط", user: "" } });
+                return;
+            }
+            if (!targetId || myFollowId === targetId) { return; }
 
             FollowersRepo.unfollow(myFollowId, targetId).then(() => {
                 FollowersRepo.getFollowStats(targetId).then(stats => {
                     socket.emit("msg", { cmd: "follow_updated", target_id: targetId, following: false, stats: stats });
                 });
-            }).catch(err => console.log("Unfollow error:", err));
+            }).catch(err => {
+                console.log("Unfollow error:", err);
+                socket.emit("msg", { cmd: "not", data: { topic: "", force: 1, msg: "تعذر إلغاء المتابعة الآن", user: "" } });
+            });
         } else if (data.cmd == "get_follow_info") {
             if (typeof data.data != "object" || !data.data.target_id) { return; }
             const me = UserInfo[socket.id];
-            const targetUser = UserInfo[data.data.target_id];
-            const targetId = String((targetUser && targetUser.uid) || data.data.target_id || "").trim();
+            const targetSocketId = String(data.data.target_socket_id || data.data.target_id || "").trim();
+            const targetUser = UserInfo[targetSocketId] || UserInfo[data.data.target_id];
+            const targetId = String(data.data.target_uid || (targetUser && targetUser.uid) || data.data.target_id || "").trim();
             const myFollowId = String(me && me.uid || "").trim();
-            if (!me) { return; }
+            if (!me || !targetId) { return; }
 
             Promise.all([
                 myFollowId ? FollowersRepo.isFollowing(myFollowId, targetId) : Promise.resolve(false),
