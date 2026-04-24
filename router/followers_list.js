@@ -3,6 +3,20 @@ class FollowersRepo {
         this.dao = dao;
     }
 
+    createTable() {
+        const sql = `
+        CREATE TABLE IF NOT EXISTS followers (
+            id BIGINT PRIMARY KEY AUTO_INCREMENT,
+            follower_id VARCHAR(255) NOT NULL,
+            following_id VARCHAR(255) NOT NULL,
+            created_at BIGINT NOT NULL,
+            UNIQUE KEY idx_followers_pair (follower_id, following_id),
+            INDEX idx_followers_follower (follower_id),
+            INDEX idx_followers_following (following_id)
+        )`;
+        return this.dao.run(sql);
+    }
+
     follow(followerId, followingId) {
         const sql = `INSERT IGNORE INTO followers (follower_id, following_id, created_at) VALUES (?, ?, ?)`;
         return this.dao.run(sql, [followerId, followingId, Date.now()]);

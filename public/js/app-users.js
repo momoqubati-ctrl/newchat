@@ -596,32 +596,33 @@ function upro(id) {
             msg: m
         });
     });
-    // Follow System Integration
-    var targetId = id || (u && (u.id || u.uid));
-    console.log("Follow Integration - Target ID:", targetId, "My ID:", myid);
+    var me = typeof getuser === "function" ? getuser(myid) : null;
+    var targetId = u && u.uid ? String(u.uid) : String(id || "");
+    var myFollowId = me && me.uid ? String(me.uid) : String(myid || "");
     var followBtn = ht.find(".upro-follow-btn");
-    console.log("Follow Button Element Count:", followBtn.length);
 
-    if (targetId && String(targetId) !== String(myid)) {
-        followBtn.show();
-        ht.off("click", ".upro-follow-btn").on("click", ".upro-follow-btn", function () {
-            console.log("Follow Button Clicked (via delegation)");
+    followBtn.attr("data-following", "false").removeAttr("data-follow-pending");
+    if (targetId && targetId !== myFollowId) {
+        followBtn.removeClass("hidden").css("display", "flex");
+        ht.off("click.uproFollow", ".upro-follow-btn").on("click.uproFollow", ".upro-follow-btn", function () {
             var btn = $(this);
+            if (btn.attr("data-follow-pending") === "1") {
+                return;
+            }
             var isFollowing = btn.attr("data-following") === "true";
-            console.log("Action: " + (isFollowing ? "unfollow" : "follow") + " Target ID:", targetId);
-            
+            btn.attr("data-follow-pending", "1").prop("disabled", true);
             if (isFollowing) {
                 send("unfollow_user", { target_id: targetId });
             } else {
                 send("follow_user", { target_id: targetId });
             }
-            console.log("Command sent to send() function");
+            setTimeout(function () {
+                btn.removeAttr("data-follow-pending").prop("disabled", false);
+            }, 1500);
         });
-        console.log("Follow Click Handler Attached (delegated to #upro)");
         send("get_follow_info", { target_id: targetId });
     } else {
-        console.log("Follow Button Hidden (Self or no target)");
-        followBtn.hide();
+        followBtn.addClass("hidden").hide();
         if (targetId) {
             send("get_follow_info", { target_id: targetId });
         }
@@ -990,22 +991,19 @@ function updateFollowUI(targetId, isFollowing, stats) {
     }
 
     var btn = ht.find('.upro-follow-btn');
+    btn.removeAttr('data-follow-pending').prop('disabled', false);
     var text = btn.find('.follow-text');
     var icon = btn.find('i');
     if (isFollowing) {
         btn.attr('data-following', 'true');
-        btn.removeClass('bg-indigo-600').addClass('bg-rose-500');
+        btn.removeClass('bg-indigo-600 hover:bg-indigo-500').addClass('bg-rose-500 hover:bg-rose-400');
         text.text("\u0625\u0644\u063a\u0627\u0621 \u0627\u0644\u0645\u062a\u0627\u0628\u0639\u0629");
         icon.removeClass('fa-user-plus').addClass('fa-user-times');
     } else {
         btn.attr('data-following', 'false');
-        btn.removeClass('bg-rose-500').addClass('bg-indigo-600');
+        btn.removeClass('bg-rose-500 hover:bg-rose-400').addClass('bg-indigo-600 hover:bg-indigo-500');
         text.text("\u0645\u062a\u0627\u0628\u0639\u0629");
         icon.removeClass('fa-user-times').addClass('fa-user-plus');
     }
 }
 window.updateFollowUI = updateFollowUI;
-
-$(document).on("click", ".upro-follow-btn", function() {
-    console.log("!!! GLOBAL DOCUMENT CLICK DETECTED ON .upro-follow-btn !!!");
-});

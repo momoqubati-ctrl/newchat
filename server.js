@@ -7163,6 +7163,7 @@ HistLetterRepo.createTable();
 IntroRepo.createTable();
 SiteRepo.createTable();
 ProfileVisitsRepo.createTable();
+FollowersRepo.createTable();
 StorieRep.createTable();
 GetStorieViewRepo.createTable();
 Top10wallRepo.createTable();
@@ -18873,9 +18874,14 @@ io.on("connection", function (socket) {
             const me = UserInfo[socket.id];
             if (!me || me.uid === data.data.target_id || me.islogin !== "عضو") { return; }
 
-            FollowersRepo.follow(me.uid, data.data.target_id).then(() => {
-                FollowersRepo.getFollowStats(data.data.target_id).then(stats => {
-                    socket.emit("msg", { cmd: "follow_updated", target_id: data.data.target_id, following: true, stats: stats });
+            const targetUser = UserInfo[data.data.target_id];
+            const targetId = String((targetUser && targetUser.uid) || data.data.target_id || "").trim();
+            const myFollowId = String(me && me.uid || "").trim();
+            if (!myFollowId || !targetId || myFollowId === targetId) { return; }
+
+            FollowersRepo.follow(myFollowId, targetId).then(() => {
+                FollowersRepo.getFollowStats(targetId).then(stats => {
+                    socket.emit("msg", { cmd: "follow_updated", target_id: targetId, following: true, stats: stats });
                 });
             }).catch(err => console.log("Follow error:", err));
         } else if (data.cmd == "unfollow_user") {
@@ -18883,21 +18889,29 @@ io.on("connection", function (socket) {
             const me = UserInfo[socket.id];
             if (!me || me.islogin !== "عضو") { return; }
 
-            FollowersRepo.unfollow(me.uid, data.data.target_id).then(() => {
-                FollowersRepo.getFollowStats(data.data.target_id).then(stats => {
-                    socket.emit("msg", { cmd: "follow_updated", target_id: data.data.target_id, following: false, stats: stats });
+            const targetUser = UserInfo[data.data.target_id];
+            const targetId = String((targetUser && targetUser.uid) || data.data.target_id || "").trim();
+            const myFollowId = String(me && me.uid || "").trim();
+            if (!myFollowId || !targetId || myFollowId === targetId) { return; }
+
+            FollowersRepo.unfollow(myFollowId, targetId).then(() => {
+                FollowersRepo.getFollowStats(targetId).then(stats => {
+                    socket.emit("msg", { cmd: "follow_updated", target_id: targetId, following: false, stats: stats });
                 });
             }).catch(err => console.log("Unfollow error:", err));
         } else if (data.cmd == "get_follow_info") {
             if (typeof data.data != "object" || !data.data.target_id) { return; }
             const me = UserInfo[socket.id];
+            const targetUser = UserInfo[data.data.target_id];
+            const targetId = String((targetUser && targetUser.uid) || data.data.target_id || "").trim();
+            const myFollowId = String(me && me.uid || "").trim();
             if (!me) { return; }
 
             Promise.all([
-                FollowersRepo.isFollowing(me.uid, data.data.target_id),
-                FollowersRepo.getFollowStats(data.data.target_id)
+                myFollowId ? FollowersRepo.isFollowing(myFollowId, targetId) : Promise.resolve(false),
+                FollowersRepo.getFollowStats(targetId)
             ]).then(([isFollowing, stats]) => {
-                socket.emit("msg", { cmd: "follow_info", target_id: data.data.target_id, is_following: isFollowing, stats: stats });
+                socket.emit("msg", { cmd: "follow_info", target_id: targetId, is_following: isFollowing, stats: stats });
             }).catch(err => console.log("Get follow info error:", err));
         }
 
