@@ -18884,7 +18884,7 @@ io.on("connection", function (socket) {
 
             FollowersRepo.follow(myFollowId, targetId).then(() => {
                 FollowersRepo.getFollowStats(targetId).then(stats => {
-                    socket.emit("msg", { cmd: "follow_updated", target_id: targetId, following: true, stats: stats });
+                    socket.emit("msg", { cmd: "follow_updated", data: { target_id: targetId, following: true, stats: stats } });
                 });
             }).catch(err => {
                 console.log("Follow error:", err);
@@ -18905,7 +18905,7 @@ io.on("connection", function (socket) {
 
             FollowersRepo.unfollow(myFollowId, targetId).then(() => {
                 FollowersRepo.getFollowStats(targetId).then(stats => {
-                    socket.emit("msg", { cmd: "follow_updated", target_id: targetId, following: false, stats: stats });
+                    socket.emit("msg", { cmd: "follow_updated", data: { target_id: targetId, following: false, stats: stats } });
                 });
             }).catch(err => {
                 console.log("Unfollow error:", err);
@@ -18924,7 +18924,7 @@ io.on("connection", function (socket) {
                 myFollowId ? FollowersRepo.isFollowing(myFollowId, targetId) : Promise.resolve(false),
                 FollowersRepo.getFollowStats(targetId)
             ]).then(([isFollowing, stats]) => {
-                socket.emit("msg", { cmd: "follow_info", target_id: targetId, is_following: isFollowing, stats: stats });
+                socket.emit("msg", { cmd: "follow_info", data: { target_id: targetId, is_following: isFollowing, stats: stats } });
             }).catch(err => console.log("Get follow info error:", err));
         }
 
