@@ -42,6 +42,14 @@ function getConfiguredMicProviderName() {
     return normalizeMicProviderName(window.MIC_PROVIDER || "LIVEKIT");
 }
 
+function isJitsiMicProviderActive() {
+    try {
+        return getConfiguredMicProviderName() === "JITSI";
+    } catch (e) {
+        return String(window.MIC_PROVIDER || "").trim().toUpperCase() === "JITSI";
+    }
+}
+
 function resolveJitsiMeetingUrl(preferredRoomId) {
     var baseUrl = String(window.JITSI_MEETING_URL || "https://meet.jit.si").trim();
     var roomId = String(preferredRoomId || (typeof myroom !== "undefined" ? myroom : "") || "").trim();
@@ -411,6 +419,9 @@ function __normalizeLiveKitGlobal() {
 }
 
 function __ensureLiveKitSdkLoaded() {
+    if (isJitsiMicProviderActive()) {
+        return Promise.resolve(false);
+    }
     if (__normalizeLiveKitGlobal()) {
         return Promise.resolve(true);
     }
@@ -446,6 +457,9 @@ function setParticipantCountText(count) {
 }
 
 async function initLiveKitAudio() {
+    if (isJitsiMicProviderActive()) {
+        return false;
+    }
     var livekitWsUrl = window.LIVEKIT_WS_URL || "";
     var livekitToken = window.LIVEKIT_TOKEN || "";
     var livekitSdk = window.LivekitClient || window.livekit || null;
@@ -676,6 +690,9 @@ function resolveLiveKitRoomName(preferredRoomId) {
 
 var __oldInitLiveKitAudio = typeof initLiveKitAudio === "function" ? initLiveKitAudio : null;
 initLiveKitAudio = async function (preferredRoomId) {
+    if (isJitsiMicProviderActive()) {
+        return false;
+    }
     var resolvedRoomName = resolveLiveKitRoomName(preferredRoomId);
     if (resolvedRoomName) {
         window.LIVEKIT_ROOM_NAME = resolvedRoomName;
@@ -690,6 +707,12 @@ initLiveKitAudio = async function (preferredRoomId) {
 
 var __oldMainLiveKit = typeof main === "function" ? main : null;
 main = async function (xxx) {
+    if (isJitsiMicProviderActive()) {
+        if (typeof __legacyMain === "function") {
+            return __legacyMain(xxx);
+        }
+        return;
+    }
     var resolvedRoomName = resolveLiveKitRoomName();
 
     if (livekitRoom && __livekitConnectedRoomName && resolvedRoomName && __livekitConnectedRoomName !== resolvedRoomName) {
@@ -713,6 +736,9 @@ main = async function (xxx) {
 };
 
 function __syncLiveKitRoomNameWithApp(force) {
+    if (isJitsiMicProviderActive()) {
+        return;
+    }
     if (typeof myroom === "undefined") {
         return;
     }
@@ -781,6 +807,12 @@ setInterval(function () {
 
 /* Force LiveKit only (disable Jitsi fallback) */
 main = async function (xxx) {
+    if (isJitsiMicProviderActive()) {
+        if (typeof __legacyMain === "function") {
+            return __legacyMain(xxx);
+        }
+        return;
+    }
     var resolvedRoomName = resolveLiveKitRoomName();
 
     if (resolvedRoomName) {
@@ -897,6 +929,12 @@ main = async function (xxx) {
 
 /* LiveKit bootstrap compatibility guard */
 (function () {
+    if (isJitsiMicProviderActive()) {
+        window.LIVEKIT_WS_URL = "";
+        window.LIVEKIT_TOKEN = "";
+        window.LIVEKIT_ROOM_NAME = "";
+        return;
+    }
     __normalizeLiveKitGlobal();
 
     if (!window.LIVEKIT_WS_URL || String(window.LIVEKIT_WS_URL).trim() === "") {
@@ -909,6 +947,9 @@ main = async function (xxx) {
 
 var __initLiveKitAudioRaw = typeof initLiveKitAudio === "function" ? initLiveKitAudio : null;
 initLiveKitAudio = async function (preferredRoomId) {
+    if (isJitsiMicProviderActive()) {
+        return false;
+    }
     if (!window.LIVEKIT_WS_URL || String(window.LIVEKIT_WS_URL).trim() === "") {
         window.LIVEKIT_WS_URL = "wss://group-z3b4iud3.livekit.cloud";
     }
@@ -928,6 +969,9 @@ function __isLikelyJwtToken(value) {
 }
 
 async function __ensureLiveKitToken(roomName) {
+    if (isJitsiMicProviderActive()) {
+        return false;
+    }
     if (!window.LIVEKIT_WS_URL || String(window.LIVEKIT_WS_URL).trim() === "") {
         window.LIVEKIT_WS_URL = "wss://group-z3b4iud3.livekit.cloud";
     }
@@ -966,6 +1010,9 @@ async function __ensureLiveKitToken(roomName) {
 
 var __initLiveKitAudioWithToken = typeof initLiveKitAudio === "function" ? initLiveKitAudio : null;
 initLiveKitAudio = async function (preferredRoomId) {
+    if (isJitsiMicProviderActive()) {
+        return false;
+    }
     var roomName = (typeof resolveLiveKitRoomName === "function") ? resolveLiveKitRoomName(preferredRoomId) : (preferredRoomId || window.LIVEKIT_ROOM_NAME || "main");
     if (roomName) {
         window.LIVEKIT_ROOM_NAME = String(roomName);

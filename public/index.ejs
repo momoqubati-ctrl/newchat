@@ -95,6 +95,12 @@
 
         window.RTC_ICE_SERVERS = <% - JSON.stringify(typeof rtcIceServers !== "undefined" ? rtcIceServers : []) %>;
 
+        if (String(window.MIC_PROVIDER || "").toUpperCase() === "JITSI") {
+            window.LIVEKIT_WS_URL = "";
+            window.LIVEKIT_TOKEN = "";
+            window.LIVEKIT_ROOM_NAME = "";
+        }
+
         window.ENTRY_SLIDES = <% - JSON.stringify(typeof entrySlides !== "undefined" ? entrySlides : []) %>;
 
         window.ROOM_SHORTCUTS = <% - JSON.stringify(typeof roomShortcuts !== "undefined" ? roomShortcuts : []) %>;
@@ -271,7 +277,7 @@
 
     <script type="text/javascript" src="/js/zuck-runtime.js?z1" defer data-cfasync="false"></script>
 
-    <script type="text/javascript" src="/js/app.js?v=20260425-login-online-refresh-1" defer data-cfasync="false"></script>
+    <script type="text/javascript" src="/js/app.js?v=20260425-jitsi-no-livekit-1" defer data-cfasync="false"></script>
     <script type="text/javascript" src="/js/app-mail.js?v=20260413-internal-mail-1" defer data-cfasync="false"></script>
     <link rel="stylesheet" href="/css/app-inline-extracted.css?z39-wall-external-stage-dynamic-1" />
 

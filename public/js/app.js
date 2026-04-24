@@ -11618,7 +11618,7 @@ function ensureAppMicProvidersLoaded() {
             return;
         }
         var script = document.createElement("script");
-        script.src = buildVersionedBundleSrc("/js/app-mic-providers.js", "20260328-stage-local-mute-fix-1");
+        script.src = buildVersionedBundleSrc("/js/app-mic-providers.js", "20260425-jitsi-no-livekit-1");
         script.async = true;
         script.defer = true;
         script.setAttribute("data-app-mic-providers", "1");
