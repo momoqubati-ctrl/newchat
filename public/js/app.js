@@ -11618,7 +11618,7 @@ function ensureAppMicProvidersLoaded() {
             return;
         }
         var script = document.createElement("script");
-        script.src = buildVersionedBundleSrc("/js/app-mic-providers.js", "20260425-jitsi-no-livekit-1");
+        script.src = buildVersionedBundleSrc("/js/app-mic-providers.js", "20260425-jitsi-no-livekit-2");
         script.async = true;
         script.defer = true;
         script.setAttribute("data-app-mic-providers", "1");
@@ -11637,7 +11637,7 @@ function ensureAppMicProvidersLoaded() {
 
 function normalizeMicProviderName(value) {
     var raw = String(value || "").trim().toUpperCase();
-    return raw === "JITSI" ? "JITSI" : "LIVEKIT";
+    return (raw === "JITSI" || raw === "JISTI") ? "JITSI" : "LIVEKIT";
 }
 
 function getConfiguredMicProviderName() {

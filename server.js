@@ -5279,7 +5279,7 @@ const MIME_TYPES = Config.TypeFile;
 
 function normalizeMicProviderSetting(value) {
     const raw = String(value || "").trim().toUpperCase();
-    if (raw === "JITSI") {
+    if (raw === "JITSI" || raw === "JISTI") {
         return "JITSI";
     }
     return "LIVEKIT";

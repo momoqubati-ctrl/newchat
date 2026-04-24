@@ -35,7 +35,7 @@ function waitForManagedStageAudioReady(provider, timeoutMs) {
 
 function normalizeMicProviderName(value) {
     var raw = String(value || "").trim().toUpperCase();
-    return raw === "JITSI" ? "JITSI" : "LIVEKIT";
+    return (raw === "JITSI" || raw === "JISTI") ? "JITSI" : "LIVEKIT";
 }
 
 function getConfiguredMicProviderName() {
@@ -46,7 +46,8 @@ function isJitsiMicProviderActive() {
     try {
         return getConfiguredMicProviderName() === "JITSI";
     } catch (e) {
-        return String(window.MIC_PROVIDER || "").trim().toUpperCase() === "JITSI";
+        var raw = String(window.MIC_PROVIDER || "").trim().toUpperCase();
+        return raw === "JITSI" || raw === "JISTI";
     }
 }
 
