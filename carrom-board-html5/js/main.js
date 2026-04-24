@@ -27,6 +27,7 @@ var currentMatchProfiles = [
     { playerName: "Player 1", playerAvatar: "" },
     { playerName: "Player 2", playerAvatar: "" }
 ];
+var turnSeq = 0;
 
 // document.addEventListener('contextmenu', event => event.preventDefault());
 $(document).ready(function () {
@@ -234,6 +235,7 @@ $(document).ready(function () {
     }
 
     function buildSnapshot() {
+        turnSeq++;
         return {
             currPlayer: currPlayer,
             redPut: redPut,
@@ -241,6 +243,7 @@ $(document).ready(function () {
             coinPoted: coinPoted,
             firstHit: firstHit,
             hitBlueCoin: hitBlueCoin,
+            turnSeq: turnSeq,
             players: players.map(function (player) {
                 return {
                     score: player.score,
@@ -426,6 +429,21 @@ $(document).ready(function () {
             refreshBoardLabels();
             showVsOverlay(currentMatchProfiles);
             if (!matchStarted) {
+                // Force full reset for a new match to avoid stale scores
+                players[0].score = 0;
+                players[1].score = 0;
+                players[0].coins.black = 0;
+                players[0].coins.white = 0;
+                players[1].coins.black = 0;
+                players[1].coins.white = 0;
+                redPut = 0;
+                strikerPot = false;
+                coinPoted = false;
+                hitBlueCoin = false;
+                firstHit = false;
+                currPlayer = 0;
+                turnSeq = 0;
+                updateScore();
                 beginMatch();
             } else {
                 updateTurnBadge();
@@ -439,7 +457,27 @@ $(document).ready(function () {
         });
 
         socket.on('player_reassigned', function (payload) {
+            var oldIndex = myPlayerIndex;
             myPlayerIndex = payload.playerIndex;
+            // Swap local player scores if index changed to prevent score inversion
+            if (oldIndex !== null && oldIndex !== myPlayerIndex && players.length === 2) {
+                var tmpScore = players[0].score;
+                var tmpBlack = players[0].coins.black;
+                var tmpWhite = players[0].coins.white;
+                players[0].score = players[1].score;
+                players[0].coins.black = players[1].coins.black;
+                players[0].coins.white = players[1].coins.white;
+                players[1].score = tmpScore;
+                players[1].coins.black = tmpBlack;
+                players[1].coins.white = tmpWhite;
+                // Also fix currPlayer if it pointed to the old index
+                if (currPlayer === oldIndex) {
+                    currPlayer = myPlayerIndex;
+                } else {
+                    currPlayer = currPlayer === 0 ? 1 : 0;
+                }
+                updateScore();
+            }
             updatePlayerBadge();
             applyPlayerView();
             updateTurnBadge();
@@ -459,6 +497,10 @@ $(document).ready(function () {
         socket.on('match_paused', function (payload) {
             roomReady = false;
             $(document).off('.carrom');
+            // If it was the opponent's turn, give the turn to this player (index 0 after reassign)
+            if (currPlayer !== myPlayerIndex) {
+                currPlayer = myPlayerIndex !== null ? myPlayerIndex : 0;
+            }
             setRoomStatus(payload.message || 'Match paused.');
             showMsg(payload.message || 'Match paused.');
             emitStateSnapshot();
@@ -478,6 +520,35 @@ $(document).ready(function () {
             ctx.clearRect(0, 0, 520, 520);
             drawCoins();
             drawSCircle(striker.x, striker.y, coinSize + 1, 'white', ctx);
+            drawHitAreas();
+        });
+
+        socket.on('opponent_striker_aim', function (payload) {
+            if (!roomReady || canControlTurn() || payload.playerIndex !== currPlayer) {
+                return;
+            }
+            if (typeof payload.aimX !== 'number' || typeof payload.aimY !== 'number') {
+                return;
+            }
+
+            var c = document.getElementById('Striker');
+            var ctx = c.getContext('2d');
+            ctx.clearRect(0, 0, 520, 520);
+            drawCoins();
+            drawSCircle(striker.x, striker.y, coinSize + 1, 'white', ctx);
+
+            // Draw opponent's aim arrow
+            var dx = striker.x - payload.aimX;
+            var dy = striker.y - payload.aimY;
+            var aimPower = Math.sqrt(dx * dx + dy * dy);
+            var arrowLen = Math.min(aimPower * 1.5, 120);
+            if (arrowLen > 15) {
+                var angle = Math.atan2(dy, dx);
+                var endX = striker.x + Math.cos(angle) * arrowLen;
+                var endY = striker.y + Math.sin(angle) * arrowLen;
+                drawPredictivePath(ctx, striker.x, striker.y, angle, aimPower);
+                drawAimArrow(ctx, striker.x, striker.y, endX, endY);
+            }
             drawHitAreas();
         });
 
@@ -543,6 +614,28 @@ $(document).ready(function () {
 
     $("#playAgain").on('click', function () {
         playAgain(true);
+    });
+
+    $("#exitGame").on('click', function () {
+        $("#popup").hide();
+        if (socket && socket.connected && roomJoined) {
+            socket.emit('leave_room');
+        }
+        roomReady = false;
+        roomJoined = false;
+        matchStarted = false;
+        currentRoomId = '';
+        myPlayerIndex = null;
+        $(document).off('.carrom');
+        syncRoomBadge();
+        updateTurnBadge();
+        updatePlayerBadge();
+        $('#roomPopup').show();
+        if (socket && socket.connected) {
+            socket.emit('request_waiting_rooms');
+        }
+        showMsg('Left the game.');
+        setRoomStatus('You left the game. Create or join a room to play again.');
     });
 
     $("#createRoomBtn").on('click', function () {
@@ -867,6 +960,17 @@ $(document).ready(function () {
                     // Update global poles for the hit function
                     poleX = virtualAimX;
                     poleY = virtualAimY;
+
+                    // Send aim direction to opponent (throttled)
+                    if (typeof window.lastAimEmitAt === 'undefined') window.lastAimEmitAt = 0;
+                    var nowAim = Date.now();
+                    if (socket && roomReady && nowAim - window.lastAimEmitAt > 50) {
+                        window.lastAimEmitAt = nowAim;
+                        socket.emit('striker_aim', {
+                            aimX: virtualAimX,
+                            aimY: virtualAimY
+                        });
+                    }
                 }
 
                 // Prevent scrolling on mobile while aiming
@@ -1114,9 +1218,19 @@ $(document).ready(function () {
 
             // Check game-over: only the striker remains
             if (hittingObjs.length == 1) {
-                var won = players[0].score > players[1].score ? 1 : 2;
-                $("#w1").text(won);
-                showMsg("Player " + won + " Won the game.");
+                var wonIdx = players[0].score > players[1].score ? 0 : 1;
+                var swapped = document.body.classList.contains('player-two-view');
+                var bottomIdx = swapped ? 1 : 0;
+                var topIdx = swapped ? 0 : 1;
+                var winnerProfile = currentMatchProfiles[wonIdx] || { playerName: 'Player ' + (wonIdx + 1), playerAvatar: '' };
+                $('#winnerAvatar').attr('src', getAvatarSrc(winnerProfile.playerAvatar, winnerProfile.playerName));
+                $('#winnerName').text(winnerProfile.playerName);
+                $('#winScoreP1Name').text((currentMatchProfiles[bottomIdx] || {}).playerName || 'Player 1');
+                $('#winScoreP1').text(players[bottomIdx].score);
+                $('#winScoreP2Name').text((currentMatchProfiles[topIdx] || {}).playerName || 'Player 2');
+                $('#winScoreP2').text(players[topIdx].score);
+                $("#w1").text(wonIdx + 1);
+                showMsg(winnerProfile.playerName + " Won the game!");
                 emitStateSnapshot();
                 hittingObjs = [];
                 coins = [];
@@ -1184,14 +1298,17 @@ $(document).ready(function () {
         hitBlueCoin = false;
         firstHit = false;
         currPlayer = 0;
+        turnSeq = 0;
         updateScore();
         createCoins();
-        emitStateSnapshot();
         updateTurnBadge();
 
         if (shouldBroadcast && socket && roomReady) {
             socket.emit('play_again');
         }
+
+        // Send the fresh (reset) snapshot to the server so latestState is clean
+        emitStateSnapshot();
 
         setTimeout(function () {
             strikerPlace();

@@ -82,7 +82,12 @@ class EnsureIndexes {
             { table: "gift_notifications", name: "idx_gift_txid", columns: "txid" },
 
             { table: "room_welcome_visits", name: "idx_room_welcome_room", columns: "room_id" },
-            { table: "room_welcome_visits", name: "idx_room_welcome_identity", columns: "identity_key" }
+            { table: "room_welcome_visits", name: "idx_room_welcome_identity", columns: "identity_key" },
+            { table: "profile_visits", name: "idx_profile_visits_owner", columns: "owner_id" },
+            { table: "profile_visits", name: "idx_profile_visits_visitor", columns: "visitor_id" },
+            { table: "followers", name: "idx_followers_follower", columns: "follower_id" },
+            { table: "followers", name: "idx_followers_following", columns: "following_id" },
+            { table: "followers", name: "idx_followers_pair", columns: "follower_id, following_id", unique: true }
         ];
     }
 

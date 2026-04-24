@@ -285,6 +285,34 @@ function ondata(cmd, data) {
                     window.handleCarromPreviewUpdate(data);
                 }
                 break;
+            case "profile_visit_new":
+                if (myid) {
+                    var count = parseInt(data, 10) || 0;
+                    var badge = $(".upro-visitors-badge");
+                    if (count > 0) {
+                        badge.text(count).removeClass("hidden");
+                    } else {
+                        badge.addClass("hidden");
+                    }
+                }
+                break;
+            case "follow_info":
+                if (typeof updateFollowUI === "function") {
+                    updateFollowUI(data.target_id, data.is_following, data.stats);
+                }
+                break;
+            case "follow_updated":
+                if (typeof updateFollowUI === "function") {
+                    updateFollowUI(data.target_id, data.following, data.stats);
+                }
+                break;
+            case "profile_visitors_list":
+                if (myid) {
+                    if (typeof renderProfileVisitors === "function") {
+                        renderProfileVisitors(data);
+                    }
+                }
+                break;
             case "savepic":
                 if (myid) {
                     $(".spic").attr("src", data);

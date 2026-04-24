@@ -35,7 +35,17 @@ var isPowers = [
         "micprovideredit": 1,
         "grupes": 1,
         "delmsg": 1,
-        "delpic": 1
+        "delpic": 1,
+        "uploadgif": 1,
+        "gradientname": 1,
+        "custombg": 1,
+        "chattem": 1,
+        "frame": 1,
+        "banner": 1,
+        "gift": 1,
+        "gifticon": 1,
+        "reveal": 1,
+        "profile_viewers": 1
     },
 {
         "rank": 10000,
@@ -72,7 +82,17 @@ var isPowers = [
         "micprovideredit": 1,
         "grupes": 1,
         "delmsg": 1,
-        "delpic": 1
+        "delpic": 1,
+        "uploadgif": 1,
+        "gradientname": 1,
+        "custombg": 1,
+        "chattem": 1,
+        "frame": 1,
+        "banner": 1,
+        "gift": 1,
+        "gifticon": 1,
+        "reveal": 1,
+        "profile_viewers": 1
     },
 {
         "rank": 9999,
@@ -108,7 +128,17 @@ var isPowers = [
         "micprovideredit": 1,
         "grupes": 1,
         "delmsg": 1,
-        "delpic": 1
+        "delpic": 1,
+        "uploadgif": 1,
+        "gradientname": 1,
+        "custombg": 1,
+        "chattem": 1,
+        "frame": 1,
+        "banner": 1,
+        "gift": 1,
+        "gifticon": 1,
+        "reveal": 1,
+        "profile_viewers": 1
     },{
         "rank": 9000,
         "name": "admin",
@@ -143,7 +173,17 @@ var isPowers = [
         "micprovideredit": 1,
         "grupes": 1,
         "delmsg": 1,
-        "delpic": 1
+        "delpic": 1,
+        "uploadgif": 1,
+        "gradientname": 1,
+        "custombg": 1,
+        "chattem": 1,
+        "frame": 1,
+        "banner": 1,
+        "gift": 1,
+        "gifticon": 1,
+        "reveal": 1,
+        "profile_viewers": 1
     }
 ]
 

@@ -1,0 +1,121 @@
+﻿
+      if (!user) {
+          return "عضو";
+      }
+      return user.topic || user.username || (user.idreg ? ("#" + user.idreg) : "") || "عضو";
+  }
+> function showGiftPopup(title, body) {
+      if (typeof window.__appRealNewPop === "function") {
+          return window.__appRealNewPop(title, body);
+      }
+      if (typeof window.newpop === "function") {
+          return window.newpop(title, body);
+      }
+      if (typeof ensureAppUiLoaded === "function") {
+          ensureAppUiLoaded().then(function () {
+              if (typeof window.__appRealNewPop === "function") {
+                  window.__appRealNewPop(title, body);
+                  return;
+              }
+              if (typeof window.newpop === "function") {
+                  window.newpop(title, body);
+                  return;
+              }
+              ondata("not", { force: true, msg: "تعذر فتح نافذة الاختيار، حاول مرة أخرى" });
+          }).catch(function () {
+              ondata("not", { force: true, msg: "تعذر فتح نافذة الاختيار، حاول مرة أخرى" });
+          });
+          body.pop("hide");
+          gift(user.id, file, coin, safeQuantity);
+      });
+      actions.append(cancelBtn).append(okBtn);
+      body.append(actions);
+>     showGiftPopup("تأكيد الهدية", body);
+      return false;
+  }
+  function pickGiftTarget(file, coin, quantity, source) {
+      var safeQuantity = Math.max(1, parseInt(quantity, 10) || 1);
+      var giftSource = String(source || "room").trim().toLowerCase();
+      var targets = getOnlineGiftTargets();
+      if (!targets.length) {
+          ondata("not", { force: true, msg: "لا يوجد أعضاء متواجدين لإرسال الهدية" });
+          return;
+      }
+      var totalCoin = Math.max(1, parseInt(coin, 10) || 1) * safeQuantity;
+      var body = $('<div class="gift-target-picker" dir="rtl"></div>');
+      var header = $('<div class="gift-target-picker__header"></div>');
+      var title = $('<div class="gift-target-picker__title">اختر العضو المراد إرسال الهدية له' + (safeQuantity > 1 ? 
+(' <span class="gift-target-picker__qty">x' + safeQuantity + "</span>") : "") + '</div>');
+      var meta = $('<div class="gift-target-picker__meta"><span class="gift-target-picker__price">' + totalCoin + ' 
+كوين</span><span class="gift-target-picker__count"></span></div>');
+      header.append(title).append(meta);
+  
+      var searchWrap = $('<div class="gift-target-picker__search"></div>');
+      var searchInput = $('<input type="search" class="gift-target-picker__input" placeholder="ابحث عن عضو بالاسم">');
+      searchWrap.append('<span class="gift-target-picker__search-icon glyphicon 
+glyphicon-search"></span>').append(searchInput);
+          updateGiftTargetCount(visibleCount);
+      });
+  
+      updateGiftTargetCount(list.children(".gift-target-picker__item").length);
+      body.append(header).append(searchWrap).append(list).append(empty);
+>     showGiftPopup("إرسال هدية", body);
+  }
+  confirmGiftToUser = function (user, file, coin, quantity, source) {
+      if (!user || !user.id || !file) {
+          return false;
+      }
+      var safeQuantity = Math.max(1, parseInt(quantity, 10) || 1);
+      var giftSource = String(source || "profile").trim().toLowerCase();
+      var giftName = String(file || "").replace(/\.[a-z0-9]+$/i, "").replace(/[_-]+/g, " ").trim() || "هدية";
+      var senderDebitCoin = Math.max(1, parseInt(coin, 10) || 1) * safeQuantity;
+      var receiverCoin = Math.max(1, Math.floor((senderDebitCoin * 60) / 100));
+      var body = $('<div class="gift-confirm-dialog" dir="rtl"></div>');
+      var actions = $('<div class="gift-confirm-dialog__actions"></div>');
+      var cancelBtn = $('<button type="button" class="gift-confirm-dialog__btn 
+gift-confirm-dialog__btn--secondary">إلغاء</button>');
+      var okBtn = $('<button type="button" class="gift-confirm-dialog__btn 
+gift-confirm-dialog__btn--primary">موافق</button>');
+  
+      body.append('<div class="gift-confirm-dialog__header"><div class="gift-confirm-dialog__eyebrow">تأكيد 
+الإرسال</div><div class="gift-confirm-dialog__title">راجع تفاصيل الهدية قبل الإرسال</div></div>');
+      body.append('<div class="gift-confirm-dialog__target"><img class="gift-confirm-dialog__avatar" src="' + 
+removegifpic(user.pic || "pic.png") + '"><div class="gift-confirm-dialog__target-copy"><div 
+class="gift-confirm-dialog__label">سيتم الإرسال إلى</div><div class="gift-confirm-dialog__name">' + 
+buildGiftTargetDisplayName(user) + '</div></div></div>');
+      body.append('<div class="gift-confirm-dialog__gift"><div class="gift-confirm-dialog__gift-media"><img 
+class="gift-confirm-dialog__gift-img" src="gifts_git/' + String(file || "").replace(/"/g, "") + '"></div><div 
+class="gift-confirm-dialog__gift-copy"><div class="gift-confirm-dialog__label">الهدية المختارة</div><div 
+class="gift-confirm-dialog__gift-name">' + giftName + '</div><div class="gift-confirm-dialog__gift-meta"><span 
+class="gift-confirm-dialog__qty">الكمية x' + safeQuantity + '</span><span class="gift-confirm-dialog__coin">' + 
+senderDebitCoin + ' كوين</span></div></div></div>');
+  
+      cancelBtn.on("click", function () {
+          gift(user.id, file, coin, safeQuantity, giftSource);
+      });
+  
+      actions.append(cancelBtn).append(okBtn);
+      body.append(actions);
+>     showGiftPopup("تأكيد الهدية", body);
+      return false;
+  }
+  function setRoomMicsVisibility(show) {
+      var room = $("#room");
+      var btn = $("#roomMicToggle");
+      if (!room.length || !btn.length) {
+          return;
+      }
+      if (room.hasClass("xqv-md-1")) {
+          return;
+      }
+      room.toggleClass("xqv-mh-1", !show);
+      btn.toggleClass("is-off", !show);
+      btn.attr("title", show ? "ط¥ط®ظپط§ط، ط§ظ„ظ…ط§ظٹظƒط§طھ" : "ط¥ط¸ظ‡ط§ط± ط§ظ„ظ…ط§ظٹظƒط§طھ");
+      btn.find("iconify-icon").attr("icon", show ? "mdi:microphone" : "mdi:microphone-off");
+      btn.find(".xqv-mt-t1").text(show ? "ط¥ط®ظپط§ط، ط§ظ„ظ…ط§ظٹظƒط§طھ" : "ط¥ط¸ظ‡ط§ط± ط§ظ„ظ…ط§ظٹظƒط§طھ");
+      try {
+          localStorage.setItem("room_mics_hidden", show ? "0" : "1");
+      } catch (e) {}
+  }
+
+

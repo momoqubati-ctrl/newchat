@@ -1,4 +1,4 @@
-﻿
+
 		function addbot(){
 		const nameb = $('#nameb').val() || '';
 		const rankbot = $('#rankbot').val() || '';
@@ -844,7 +844,15 @@ $('#btnSystem').click(function(){
 									['delpic','حذف صورة العضو'],
 									['delmsg','حذف الرسائل العامة'],
 									['stealth','مخفي'],
-									['owner','إداره الموقع']
+									['owner','إداره الموقع'],
+									['uploadgif','رفع صور متحركة (GIF)'],
+									['gradientname','اسم متدرج لامع'],
+									['custombg','تغيير الخلفية الشخصية'],
+									['chattem','ثيم فقاعات الدردشة'],
+									['frame','استخدام إطار للصورة'],
+									['banner','استخدام بنر للبروفايل'],
+									['gifticon','إهداء أيقونات'],
+									['profile_viewers','معرفة من زار الملف الشخصي']
 								];
 				var ht=$("<div class='json' style='width:260px;'></div>");
 				ht.append(jsonhtml(power,names,powers_save))
@@ -892,7 +900,15 @@ $('#btnSystem').click(function(){
 				"delmsg":Boolean(j.delmsg),
 				"delpic":Boolean(j.delpic),
 				"meiut":Boolean(j.meiut),
-				"loveu":Boolean(j.loveu)
+				"loveu":Boolean(j.loveu),
+				"uploadgif":Boolean(j.uploadgif),
+				"gradientname":Boolean(j.gradientname),
+				"custombg":Boolean(j.custombg),
+				"chattem":Boolean(j.chattem),
+				"frame":Boolean(j.frame),
+				"banner":Boolean(j.banner),
+				"gifticon":Boolean(j.gifticon),
+				"profile_viewers":Boolean(j.profile_viewers)
 			}
 
 			var html=$('<div style="width:100%;height:100%;padding:5px;" class="break"></div>');

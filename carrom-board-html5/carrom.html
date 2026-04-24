@@ -152,11 +152,30 @@
 		</div>
 
 		<!-- Popups (ALL IDs and classes preserved exactly) -->
-		<div id="popup" class="popup">
-			<h2>Game Over</h2>
-			<h1 class="t" data-text="Congratulations">Congratulations</h1>
-			<h3>Player <span id="w1">1</span> wins</h3>
-			<a href="javascript:void(0)" id="playAgain" class="myButton2">Play Again</a>
+		<div id="popup" class="popup win-popup">
+			<div class="win-trophy">🏆</div>
+			<h2 class="win-title">Game Over</h2>
+			<div class="win-avatar-wrap">
+				<img id="winnerAvatar" class="win-avatar-img" src="" alt="Winner" />
+			</div>
+			<h3 class="win-name" id="winnerName">Player 1</h3>
+			<div class="win-score-label">wins the match!</div>
+			<div class="win-scores">
+				<div class="win-score-card">
+					<span class="win-score-player" id="winScoreP1Name">Player 1</span>
+					<span class="win-score-value" id="winScoreP1">0</span>
+				</div>
+				<div class="win-score-divider">—</div>
+				<div class="win-score-card">
+					<span class="win-score-player" id="winScoreP2Name">Player 2</span>
+					<span class="win-score-value" id="winScoreP2">0</span>
+				</div>
+			</div>
+			<div class="win-buttons">
+				<a href="javascript:void(0)" id="playAgain" class="win-btn win-btn-play">🔄 Play Again</a>
+				<a href="javascript:void(0)" id="exitGame" class="win-btn win-btn-exit">🚪 Exit</a>
+			</div>
+			<span id="w1" style="display:none">1</span>
 		</div>
 
 		<div id="roomPopup" class="popup popup2 roomPopup lobbyPopup">

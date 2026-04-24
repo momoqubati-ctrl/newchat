@@ -2736,15 +2736,15 @@ function getSelectedBotKind() {
         return "brb";
     }
     var kind = String(modal.attr("data-kind") || "brb").trim().toLowerCase();
-    return kind === "capitals" ? "capitals" : "brb";
+    return kind === "capitals" ? "capitals" : (kind === "odd_number" ? "odd_number" : "brb");
 }
 
 function getDefaultBotImageForKind(kind) {
-    return kind === "capitals" ? "/imgs/brb-bot.svg" : "/imgs/brb-bot.svg";
+    return "/imgs/brb-bot.svg";
 }
 
 function getBotImageStorageKey(kind) {
-    return "bot-manager-pic-" + (kind === "capitals" ? "capitals" : "brb");
+    return "bot-manager-pic-" + (kind === "capitals" ? "capitals" : (kind === "odd_number" ? "odd_number" : "brb"));
 }
 
 function loadStoredBotImage(kind) {
@@ -2784,7 +2784,7 @@ function setBrbBotKind(kind) {
         return;
     }
     var nextKind = String(kind || "brb").trim().toLowerCase();
-    if (["brb", "capitals"].indexOf(nextKind) === -1) {
+    if (["brb", "capitals", "odd_number"].indexOf(nextKind) === -1) {
         nextKind = "brb";
     }
     modal.attr("data-kind", nextKind);
@@ -2804,6 +2804,10 @@ function refreshBrbBotDialogState() {
     var botLabel = kind === "capitals" ? "بوت العواصم" : "بوت برب";
     modal.find(".brb-bot-title").text("إدارة البوتات");
     modal.find(".brb-bot-subtitle").text(kind === "capitals" ? "اختبر معرفة الأعضاء بالعواصم" : "ابدأ لعبة برب أو أعدها أو أوقفها");
+    if (kind === "odd_number") {
+        botLabel = "بوت الرقم المختلف";
+        modal.find(".brb-bot-subtitle").text("اعرض أرقاما متشابهة ودع الأعضاء يكتشفون الرقم المختلف");
+    }
     modal.find(".brb-bot-head-pic").attr("alt", botLabel);
     modal.find(".brb-bot-points").prop("disabled", action === "stop");
     modal.find(".brb-bot-status").text(
@@ -2820,6 +2824,7 @@ function toggleBrbBotButton() {
     $("#tvis").css("display", canUseBrbBot ? "inline-block" : "none");
     $("#brb-bot-panel-btn").css("display", canUseBrbBot ? "inline-flex" : "none");
     $("#capitals-bot-panel-btn").css("display", canUseBrbBot ? "inline-flex" : "none");
+    $("#odd-number-bot-panel-btn").css("display", canUseBrbBot ? "inline-flex" : "none");
     $("#brb-bot-btn").toggle(false);
 }
 
@@ -2853,6 +2858,10 @@ function openBrbBotPrompt(kind) {
 
 function openCapitalsBotPrompt() {
     openBrbBotPrompt("capitals");
+}
+
+function openOddNumberBotPrompt() {
+    openBrbBotPrompt("odd_number");
 }
 
 function populateBrbBotTargets() {
@@ -2945,7 +2954,7 @@ function uploadBrbBotImageFile(file) {
     var formData = new FormData();
     formData.append("photo", file);
     $.ajax({
-        url: "/pic",
+        url: "/bot-pic",
         data: formData,
         type: "POST",
         contentType: false,
@@ -2992,6 +3001,7 @@ function resetBrbBotImage() {
 window.toggleBrbBotButton = toggleBrbBotButton;
 window.openBrbBotPrompt = openBrbBotPrompt;
 window.openCapitalsBotPrompt = openCapitalsBotPrompt;
+window.openOddNumberBotPrompt = openOddNumberBotPrompt;
 window.setBrbBotKind = setBrbBotKind;
 window.setBrbBotDialogAction = setBrbBotDialogAction;
 window.refreshBrbBotDialogState = refreshBrbBotDialogState;
@@ -11249,6 +11259,7 @@ function ensureAppLayoutLoaded() {
         script.src = buildVersionedBundleSrc("/js/app-layout.js", "20260417-gift-notice-scope-target-3");
         script.async = true;
         script.defer = true;
+        script.charset = "UTF-8";
         script.setAttribute("data-app-layout", "1");
         script.onload = function () {
             window.__appLayoutReady = true;

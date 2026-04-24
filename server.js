@@ -58,6 +58,7 @@ const GiftNotificationsRepoClass = require("./router/gift_notifications_list");
 const InternalMailRepoClass = require("./router/internal_mail_list");
 const SiteMasterWalletRepoClass = require("./router/site_master_wallet_list");
 const SiteMasterWalletLedgerRepoClass = require("./router/site_master_wallet_ledger_list");
+const FollowersRepoClass = require("./router/followers_list");
 const AgentsRepoClass = require("./router/agents_list");
 const AgentWalletsRepoClass = require("./router/agent_wallets_list");
 const AgentWalletLedgerRepoClass = require("./router/agent_wallet_ledger_list");
@@ -67,6 +68,7 @@ const TopupOrdersRepoClass = require("./router/topup_orders_list");
 const TopupOrderEventsRepoClass = require("./router/topup_order_events_list");
 const AgentPaymentMethodsRepoClass = require("./router/agent_payment_methods_list");
 const TopupSettlementLedgerRepoClass = require("./router/topup_settlement_ledger_list");
+const ProfileVisitsRepoClass = require("./router/profile_visits_list");
 const db = new AppDataBase();
 const DbIndexEnsurer = new EnsureIndexes(db);
 const BotsRepo = new GetBots(db);
@@ -106,6 +108,8 @@ const TopupOrdersRepo = new TopupOrdersRepoClass(db);
 const TopupOrderEventsRepo = new TopupOrderEventsRepoClass(db);
 const AgentPaymentMethodsRepo = new AgentPaymentMethodsRepoClass(db);
 const TopupSettlementLedgerRepo = new TopupSettlementLedgerRepoClass(db);
+const ProfileVisitsRepo = new ProfileVisitsRepoClass(db);
+const FollowersRepo = new FollowersRepoClass(db);
 
 const myDate = new Date();
 const PORT = process.env.PORT || Config.Port;
@@ -431,6 +435,7 @@ const PM_CALL_BUSY_STATES = {
 var PmCallPresence = {};
 const BrbGames = {};
 const CapitalsGames = {};
+const OddNumberGames = {};
 const CompetitionHints = Object.create(null);
 const CarromGames = {};
 const CARROM_BOARD_SIZE = 620;
@@ -1234,6 +1239,7 @@ function normalizeCompetitionHint(value) {
     return {
         activeBrb: !!source.activeBrb,
         activeCapitals: !!source.activeCapitals,
+        activeOddNumber: !!source.activeOddNumber,
         updatedAt: Math.max(0, parseInt(source.updatedAt, 10) || 0) || Date.now()
     };
 }
@@ -1256,7 +1262,8 @@ function buildCompetitionHint(gameKey) {
     const safeKey = String(gameKey || "").trim();
     return normalizeCompetitionHint({
         activeBrb: !!(BrbGames[safeKey] && BrbGames[safeKey].enabled),
-        activeCapitals: !!(CapitalsGames[safeKey] && CapitalsGames[safeKey].enabled)
+        activeCapitals: !!(CapitalsGames[safeKey] && CapitalsGames[safeKey].enabled),
+        activeOddNumber: !!(OddNumberGames[safeKey] && OddNumberGames[safeKey].enabled)
     });
 }
 
@@ -1271,6 +1278,7 @@ function peekCompetitionHint(gameKey) {
     return {
         activeBrb: !!(BrbGames[safeKey] && BrbGames[safeKey].enabled),
         activeCapitals: !!(CapitalsGames[safeKey] && CapitalsGames[safeKey].enabled),
+        activeOddNumber: !!(OddNumberGames[safeKey] && OddNumberGames[safeKey].enabled),
         updatedAt: 0
     };
 }
@@ -1777,6 +1785,292 @@ async function startCapitalsGame(targetType, targetId, targetPoints, starterTopi
         "pmsgc"
     );
     scheduleCapitalsRound(gameKey, 3000);
+}
+
+function buildOddNumberScoreboardText(game) {
+    const items = Object.keys(game.scores || {}).map((key) => game.scores[key]).sort((a, b) => {
+        if (a.points === b.points) {
+            return String(a.topic || "").localeCompare(String(b.topic || ""));
+        }
+        return b.points - a.points;
+    });
+    if (!items.length) {
+        return "لا توجد نقاط مسجلة بعد";
+    }
+    return items.map((item) => item.topic + " (" + item.points + ")").join(" - ");
+}
+
+function emitOddNumberRoomMessage(roomId, message, className, extraData) {
+    if (!roomId) {
+        return;
+    }
+    io.to(roomId).emit("msg", {
+        cmd: "msg",
+        data: Object.assign({
+            bg: "",
+            class: className || "pmsgc",
+            mcol: "#000000",
+            uid: "",
+            msg: String(message || ""),
+            pic: ODD_NUMBER_BOT_PIC,
+            topic: "بوت الرقم المختلف",
+            ucol: "#6d28d9"
+        }, extraData || {})
+    });
+}
+
+function emitOddNumberWallMessage(message, className, extraData) {
+    const payload = Object.assign({
+        numb: 0,
+        bcc: JSON.stringify([]),
+        likes: JSON.stringify([]),
+        bg: "",
+        class: className || "pmsgc",
+        mcol: "#000000",
+        uid: "",
+        lid: "",
+        msg: String(message || ""),
+        pic: ODD_NUMBER_BOT_PIC,
+        topic: "بوت الرقم المختلف",
+        ucol: "#6d28d9"
+    }, extraData || {});
+    io.emit("msg", {
+        cmd: "bc",
+        data: payload
+    });
+}
+
+function emitOddNumberGlobalAnnouncement(message, className, extraData) {
+    const payload = Object.assign({
+        bg: "",
+        class: className || "pmsgc",
+        mcol: "#000000",
+        uid: "",
+        lid: "",
+        msg: String(message || ""),
+        pic: ODD_NUMBER_BOT_PIC,
+        topic: "بوت الرقم المختلف",
+        ucol: "#6d28d9"
+    }, extraData || {});
+    io.emit("msg", {
+        cmd: "pmsg",
+        data: payload
+    });
+}
+
+function emitOddNumberTargetMessage(targetType, targetId, message, className, extraData) {
+    const game = OddNumberGames[getBrbGameKey(targetType, targetId)];
+    const payloadExtra = Object.assign({}, extraData || {});
+    if (!payloadExtra.pic && game && game.botPic) {
+        payloadExtra.pic = game.botPic;
+    }
+    if (String(targetType || "room") === "wall") {
+        emitOddNumberWallMessage(message, className, payloadExtra);
+        return;
+    }
+    emitOddNumberRoomMessage(targetId, message, className, payloadExtra);
+}
+
+function emitOddNumberWinnerMessage(targetType, targetId, winnerUser, game, isFinal) {
+    if (!winnerUser || !game) {
+        return;
+    }
+    const playerKey = String(winnerUser.lid || winnerUser.id || "");
+    const scoreRow = (game.scores && game.scores[playerKey]) ? game.scores[playerKey] : { points: 0 };
+    const winnerSourceName = String(targetType || "room") === "wall" ? "الحائط" : String(getname(targetId) || targetId || "");
+    const winnerPayload = {
+        class: isFinal ? "brb-winner-msg brb-winner-final" : "brb-winner-msg",
+        brbWinner: {
+            id: String(winnerUser.id || ""),
+            topic: String(winnerUser.topic || ""),
+            pic: String(winnerUser.pic || "pic.png"),
+            ico: String(winnerUser.ico || ""),
+            them: String(winnerUser.them || ""),
+            cover: String(winnerUser.cover || ""),
+            points: Math.max(0, parseInt(scoreRow.points, 10) || 0),
+            targetPoints: Math.max(1, parseInt(game.targetPoints, 10) || 1),
+            roundNumber: Math.max(1, parseInt(game.roundNumber, 10) || 1),
+            sourceName: winnerSourceName,
+            final: !!isFinal
+        }
+    };
+    if (isFinal) {
+        emitOddNumberGlobalAnnouncement("الفائز النهائي في بوت الرقم المختلف", winnerPayload.class, winnerPayload);
+        return;
+    }
+    emitOddNumberTargetMessage(targetType, targetId, "الفائز في هذه الجولة", winnerPayload.class, winnerPayload);
+}
+
+async function loadOddNumberGame(gameKey) {
+    const safeKey = String(gameKey || "").trim();
+    if (!safeKey) {
+        return null;
+    }
+    if (OddNumberGames[safeKey]) {
+        return OddNumberGames[safeKey];
+    }
+    const shared = await sharedStateGet("odd_number", safeKey);
+    if (shared && typeof shared === "object") {
+        OddNumberGames[safeKey] = Object.assign({}, OddNumberGames[safeKey] || {}, shared);
+        return OddNumberGames[safeKey];
+    }
+    return OddNumberGames[safeKey] || null;
+}
+
+async function saveOddNumberGame(game) {
+    if (!game || !game.key) {
+        return false;
+    }
+    OddNumberGames[game.key] = game;
+    publishCompetitionHint(game.key).catch(() => {});
+    if (!SharedStateRedisClient) {
+        return false;
+    }
+    return sharedStateSet("odd_number", game.key, cloneBotGameForStorage(game));
+}
+
+async function deleteOddNumberGame(gameKey) {
+    const safeKey = String(gameKey || "").trim();
+    if (!safeKey) {
+        return false;
+    }
+    delete OddNumberGames[safeKey];
+    publishCompetitionHint(safeKey).catch(() => {});
+    if (!SharedStateRedisClient) {
+        return false;
+    }
+    return sharedStateDel("odd_number", safeKey);
+}
+
+function makeOddNumberQuestion() {
+    const modes = [
+        { name: "even", pickBase: () => 2 * (Math.floor(Math.random() * 45) + 5), makeOdd: () => 2 * (Math.floor(Math.random() * 45) + 5) + 1 },
+        { name: "odd", pickBase: () => 2 * (Math.floor(Math.random() * 45) + 5) + 1, makeOdd: () => 2 * (Math.floor(Math.random() * 45) + 5) },
+        { name: "small", pickBase: () => Math.floor(Math.random() * 40) + 60, makeOdd: () => Math.floor(Math.random() * 35) + 10 },
+        { name: "large", pickBase: () => Math.floor(Math.random() * 35) + 10, makeOdd: () => Math.floor(Math.random() * 40) + 60 }
+    ];
+    const mode = modes[Math.floor(Math.random() * modes.length)];
+    const count = 6;
+    const numbers = [];
+    while (numbers.length < count) {
+        const next = mode.pickBase();
+        if (numbers.indexOf(next) === -1) {
+            numbers.push(next);
+        }
+    }
+    let answer = mode.makeOdd();
+    while (numbers.indexOf(answer) !== -1) {
+        answer = mode.makeOdd();
+    }
+    const position = Math.floor(Math.random() * (count + 1));
+    numbers.splice(position, 0, answer);
+    return {
+        numbers: numbers,
+        answer: answer
+    };
+}
+
+function normalizeOddNumberAnswer(text) {
+    const match = String(text || "").replace(/[٠-٩]/g, (d) => "٠١٢٣٤٥٦٧٨٩".indexOf(d)).match(/-?\d+/);
+    return match ? parseInt(match[0], 10) : null;
+}
+
+function isOddNumberAnswerCorrect(question, answerText) {
+    if (!question) {
+        return false;
+    }
+    return normalizeOddNumberAnswer(answerText) === (parseInt(question.answer, 10) || 0);
+}
+
+async function stopOddNumberGame(gameKey, stopMessage) {
+    const game = await loadOddNumberGame(gameKey);
+    if (!game) {
+        return;
+    }
+    clearBrbGameTimers(game);
+    await deleteOddNumberGame(gameKey);
+    if (stopMessage) {
+        emitOddNumberTargetMessage(game.targetType, game.targetId, stopMessage, "hmsg");
+    }
+}
+
+function scheduleOddNumberRound(gameKey, delayMs) {
+    const game = OddNumberGames[gameKey];
+    if (!game || !game.enabled) {
+        return;
+    }
+    clearBrbGameTimers(game);
+    game.roundOpen = false;
+    game.startTimer = setTimeout(function () {
+        const activeGame = OddNumberGames[gameKey];
+        if (!activeGame || !activeGame.enabled) {
+            return;
+        }
+        activeGame.startTimer = null;
+        activeGame.roundOpen = true;
+        activeGame.roundNumber += 1;
+        activeGame.currentQuestion = makeOddNumberQuestion();
+        activeGame.questionStartedAt = Date.now();
+        emitOddNumberTargetMessage(
+            activeGame.targetType,
+            activeGame.targetId,
+            "الجولة " + activeGame.roundNumber + ": ما هو الرقم المختلف؟ " + activeGame.currentQuestion.numbers.join(" - ") + " | لديك " + Math.floor((activeGame.questionTimeoutMs || 12000) / 1000) + " ثانية.",
+            "pmsgc"
+        );
+        activeGame.roundTimer = setTimeout(function () {
+            const timedGame = OddNumberGames[gameKey];
+            if (!timedGame || !timedGame.enabled || !timedGame.roundOpen || !timedGame.currentQuestion) {
+                return;
+            }
+            timedGame.roundOpen = false;
+            timedGame.roundTimer = null;
+            emitOddNumberTargetMessage(timedGame.targetType, timedGame.targetId, "انتهى الوقت. الرقم المختلف هو: " + timedGame.currentQuestion.answer, "hmsg");
+            emitOddNumberTargetMessage(timedGame.targetType, timedGame.targetId, "الترتيب الحالي: " + buildOddNumberScoreboardText(timedGame), "hmsg");
+            scheduleOddNumberRound(gameKey, 3500);
+        }, activeGame.questionTimeoutMs || 12000);
+    }, delayMs);
+}
+
+async function startOddNumberGame(targetType, targetId, targetPoints, starterTopic, isReset, botPic) {
+    const gameKey = getBrbGameKey(targetType, targetId);
+    const game = (await loadOddNumberGame(gameKey)) || OddNumberGames[gameKey] || {
+        enabled: false,
+        key: gameKey,
+        targetType: targetType,
+        targetId: targetId,
+        targetPoints: 5,
+        roundNumber: 0,
+        roundOpen: false,
+        scores: {},
+        startTimer: null,
+        roundTimer: null,
+        currentQuestion: null,
+        questionTimeoutMs: 12000,
+        questionStartedAt: 0,
+        botPic: ODD_NUMBER_BOT_PIC
+    };
+    clearBrbGameTimers(game);
+    if (isReset) {
+        game.scores = {};
+        game.roundNumber = 0;
+        game.currentQuestion = null;
+    }
+    game.enabled = true;
+    game.key = gameKey;
+    game.targetType = targetType;
+    game.targetId = targetId;
+    game.targetPoints = Math.max(1, parseInt(targetPoints, 10) || 5);
+    game.questionTimeoutMs = 12000;
+    game.botPic = normalizeBotPicturePath(botPic, game.botPic || ODD_NUMBER_BOT_PIC);
+    OddNumberGames[gameKey] = game;
+    await saveOddNumberGame(game);
+    emitOddNumberTargetMessage(
+        game.targetType,
+        game.targetId,
+        (isReset ? "تمت إعادة " : "تم تشغيل ") + "بوت الرقم المختلف بواسطة " + String(starterTopic || "") + ". الفوز عند " + game.targetPoints + " نقاط.",
+        "pmsgc"
+    );
+    scheduleOddNumberRound(gameKey, 3000);
 }
 
 function getCarromGameKey(roomId) {
@@ -4855,6 +5149,7 @@ const System = {
 };
 const BRB_BOT_PIC = "/imgs/brb-bot.svg";
 const CAPITALS_BOT_PIC = "/imgs/brb-bot.svg";
+const ODD_NUMBER_BOT_PIC = "/imgs/brb-bot.svg";
 const CAPITALS_QUESTIONS = [
     { country: "السعودية", capital: "الرياض" },
     { country: "اليمن", capital: "صنعاء", aliases: ["صنعا"] },
@@ -6867,6 +7162,7 @@ BarsRepo.createTable();
 HistLetterRepo.createTable();
 IntroRepo.createTable();
 SiteRepo.createTable();
+ProfileVisitsRepo.createTable();
 StorieRep.createTable();
 GetStorieViewRepo.createTable();
 Top10wallRepo.createTable();
@@ -7083,6 +7379,49 @@ app.post("/pic", function (req, res) {
         console.log(error);
     }
    
+});
+
+app.post("/bot-pic", function (req, res) {
+    islink = "/bot-pic";
+    try {
+        upload(req, res, function (err) {
+            if (err) {
+                res.sendStatus(401);
+            } else {
+                if (typeof req != 'object') return;
+                if (typeof req.file != 'object') return;
+                if (typeof req.file.filename != 'string') return;
+                if (!req.file.filename) return;
+
+                void (async () => {
+                    const image = await readImageSafe("uploads/bot-pic/" + req.file["filename"]);
+                    if (!image) return;
+                    if (req.file["filename"].includes("gif")) {
+                        await resizeWriteImageSafe(image, 100, 100, "uploads/bot-pic/" + req.file["filename"].replace("gif", "jpg.jpg"));
+                    } else {
+                        await writeImageSafe(image, "uploads/bot-pic/" + req.file["filename"]);
+                        await resizeWriteImageSafe(image, 100, 100, "uploads/bot-pic/" + req.file["filename"] + ".jpg");
+                    }
+                })();
+
+                if (req.file["filename"].includes('.jpg') ||
+                    req.file["filename"].includes('.jpeg') ||
+                    req.file["filename"].includes('.gif') ||
+                    req.file["filename"].includes('.png') ||
+                    req.file["filename"].includes('.ico') ||
+                    req.file["filename"].includes('.svg') ||
+                    req.file["filename"].includes('.tiff') ||
+                    req.file["filename"].includes('.bmp')
+                ) {
+                    res.json("/bot-pic/" + req.file["filename"]);
+                } else {
+                    res.sendStatus(401);
+                };
+            }
+        });
+    } catch (error) {
+        console.log(error);
+    }
 });
 app.post("/pic2", function (req, res) {
     islink = "/pic2";
@@ -16617,6 +16956,12 @@ io.on("connection", function (socket) {
                             }, 500);
                             socket.emit("msg", { cmd: "ok", data: {} });
                             reconnectmuc();
+                            
+                            // Send unseen profile visits count
+                            ProfileVisitsRepo.getUnseenCount(sagin.uid).then((res) => {
+                                socket.emit("msg", { cmd: "profile_visit_new", data: res ? res.count : 0 });
+                            }).catch(() => {});
+
                             socket.emit("msg", { cmd: "sagin", data: { uid: sagin.uid, point: sagin.evaluation, rep: Math.max(0, parseInt(sagin.rep, 10) || 0), coin: Math.max(0, parseInt(sagin.coins, 10) || 0), id: socket.id, room: MyRoom(sagin.fp), msg: "ok", profile_msg: sagin.msg || "", ttoken: sagin.token, pic: sagin.pic,pich: sagin.pich,yp:sagin.youtub,them:sagin.them,cover:sagin.cover,gcol: sagin.gcol || "#FFFFFF",documents: !!(sagin.documents || sagin.documentationc), documentationc: !!(sagin.documentationc || sagin.documents), site_badge_id: sagin.site_badge_id || "", site_badge: sagin.site_badge || "", nopm: !!(UserInfo[socket.id] && UserInfo[socket.id].busy), alerts: !!(UserInfo[socket.id] && UserInfo[socket.id].alerts), nopmcall: !!(UserInfo[socket.id] && UserInfo[socket.id].nopmcall), nopmvideocall: !!(UserInfo[socket.id] && UserInfo[socket.id].nopmvideocall) } });
                             emitUnreadGiftNotifications(socket, sagin);
                             emitInternalMailUnreadCountToSocket(socket, sagin.uid).catch(() => {});
@@ -16628,7 +16973,48 @@ io.on("connection", function (socket) {
                     socket.emit("msg", { cmd: "ev", data: 'window.onbeforeunload = null; location.href="/";' });
                 };
             });
-        });  
+        });
+
+        socket.on("record_profile_visit", function (data) {
+            if (typeof data != "object" || !data.owner_id) { return; }
+            const me = UserInfo[socket.id];
+            if (!me || me.uid === data.owner_id || me.islogin !== "عضو") { return; }
+
+            ProfileVisitsRepo.create({
+                owner_id: data.owner_id,
+                visitor_id: me.uid,
+                visitor_name: me.topic,
+                visitor_pic: me.pic
+            }).then(() => {
+                ProfileVisitsRepo.deleteOldVisits(data.owner_id);
+                
+                // Notify owner if online
+                const ownerUser = online.find(u => u.uid === data.owner_id);
+                if (ownerUser) {
+                    const ownerSocket = io.sockets.sockets.get(ownerUser.id);
+                    if (ownerSocket) {
+                        ProfileVisitsRepo.getUnseenCount(data.owner_id).then((res) => {
+                            ownerSocket.emit("msg", { cmd: "profile_visit_new", data: res ? res.count : 0 });
+                        }).catch(() => {});
+                    }
+                }
+            }).catch(err => console.log("Visit record error:", err));
+        });
+
+        socket.on("get_profile_visitors", function (data) {
+            const me = UserInfo[socket.id];
+            if (!me || me.islogin !== "عضو") { return; }
+            ProfileVisitsRepo.getVisitors(me.uid).then((visitors) => {
+                socket.emit("msg", { cmd: "profile_visitors_list", data: visitors });
+            }).catch(err => console.log("Get visitors error:", err));
+        });
+
+        socket.on("mark_visits_seen", function (data) {
+            const me = UserInfo[socket.id];
+            if (!me || me.islogin !== "عضو") { return; }
+            ProfileVisitsRepo.markAsSeen(me.uid).catch(err => console.log("Mark seen error:", err));
+        });
+
     } catch (error) {
        console.log(error) ;
     }
@@ -18482,7 +18868,39 @@ io.on("connection", function (socket) {
 
                 UploadUser({ id: data.data["id"], power: data.data["power"] || '' });
             }
+        } else if (data.cmd == "follow_user") {
+            if (typeof data.data != "object" || !data.data.target_id) { return; }
+            const me = UserInfo[socket.id];
+            if (!me || me.uid === data.data.target_id || me.islogin !== "عضو") { return; }
+
+            FollowersRepo.follow(me.uid, data.data.target_id).then(() => {
+                FollowersRepo.getFollowStats(data.data.target_id).then(stats => {
+                    socket.emit("msg", { cmd: "follow_updated", target_id: data.data.target_id, following: true, stats: stats });
+                });
+            }).catch(err => console.log("Follow error:", err));
+        } else if (data.cmd == "unfollow_user") {
+            if (typeof data.data != "object" || !data.data.target_id) { return; }
+            const me = UserInfo[socket.id];
+            if (!me || me.islogin !== "عضو") { return; }
+
+            FollowersRepo.unfollow(me.uid, data.data.target_id).then(() => {
+                FollowersRepo.getFollowStats(data.data.target_id).then(stats => {
+                    socket.emit("msg", { cmd: "follow_updated", target_id: data.data.target_id, following: false, stats: stats });
+                });
+            }).catch(err => console.log("Unfollow error:", err));
+        } else if (data.cmd == "get_follow_info") {
+            if (typeof data.data != "object" || !data.data.target_id) { return; }
+            const me = UserInfo[socket.id];
+            if (!me) { return; }
+
+            Promise.all([
+                FollowersRepo.isFollowing(me.uid, data.data.target_id),
+                FollowersRepo.getFollowStats(data.data.target_id)
+            ]).then(([isFollowing, stats]) => {
+                socket.emit("msg", { cmd: "follow_info", target_id: data.data.target_id, is_following: isFollowing, stats: stats });
+            }).catch(err => console.log("Get follow info error:", err));
         }
+
          else if (data.cmd == "bnr-") {
             if (typeof data.data != "object") {
                 return;
@@ -19480,11 +19898,13 @@ io.on("connection", function (socket) {
                 return;
             }
 
-            const botKind = String((data.data && data.data.kind) || "brb").trim().toLowerCase() === "capitals" ? "capitals" : "brb";
+            const requestedBotKind = String((data.data && data.data.kind) || "brb").trim().toLowerCase();
+            const botKind = requestedBotKind === "capitals" ? "capitals" : (requestedBotKind === "odd_number" ? "odd_number" : "brb");
             const targetType = String((data.data && data.data.targetType) || "room").trim().toLowerCase() === "wall" ? "wall" : "room";
             const targetId = targetType === "wall" ? "wall" : String((data.data && data.data.targetId) || UserInfo[socket.id].idroom || "").trim();
             const gameKey = getBrbGameKey(targetType, targetId);
-            const botPic = normalizeBotPicturePath((data.data && data.data.botPic) || "", botKind === "capitals" ? CAPITALS_BOT_PIC : BRB_BOT_PIC);
+            const botPicFallback = botKind === "capitals" ? CAPITALS_BOT_PIC : (botKind === "odd_number" ? ODD_NUMBER_BOT_PIC : BRB_BOT_PIC);
+            const botPic = normalizeBotPicturePath((data.data && data.data.botPic) || "", botPicFallback);
             if (targetType === "room" && !targetId) {
                 socket.emit("msg", {
                     cmd: "not",
@@ -19525,6 +19945,33 @@ io.on("connection", function (socket) {
                 }
 
                 await startCapitalsGame(targetType, targetId, targetPoints, UserInfo[socket.id].topic, false, botPic);
+                return;
+            }
+
+            if (botKind === "odd_number") {
+                if (action === "stop") {
+                    if (!(await loadOddNumberGame(gameKey))) {
+                        socket.emit("msg", {
+                            cmd: "not",
+                            data: {
+                                topic: "",
+                                force: 1,
+                                msg: "لا توجد لعبة الرقم المختلف مفعلة في هذه الغرفة",
+                                user: ""
+                            }
+                        });
+                        return;
+                    }
+                    await stopOddNumberGame(gameKey, "تم إيقاف بوت الرقم المختلف بواسطة " + UserInfo[socket.id].topic);
+                    return;
+                }
+
+                if (action === "reset") {
+                    await startOddNumberGame(targetType, targetId, targetPoints, UserInfo[socket.id].topic, true, botPic);
+                    return;
+                }
+
+                await startOddNumberGame(targetType, targetId, targetPoints, UserInfo[socket.id].topic, false, botPic);
                 return;
             }
 
@@ -19627,7 +20074,7 @@ io.on("connection", function (socket) {
                             if (!senderUser) return;
                             const roomGameKey = getBrbGameKey("room", senderUser.idroom);
                             const hasCachedCompetitionHint = !!CompetitionHints[roomGameKey];
-                            const hasLocalCompetitionGame = !!(BrbGames[roomGameKey] || CapitalsGames[roomGameKey]);
+                            const hasLocalCompetitionGame = !!(BrbGames[roomGameKey] || CapitalsGames[roomGameKey] || OddNumberGames[roomGameKey]);
                             const competitionHint = (hasCachedCompetitionHint || hasLocalCompetitionGame)
                                 ? peekCompetitionHint(roomGameKey)
                                 : null; // Defer DB call
@@ -19741,16 +20188,18 @@ io.on("connection", function (socket) {
                                     const roomGameKey = getBrbGameKey("room", senderRoomId);
                                     // Fetch games in background
                                     const competitionHint = await getCompetitionHint(roomGameKey);
-                                    const shouldCheckCompetitions = !!(competitionHint && (competitionHint.activeBrb || competitionHint.activeCapitals));
+                                    const shouldCheckCompetitions = !!(competitionHint && (competitionHint.activeBrb || competitionHint.activeCapitals || competitionHint.activeOddNumber));
                                     const competitionGames = shouldCheckCompetitions
-                                        ? await Promise.all([loadBrbGame(roomGameKey), loadCapitalsGame(roomGameKey)])
-                                        : [null, null];
+                                        ? await Promise.all([loadBrbGame(roomGameKey), loadCapitalsGame(roomGameKey), loadOddNumberGame(roomGameKey)])
+                                        : [null, null, null];
                                     const bgBrbGame = competitionGames[0];
                                     const bgCapitalsGame = competitionGames[1];
+                                    const bgOddNumberGame = competitionGames[2];
                                     
                                     const normalizedBrbMsg = normalizeBrbText(incomingRoomMsg);
                                     var brbRoundWinner = null;
                                     var capitalsRoundWinner = null;
+                                    var oddNumberRoundWinner = null;
 
                                     if (bgBrbGame && bgBrbGame.enabled && bgBrbGame.roundOpen && normalizedBrbMsg === "برب") {
                                         bgBrbGame.roundOpen = false;
@@ -19768,6 +20217,15 @@ io.on("connection", function (socket) {
                                         bgCapitalsGame.scores[playerKey].topic = senderUser.topic;
                                         bgCapitalsGame.scores[playerKey].points += 1;
                                         capitalsRoundWinner = { game: bgCapitalsGame, points: bgCapitalsGame.scores[playerKey].points };
+                                    }
+
+                                    if (bgOddNumberGame && bgOddNumberGame.enabled && bgOddNumberGame.roundOpen && bgOddNumberGame.currentQuestion && isOddNumberAnswerCorrect(bgOddNumberGame.currentQuestion, incomingRoomMsg)) {
+                                        bgOddNumberGame.roundOpen = false;
+                                        const playerKey = String(senderUser.lid || socket.id);
+                                        if (!bgOddNumberGame.scores[playerKey]) bgOddNumberGame.scores[playerKey] = { id: playerKey, topic: senderUser.topic, points: 0 };
+                                        bgOddNumberGame.scores[playerKey].topic = senderUser.topic;
+                                        bgOddNumberGame.scores[playerKey].points += 1;
+                                        oddNumberRoundWinner = { game: bgOddNumberGame, points: bgOddNumberGame.scores[playerKey].points };
                                     }
 
                                     // Filter & Mentions
@@ -19809,6 +20267,17 @@ io.on("connection", function (socket) {
                                         } else {
                                             await saveCapitalsGame(capitalsRoundWinner.game);
                                             scheduleCapitalsRound(capitalsRoundWinner.game.key, 3000);
+                                        }
+                                    }
+                                    if (oddNumberRoundWinner) {
+                                        emitOddNumberWinnerMessage(oddNumberRoundWinner.game.targetType, oddNumberRoundWinner.game.targetId, senderUser, oddNumberRoundWinner.game, false);
+                                        emitOddNumberTargetMessage(oddNumberRoundWinner.game.targetType, oddNumberRoundWinner.game.targetId, "إجابة صحيحة من " + senderUser.topic + ". الرقم المختلف هو " + oddNumberRoundWinner.game.currentQuestion.answer + ". النقاط: " + oddNumberRoundWinner.points + "/" + oddNumberRoundWinner.game.targetPoints, "pmsgc");
+                                        if (oddNumberRoundWinner.points >= oddNumberRoundWinner.game.targetPoints) {
+                                            emitOddNumberWinnerMessage(oddNumberRoundWinner.game.targetType, oddNumberRoundWinner.game.targetId, senderUser, oddNumberRoundWinner.game, true);
+                                            await stopOddNumberGame(oddNumberRoundWinner.game.key, "انتهت اللعبة. الفائز هو " + senderUser.topic + " بعدد " + oddNumberRoundWinner.game.targetPoints + " نقاط.");
+                                        } else {
+                                            await saveOddNumberGame(oddNumberRoundWinner.game);
+                                            scheduleOddNumberRound(oddNumberRoundWinner.game.key, 3000);
                                         }
                                     }
                                 } catch (e) {
@@ -19943,7 +20412,7 @@ io.on("connection", function (socket) {
                         const wallUser = UserInfo[socket.id];
                         if (!wallUser) return;
                         const wallGameKey = getBrbGameKey("wall", "wall");
-                        const wallCompetitionRoundOpen = !!(BrbGames[wallGameKey] && BrbGames[wallGameKey].roundOpen) || !!(CapitalsGames[wallGameKey] && CapitalsGames[wallGameKey].roundOpen);
+                        const wallCompetitionRoundOpen = !!(BrbGames[wallGameKey] && BrbGames[wallGameKey].roundOpen) || !!(CapitalsGames[wallGameKey] && CapitalsGames[wallGameKey].roundOpen) || !!(OddNumberGames[wallGameKey] && OddNumberGames[wallGameKey].roundOpen);
 
                         if (!wallCompetitionRoundOpen) {
                             wallUser.tikmsg += 1;
@@ -20019,9 +20488,11 @@ io.on("connection", function (socket) {
 
                                 const bgBrbGame = await loadBrbGame(wallGameKey);
                                 const bgCapitalsGame = await loadCapitalsGame(wallGameKey);
+                                const bgOddNumberGame = await loadOddNumberGame(wallGameKey);
                                 const normalizedMsg = normalizeBrbText(data.data.msg || "");
                                 var brbWinner = null;
                                 var capWinner = null;
+                                var oddWinner = null;
 
                                 if (bgBrbGame && bgBrbGame.enabled && bgBrbGame.roundOpen && normalizedMsg === "برب") {
                                     bgBrbGame.roundOpen = false;
@@ -20041,6 +20512,16 @@ io.on("connection", function (socket) {
                                     bgCapitalsGame.scores[playerKey].points += 1;
                                     capWinner = { game: bgCapitalsGame, points: bgCapitalsGame.scores[playerKey].points };
                                     await saveCapitalsGame(bgCapitalsGame);
+                                }
+
+                                if (bgOddNumberGame && bgOddNumberGame.enabled && bgOddNumberGame.roundOpen && bgOddNumberGame.currentQuestion && isOddNumberAnswerCorrect(bgOddNumberGame.currentQuestion, data.data.msg || "")) {
+                                    bgOddNumberGame.roundOpen = false;
+                                    const playerKey = String(wallUser.lid || socket.id);
+                                    if (!bgOddNumberGame.scores[playerKey]) bgOddNumberGame.scores[playerKey] = { id: playerKey, topic: wallUser.topic, points: 0 };
+                                    bgOddNumberGame.scores[playerKey].topic = wallUser.topic;
+                                    bgOddNumberGame.scores[playerKey].points += 1;
+                                    oddWinner = { game: bgOddNumberGame, points: bgOddNumberGame.scores[playerKey].points };
+                                    await saveOddNumberGame(bgOddNumberGame);
                                 }
 
                                 if (brbWinner) {
@@ -20063,6 +20544,18 @@ io.on("connection", function (socket) {
                                         await stopCapitalsGame(capWinner.game.key, "انتهت اللعبة. الفائز هو " + wallUser.topic + " بعدد " + capWinner.game.targetPoints + " نقاط.");
                                     } else {
                                         scheduleCapitalsRound(capWinner.game.key, 3000);
+                                    }
+                                }
+
+                                if (oddWinner) {
+                                    emitOddNumberWinnerMessage("wall", "wall", wallUser, oddWinner.game, false);
+                                    emitOddNumberTargetMessage("wall", "wall", "إجابة صحيحة من " + wallUser.topic + ". الرقم المختلف هو " + oddWinner.game.currentQuestion.answer + ". النقاط: " + oddWinner.points + "/" + oddWinner.game.targetPoints, "pmsgc");
+                                    emitOddNumberTargetMessage("wall", "wall", "الترتيب الحالي: " + buildOddNumberScoreboardText(oddWinner.game), "hmsg");
+                                    if (oddWinner.points >= oddWinner.game.targetPoints) {
+                                        emitOddNumberWinnerMessage("wall", "wall", wallUser, oddWinner.game, true);
+                                        await stopOddNumberGame(oddWinner.game.key, "انتهت اللعبة. الفائز هو " + wallUser.topic + " بعدد " + oddWinner.game.targetPoints + " نقاط.");
+                                    } else {
+                                        scheduleOddNumberRound(oddWinner.game.key, 3000);
                                     }
                                 }
 
@@ -25184,6 +25677,18 @@ carromIo.on("connection", function (socket) {
     });
   });
 
+  socket.on("striker_aim", function (payload) {
+    if (!socket.data.roomId) {
+      return;
+    }
+
+    socket.to(socket.data.roomId).emit("opponent_striker_aim", {
+      playerIndex: socket.data.playerIndex,
+      aimX: payload && typeof payload.aimX === "number" ? payload.aimX : null,
+      aimY: payload && typeof payload.aimY === "number" ? payload.aimY : null
+    });
+  });
+
   socket.on("striker_hit", function (payload) {
     if (!socket.data.roomId) {
       return;
@@ -25202,7 +25707,10 @@ carromIo.on("connection", function (socket) {
     if (!socket.data.roomId) {
       return;
     }
-
+    var room = carromRooms.get(socket.data.roomId);
+    if (room) {
+      room.latestState = null;
+    }
     socket.to(socket.data.roomId).emit("opponent_play_again");
   });
 
@@ -25231,6 +25739,7 @@ carromIo.on("connection", function (socket) {
       return;
     }
 
+    var leavingPlayerIndex = socket.data.playerIndex;
     socket.leave(roomId);
     room.players = room.players.filter(function (player) {
       return player.socketId !== socket.id;
@@ -25241,9 +25750,26 @@ carromIo.on("connection", function (socket) {
     if (room.players.length === 0) {
       carromRooms.delete(roomId);
     } else {
-      const remainingPlayer = room.players[0];
-      const remainingSocket = carromIo.sockets.get(remainingPlayer.socketId);
+      var remainingPlayer = room.players[0];
+      var remainingSocket = carromIo.sockets.get(remainingPlayer.socketId);
+      var oldRemainingIndex = remainingSocket ? remainingSocket.data.playerIndex : null;
       room.status = "waiting";
+
+      // Fix snapshot when remaining player changes index
+      if (oldRemainingIndex === 1 && room.latestState && room.latestState.players && room.latestState.players.length === 2) {
+        var tmp = room.latestState.players[0];
+        room.latestState.players[0] = room.latestState.players[1];
+        room.latestState.players[1] = tmp;
+      }
+      // Fix currPlayer in snapshot: if the leaving player had the turn, give it to remaining (now index 0)
+      if (room.latestState) {
+        if (leavingPlayerIndex === room.latestState.currPlayer) {
+          room.latestState.currPlayer = 0;
+        } else if (oldRemainingIndex === 1) {
+          room.latestState.currPlayer = room.latestState.currPlayer === 1 ? 0 : 1;
+        }
+      }
+
       if (remainingSocket) {
         remainingSocket.data.playerIndex = 0;
         remainingSocket.emit("player_reassigned", {
@@ -25264,12 +25790,13 @@ carromIo.on("connection", function (socket) {
   });
 
   socket.on("disconnect", function () {
-    const roomId = socket.data.roomId;
+    const roomId = socket.data ? socket.data.roomId : null;
     const room = roomId ? carromRooms.get(roomId) : null;
     if (!room) {
       return;
     }
 
+    var leavingPlayerIndex = socket.data ? socket.data.playerIndex : null;
     room.players = room.players.filter(function (player) {
       return player.socketId !== socket.id;
     });
@@ -25280,9 +25807,25 @@ carromIo.on("connection", function (socket) {
       return;
     }
 
-    const remainingPlayer = room.players[0];
-    const remainingSocket = carromIo.sockets.get(remainingPlayer.socketId);
+    var remainingPlayer = room.players[0];
+    var remainingSocket = carromIo.sockets.get(remainingPlayer.socketId);
+    var oldRemainingIndex = remainingSocket && remainingSocket.data ? remainingSocket.data.playerIndex : null;
     room.status = "waiting";
+
+    // Fix snapshot when remaining player changes index
+    if (oldRemainingIndex === 1 && room.latestState && room.latestState.players && room.latestState.players.length === 2) {
+      var tmp = room.latestState.players[0];
+      room.latestState.players[0] = room.latestState.players[1];
+      room.latestState.players[1] = tmp;
+    }
+    // Fix currPlayer in snapshot
+    if (room.latestState) {
+      if (leavingPlayerIndex === room.latestState.currPlayer) {
+        room.latestState.currPlayer = 0;
+      } else if (oldRemainingIndex === 1) {
+        room.latestState.currPlayer = room.latestState.currPlayer === 1 ? 0 : 1;
+      }
+    }
 
     if (remainingSocket) {
       remainingSocket.data.playerIndex = 0;
@@ -25307,6 +25850,14 @@ carromIo.on("connection", function (socket) {
 });
 // --- END CARROM MULTIPLAYER INTEGRATION ---
 
+
+
+// Daily Profile Visits Cleanup - Runs every hour
+setInterval(function () {
+    if (ProfileVisitsRepo && typeof ProfileVisitsRepo.clearDailyVisits === "function") {
+        ProfileVisitsRepo.clearDailyVisits().catch(err => console.log("Daily cleanup error:", err));
+    }
+}, 60 * 60 * 1000);
 
 http.listen(PORT, function () {
     console.log("Server started on port " + PORT);

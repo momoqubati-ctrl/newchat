@@ -602,31 +602,21 @@ function load() {
         }
         stor = xxp;
     });
-    $.ajaxSetup({
-        cache: false
-    });
-    fixSize();
-    setTimeout(function () {
-        updateTimes();
-    }, 20000);
-    setTimeout(function () {
-        refreshonline();
-    }, 50);
-    if (typeof appTrace === "function") {
-        appTrace("runtime:load:done", "Runtime load() completed");
-    }
 }
 function send(cmd, data) {
+    console.log("SEND CMD:", cmd, "DATA:", data);
     if (cmd === "ty" && (cpend || !socket || !socket.connected)) {
         return;
     }
     if (cpend || !socket || !socket.connected) {
         if (cmd !== "ty" && shouldQueueOutboundCommand(cmd)) {
+            console.log("SEND: Socket not connected, queueing message:", cmd);
             queueOutboundMessage(cmd, data);
         }
         return;
     }
     touchPresenceOnSend();
+    console.log("SEND: Emitting to socket:", cmd);
     socket.emit("msg", {
         cmd: cmd,
         data: data
@@ -646,7 +636,10 @@ function shouldQueueOutboundCommand(cmd) {
         "botbrb",
         "rjoin",
         "rleave",
-        "setprofile"
+        "setprofile",
+        "follow_user",
+        "unfollow_user",
+        "get_follow_info"
     ].indexOf(String(cmd || "")) !== -1;
 }
 function isPreAuthOutboundCommand(cmd) {

@@ -1,4 +1,4 @@
-﻿(function () {
+(function () {
 function setprofile() {
     var d = {};
     d.topic = $(".stopic").val();
@@ -159,6 +159,7 @@ function bindProfileActionPopover(ht, selector, title, contentFactory) {
 }
 
 function upro(id) {
+    console.log("upro(id) called with:", id);
     var rowner = power.roomowner;
     var u = getuser(id);
     
@@ -595,6 +596,37 @@ function upro(id) {
             msg: m
         });
     });
+    // Follow System Integration
+    var targetId = id || (u && (u.id || u.uid));
+    console.log("Follow Integration - Target ID:", targetId, "My ID:", myid);
+    var followBtn = ht.find(".upro-follow-btn");
+    console.log("Follow Button Element Count:", followBtn.length);
+
+    if (targetId && String(targetId) !== String(myid)) {
+        followBtn.show();
+        ht.off("click", ".upro-follow-btn").on("click", ".upro-follow-btn", function () {
+            console.log("Follow Button Clicked (via delegation)");
+            var btn = $(this);
+            var isFollowing = btn.attr("data-following") === "true";
+            console.log("Action: " + (isFollowing ? "unfollow" : "follow") + " Target ID:", targetId);
+            
+            if (isFollowing) {
+                send("unfollow_user", { target_id: targetId });
+            } else {
+                send("follow_user", { target_id: targetId });
+            }
+            console.log("Command sent to send() function");
+        });
+        console.log("Follow Click Handler Attached (delegated to #upro)");
+        send("get_follow_info", { target_id: targetId });
+    } else {
+        console.log("Follow Button Hidden (Self or no target)");
+        followBtn.hide();
+        if (targetId) {
+            send("get_follow_info", { target_id: targetId });
+        }
+    }
+
     $(document).off("click.uproPopoverProfile").on("click.uproPopoverProfile", function (event) {
         if ($(event.target).closest(".upro-action-popover, " + getProfileActionPopoverScopedSelectors()).length) {
             return;
@@ -677,12 +709,88 @@ function upro(id) {
         uico += '<img class="fl u-ico"  alt="" src="' + ico + '">';
     }
     ht.find(".modal-title").html("<img style='width:18px;height:18px;' src='" + u.pic + "'>" + uico + u.topic);
+    if (id !== myid) {
+        if (id) {
+            socket.emit("record_profile_visit", { owner_id: id });
+        }
+        ht.find(".upro-visitors-container").addClass("hidden");
+    } else {
+        ht.find(".upro-visitors-container").removeClass("hidden");
+    }
+
     ht.find(".upm").off().click(function () {
         ht.modal("hide");
         openw(id, true);
     });
     fixSize(1);
 }
+function openProfileVisitors() {
+    if (!myid) return;
+    socket.emit("get_profile_visitors");
+    $("#profileVisitorsModal").modal("show");
+    
+    // Reset badge
+    $(".upro-visitors-badge").addClass("hidden").text("0");
+    socket.emit("mark_visits_seen");
+}
+
+function renderProfileVisitors(data) {
+    var list = $(".upro-visitors-list");
+    var empty = $(".upro-visitors-empty");
+    list.empty();
+    
+    if (!data || !data.length) {
+        empty.removeClass("hidden");
+        return;
+    }
+    
+    empty.addClass("hidden");
+    $.each(data, function(i, v) {
+        var time = "منذ فترة";
+        try {
+            if (typeof moment === "function") {
+                time = moment(v.visit_time).fromNow();
+            } else {
+                var visitDate = new Date(v.visit_time);
+                if (isNaN(visitDate.getTime()) && v.visit_time) {
+                    visitDate = new Date(String(v.visit_time).replace(/\s/, 'T'));
+                }
+                var diff = Date.now() - visitDate.getTime();
+                var mins = Math.floor(diff / 60000);
+                if (isNaN(mins)) {
+                    time = "منذ فترة";
+                } else if (mins < 60) {
+                    time = "منذ " + mins + " د";
+                } else if (mins < 1440) {
+                    time = "منذ " + Math.floor(mins / 60) + " س";
+                } else {
+                    time = "منذ " + Math.floor(mins / 1440) + " ي";
+                }
+            }
+        } catch(e) {}
+
+        var item = $(`
+            <div class="flex items-center gap-3 p-4 hover:bg-white transition cursor-pointer" onclick="upro('${v.visitor_id}'); $('#profileVisitorsModal').modal('hide');">
+                <div class="relative">
+                    <img src="${v.visitor_pic}" class="w-11 h-11 rounded-xl object-cover border border-slate-200 shadow-sm" onerror="this.src='pic.png'">
+                    <div class="absolute -bottom-1 -right-1 w-3 h-3 bg-green-500 border-2 border-white rounded-full"></div>
+                </div>
+                <div class="flex-1 min-w-0">
+                    <div class="text-sm font-bold text-slate-800 truncate">${v.visitor_name}</div>
+                    <div class="text-[10px] text-slate-400 mt-0.5 font-medium">${time}</div>
+                </div>
+                <div class="text-slate-300">
+                    <i class="fa fa-chevron-left text-xs"></i>
+                </div>
+            </div>
+        `);
+        list.append(item);
+    });
+}
+
+window.openProfileVisitors = openProfileVisitors;
+window.renderProfileVisitors = renderProfileVisitors;
+
 function popdiv(div, title) {
     ensureAppUiLoaded().then(function () {
         if (typeof window.__appRealPopDiv === "function") {
@@ -873,3 +981,31 @@ window.__appRealLoadProfile = loadprofile;
 window.__appRealOpenProfile = upro;
 window.__appUsersReady = true;
 })();
+
+function updateFollowUI(targetId, isFollowing, stats) {
+    var ht = $('#upro');
+    if (stats) {
+        ht.find('.upro-followers-count').text(abbreviateNumber(stats.followers || 0));
+        ht.find('.upro-following-count').text(abbreviateNumber(stats.following || 0));
+    }
+
+    var btn = ht.find('.upro-follow-btn');
+    var text = btn.find('.follow-text');
+    var icon = btn.find('i');
+    if (isFollowing) {
+        btn.attr('data-following', 'true');
+        btn.removeClass('bg-indigo-600').addClass('bg-rose-500');
+        text.text("\u0625\u0644\u063a\u0627\u0621 \u0627\u0644\u0645\u062a\u0627\u0628\u0639\u0629");
+        icon.removeClass('fa-user-plus').addClass('fa-user-times');
+    } else {
+        btn.attr('data-following', 'false');
+        btn.removeClass('bg-rose-500').addClass('bg-indigo-600');
+        text.text("\u0645\u062a\u0627\u0628\u0639\u0629");
+        icon.removeClass('fa-user-times').addClass('fa-user-plus');
+    }
+}
+window.updateFollowUI = updateFollowUI;
+
+$(document).on("click", ".upro-follow-btn", function() {
+    console.log("!!! GLOBAL DOCUMENT CLICK DETECTED ON .upro-follow-btn !!!");
+});
