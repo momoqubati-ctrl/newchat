@@ -452,6 +452,8 @@ var MaxRep = 3;
 var ListBand = [];
 var ListHost = [];
 var ListIPAll = [];
+const COUNTRY_META_CACHE = new Map();
+const COUNTRY_META_CACHE_TTL = 1000 * 60 * 60 * 24; // 24 hours
 var hostname = "";
 var ListIP = [];
 var isUserEntred = []
@@ -5075,10 +5077,22 @@ function normalizeCountryMeta(payload) {
 
 const COUNTRY_LOOKUP_TIMEOUT_MS = 2500;
 
-function fetchCountryMeta(url) {
+function fetchCountryMeta(url, ip) {
+    if (ip && COUNTRY_META_CACHE.has(ip)) {
+        const cached = COUNTRY_META_CACHE.get(ip);
+        if (Date.now() - cached.timestamp < COUNTRY_META_CACHE_TTL) {
+            return Promise.resolve(cached.data);
+        }
+    }
     return fetch(url, { signal: AbortSignal.timeout(COUNTRY_LOOKUP_TIMEOUT_MS) })
         .then((res) => (res && res.ok ? res.json() : null))
-        .then((data) => normalizeCountryMeta(data))
+        .then((data) => {
+            const normalized = normalizeCountryMeta(data);
+            if (ip && normalized) {
+                COUNTRY_META_CACHE.set(ip, { data: normalized, timestamp: Date.now() });
+            }
+            return normalized;
+        })
         .catch(() => null);
 }
 
@@ -17190,7 +17204,7 @@ io.on("connection", function (socket) {
         if (!ip) {
             return Promise.resolve(null);
         }
-        return fetchCountryMeta("https://get.geojs.io/v1/ip/country/" + ip + ".json");
+        return fetchCountryMeta("https://get.geojs.io/v1/ip/country/" + ip + ".json", ip);
     })();
 
     function fallbackCountryMeta() {
@@ -17211,8 +17225,8 @@ io.on("connection", function (socket) {
     function getCountryMetaForLogin(url) {
         return withTimeout(
             preloadedCountryMetaPromise
-            .then((meta) => (meta ? meta : fetchCountryMeta(url)))
-            .catch(() => fetchCountryMeta(url))
+            .then((meta) => (meta ? meta : fetchCountryMeta(url, MyIp())))
+            .catch(() => fetchCountryMeta(url, MyIp()))
             .catch(() => fallbackCountryMeta()),
             1800,
             fallbackCountryMeta()
