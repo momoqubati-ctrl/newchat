@@ -4,6 +4,11 @@ git pull --rebase origin main
 git stash pop
 pm2 restart all
 pm2 status
+-----------------------------
+git add .
+git commit -m "Add all files"
+git push origin main
+
 ------------------------------
 git add public/js/app-send-room.js
 git commit -m "Stabilize room pending message action alignment"

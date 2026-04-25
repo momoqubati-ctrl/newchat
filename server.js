@@ -26099,7 +26099,7 @@ carromIo.on("connection", function (socket) {
       return;
     }
 
-    socket.to(socket.data.roomId).emit("opponent_striker_place", {
+    socket.to(socket.data.roomId).volatile.emit("opponent_striker_place", {
       playerIndex: socket.data.playerIndex,
       x: payload && typeof payload.x === "number" ? payload.x : null,
       y: payload && typeof payload.y === "number" ? payload.y : null
@@ -26111,7 +26111,7 @@ carromIo.on("connection", function (socket) {
       return;
     }
 
-    socket.to(socket.data.roomId).emit("opponent_striker_aim", {
+    socket.to(socket.data.roomId).volatile.emit("opponent_striker_aim", {
       playerIndex: socket.data.playerIndex,
       aimX: payload && typeof payload.aimX === "number" ? payload.aimX : null,
       aimY: payload && typeof payload.aimY === "number" ? payload.aimY : null
