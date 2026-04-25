@@ -603,20 +603,65 @@ function load() {
         stor = xxp;
     });
 }
+function isSensitiveOutboundCommand(cmd) {
+    return ["sagin", "reg"].indexOf(String(cmd || "")) !== -1;
+}
+function redactSensitiveOutboundData(value, seen) {
+    var sensitiveKeys = {
+        password: true,
+        pass: true,
+        pwd: true,
+        p1: true,
+        p2: true,
+        pass1: true,
+        pass2: true,
+        token: true,
+        owner_pass: true,
+        ownerPass: true
+    };
+    if (value == null || typeof value !== "object") {
+        return value;
+    }
+    seen = seen || [];
+    if (seen.indexOf(value) !== -1) {
+        return "[Circular]";
+    }
+    seen.push(value);
+    if (Array.isArray(value)) {
+        return value.map(function (item) {
+            return redactSensitiveOutboundData(item, seen.slice());
+        });
+    }
+    var output = {};
+    Object.keys(value).forEach(function (key) {
+        if (sensitiveKeys[key] || /pass(word)?|pwd|token|secret|otp|pin/i.test(key)) {
+            output[key] = "[REDACTED]";
+            return;
+        }
+        output[key] = redactSensitiveOutboundData(value[key], seen.slice());
+    });
+    return output;
+}
 function send(cmd, data) {
-    console.log("SEND CMD:", cmd, "DATA:", data);
+    if (window.__APP_DEBUG_SEND === true) {
+        console.log("SEND CMD:", cmd, "DATA:", redactSensitiveOutboundData(data));
+    }
     if (cmd === "ty" && (cpend || !socket || !socket.connected)) {
         return;
     }
     if (cpend || !socket || !socket.connected) {
-        if (cmd !== "ty" && shouldQueueOutboundCommand(cmd)) {
-            console.log("SEND: Socket not connected, queueing message:", cmd);
+        if (cmd !== "ty" && shouldQueueOutboundCommand(cmd) && !isSensitiveOutboundCommand(cmd)) {
+            if (window.__APP_DEBUG_SEND === true) {
+                console.log("SEND: Socket not connected, queueing message:", cmd);
+            }
             queueOutboundMessage(cmd, data);
         }
         return;
     }
     touchPresenceOnSend();
-    console.log("SEND: Emitting to socket:", cmd);
+    if (window.__APP_DEBUG_SEND === true) {
+        console.log("SEND: Emitting to socket:", cmd);
+    }
     socket.emit("msg", {
         cmd: cmd,
         data: data
@@ -666,7 +711,10 @@ function restoreOutboundMsgQueue() {
         }
         var parsed = JSON.parse(raw);
         if (Array.isArray(parsed)) {
-            window.__outboundMsgQueue = parsed;
+            window.__outboundMsgQueue = parsed.filter(function (item) {
+                return !isSensitiveOutboundCommand(item && item.cmd);
+            });
+            persistOutboundMsgQueue();
         } else {
             window.__outboundMsgQueue = [];
         }

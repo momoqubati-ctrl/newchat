@@ -11229,7 +11229,7 @@ function ensureAppMessageRenderLoaded() {
             return;
         }
         var script = document.createElement("script");
-        script.src = "/js/app-message-render.js?v=20260425-room-mentions-2";
+        script.src = "/js/app-message-render.js?v=20260425-redact-sensitive-console-1";
         script.async = true;
         script.defer = true;
         script.setAttribute("data-app-message-render", "1");
@@ -11455,7 +11455,7 @@ function ensureAppRuntimeLoaded() {
             return;
         }
         var script = document.createElement("script");
-        script.src = buildVersionedBundleSrc("/js/app-runtime.js", "20260323-power-integrity-event-1");
+        script.src = buildVersionedBundleSrc("/js/app-runtime.js", "20260425-redact-sensitive-console-1");
         script.async = true;
         script.defer = true;
         script.setAttribute("data-app-runtime", "1");
