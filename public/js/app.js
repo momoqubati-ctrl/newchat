@@ -9041,20 +9041,45 @@ function norpl() {
     fixSize();
     isreplydone = null;
 }
+function normalizeRoomReplyPayload(data) {
+    var source = data && typeof data === "object" ? data : {};
+    var topic = String(source.topic || "").trim();
+    var msg = String(source.msg || "").trim();
+    if (typeof gettext === "function") {
+        topic = gettext($("<div>" + topic + "</div>")).trim();
+        msg = gettext($("<div>" + msg + "</div>")).trim();
+    }
+    topic = topic.slice(0, 80);
+    msg = msg.replace(/\s+/g, " ").slice(0, 180);
+    return {
+        id: String(source.id || ""),
+        topic: topic || "رسالة",
+        msg: msg
+    };
+}
+function buildRoomComposerReplyPreview(data) {
+    var replyData = normalizeRoomReplyPayload(data);
+    return '<div class="room-composer-reply-card">' +
+        '<button type="button" onclick="norpl();return false;" class="room-composer-reply-card__close fa fa-close" title="إلغاء الرد"></button>' +
+        '<div class="room-composer-reply-card__body">' +
+        '<div class="room-composer-reply-card__title"><i class="fa fa-reply"></i><span>رد على ' + escapeHtml(replyData.topic) + '</span></div>' +
+        '<div class="room-composer-reply-card__text">' + escapeHtml(replyData.msg || "") + '</div>' +
+        '</div>' +
+        '</div>';
+}
 function replaymsg(data) {
-    isreplydone = data;
+    var replyData = normalizeRoomReplyPayload(data);
+    if (!replyData.msg) {
+        return;
+    }
+    isreplydone = replyData;
     const reply = $(".isreply");
     reply.css("display", "block");
-    reply.html('<div onclick="norpl()" class="item2 fa fa-close" style="color:#fff;position: absolute;padding: 18px;font-size: 20px !important;background:rgba(220,0,0,0.8)"></div>' +
-        '<div class="grid-container">' +
-        '<div class="item3">' +
-        data.topic +
-        "</div>" +
-        '<div class="item5" style="text-align:right">' +
-        data.msg +
-        "</div>" +
-        "</div>");
+    reply.html(buildRoomComposerReplyPreview(replyData));
     fixSize();
+    try {
+        $("#tbox").focus();
+    } catch (e) {}
 }
 function StartLove() {
     var love = setInterval(function () {
@@ -10990,7 +11015,7 @@ function ensureAppMessageRenderLoaded() {
             return;
         }
         var script = document.createElement("script");
-        script.src = "/js/app-message-render.js?v=20260425-message-time-label-1";
+        script.src = "/js/app-message-render.js?v=20260425-room-reply-preview-1";
         script.async = true;
         script.defer = true;
         script.setAttribute("data-app-message-render", "1");

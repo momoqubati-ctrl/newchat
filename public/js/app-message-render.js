@@ -565,6 +565,44 @@ function renderMessageTimestampLabel(timestampValue) {
     return "";
 }
 
+function escapeMessageReplyHtml(value) {
+    if (typeof escapeHtml === "function") {
+        return escapeHtml(String(value == null ? "" : value));
+    }
+    return String(value == null ? "" : value)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+}
+
+function normalizeMessageReplyPayload(reply) {
+    var source = reply && typeof reply === "object" ? reply : {};
+    var topic = String(source.topic || "").trim();
+    var msg = String(source.msg || "").trim();
+    if (typeof gettext === "function") {
+        topic = gettext($("<div>" + topic + "</div>")).trim();
+        msg = gettext($("<div>" + msg + "</div>")).trim();
+    }
+    return {
+        id: String(source.id || ""),
+        topic: (topic || "رسالة").slice(0, 80),
+        msg: msg.replace(/\s+/g, " ").slice(0, 180)
+    };
+}
+
+function buildMessageReplyPreviewHtml(reply) {
+    var replyData = normalizeMessageReplyPayload(reply);
+    if (!replyData.msg) {
+        return "";
+    }
+    return '<div class="room-message-reply-preview">' +
+        '<div class="room-message-reply-preview__title"><i class="fa fa-reply"></i><span>رد على ' + escapeMessageReplyHtml(replyData.topic) + '</span></div>' +
+        '<div class="room-message-reply-preview__text">' + escapeMessageReplyHtml(replyData.msg) + '</div>' +
+        '</div>';
+}
+
 function applyBaseMessageContent(ctx, wid, data, options) {
     if (ctx.msgPicEl) {
         ctx.msgPicEl.style.backgroundImage = 'url("' + removegifpic(data.pic) + '")';
@@ -584,18 +622,17 @@ function applyBaseMessageContent(ctx, wid, data, options) {
         ctx.msgTopicEl.style.color = data.ucol || "";
     }
     if (data.reply && ctx.msgReplyEl) {
+        var replyPreviewHtml = buildMessageReplyPreviewHtml(data.reply);
+        if (!replyPreviewHtml) {
+            data.reply = null;
+        }
+    }
+    if (data.reply && ctx.msgReplyEl) {
         if (ctx.msgEl) {
             ctx.msgEl.style.background = "aliceblue";
         }
         ctx.msgReplyEl.style.display = "block";
-        ctx.msgReplyEl.innerHTML = '<div class="grid-container" style="margin-left:0px;border-radius:0px;border-left:4px solid cornflowerblue">' +
-            '<div class="item3" style="text-align:left">' +
-            data.reply.topic +
-            "</div>" +
-            '<div class="item5" style="text-align:left">' +
-            data.reply.msg +
-            "</div>" +
-            '<hr style="margin:0;"></div>';
+        ctx.msgReplyEl.innerHTML = replyPreviewHtml;
     }
     data.msg = buildInitialMessageHtml(wid, data, options);
     if (ctx.msgBodyEl) {
