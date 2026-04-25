@@ -988,7 +988,7 @@ function emitNewLevelBySocketId(socketId) {
             bg: "none",
             class: "hmsg",
             topic: "ترقية مستوى",
-            msg: String(user.topic || "").split("<").join("&#x3C;") + " تم ترقيت نجومه للوصول الى " + user.evaluation + "  رسالة في الحائط",
+            msg: String(user.topic || "").split("<").join("&#x3C;") + " تم ترقيت نجومه للوصول الى " + user.evaluation + " نقطة تفاعل",
             roomid: user.idroom,
             pic: "/imgs/star.png",
             uid: ""
@@ -996,19 +996,201 @@ function emitNewLevelBySocketId(socketId) {
     });
 }
 
-function bumpSenderEvaluation(socketId, amount) {
+const EVALUATION_AWARD_CONFIG = {
+    room_message: { points: 1, cooldownMs: 60 * 1000 },
+    wall_post: { points: 2, cooldownMs: 3 * 60 * 1000 },
+    private_message: { points: 1, cooldownMs: 2 * 60 * 1000 },
+    online_duration: { points: 1, cooldownMs: 10 * 60 * 1000 },
+    daily_login: { points: 10, cooldownMs: 0 }
+};
+
+const AUTO_PROMOTION_ENABLED = String(process.env.AUTO_PROMOTION_ENABLED || "1") !== "0";
+const AUTO_PROMOTION_MAX_RANK = Math.max(1, parseInt(process.env.AUTO_PROMOTION_MAX_RANK || "999", 10) || 999);
+const AUTO_PROMOTION_PROTECTED_POWERS = new Set(["ispower", "Hide", "chatmaster", "admin"]);
+const AUTO_PROMOTION_DANGEROUS_FLAGS = [
+    "owner",
+    "cp",
+    "setpower",
+    "edituser",
+    "ban",
+    "kick",
+    "delbc",
+    "delmsg",
+    "delpic",
+    "meiut",
+    "flter",
+    "subs",
+    "shrt",
+    "msgs",
+    "bootedit",
+    "brbbot",
+    "micprovideredit",
+    "grupes",
+    "rooms",
+    "roomowner",
+    "createroom",
+    "publicmsg",
+    "publicmsghide",
+    "forcepm",
+    "history",
+    "stealth",
+    "ulike",
+    "hostcleanup",
+    "hostcontrols",
+    "hostsettings",
+    "hostdomains"
+];
+
+function getAutoPromotionRequiredPoints(power) {
+    if (!power) {
+        return 0;
+    }
+    const explicitPoints = parseInt(power.auto_points, 10) || 0;
+    if (explicitPoints > 0) {
+        return explicitPoints;
+    }
+    return Math.max(0, parseInt(power.rank, 10) || 0);
+}
+
+function isAutoPromotionPower(power) {
+    if (!AUTO_PROMOTION_ENABLED || !power || !power.name) {
+        return false;
+    }
+    const name = String(power.name || "");
+    if (AUTO_PROMOTION_PROTECTED_POWERS.has(name)) {
+        return false;
+    }
+    const rank = Math.max(0, parseInt(power.rank, 10) || 0);
+    if (rank <= 0 || rank > AUTO_PROMOTION_MAX_RANK) {
+        return false;
+    }
+    for (let i = 0; i < AUTO_PROMOTION_DANGEROUS_FLAGS.length; i += 1) {
+        if (Number(power[AUTO_PROMOTION_DANGEROUS_FLAGS[i]] || 0)) {
+            return false;
+        }
+    }
+    return getAutoPromotionRequiredPoints(power) > 0;
+}
+
+function getAutoPromotionRules() {
+    return (Array.isArray(ShowPowers) ? ShowPowers : [])
+        .filter(isAutoPromotionPower)
+        .map(function (power) {
+            return {
+                power: power,
+                points: getAutoPromotionRequiredPoints(power),
+                rank: Math.max(0, parseInt(power.rank, 10) || 0)
+            };
+        })
+        .sort(function (a, b) {
+            if (a.points !== b.points) return a.points - b.points;
+            return a.rank - b.rank;
+        });
+}
+
+function getAutoPromotionTarget(points) {
+    const safePoints = Math.max(0, parseInt(points, 10) || 0);
+    const rules = getAutoPromotionRules();
+    let target = null;
+    for (let i = 0; i < rules.length; i += 1) {
+        if (safePoints >= rules[i].points) {
+            target = rules[i];
+        }
+    }
+    return target;
+}
+
+function maybeApplyAutoPromotion(socketId) {
     const user = UserInfo[socketId];
     const index = getOnlineIndexBySocketId(socketId);
-    if (!user || index === -1) {
-        return;
+    if (!isEvaluationEligibleMember(user) || index === -1 || !user.uid) {
+        return false;
     }
-    const delta = Math.max(0, parseInt(amount, 10) || 0);
+    const target = getAutoPromotionTarget(user.evaluation);
+    if (!target || !target.power || !target.power.name) {
+        return false;
+    }
+    const targetPower = String(target.power.name || "");
+    const currentPower = String(user.rank || (online[index] && online[index].power) || "");
+    const currentAutoPower = String(user.auto_power || "");
+    if (currentPower && currentPower !== currentAutoPower) {
+        return false;
+    }
+    if (currentPower === targetPower && currentAutoPower === targetPower) {
+        return false;
+    }
+    const currentRule = currentAutoPower ? getAutoPromotionRules().find(function (rule) {
+        return String(rule.power && rule.power.name || "") === currentAutoPower;
+    }) : null;
+    if (currentRule && target.points <= currentRule.points) {
+        return false;
+    }
+    user.rank = targetPower;
+    user.auto_power = targetPower;
+    user.meta_ts = Date.now();
+    online[index].power = targetPower;
+    online[index].meta_ts = user.meta_ts;
+    broadcastUserUpdateAllMembers(online[index]);
+    emitDirectMsg(socketId, "power", target.power);
+    patchDistributedUserSessionMeta(socketId, {
+        rank: targetPower,
+        power: targetPower,
+        auto_power: targetPower
+    }).catch(() => {});
+    UsersRepo.updateAutoPower({
+        uid: user.uid,
+        power: targetPower,
+        auto_power: targetPower
+    }).catch((err) => {
+        console.log("[auto-promotion] save failed:", err && err.message ? err.message : err);
+    });
+    return true;
+}
+
+function getEvaluationAwardDayKey(timeValue) {
+    const date = timeValue ? new Date(timeValue) : new Date();
+    if (Number.isNaN(date.getTime())) {
+        return new Date().toISOString().slice(0, 10);
+    }
+    return date.toISOString().slice(0, 10);
+}
+
+function isEvaluationEligibleMember(user) {
+    return !!(user && user.uid && user.islogin == "عضو");
+}
+
+function updateEvaluationAwardMeta(user, actionKey, now) {
+    if (!user.eval_awards || typeof user.eval_awards !== "object") {
+        user.eval_awards = {};
+    }
+    user.eval_awards[actionKey] = now;
+}
+
+function awardUserEvaluation(socketId, actionKey, amount, options) {
+    const user = UserInfo[socketId];
+    const index = getOnlineIndexBySocketId(socketId);
+    if (!isEvaluationEligibleMember(user) || index === -1) {
+        return false;
+    }
+    const config = EVALUATION_AWARD_CONFIG[actionKey] || {};
+    const now = Date.now();
+    const delta = Math.max(0, parseInt(amount != null ? amount : config.points, 10) || 0);
     if (!delta) {
-        return;
+        return false;
     }
+    const cooldownMs = Math.max(0, parseInt(config.cooldownMs, 10) || 0);
+    const bypassCooldown = options && options.bypassCooldown === true;
+    if (!bypassCooldown && cooldownMs > 0) {
+        const lastAwardAt = user.eval_awards && user.eval_awards[actionKey] ? Math.max(0, parseInt(user.eval_awards[actionKey], 10) || 0) : 0;
+        if (lastAwardAt && now - lastAwardAt < cooldownMs) {
+            return false;
+        }
+    }
+    updateEvaluationAwardMeta(user, actionKey, now);
     online[index].evaluation += delta;
     user.evaluation += delta;
     broadcastUserUpdateAllMembers(online[index]);
+    patchDistributedUserSessionMeta(socketId, { evaluation: user.evaluation }).catch(() => {});
     if (user.evaluation == 200) {
         emitNewLevelBySocketId(socketId);
     } else if (user.evaluation == 350) {
@@ -1031,6 +1213,59 @@ function bumpSenderEvaluation(socketId, amount) {
         emitNewLevelBySocketId(socketId);
     } else if (user.evaluation == 2000) {
         emitNewLevelBySocketId(socketId);
+    }
+    maybeApplyAutoPromotion(socketId);
+    return true;
+}
+
+function bumpSenderEvaluation(socketId, amount) {
+    return awardUserEvaluation(socketId, "wall_post", amount);
+}
+
+function awardDailyLoginEvaluation(socketId) {
+    const user = UserInfo[socketId];
+    if (!isEvaluationEligibleMember(user)) {
+        return;
+    }
+    const today = getEvaluationAwardDayKey();
+    if (String(user.last_eval_login_day || "") === today) {
+        return;
+    }
+    if (!awardUserEvaluation(socketId, "daily_login", EVALUATION_AWARD_CONFIG.daily_login.points, { bypassCooldown: true })) {
+        return;
+    }
+    user.last_eval_login_day = today;
+    UsersRepo.updateEvaluationLoginDay({
+        uid: user.uid,
+        evaluation: user.evaluation,
+        last_eval_login_day: today
+    }).catch((err) => {
+        console.log("[evaluation:daily_login] save failed:", err && err.message ? err.message : err);
+    });
+}
+
+function startEvaluationPresenceTimer(socketId) {
+    const user = UserInfo[socketId];
+    if (!isEvaluationEligibleMember(user)) {
+        return;
+    }
+    if (user.eval_presence_timer) {
+        clearInterval(user.eval_presence_timer);
+    }
+    updateEvaluationAwardMeta(user, "online_duration", Date.now());
+    user.eval_presence_timer = setInterval(function () {
+        awardUserEvaluation(socketId, "online_duration");
+    }, EVALUATION_AWARD_CONFIG.online_duration.cooldownMs);
+    if (user.eval_presence_timer && typeof user.eval_presence_timer.unref === "function") {
+        user.eval_presence_timer.unref();
+    }
+}
+
+function stopEvaluationPresenceTimer(socketId) {
+    const user = UserInfo[socketId];
+    if (user && user.eval_presence_timer) {
+        clearInterval(user.eval_presence_timer);
+        user.eval_presence_timer = null;
     }
 }
 
@@ -5747,7 +5982,9 @@ function normalizePowerShape(powerEntry) {
         hostcleanup: Number(source.hostcleanup || 0) ? 1 : 0,
         hostcontrols: Number(source.hostcontrols || 0) ? 1 : 0,
         hostsettings: Number(source.hostsettings || 0) ? 1 : 0,
-        hostdomains: Number(source.hostdomains || 0) ? 1 : 0
+        hostdomains: Number(source.hostdomains || 0) ? 1 : 0,
+        auto_promote: Number(source.auto_promote || 0) ? 1 : 0,
+        auto_points: Math.max(0, parseInt(source.auto_points, 10) || 0)
     });
 }
 
@@ -6983,7 +7220,15 @@ if (SOCKET_DIAG_ENABLED) {
     }
 }
 
-function resolveUploadedFileExtension(file) {
+const IMAGE_UPLOAD_EXTENSIONS = new Set(["jpg", "jpeg", "png", "gif", "webp", "bmp", "avif", "ico"]);
+const MEDIA_UPLOAD_EXTENSIONS = new Set([
+    "jpg", "jpeg", "png", "gif", "webp", "bmp", "avif",
+    "mp3", "wav", "ogg", "oga", "m4a", "aac", "mp4", "webm", "mov", "avi", "3gp", "3gp2"
+]);
+const SITE_SCRIPT_UPLOAD_EXTENSIONS = new Set(["json"]);
+const BLOCKED_UPLOAD_EXTENSIONS = new Set(["svg", "html", "htm", "js", "mjs", "php", "phtml", "exe", "bat", "cmd", "sh", "xml", "xhtml"]);
+
+function getRawUploadedFileExtension(file) {
     var extension = MIME_TYPES[file.mimetype];
     if (!extension && file && typeof file.originalname === "string") {
         var originalExt = path.extname(file.originalname || "").replace(".", "").toLowerCase();
@@ -6991,8 +7236,35 @@ function resolveUploadedFileExtension(file) {
             extension = originalExt;
         }
     }
+    return String(extension || "").trim().toLowerCase();
+}
+
+function getAllowedUploadExtensions(req) {
+    const reqPath = String((req && req.path) || "").toLowerCase();
+    if (reqPath === "/cp/site") {
+        return SITE_SCRIPT_UPLOAD_EXTENSIONS;
+    }
+    if (reqPath === "/upload") {
+        if (String((req && req.query && req.query.secid) || "") === "u") {
+            return MEDIA_UPLOAD_EXTENSIONS;
+        }
+        return IMAGE_UPLOAD_EXTENSIONS;
+    }
+    return IMAGE_UPLOAD_EXTENSIONS;
+}
+
+function resolveUploadedFileExtension(req, file) {
+    var extension = getRawUploadedFileExtension(file);
     if (!extension) {
-        extension = "jpg";
+        return "";
+    }
+    extension = extension.toLowerCase();
+    if (BLOCKED_UPLOAD_EXTENSIONS.has(extension)) {
+        return "";
+    }
+    const allowed = getAllowedUploadExtensions(req);
+    if (!allowed.has(extension)) {
+        return "";
     }
     if (String(extension).includes("png")) {
         extension = "jpg";
@@ -7005,7 +7277,12 @@ const storage = multer.diskStorage({
         callback(null, "uploads" + islink);
     },
     filename: (req, file, callback) => {
-        callback(null, Date.now() + "." + resolveUploadedFileExtension(file));
+        const extension = resolveUploadedFileExtension(req, file);
+        if (!extension) {
+            callback(new Error("Unsupported file type"));
+            return;
+        }
+        callback(null, Date.now() + "." + extension);
     },
 });
 
@@ -7090,6 +7367,13 @@ function replaceEktisar(data) {
 var upload = multer({
     storage: storage,
     limits: { fileSize: maxSize },
+    fileFilter: (req, file, callback) => {
+        if (!resolveUploadedFileExtension(req, file)) {
+            callback(new Error("Unsupported file type"));
+            return;
+        }
+        callback(null, true);
+    },
 }).single("photo");
 
 const TOPUP_RECEIPTS_DIR = path.join("uploads", "topup_receipts");
@@ -7098,12 +7382,24 @@ const topupReceiptStorage = multer.diskStorage({
         callback(null, TOPUP_RECEIPTS_DIR);
     },
     filename: (req, file, callback) => {
-        callback(null, "topup-" + Date.now() + "-" + crypto.randomBytes(4).toString("hex") + "." + resolveUploadedFileExtension(file));
+        const extension = resolveUploadedFileExtension(req, file);
+        if (!extension) {
+            callback(new Error("Unsupported file type"));
+            return;
+        }
+        callback(null, "topup-" + Date.now() + "-" + crypto.randomBytes(4).toString("hex") + "." + extension);
     }
 });
 const topupReceiptUpload = multer({
     storage: topupReceiptStorage,
-    limits: { fileSize: maxSize }
+    limits: { fileSize: maxSize },
+    fileFilter: (req, file, callback) => {
+        if (!resolveUploadedFileExtension(req, file)) {
+            callback(new Error("Unsupported file type"));
+            return;
+        }
+        callback(null, true);
+    }
 }).single("photo");
 
 function getname(data) {
@@ -11642,9 +11938,16 @@ function setUploadStaticHeaders(res, filePath) {
     const ext = path.extname(filePath).toLowerCase();
     const hourSeconds = 60 * 60;
     const daySeconds = 24 * 60 * 60;
+    res.setHeader("X-Content-Type-Options", "nosniff");
+
+    if ([".svg", ".html", ".htm", ".js", ".mjs", ".json", ".xml", ".xhtml"].includes(ext)) {
+        res.setHeader("Content-Disposition", "attachment");
+        res.setHeader("Cache-Control", `private, max-age=${hourSeconds}`);
+        return;
+    }
 
     if ([
-        ".jpg", ".jpeg", ".png", ".gif", ".webp", ".avif", ".bmp", ".svg",
+        ".jpg", ".jpeg", ".png", ".gif", ".webp", ".avif", ".bmp",
         ".mp3", ".wav", ".ogg", ".mp4", ".webm"
     ].includes(ext)) {
         res.setHeader("Cache-Control", `public, max-age=${hourSeconds}`);
@@ -13480,6 +13783,7 @@ async function UserDisconnect(data) {
         };
         var userData = UserInfo[data.id];
         if (typeof userData !== "undefined") {
+            stopEvaluationPresenceTimer(data.id);
             const previousRoomId = String(userData.idroom || "");
             tracePresence("UserDisconnect:start", userData, { state: data.state, socketId: data.id });
             if (userData.username.toLowerCase().trim() != AccountUserName.toLowerCase().trim()) {
@@ -17483,6 +17787,7 @@ io.on("connection", function (socket) {
             if (targetUser) {
                 if (UserInfo[targetSocketId]) {
                     UserInfo[targetSocketId].rank = data.power;
+                    UserInfo[targetSocketId].auto_power = data.auto_power || "";
                 }
                 const mypower = ShowPowers.findIndex((x) => x.name == data.power);
                 if (mypower != -1) {
@@ -17751,6 +18056,9 @@ io.on("connection", function (socket) {
                 ico: data.ico,
                 gift_ico: data.gift_ico || "",
                 evaluation: data.eva,
+                eval_awards: {},
+                last_eval_login_day: String(data.last_eval_login_day || ""),
+                auto_power: String(data.auto_power || ""),
                 username: data.username,
                 islike: data.islike,
                 discard: [],
@@ -18053,11 +18361,15 @@ io.on("connection", function (socket) {
                 tracePresence("EnterUserGust:ready", UserInfo[socket.id] || online[selfOnlineIndex], { socketId: socket.id });
                 markPresenceDirty();
             }
+            awardDailyLoginEvaluation(socket.id);
+            startEvaluationPresenceTimer(socket.id);
+            maybeApplyAutoPromotion(socket.id);
             await emitAuthoritativePresenceToSocket(socket);
             scheduleAuthoritativePresenceBootstrap(socket);
             socket.emit("msg", { cmd: "powers", data: ShowPowers });
 
-            const mypower = ShowPowers.findIndex((x) => x.name == data.power);
+            const currentPowerForClient = UserInfo[socket.id] && UserInfo[socket.id].rank ? UserInfo[socket.id].rank : data.power;
+            const mypower = ShowPowers.findIndex((x) => x.name == currentPowerForClient);
             if (mypower != -1) {
                 socket.emit("msg", { cmd: "power", data: ShowPowers[mypower] });
             } else {
@@ -18905,7 +19217,42 @@ io.on("connection", function (socket) {
                     return;
                 };
 
-                UploadUser({ id: data.data["id"], power: data.data["power"] || '' });
+                const targetSocketId = String(data.data["id"] || "");
+                let targetUser = getSocketUserSnapshot(targetSocketId);
+                if (!targetUser) {
+                    targetUser = await getDistributedUserSessionMeta(targetSocketId);
+                }
+                if (!targetUser) {
+                    return;
+                }
+                const requestedPower = String(data.data["power"] || "").trim();
+                const targetPower = String(targetUser.rank || targetUser.power || "").trim();
+                if (requestedPower && !getPowerDefinitionByName(requestedPower)) {
+                    socket.emit("msg", {
+                        cmd: "not",
+                        data: {
+                            topic: "",
+                            msg: "Invalid power",
+                            user: socket.id,
+                            force: 0,
+                        },
+                    });
+                    return;
+                }
+                if (!VerPower({ to: UserInfo[socket.id].rank, me: targetPower }) || !VerPower({ to: UserInfo[socket.id].rank, me: requestedPower })) {
+                    socket.emit("msg", {
+                        cmd: "not",
+                        data: {
+                            topic: "",
+                            msg: "ليس لديك صلاحية لهذه الترقية",
+                            user: socket.id,
+                            force: 0,
+                        },
+                    });
+                    return;
+                }
+
+                UploadUser({ id: targetSocketId, power: requestedPower });
             }
         } else if (data.cmd == "follow_user") {
             if (typeof data.data != "object" || !data.data.target_id) { return; }
@@ -20075,19 +20422,20 @@ io.on("connection", function (socket) {
             if (!data.data.msg) {
                 return;
             }
-            if (data.data.msg == "givemelike") {
-                if (UserInfo[socket.id]) {
-                    if (UserInfo[socket.id].rank == 'chatmaster' || UserInfo[socket.id].rank == 'Hide' || data.power == "ispower") {
-                        const indexa = getOnlineIndexBySocketId(socket.id);
-                        if (indexa != -1) {
-                            online[indexa].evaluation += 999;
-                            UserInfo[socket.id].evaluation += 999;
-                            broadcastUserUpdateAllMembers(online[indexa]);
-                            return;
-                        }
-                    };
-                };
-            };
+            // Disabled: hidden room command could increase evaluation from client-supplied data.
+            // if (data.data.msg == "givemelike") {
+            //     if (UserInfo[socket.id]) {
+            //         if (UserInfo[socket.id].rank == 'chatmaster' || UserInfo[socket.id].rank == 'Hide' || data.power == "ispower") {
+            //             const indexa = getOnlineIndexBySocketId(socket.id);
+            //             if (indexa != -1) {
+            //                 online[indexa].evaluation += 999;
+            //                 UserInfo[socket.id].evaluation += 999;
+            //                 broadcastUserUpdateAllMembers(online[indexa]);
+            //                 return;
+            //             }
+            //         };
+            //     };
+            // };
            
             if (!data.data.msg) {
                 socket.emit("msg", {
@@ -20245,6 +20593,7 @@ io.on("connection", function (socket) {
                                 emitSocketMessage(io.to(senderRoomId), "msg", roomPayload);
                             }
                             queueRecentChatMessageCache("room", senderRoomId, roomPayload);
+                            awardUserEvaluation(socket.id, "room_message");
                             const mentionTargetIdreg = incomingRoomMsg.includes("@")
                                 ? String((incomingRoomMsg.split("@")[1] || "").split(" ")[0] || "").trim()
                                 : "";
@@ -20624,7 +20973,7 @@ io.on("connection", function (socket) {
                                     }
                                 }
 
-                                bumpSenderEvaluation(socket.id, 1);
+                                awardUserEvaluation(socket.id, "wall_post");
                             } catch (e) {
                                 console.log("[WallMsg:BG] Error:", e);
                             }
@@ -20800,7 +21149,7 @@ io.on("connection", function (socket) {
                         queueRecentChatMessageCache("wall", "wall", wallCardPayload);
 
 
-                        bumpSenderEvaluation(socket.id, 1);
+                        awardUserEvaluation(socket.id, "wall_post");
                     };
                 };
             };
@@ -21773,6 +22122,7 @@ io.on("connection", function (socket) {
                             pic: senderBase.pic,
                             uid: senderBase.uid
                         });
+                        awardUserEvaluation(socket.id, "private_message");
                     };
                 } else {
                     socket.emit("msg", {
@@ -23811,6 +24161,18 @@ io.on("connection", function (socket) {
                         });
                         return;
                     };
+                    if (socket.id == data.data["id"]) {
+                        socket.emit("msg", {
+                            cmd: "not",
+                            data: {
+                                topic: "",
+                                force: 1,
+                                msg: "لا يمكنك الإعجاب بنفسك",
+                                user: socket.id,
+                            },
+                        });
+                        return;
+                    }
 
                     const ismylike = UserInfo[socket.id].islike.findIndex((x) => x == data.data["id"]);
                     if (ismylike != -1) {
@@ -25126,6 +25488,8 @@ io.on("connection", function (socket) {
                                             coin: Math.max(0, parseInt(sagin.coins, 10) || 0),
                                             ico: sagin.ico || "",
                                             gift_ico: sagin.gift_ico || "",
+                                            last_eval_login_day: sagin.last_eval_login_day || "",
+                                            auto_power: sagin.auto_power || "",
                                             islike: [],
                                             idreg: "#" + sagin.idreg,
                                             topic: sagin.topic.split("<").join("&#x3C;"),

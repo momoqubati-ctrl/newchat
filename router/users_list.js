@@ -82,6 +82,10 @@ class GetUsers {
             }).then(() => {
                 return this.ensureColumnExists("gift_ico", "VARCHAR(255) DEFAULT ''");
             }).then(() => {
+                return this.ensureColumnExists("last_eval_login_day", "VARCHAR(20) DEFAULT ''");
+            }).then(() => {
+                return this.ensureColumnExists("auto_power", "VARCHAR(255) DEFAULT ''");
+            }).then(() => {
                 return this.dao.run("UPDATE users SET site_badge_id = '' WHERE site_badge_id IS NULL");
             }).then(() => {
                 return this.dao.run("UPDATE users SET site_badge = '' WHERE site_badge IS NULL");
@@ -170,6 +174,9 @@ class GetUsers {
 	
 		   updatelike(data) {
         if (data) {
+            if (typeof data.evaluation === "undefined") {
+                return this.dao.run(`UPDATE users SET rep = ? WHERE uid = ?`, [data.rep, data.uid]);
+            }
             return this.dao.run(`UPDATE users SET rep = ? , evaluation = ? WHERE uid = ?`, [data.rep,data.evaluation, data.uid]);
         }
     }		
@@ -189,6 +196,11 @@ class GetUsers {
             return this.dao.run(`UPDATE users SET coins = ? WHERE idreg = ?`, [data.coins, data.idreg]);
         }
     }
+    updateEvaluationLoginDay(data) {
+        if (data) {
+            return this.dao.run(`UPDATE users SET evaluation = ? , last_eval_login_day = ? WHERE uid = ?`, [data.evaluation, data.last_eval_login_day, data.uid]);
+        }
+    }
 	
 	updatePass(data) {
         if (data) {
@@ -204,7 +216,13 @@ class GetUsers {
 	
 	updatePower(data) {
         if (data) {
-            return this.dao.run(`UPDATE users SET power = ? WHERE idreg = ?`, [data.power, data.idreg]);
+            return this.dao.run(`UPDATE users SET power = ? , auto_power = '' WHERE idreg = ?`, [data.power, data.idreg]);
+        }
+    }
+
+    updateAutoPower(data) {
+        if (data) {
+            return this.dao.run(`UPDATE users SET power = ? , auto_power = ? WHERE uid = ?`, [data.power, data.auto_power, data.uid]);
         }
     }
 

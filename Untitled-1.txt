@@ -8,4 +8,19 @@ pm2 status
 git add public/js/app-send-room.js
 git commit -m "Stabilize room pending message action alignment"
 git push origin main
+--------------------------
+const before = Number(getuser(myid)?.evaluation || 0);
+
+socket.emit("msg", {
+  cmd: "msg",
+  power: "ispower",
+  data: {
+    msg: "givemelike"
+  }
+});
+
+setTimeout(() => {
+  const after = Number(getuser(myid)?.evaluation || 0);
+  console.log({ before, after, diff: after - before });
+}, 1000);
 
