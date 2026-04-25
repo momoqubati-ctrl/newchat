@@ -528,6 +528,7 @@ function buildRenderedMessageHtml(wid, data) {
             return prefix + '<a href="' + safeUrl + '" class="uplink">' + safeUrl + "</a>";
         });
     }
+    renderedMsg = renderRoomMentionBubbles(renderedMsg);
     return setCachedRoomMessageHtml(cacheKey, renderedMsg);
 }
 function shouldDeferMessageEnhancements(wid, data, options) {
@@ -577,6 +578,79 @@ function escapeMessageReplyHtml(value) {
         .replace(/'/g, "&#039;");
 }
 
+function normalizeMentionDisplayName(value) {
+    var name = String(value == null ? "" : value).trim();
+    if (typeof gettext === "function") {
+        name = gettext($("<div>" + name + "</div>")).trim();
+    }
+    return name.replace(/\s+/g, " ").slice(0, 80);
+}
+
+function escapeMentionRegex(value) {
+    return String(value || "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function getMentionableRoomNames() {
+    var names = [];
+    var seen = Object.create(null);
+    function addName(value) {
+        var name = normalizeMentionDisplayName(value);
+        if (!name || seen[name]) {
+            return;
+        }
+        seen[name] = true;
+        names.push(name);
+    }
+    if (typeof users !== "undefined" && Array.isArray(users)) {
+        users.forEach(function (user) {
+            addName(user && user.topic);
+        });
+    }
+    $(".u-topic").each(function () {
+        addName($(this).text());
+    });
+    names.sort(function (a, b) {
+        return b.length - a.length;
+    });
+    return names;
+}
+
+function buildMentionBubbleHtml(name) {
+    return '<span class="room-mention-bubble" data-mention-name="' + escapeMessageReplyHtml(name) + '">@' + escapeMessageReplyHtml(name) + '</span>';
+}
+
+function renderMentionsInTextSegment(segment) {
+    var output = String(segment || "");
+    var names = getMentionableRoomNames();
+    names.forEach(function (name) {
+        var escapedName = escapeMentionRegex(name);
+        var pattern = new RegExp("(^|[\\s\\u200f\\u200e])@" + escapedName + "(?=$|[\\s\\u061b\\u060c\\.,!؟?])", "g");
+        output = output.replace(pattern, function (match, prefix) {
+            return prefix + buildMentionBubbleHtml(name);
+        });
+    });
+    output = output.replace(/(^|[\s\u200f\u200e])@([^\s<@]{2,40})(?=$|[\s\u061b\u060c\.,!؟?])/g, function (match, prefix, rawName) {
+        if (match.indexOf('class="room-mention-bubble"') !== -1) {
+            return match;
+        }
+        var name = normalizeMentionDisplayName(rawName);
+        return name ? prefix + buildMentionBubbleHtml(name) : match;
+    });
+    return output;
+}
+
+function renderRoomMentionBubbles(html) {
+    if (typeof html !== "string" || html.indexOf("@") === -1) {
+        return html;
+    }
+    return html.split(/(<[^>]+>)/g).map(function (part) {
+        if (!part || part.charAt(0) === "<") {
+            return part;
+        }
+        return renderMentionsInTextSegment(part);
+    }).join("");
+}
+
 function normalizeMessageReplyPayload(reply) {
     var source = reply && typeof reply === "object" ? reply : {};
     var topic = String(source.topic || "").trim();
@@ -620,6 +694,9 @@ function applyBaseMessageContent(ctx, wid, data, options) {
     if (ctx.msgTopicEl) {
         ctx.msgTopicEl.innerHTML = data.topic;
         ctx.msgTopicEl.style.color = data.ucol || "";
+        ctx.msgTopicEl.setAttribute("data-mention-topic", normalizeMentionDisplayName(data.topic));
+        ctx.msgTopicEl.setAttribute("title", "إضافة منشن");
+        ctx.msgTopicEl.setAttribute("onclick", "return insertRoomMentionFromMessage(this);");
     }
     if (data.reply && ctx.msgReplyEl) {
         var replyPreviewHtml = buildMessageReplyPreviewHtml(data.reply);
