@@ -673,6 +673,22 @@ function normalizeRoomMessageMode(mode) {
     return String(mode || "").toLowerCase() === "local" ? "local" : "real";
 }
 
+function normalizeRoomReplyPayload(reply) {
+    if (!reply || typeof reply !== "object") {
+        return null;
+    }
+    const rawMsg = String(reply.msg || "").replace(/\s+/g, " ").trim();
+    if (!rawMsg) {
+        return null;
+    }
+    const rawTopic = String(reply.topic || "").replace(/\s+/g, " ").trim();
+    return {
+        id: String(reply.id || "").trim().slice(0, 40),
+        topic: ektisara((rawTopic || "رسالة").slice(0, 80)) || "رسالة",
+        msg: ektisara(rawMsg.slice(0, 180)) || rawMsg.slice(0, 180).split("<").join("&#x3C;")
+    };
+}
+
 function compactMessageData(data) {
     const source = data && typeof data === "object" ? data : {};
     const compacted = {};
@@ -20185,7 +20201,7 @@ io.on("connection", function (socket) {
                                 bg: senderBase.bg,
                                 mi: idmsg,
                                 t: roomServerBroadcastAt,
-                                reply: Config.Reply ? data.data.reply : null,
+                                reply: normalizeRoomReplyPayload(data.data.reply),
                                 mcol: senderBase.mcol,
                                 uid: senderBase.uid,
                                 msg: roomFinalMsg,
