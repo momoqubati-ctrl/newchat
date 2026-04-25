@@ -558,13 +558,22 @@ function resolveMessageTimestamp(data) {
     return parsedTs;
 }
 
+function renderMessageTimestampLabel(timestampValue) {
+    if (typeof agoo === "function") {
+        return agoo(timestampValue);
+    }
+    return "";
+}
+
 function applyBaseMessageContent(ctx, wid, data, options) {
     if (ctx.msgPicEl) {
         ctx.msgPicEl.style.backgroundImage = 'url("' + removegifpic(data.pic) + '")';
         ctx.msgPicEl.setAttribute("onclick", "upro('" + data.uid + "');");
     }
     if (ctx.msgAgoEl) {
-        ctx.msgAgoEl.setAttribute("ago", String(resolveMessageTimestamp(data)));
+        var messageTimestamp = resolveMessageTimestamp(data);
+        ctx.msgAgoEl.setAttribute("ago", String(messageTimestamp));
+        ctx.msgAgoEl.innerHTML = renderMessageTimestampLabel(messageTimestamp);
     }
     if (ctx.msgTopicEl) {
         ctx.msgTopicEl.innerHTML = data.topic;

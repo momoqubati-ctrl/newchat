@@ -10990,7 +10990,7 @@ function ensureAppMessageRenderLoaded() {
             return;
         }
         var script = document.createElement("script");
-        script.src = "/js/app-message-render.js?v=20260409-wall-actions-icon-only-2";
+        script.src = "/js/app-message-render.js?v=20260425-message-time-label-1";
         script.async = true;
         script.defer = true;
         script.setAttribute("data-app-message-render", "1");
