@@ -603,6 +603,18 @@ function buildMessageReplyPreviewHtml(reply) {
         '</div>';
 }
 
+function isRoomReplyFeatureEnabled() {
+    if (typeof isrepl === "undefined") {
+        return true;
+    }
+    var value = isrepl;
+    if (value === false || value === 0) {
+        return false;
+    }
+    var normalized = String(value).trim().toLowerCase();
+    return normalized !== "false" && normalized !== "0" && normalized !== "off" && normalized !== "no";
+}
+
 function applyBaseMessageContent(ctx, wid, data, options) {
     if (ctx.msgPicEl) {
         ctx.msgPicEl.style.backgroundImage = 'url("' + removegifpic(data.pic) + '")';
@@ -963,10 +975,10 @@ function applyRoomMessageFeatures(ctx, data) {
             appendRoomMessageActionNode(ctx, deleteAction, "delete");
         }
     }
-    if (!data.reply && isrepl) {
+    if (!data.reply && isRoomReplyFeatureEnabled()) {
         var replyAction = createCachedMessageActionNode(
             "room-reply",
-            '<div style="display:flex;margin-top:25px;margin-right:2px;padding:4px;" class="btn minix btn-primary fa fa-reply fr">&nbsp;</div>'
+            '<div style="display:inline-flex;margin-top:10px;margin-right:2px;padding:4px;" class="btn minix btn-primary fa fa-reply fr" title="رد على الرسالة">&nbsp;</div>'
         );
         if (replyAction) {
             replyAction.setAttribute("onclick", "replaymsg({id:'" + data.mi + "',msg:$(this).closest('.mm').find('.u-msg').first().text(),topic:$(this).closest('.mm').find('.u-topic').first().text()})");
