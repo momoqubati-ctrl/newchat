@@ -574,6 +574,10 @@ function applyBaseMessageContent(ctx, wid, data, options) {
         var messageTimestamp = resolveMessageTimestamp(data);
         ctx.msgAgoEl.setAttribute("ago", String(messageTimestamp));
         ctx.msgAgoEl.innerHTML = renderMessageTimestampLabel(messageTimestamp);
+        ctx.msgAgoEl.style.display = "inline-block";
+        ctx.msgAgoEl.style.visibility = "visible";
+        ctx.msgAgoEl.style.minWidth = "18px";
+        ctx.msgAgoEl.style.marginLeft = "0px";
     }
     if (ctx.msgTopicEl) {
         ctx.msgTopicEl.innerHTML = data.topic;
