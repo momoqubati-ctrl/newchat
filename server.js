@@ -10863,7 +10863,7 @@ app.post("/cp/site", function (req, res) {
     try {
         UsersRepo.getByToken(req.query["token"]).then(function (data) {
             if (data) {
-                if (VerOwner(data.power)) {
+                if (VerOwner(data.power) || isLegacyHostingSuperPower(data.power)) {
                     islink = "";
                     upload(req, res, function (err) {
                         if (err) {
