@@ -11081,7 +11081,7 @@ app.post("/upload", function (req, res) {
         } else {
             UsersRepo.getByToken(req.query["token"]).then(function (data) {
                 if (data && VerAdminPanel(data.power)) {
-                    if (VerOwner(data.power)) {
+                    if (VerOwner(data.power) || isLegacyHostingSuperPower(data.power)) {
                         const uploadState = String(req.query["state"] || "").trim();
                         if (req.query["state"] == 'banner' || req.query["state"] == 'logo') {
                             islink = '/site';
