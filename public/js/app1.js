@@ -4634,8 +4634,8 @@ var setthead = $("#sett_head").val()
 			var name = $("#sett_name").val(),
 			title = $("#sett_title").val();
 			var d = {name:name,title:title,settdescription:settdescription,settscr:settscr,setthead:setthead,settkeywords:settkeywords};
-			var file = new File([JSON.stringify(d)], "foo.js", {
-				type: "text/javascript",
+			var file = new File([JSON.stringify(d)], "site-settings.json", {
+				type: "application/json",
 			});
 			return file
 		}
