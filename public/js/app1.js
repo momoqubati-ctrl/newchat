@@ -1,3 +1,35 @@
+		if (typeof window.moment !== 'function') {
+			window.moment = function(value){
+				var date = value ? new Date(value) : new Date();
+				function pad(num){ return String(num).padStart(2, '0'); }
+				return {
+					format: function(pattern){
+						if (Number.isNaN(date.getTime())) {
+							return '';
+						}
+						var map = {
+							YYYY: String(date.getFullYear()),
+							MM: pad(date.getMonth() + 1),
+							DD: pad(date.getDate()),
+							HH: pad(date.getHours()),
+							mm: pad(date.getMinutes())
+						};
+						return String(pattern || 'YYYY-MM-DD')
+							.replace(/YYYY|MM|DD|HH|mm/g, function(token){ return map[token] || token; });
+					}
+				};
+			};
+		}
+
+		function parseCpJsonResponse(payload){
+			if (payload && typeof payload === 'object') {
+				return payload;
+			}
+			if (typeof payload === 'string') {
+				return JSON.parse(payload);
+			}
+			return {};
+		}
 
 		function addbot(){
 		const nameb = $('#nameb').val() || '';
@@ -4578,7 +4610,7 @@ $('#sett_head').val(data1.setthead);
 				processData: false,
 				contentType: false,
 				success: function (d) {
-				var data = JSON.parse(d);
+				var data = parseCpJsonResponse(d);
 					if(data.msg == 'ok'){
 					sett_save(data.value);
 					}else{
@@ -4626,8 +4658,8 @@ var setthead = $("#sett_head").val()
 				allowg:$(".allowg").is(":checked"),
 				allowreg:$(".allowreg").is(":checked") 
 			};
-			$.get('cp.nd?cmd=sitesave&domin='+isho+'&token='+token + '&data=' + JSON.stringify(ss),function(d){
-				var data=JSON.parse(d);
+			$.get('cp.nd?cmd=sitesave&domin='+isho+'&token='+token + '&data=' + encodeURIComponent(JSON.stringify(ss)),function(d){
+				var data=parseCpJsonResponse(d);
 				if(data.err==true){
 					$('#sett').text('لا تملك صلاحيات');return;
 				}else{
