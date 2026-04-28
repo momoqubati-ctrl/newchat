@@ -21,21 +21,31 @@ function loadpro() {
             getSortable = getSortable || function () {
                 return this;
             };
-            var placements = this.map(function () {
-                var sortElement = getSortable.call(this),
-                    parentNode = sortElement.parentNode,
-                    nextSibling = parentNode.insertBefore(document.createTextNode(""), sortElement.nextSibling);
-                return function () {
-                    if (parentNode === this) {
-                        throw new Error("You can't sort elements if any one is a descendant of another.");
+            
+            var originalOrder = this.toArray();
+            sort.call(this, comparator);
+
+            if (this.length > 0) {
+                var firstEl = getSortable.call(this[0]);
+                var parentNode = firstEl && firstEl.parentNode;
+                
+                if (parentNode) {
+                    var lastOriginal = getSortable.call(originalOrder[originalOrder.length - 1]);
+                    var boundaryNext = lastOriginal ? lastOriginal.nextSibling : null;
+                    
+                    var nextSibling = boundaryNext;
+                    for (var i = this.length - 1; i >= 0; i--) {
+                        var sortable = getSortable.call(this[i]);
+                        if (sortable) {
+                            if (sortable.nextSibling !== nextSibling) {
+                                parentNode.insertBefore(sortable, nextSibling);
+                            }
+                            nextSibling = sortable;
+                        }
                     }
-                    parentNode.insertBefore(this, nextSibling);
-                    parentNode.removeChild(nextSibling);
-                };
-            });
-            return sort.call(this, comparator).each(function (i) {
-                placements[i].call(getSortable.call(this));
-            });
+                }
+            }
+            return this;
         };
     })();
     if (!Array.prototype.findall) {

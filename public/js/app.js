@@ -7761,11 +7761,12 @@ function comparePresenceUserNodes(a, b) {
     }
     return String(as.id || "").localeCompare(String(bs.id || ""));
 }
-function buildUsersSortSignature() {
+function buildUsersSortSignature(nodes) {
     var parts = [];
-    $("#users").find(".uzr").each(function () {
-        parts.push(buildPresenceNodeSortSignature(getPresenceNodeSortSnapshot(this)));
-    });
+    var targetNodes = nodes || $("#users").find(".uzr").get();
+    for (var i = 0; i < targetNodes.length; i++) {
+        parts.push(buildPresenceNodeSortSignature(getPresenceNodeSortSnapshot(targetNodes[i])));
+    }
     return parts.join("|");
 }
 function sortUsersListIfNeeded(forceSort) {
@@ -7773,17 +7774,56 @@ function sortUsersListIfNeeded(forceSort) {
     if (!usersRoot.length) {
         return;
     }
-    if (forceSort === true) {
-        usersRoot.find(".uzr").sort(comparePresenceUserNodes);
-        lastUsersSortSignature = buildUsersSortSignature();
+    
+    var nodes = usersRoot.find(".uzr").get();
+    if (!nodes.length) {
         return;
     }
-    var nextSignature = buildUsersSortSignature();
+
+    var snapshots = new Map();
+    for (var i = 0; i < nodes.length; i++) {
+        snapshots.set(nodes[i], getPresenceNodeSortSnapshot(nodes[i]));
+    }
+
+    function compareNodes(a, b) {
+        var as = snapshots.get(a);
+        var bs = snapshots.get(b);
+        if (!as || !bs) return 0;
+
+        if (as.group !== bs.group) {
+            return bs.group - as.group;
+        }
+        if (as.rank !== bs.rank) {
+            return bs.rank - as.rank;
+        }
+        if (as.registered !== bs.registered) {
+            return bs.registered - as.registered;
+        }
+        if (as.roomTopic !== bs.roomTopic) {
+            return String(as.roomTopic || "").localeCompare(String(bs.roomTopic || ""), "ar");
+        }
+        if (as.topic !== bs.topic) {
+            return String(as.topic || "").localeCompare(String(bs.topic || ""), "ar");
+        }
+        if (as.metaTs !== bs.metaTs) {
+            return bs.metaTs - as.metaTs;
+        }
+        return String(as.id || "").localeCompare(String(bs.id || ""));
+    }
+
+    if (forceSort === true) {
+        $(nodes).sort(compareNodes);
+        lastUsersSortSignature = buildUsersSortSignature(nodes);
+        return;
+    }
+
+    var nextSignature = buildUsersSortSignature(nodes);
     if (nextSignature === lastUsersSortSignature) {
         return;
     }
-    usersRoot.find(".uzr").sort(comparePresenceUserNodes);
-    lastUsersSortSignature = buildUsersSortSignature();
+
+    $(nodes).sort(compareNodes);
+    lastUsersSortSignature = nextSignature;
 }
 function updateusers() {
     if (needUpdate == false && needSort !== true) {

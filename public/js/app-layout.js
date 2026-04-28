@@ -1,4 +1,4 @@
-﻿(function () {
+(function () {
 var refreshOnlineRequestSeq = 0;
 var refreshOnlineTimer = null;
 var initialOnlineHydrated = false;
@@ -674,9 +674,6 @@ function renderOnlinePayload(d, requestId) {
     var renderToken = loginOnlineRenderToken;
     var visibleOnlineList = [];
     var nextCardIds = Object.create(null);
-    if (lonline.length && lonline[0]) {
-        lonline.empty();
-    }
     for (var listIndex = 0; listIndex < onlineList.length; listIndex++) {
         var onlineUser = onlineList[listIndex];
         if (!onlineUser || onlineUser.s == true || !onlineUser.id) {
@@ -842,7 +839,7 @@ function refreshonline() {
         }, 10000);
     });
 }
-refreshonline();
+hydrateInitialOnlinePayload();
 var pendingRoomFeedScrollStateAfterFixSize = null;
 function fixSize(again) {
     var viewportHeight = (window.visualViewport && window.visualViewport.height) ? window.visualViewport.height : $(window).height();
@@ -861,7 +858,8 @@ function fixSize(again) {
         } else {
             pendingRoomFeedScrollStateAfterFixSize = null;
         }
-        setTimeout(function () {
+        clearTimeout(window.__fixSizeTimer);
+        window.__fixSizeTimer = setTimeout(function () {
             fixSize(1);
         }, 10);
     } else {
@@ -896,28 +894,47 @@ function startcss() {
     });
 }
 function docss() {
+    var filwUpdates = [];
+    var filhUpdates = [];
+
+    // Phase 1: Read all dimensions (Batch Reads)
     $.each($(".filw"), function (i, e) {
-        var par = $(e).parent();
+        var $e = $(e);
+        var par = $e.parent();
+        var parWidth = par.width();
         var wd = 0;
         $.each(par.children(), function (ii, child) {
-            if ($(child).hasClass("filw") || $(child).hasClass("popover") || $(child).css("position") == "absolute") {
+            var $child = $(child);
+            if ($child.hasClass("filw") || $child.hasClass("popover") || $child.css("position") == "absolute") {
                 return;
             }
-            wd += $(child).outerWidth(true);
+            wd += $child.outerWidth(true);
         });
-        $(e).css("width", par.width() - wd - 12 + "px");
+        filwUpdates.push({ el: $e, val: parWidth - wd - 12 + "px" });
     });
+
     $.each($(".filh"), function (i, e) {
-        var par = $(e).parent();
+        var $e = $(e);
+        var par = $e.parent();
+        var parHeight = par.height();
         var wd = 0;
         $.each(par.children(), function (ii, child) {
-            if ($(child).hasClass("filh") || $(child).css("position") == "absolute") {
+            var $child = $(child);
+            if ($child.hasClass("filh") || $child.css("position") == "absolute") {
                 return;
             }
-            wd += $(child).outerHeight(true);
+            wd += $child.outerHeight(true);
         });
-        $(e).css("height", par.height() - wd - 1 + "px");
+        filhUpdates.push({ el: $e, val: parHeight - wd - 1 + "px" });
     });
+
+    // Phase 2: Apply all changes (Batch Writes)
+    for (var i = 0; i < filwUpdates.length; i++) {
+        filwUpdates[i].el.css("width", filwUpdates[i].val);
+    }
+    for (var i = 0; i < filhUpdates.length; i++) {
+        filhUpdates[i].el.css("height", filhUpdates[i].val);
+    }
 }
 function pickedemo(e) {
     e = $(e);
