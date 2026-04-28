@@ -10,6 +10,8 @@ var socketHealthProbePending = false;
 var pageHiddenSince = 0;
 var SOCKET_HEALTH_PROBE_TIMEOUT_MS = 4000;
 var SOCKET_BACKGROUND_THRESHOLD_MS = 3000;
+var SOCKET_BACKGROUND_GRACE_MS = 4 * 60 * 1000;
+var SOCKET_RESUME_OVERLAY_GRACE_MS = 4500;
 var RESPONSIVE_VIEWPORT_FIXSIZE_DELAY_MS = 90;
 var RESPONSIVE_VIEWPORT_MIN_DELTA_PX = 24;
 const updateTyping = function (id) {
@@ -93,6 +95,71 @@ function shouldAttemptSocketRecovery() {
     }
     return true;
 }
+function notePageHidden() {
+    pageHiddenSince = Date.now();
+    try {
+        sessionStorage.setItem("app:lastHiddenAt", String(pageHiddenSince));
+    } catch (e) {}
+    try {
+        if (socket && socket.connected) {
+            socket.emit("__visibility", { state: "hidden", at: pageHiddenSince });
+        }
+    } catch (e2) {}
+}
+function getRecentBackgroundDuration() {
+    var startedAt = pageHiddenSince;
+    if (!startedAt) {
+        try {
+            startedAt = parseInt(sessionStorage.getItem("app:lastHiddenAt"), 10) || 0;
+        } catch (e) {
+            startedAt = 0;
+        }
+    }
+    return startedAt > 0 ? (Date.now() - startedAt) : 0;
+}
+function clearPageHiddenMarker() {
+    pageHiddenSince = 0;
+    try {
+        sessionStorage.removeItem("app:lastHiddenAt");
+    } catch (e) {}
+}
+function notePageVisible(reason, backgroundDuration) {
+    try {
+        if (socket && socket.connected) {
+            socket.emit("__visibility", { state: "visible", at: Date.now(), bg: Math.max(0, backgroundDuration || 0), reason: reason || "" });
+            onlines();
+        }
+    } catch (e) {}
+    window.__suppressReconnectOverlayUntil = Date.now() + SOCKET_RESUME_OVERLAY_GRACE_MS;
+    clearPageHiddenMarker();
+}
+function forceSocketRecoveryNow(reason) {
+    if (window.__skipSocketReconnectOnce === true || (typeof navigator !== "undefined" && typeof navigator.onLine === "boolean" && navigator.onLine === false)) {
+        return;
+    }
+    if (typeof appTrace === "function") {
+        appTrace("socket:recovery:force", reason || "");
+    }
+    try {
+        if (typeof cancelSocketHealthProbe === "function") {
+            cancelSocketHealthProbe();
+        }
+    } catch (e) {}
+    if (myid != null) {
+        cpend = true;
+        reconnecting = true;
+        tried = Math.max(tried || 0, 1);
+        try {
+            if (reconnectTimer != null) {
+                clearTimeout(reconnectTimer);
+                reconnectTimer = null;
+            }
+        } catch (e2) {}
+        newsock();
+        return;
+    }
+    newsock();
+}
 function runSocketRecoveryCheck(reason) {
     if (!shouldAttemptSocketRecovery()) {
         return;
@@ -171,8 +238,23 @@ function probeSocketHealth(reason) {
                 socket.disconnect();
             }
         } catch (e) {}
-        runSocketRecoveryCheck(reason || "probe:timeout");
+        forceSocketRecoveryNow(reason || "probe:timeout");
     }, SOCKET_HEALTH_PROBE_TIMEOUT_MS);
+}
+function handlePageResume(reason, delayMs) {
+    var backgroundDuration = getRecentBackgroundDuration();
+    notePageVisible(reason, backgroundDuration);
+    if (backgroundDuration >= SOCKET_BACKGROUND_THRESHOLD_MS) {
+        setTimeout(function () {
+            if (backgroundDuration > SOCKET_BACKGROUND_GRACE_MS) {
+                forceSocketRecoveryNow((reason || "resume") + ":stale-bg=" + Math.round(backgroundDuration / 1000) + "s");
+                return;
+            }
+            probeSocketHealth((reason || "resume") + ":bg=" + Math.round(backgroundDuration / 1000) + "s");
+        }, Math.max(0, parseInt(delayMs, 10) || 0));
+    } else {
+        scheduleSocketRecoveryCheck(reason || "resume", Math.max(0, parseInt(delayMs, 10) || 0));
+    }
 }
 function bindSocketRecoverySignals() {
     if (socketRecoverySignalsBound) {
@@ -184,14 +266,8 @@ function bindSocketRecoverySignals() {
     });
     window.addEventListener("pageshow", function (e) {
         if (e && e.persisted) {
-            var bgDuration = pageHiddenSince > 0 ? (Date.now() - pageHiddenSince) : 0;
-            pageHiddenSince = 0;
-            if (bgDuration >= SOCKET_BACKGROUND_THRESHOLD_MS) {
-                setTimeout(function () {
-                    probeSocketHealth("pageshow:bfcache:bg=" + Math.round(bgDuration / 1000) + "s");
-                }, 200);
-                return;
-            }
+            handlePageResume("pageshow:bfcache", 200);
+            return;
         }
         scheduleSocketRecoveryCheck("pageshow", 120);
     });
@@ -200,30 +276,18 @@ function bindSocketRecoverySignals() {
     });
     document.addEventListener("visibilitychange", function () {
         if (document.visibilityState === "hidden") {
-            pageHiddenSince = Date.now();
+            notePageHidden();
             return;
         }
-        var backgroundDuration = pageHiddenSince > 0 ? (Date.now() - pageHiddenSince) : 0;
-        pageHiddenSince = 0;
-        if (backgroundDuration >= SOCKET_BACKGROUND_THRESHOLD_MS) {
-            setTimeout(function () {
-                probeSocketHealth("visible:bg=" + Math.round(backgroundDuration / 1000) + "s");
-            }, 300);
-        } else {
-            scheduleSocketRecoveryCheck("visible", 140);
-        }
+        handlePageResume("visible", 300);
     });
     if (typeof document.addEventListener === "function") {
         try {
             document.addEventListener("freeze", function () {
-                pageHiddenSince = pageHiddenSince || Date.now();
+                notePageHidden();
             });
             document.addEventListener("resume", function () {
-                var bgDuration = pageHiddenSince > 0 ? (Date.now() - pageHiddenSince) : 0;
-                pageHiddenSince = 0;
-                setTimeout(function () {
-                    probeSocketHealth("resume:bg=" + Math.round(bgDuration / 1000) + "s");
-                }, 200);
+                handlePageResume("resume", 200);
             });
         } catch (e) {}
     }
@@ -853,7 +917,10 @@ function newsock() {
         return;
     }
     socket = io("", {
-        reconnection: false,
+        reconnection: true,
+        reconnectionAttempts: Infinity,
+        reconnectionDelay: 500,
+        reconnectionDelayMax: 5000,
         transports: trans,
         rememberUpgrade: true,
         timeout: 20000,
@@ -982,6 +1049,12 @@ function newsock() {
     socket.on("reconnect", function () {
         socket.emit("remic");
     });
+    socket.on("reconnect_attempt", function (attempt) {
+        if (typeof appTrace === "function") {
+            appTrace("socket:event:reconnect_attempt", String(attempt || ""));
+        }
+        window.__suppressReconnectOverlayUntil = Date.now() + SOCKET_RESUME_OVERLAY_GRACE_MS;
+    });
     socket.on("disconnect", function (data) {
         if (typeof appTrace === "function") {
             appTrace("socket:event:disconnect", data == null ? "" : String(data), "warn");
@@ -1038,6 +1111,7 @@ window.__appRuntimeLogout = logout;
 window.__appRuntimeRefr = refr;
 window.__appRuntimeOnlines = onlines;
 window.__appRuntimePuys = puys;
+window.cancelSocketHealthProbe = cancelSocketHealthProbe;
 window.__appRuntimeRequestPresenceResync = requestPresenceResync;
 window.__appRuntimeForceGlobalPresenceRefresh = forceGlobalPresenceRefresh;
 window.__appRuntimeRenderProfileRoomSection = renderProfileRoomSection;

@@ -405,6 +405,8 @@ var isrc = true;
 var isrcs = false;
 var room1 = null;
 var room2 = null;
+const MOBILE_BACKGROUND_DISCONNECT_GRACE_MS = Math.max(30000, parseInt(process.env.MOBILE_BACKGROUND_DISCONNECT_GRACE_MS || "240000", 10) || 240000);
+const MobileBackgroundDisconnectTimers = new Map();
 const OWNER_RUNTIME_SHARED_ID = "global";
 const OWNER_RUNTIME_SYNC_INTERVAL_MS = 2000;
 let OwnerRuntimeState = {
@@ -6099,6 +6101,7 @@ function removeOnlineEntryImmediately(socketId) {
     if (!safeId) {
         return false;
     }
+    cancelMobileBackgroundDisconnect(safeId);
     const idx = online.findIndex((x) => String(x && x.id || "") === safeId);
     if (idx === -1) {
         delete UserInfo[safeId];
@@ -6120,6 +6123,69 @@ function removeOnlineEntryImmediately(socketId) {
     markPresenceDirty();
     queueRoomCountsBroadcast();
     PublicOnlineCountCache = { expiresAt: 0, value: 0 };
+    return true;
+}
+
+function cancelMobileBackgroundDisconnect(socketId) {
+    const safeId = String(socketId || "").trim();
+    if (!safeId) {
+        return false;
+    }
+    const pending = MobileBackgroundDisconnectTimers.get(safeId);
+    if (!pending) {
+        return false;
+    }
+    clearTimeout(pending.timer);
+    MobileBackgroundDisconnectTimers.delete(safeId);
+    return true;
+}
+
+function markSocketVisibility(socket, payload) {
+    if (!socket) {
+        return;
+    }
+    if (!socket.data) {
+        socket.data = {};
+    }
+    const state = String(payload && payload.state || "").trim().toLowerCase();
+    if (state === "hidden") {
+        socket.data.mobileBackground = {
+            hiddenAt: Date.now()
+        };
+        return;
+    }
+    if (state === "visible") {
+        delete socket.data.mobileBackground;
+        cancelMobileBackgroundDisconnect(socket.id);
+    }
+}
+
+function scheduleMobileBackgroundDisconnect(socket, reason) {
+    if (!socket || !socket.id) {
+        return false;
+    }
+    const safeId = String(socket.id);
+    const userData = UserInfo[safeId];
+    const hiddenAt = socket.data && socket.data.mobileBackground ? parseInt(socket.data.mobileBackground.hiddenAt, 10) || 0 : 0;
+    if (!userData || !hiddenAt || (Date.now() - hiddenAt) > MOBILE_BACKGROUND_DISCONNECT_GRACE_MS) {
+        return false;
+    }
+    if (MobileBackgroundDisconnectTimers.has(safeId)) {
+        return true;
+    }
+    tracePresence("mobile-background:grace:start", userData, { socketId: safeId, reason: reason || "", graceMs: MOBILE_BACKGROUND_DISCONNECT_GRACE_MS });
+    const timer = setTimeout(function () {
+        MobileBackgroundDisconnectTimers.delete(safeId);
+        if (!UserInfo[safeId]) {
+            return;
+        }
+        tracePresence("mobile-background:grace:expire", UserInfo[safeId], { socketId: safeId });
+        clearSocketTransientState(safeId);
+        removeUserFromCarromGames(safeId, UserInfo[safeId] && UserInfo[safeId].idroom ? UserInfo[safeId].idroom : "");
+        clearSocketUserSessionMeta(safeId).catch(() => {});
+        UserDisconnect({ id: safeId, state: 1 });
+    }, MOBILE_BACKGROUND_DISCONNECT_GRACE_MS);
+    MobileBackgroundDisconnectTimers.set(safeId, { timer, startedAt: Date.now() });
     return true;
 }
 
@@ -13791,6 +13857,7 @@ function updtaed(data) {
 
 async function UserDisconnect(data) {
     try {
+        cancelMobileBackgroundDisconnect(data && data.id);
         const issou = isUserEntred.findIndex((x) => x.id == data.id)
         if (issou != -1) {
             isUserEntred.splice(isUserEntred.findIndex((v) => v.id == data.id), 1);
@@ -17208,6 +17275,14 @@ io.on("connection", function (socket) {
             socket.emit("__pong", ts || Date.now());
         } catch (e) {}
     });
+    socket.on("__visibility", function (payload) {
+        try {
+            if (!payload || typeof payload !== "object") {
+                return;
+            }
+            markSocketVisibility(socket, payload);
+        } catch (e) {}
+    });
 
     const preloadedCountryMetaPromise = (function () {
         const ip = MyIp();
@@ -17294,6 +17369,7 @@ io.on("connection", function (socket) {
                     }
                     if (existingUser) {
                         const oldSocketId = existingUser.id;
+                        cancelMobileBackgroundDisconnect(oldSocketId);
                         if (UserInfo[oldSocketId]) {
                             UserInfo[oldSocketId].id = socket.id;
                         };
@@ -17885,6 +17961,9 @@ io.on("connection", function (socket) {
             });
         } else {
             clearPmCallPresence(socket.id);
+        }
+        if (scheduleMobileBackgroundDisconnect(socket, e)) {
+            return;
         }
         clearSocketTransientState(socket.id);
         removeUserFromCarromGames(socket.id, UserInfo[socket.id] && UserInfo[socket.id].idroom ? UserInfo[socket.id].idroom : "");

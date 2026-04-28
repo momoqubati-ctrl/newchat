@@ -3342,6 +3342,23 @@ function retry() {
     }
     cpend = true;
     tried++;
+    var suppressReconnectOverlay = window.__suppressReconnectOverlayUntil && Date.now() < window.__suppressReconnectOverlayUntil;
+    if (suppressReconnectOverlay) {
+        setTimeout(function () {
+            if (!cpend || (socket && socket.connected)) {
+                return;
+            }
+            $(".ovr").remove();
+            $(document.body).append('<div class="ovr" style="width:100%;height:100%;z-index:999999;position:fixed;left:0;top:0;background-color:rgba(0,0,0,0.6);"><div style="margin:25%;margin-top:5%;border-radius:4px;padding:8px;width:220px;" class="label-warning"><button class="btn btn-danger fr" style="margin-top:-6px;margin-right:-6px;" onclick="$(this).hide();window.close(100);">[ x ]</button><div>.. \u064a\u062a\u0645 \u0625\u0639\u0627\u062f\u0629 \u0627\u0644\u0627\u062a\u0635\u0627\u0644</div></div></div>');
+        }, Math.max(0, window.__suppressReconnectOverlayUntil - Date.now()));
+        reconnectTimer = setTimeout(function () {
+            reconnectTimer = null;
+            reconnecting = true;
+            newsock();
+        }, reconnectDelayMs);
+        reconnectDelayMs = Math.min(reconnectDelayMs * 2, reconnectDelayMaxMs);
+        return;
+    }
     $(".ovr").remove();
     if ($(".ovr").length == 0) {
         $(document.body).append(`<div class="ovr" style="width:100%;height:100%;z-index:999999;position: fixed;left: 0px;top: 0px;background-color: rgba(0, 0, 0, 0.6);"><div style="margin: 25%;margin-top:5%;border-radius: 4px;padding: 8px;width: 220px;" class=" label-warning"><button class="btn btn-danger fr" style="
@@ -11458,7 +11475,7 @@ function ensureAppRuntimeLoaded() {
             return;
         }
         var script = document.createElement("script");
-        script.src = buildVersionedBundleSrc("/js/app-runtime.js", "20260425-redact-sensitive-console-1");
+        script.src = buildVersionedBundleSrc("/js/app-runtime.js", "20260428-mobile-resume-1");
         script.async = true;
         script.defer = true;
         script.setAttribute("data-app-runtime", "1");
