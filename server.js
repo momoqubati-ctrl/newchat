@@ -1,4 +1,4 @@
-const express = require("express");
+﻿const express = require("express");
 const path = require("path");
 const multer = require("multer");
 const fs = require("fs");
@@ -20,7 +20,7 @@ const io = require("socket.io")(http, {
     transports: ["websocket"],
     allowUpgrades: false,
     pingInterval: 25000,
-    pingTimeout: 60000,
+    pingTimeout: 30000,
     maxHttpBufferSize: 1e6
 });
 const isPowers = require("./powers");
@@ -17198,6 +17198,16 @@ io.on("connection", function (socket) {
     } catch (error) {
        console.log(error) ;
     }
+
+    // Lightweight health-check probe for mobile background recovery.
+    // Client sends "__ping" when returning from background; we reply "__pong"
+    // so the client can verify the connection is alive without waiting for
+    // the full pingTimeout cycle.
+    socket.on("__ping", function (ts) {
+        try {
+            socket.emit("__pong", ts || Date.now());
+        } catch (e) {}
+    });
 
     const preloadedCountryMetaPromise = (function () {
         const ip = MyIp();

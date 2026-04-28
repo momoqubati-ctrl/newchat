@@ -3328,6 +3328,9 @@ function resetReconnectState() {
         clearTimeout(reconnectTimer);
         reconnectTimer = null;
     }
+    if (typeof cancelSocketHealthProbe === "function") {
+        cancelSocketHealthProbe();
+    }
 }
 function retry() {
     fixSize(1);

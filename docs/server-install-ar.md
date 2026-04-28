@@ -400,3 +400,5 @@ git stash pop
 pm2 restart alhawia --update-env
 pm2 status
 -----
+ec2-13-62-46-191.eu-north-1.compute.amazonaws.com
+ec2-13-51-238-45.eu-north-1.compute.amazonaws.com
