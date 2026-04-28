@@ -473,6 +473,13 @@ let InternalCacheTelemetry = {
     lastPurgeAt: 0
 };
 const SiteScriptCache = new Map();
+const DEFAULT_SITE_SCRIPT_JSON = {
+    settscr: "",
+    setthead: "",
+    settdescription: "",
+    settkeywords: "",
+    name: ""
+};
 const ApiResponseCache = new Map();
 const HomePageHtmlInflight = new Map();
 const HomePageBaseInflight = new Map();
@@ -12238,7 +12245,7 @@ function getSiteScriptJson(siteScriptName, callback) {
     try {
         const key = String(siteScriptName || "").trim();
         if (!key) {
-            return callback(new Error("siteScript setting missing"));
+            return callback(null, Object.assign({}, DEFAULT_SITE_SCRIPT_JSON));
         }
         const now = Date.now();
         const cached = SiteScriptCache.get(key);
@@ -12248,7 +12255,16 @@ function getSiteScriptJson(siteScriptName, callback) {
 
         fs.readFile(path.join(__dirname, "uploads", key), function (err, f) {
             if (err || !f) {
-                return callback(err || new Error("siteScript file missing"));
+                if (!err || err.code === "ENOENT") {
+                    const fallback = Object.assign({}, DEFAULT_SITE_SCRIPT_JSON);
+                    SiteScriptCache.set(key, {
+                        data: fallback,
+                        expiresAt: Date.now() + SITE_SCRIPT_CACHE_TTL_MS
+                    });
+                    console.warn("[siteScript] missing uploads/" + key + ", using empty fallback");
+                    return callback(null, fallback);
+                }
+                return callback(err);
             }
 
             let parsed;
