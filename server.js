@@ -17,8 +17,8 @@ const options = {
 };
 const http = require("http").createServer(app);
 const io = require("socket.io")(http, {
-    transports: ["websocket"],
-    allowUpgrades: false,
+    transports: ["websocket", "polling"],
+    allowUpgrades: true,
     pingInterval: 25000,
     pingTimeout: 30000,
     maxHttpBufferSize: 1e6

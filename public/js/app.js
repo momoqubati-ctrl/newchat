@@ -11515,7 +11515,7 @@ function ensureAppRuntimeLoaded() {
             return;
         }
         var script = document.createElement("script");
-        script.src = buildVersionedBundleSrc("/js/app-runtime.js", "20260428-mobile-resume-1");
+        script.src = buildVersionedBundleSrc("/js/app-runtime.js", "20260428-socket-fallback-1");
         script.async = true;
         script.defer = true;
         script.setAttribute("data-app-runtime", "1");

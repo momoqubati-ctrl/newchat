@@ -903,7 +903,7 @@ function newsock() {
     if (typeof appTrace === "function") {
         appTrace("socket:create:start", "Preparing io() call");
     }
-    var trans = ["websocket"];
+    var trans = ["websocket", "polling"];
     if (socket != null) {
         try {
             socket.removeAllListeners();
