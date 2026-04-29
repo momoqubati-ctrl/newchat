@@ -1638,7 +1638,7 @@ function renderCoinTopupPackages() {
             card.addClass("is-active");
         }
         card.append('<div class="coin-topup-card__title">' + escapeHtml(title) + '</div>');
-        card.append('<img class="coin-topup-card__image" src="/imgs/gold.png" alt="Gold">');
+        card.append('<img loading="lazy" class="coin-topup-card__image" src="/imgs/gold.png" alt="Gold">');
         card.append('<div class="coin-topup-card__price"><strong>السعر</strong> ' + escapeHtml(priceText) + '</div>');
         card.on("click", function () {
             coinTopupState.selectedPackageId = String(pkg.id || "");
@@ -3048,8 +3048,8 @@ function renderBrbWinnerMarkup(winner, titleText) {
     var theme = brbAssetPath(winner.them || "");
     var cardClass = "brb-winner-card" + (winner.final ? " brb-winner-card-final" : "");
     var cardStyle = theme ? ' style="background-image:url(\'' + theme.replace(/'/g, "%27") + '\')"' : "";
-    var badgeHtml = badge ? '<img class="brb-winner-badge" src="' + badge + '" alt="banner">' : "";
-    var coverHtml = cover ? '<img class="brb-winner-cover" src="' + cover + '" alt="cover">' : "";
+    var badgeHtml = badge ? '<img loading="lazy" class="brb-winner-badge" src="' + badge + '" alt="banner">' : "";
+    var coverHtml = cover ? '<img loading="lazy" class="brb-winner-cover" src="' + cover + '" alt="cover">' : "";
     var crownHtml = '<div class="brb-winner-crown">' + (winner.final ? "👑" : "🏆") + '</div>';
     var chipText = winner.final ? "بطل اللعبة" : "بطل الجولة";
     var sourceText = winner.sourceName ? ('<div class="brb-winner-source">انطلقت من: ' + brbEscapeHtml(winner.sourceName) + '</div>') : "";
@@ -3060,7 +3060,7 @@ function renderBrbWinnerMarkup(winner, titleText) {
             '<div class="brb-winner-body">' +
                 '<div class="brb-winner-avatar-wrap">' +
                     crownHtml +
-                    '<img class="brb-winner-avatar" src="' + avatar + '" alt="' + brbEscapeHtml(winner.topic || "") + '">' +
+                    '<img loading="lazy" class="brb-winner-avatar" src="' + avatar + '" alt="' + brbEscapeHtml(winner.topic || "") + '">' +
                     badgeHtml +
                     coverHtml +
                 '</div>' +

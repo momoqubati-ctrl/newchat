@@ -1,4 +1,4 @@
-﻿(function () {
+(function () {
 function getRoomMessageThemeMode() {
     var raw = String((window.ROOM_MESSAGE_THEME || "classic")).trim().toLowerCase();
     return raw === "bubble" ? "bubble" : "classic";
@@ -505,7 +505,7 @@ function buildRenderedMessageHtml(wid, data) {
     if (yt.length > 1 && allowInlineYoutubeSwap) {
         renderedMsg = renderedMsg.replace(yt[1], "<button onclick='ytube(\"https://www.youtube.com/embed/" +
             yt[0] +
-            "\",this);' style='font-size:40px!important;width:100%;max-width:200px;' class='btn fa fa-youtube'><img style='width:80px;' alt='[YouTube]' onerror='$(this).parent().remove();' src='https://img.youtube.com/vi/" +
+            "\",this);' style='font-size:40px!important;width:100%;max-width:200px;' class='btn fa fa-youtube'><img loading='lazy' style='width:80px;' alt='[YouTube]' onerror='$(this).parent().remove();' src='https://img.youtube.com/vi/" +
             yt[0] +
             "/0.jpg' ></button>");
     }
@@ -824,7 +824,7 @@ function createWallCommentNode(commentData) {
     var commentText = String(comment.topic || comment.msg || "");
     return $(
         '<div class="wall-comment-item">' +
-            '<img class="wall-comment-avatar" src="' + commentPic + '" alt="">' +
+            '<img loading="lazy" class="wall-comment-avatar" src="' + commentPic + '" alt="">' +
             '<div class="wall-comment-bubble">' +
                 '<div class="wall-comment-author">' + commentAuthor + "</div>" +
                 '<div class="wall-comment-text">' + commentText + "</div>" +

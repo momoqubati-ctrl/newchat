@@ -1054,7 +1054,9 @@ function getCurrentRoomMessageMode(roomId) {
 }
 
 function shouldUseOptimisticRoomEcho(roomId) {
-    return getCurrentRoomMessageMode(roomId) === "local";
+    // Always use optimistic echo for instant perceived message delivery.
+    // The pending message is replaced by the server-confirmed version when it arrives.
+    return true;
 }
 
 function removePendingRoomLocalEcho(cid) {

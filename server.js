@@ -1,4 +1,4 @@
-﻿const express = require("express");
+const express = require("express");
 const path = require("path");
 const multer = require("multer");
 const fs = require("fs");
@@ -21,7 +21,17 @@ const io = require("socket.io")(http, {
     allowUpgrades: true,
     pingInterval: 25000,
     pingTimeout: 30000,
-    maxHttpBufferSize: 1e6
+    maxHttpBufferSize: 1e6,
+    perMessageDeflate: {
+        threshold: 1024,
+        zlibDeflateOptions: { level: 6 },
+        zlibInflateOptions: { chunkSize: 16 * 1024 },
+        clientNoContextTakeover: true,
+        serverNoContextTakeover: true
+    },
+    httpCompression: {
+        threshold: 1024
+    }
 });
 const isPowers = require("./powers");
 const NoNames = require("./names");
