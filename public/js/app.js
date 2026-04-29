@@ -3316,13 +3316,17 @@ function StopRecorder(state) {
 var tried = 0;
 var reconnectTimer = null;
 var reconnecting = false;
-var reconnectDelayStartMs = 2000;
+var reconnectDelayStartMs = 1500;
 var reconnectDelayMs = reconnectDelayStartMs;
-var reconnectDelayMaxMs = 12000;
+var reconnectDelayMaxMs = 30000;
 var pendingReconnectRoomSync = false;
+var ReconnectState = { IDLE: 0, WAITING: 1, CONNECTING: 2, SYNCING: 3 };
+var currentReconnectState = ReconnectState.IDLE;
+
 function resetReconnectState() {
     tried = 0;
     reconnecting = false;
+    currentReconnectState = ReconnectState.IDLE;
     reconnectDelayMs = reconnectDelayStartMs;
     if (reconnectTimer != null) {
         clearTimeout(reconnectTimer);
@@ -3334,43 +3338,51 @@ function resetReconnectState() {
 }
 function retry() {
     fixSize(1);
-    if (myid == null) {
+    if (myid == null || window.__skipSocketReconnectOnce === true) {
         return;
     }
-    if (reconnecting || reconnectTimer != null) {
+    if (reconnecting || reconnectTimer != null || currentReconnectState === ReconnectState.CONNECTING) {
+        if (typeof appTrace === "function") { appTrace("reconnect:skip", "Already attempting reconnect"); }
         return;
     }
     cpend = true;
     tried++;
+    currentReconnectState = ReconnectState.WAITING;
+
     var suppressReconnectOverlay = window.__suppressReconnectOverlayUntil && Date.now() < window.__suppressReconnectOverlayUntil;
-    if (suppressReconnectOverlay) {
+    var delaySecs = Math.round(reconnectDelayMs / 1000);
+    
+    if (!suppressReconnectOverlay) {
+        $(".ovr").remove();
+        if ($(".ovr").length == 0) {
+            $(document.body).append('<div class="ovr" style="width:100%;height:100%;z-index:999999;position: fixed;left: 0px;top: 0px;background-color: rgba(0, 0, 0, 0.6);"><div style="margin: 25%;margin-top:5%;border-radius: 4px;padding: 8px;width: 220px;" class="label-warning"><button class="btn btn-danger fr" style="margin-top: -6px;margin-right: -6px;" onclick="$(this).hide();window.close(100);">[ x ]</button><div><i class="fa fa-spinner fa-spin"></i> جاري إعادة الاتصال (' + delaySecs + 'ث)...</div></div></div>');
+        }
+    } else {
         setTimeout(function () {
             if (!cpend || (socket && socket.connected)) {
                 return;
             }
             $(".ovr").remove();
-            $(document.body).append('<div class="ovr" style="width:100%;height:100%;z-index:999999;position:fixed;left:0;top:0;background-color:rgba(0,0,0,0.6);"><div style="margin:25%;margin-top:5%;border-radius:4px;padding:8px;width:220px;" class="label-warning"><button class="btn btn-danger fr" style="margin-top:-6px;margin-right:-6px;" onclick="$(this).hide();window.close(100);">[ x ]</button><div>.. \u064a\u062a\u0645 \u0625\u0639\u0627\u062f\u0629 \u0627\u0644\u0627\u062a\u0635\u0627\u0644</div></div></div>');
+            $(document.body).append('<div class="ovr" style="width:100%;height:100%;z-index:999999;position:fixed;left:0;top:0;background-color:rgba(0,0,0,0.6);"><div style="margin:25%;margin-top:5%;border-radius:4px;padding:8px;width:220px;" class="label-warning"><button class="btn btn-danger fr" style="margin-top:-6px;margin-right:-6px;" onclick="$(this).hide();window.close(100);">[ x ]</button><div><i class="fa fa-spinner fa-spin"></i> جاري إعادة الاتصال...</div></div></div>');
         }, Math.max(0, window.__suppressReconnectOverlayUntil - Date.now()));
-        reconnectTimer = setTimeout(function () {
-            reconnectTimer = null;
-            reconnecting = true;
-            newsock();
-        }, reconnectDelayMs);
-        reconnectDelayMs = Math.min(reconnectDelayMs * 2, reconnectDelayMaxMs);
-        return;
     }
-    $(".ovr").remove();
-    if ($(".ovr").length == 0) {
-        $(document.body).append(`<div class="ovr" style="width:100%;height:100%;z-index:999999;position: fixed;left: 0px;top: 0px;background-color: rgba(0, 0, 0, 0.6);"><div style="margin: 25%;margin-top:5%;border-radius: 4px;padding: 8px;width: 220px;" class=" label-warning"><button class="btn btn-danger fr" style="
-            margin-top: -6px;
-            margin-right: -6px;
-        " onclick="$(this).hide();window.close(100);">[ x ]</button><div>.. يتم إعاده الاتصال</div></div></div>`);
+
+    // Add Jitter (0-500ms) to prevent thunderous herds causing server load spikes
+    var jitter = Math.floor(Math.random() * 500);
+    var actualDelay = reconnectDelayMs + jitter;
+
+    if (typeof appTrace === "function") {
+        appTrace("reconnect:scheduled", { delay: actualDelay, attempt: tried });
     }
+
     reconnectTimer = setTimeout(function () {
         reconnectTimer = null;
         reconnecting = true;
+        currentReconnectState = ReconnectState.CONNECTING;
         newsock();
-    }, reconnectDelayMs);
+    }, actualDelay);
+
+    // Exponential backoff
     reconnectDelayMs = Math.min(reconnectDelayMs * 2, reconnectDelayMaxMs);
 }
 function escapeHtml(str) {

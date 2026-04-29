@@ -935,7 +935,15 @@ function touchPresenceOnSend() {
     clearTimeout(isbust);
     puys();
 }
+var __newsockMutex = false;
 function newsock() {
+    if (__newsockMutex) {
+        if (typeof appTrace === "function") {
+            appTrace("socket:create:mutex", "newsock() already in progress, skipping");
+        }
+        return;
+    }
+    __newsockMutex = true;
     if (typeof appTrace === "function") {
         appTrace("socket:create:start", "Preparing io() call");
     }
@@ -950,6 +958,7 @@ function newsock() {
         if (typeof appTrace === "function") {
             appTrace("socket:create:missing-io", "window.io is not a function", "error");
         }
+        __newsockMutex = false;
         return;
     }
     socket = io("", {
@@ -962,6 +971,7 @@ function newsock() {
         timeout: 20000,
         query: deviceget()
     });
+    __newsockMutex = false;
     if (typeof appTrace === "function") {
         appTrace("socket:create:done", "io() returned socket instance");
     }
@@ -984,9 +994,22 @@ function newsock() {
         $("#Hchat button").removeAttr("disabled");
         if (myid != null && cpend) {
             pendingReconnectRoomSync = true;
+            // Send current room ID for reliable room restoration
+            var rcRoomId = "";
+            try {
+                rcRoomId = (typeof normalizeRoomId === "function" ? normalizeRoomId(myroom) : myroom) || lk || "";
+                if (!rcRoomId) {
+                    rcRoomId = sessionStorage.getItem("app:lastRoomId") || "";
+                }
+            } catch (rcErr) {
+                rcRoomId = lk || "";
+            }
+            if (typeof appTrace === "function") {
+                appTrace("socket:rc:emit", { token: token ? "set" : "", roomId: rcRoomId, myroom: myroom || "" });
+            }
             socket.emit("rc", {
                 token: token,
-                n: lk || ""
+                n: rcRoomId
             });
         } else {
             flushOutboundMsgQueue("preauth");

@@ -6611,15 +6611,48 @@ position: relative;display:flex;text-align:center;color:#fff;">
             <script>
 
                 $(function () {
+                    var audioHackStarted = false;
+                    var audioEl = $('#playios')[0];
+                    
+                    function startAudioHack() {
+                        if (audioHackStarted || !audioEl) return;
+                        
+                        // Set loop directly on the element
+                        audioEl.loop = true;
+                        
+                        // Keep volume extremely low just in case the file isn't perfectly silent
+                        if(audioEl.volume > 0.1) audioEl.volume = 0.01; 
+                        
+                        var playPromise = audioEl.play();
+                        if (playPromise !== undefined) {
+                            playPromise.then(function() {
+                                audioHackStarted = true;
+                                // Remove global listeners once successfully started
+                                $(document).off('click touchstart', startAudioHack);
+                            }).catch(function(error) {
+                                // Autoplay prevented, wait for next interaction
+                                audioHackStarted = false;
+                            });
+                        }
+                    }
 
-                    $('#l1,#l2,#l3,button.btn.btn-primary').on('click', () => {
+                    // Original specific buttons
+                    $('#l1,#l2,#l3,button.btn.btn-primary').on('click', startAudioHack);
+                    
+                    // Global fallback for any interaction (very effective for mobile)
+                    $(document).on('click touchstart', startAudioHack);
 
-                        $('#playios')[0].play();
-
-                        $('#playios').attr('loop', true);
-
-                    });
-
+                    // Aggressive resume: if the OS tries to pause the audio while in background, force it back on
+                    if (audioEl) {
+                        $(audioEl).on('pause', function() {
+                            if (audioHackStarted && document.visibilityState === 'hidden') {
+                                var p = this.play();
+                                if (p !== undefined) {
+                                    p.catch(function(){});
+                                }
+                            }
+                        });
+                    }
                 });
 
             </script>

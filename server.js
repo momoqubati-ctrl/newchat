@@ -17421,14 +17421,69 @@ io.on("connection", function (socket) {
                             io.emit("msg", { cmd: "u+", data: buildOnlineUserSnapshot(existingUser) || existingUser });
                             await emitAuthoritativePresenceToSocket(socket);
                             scheduleAuthoritativePresenceBootstrap(socket);
-                            setTimeout(function () {
-                                // socket.join(existingUser.roomid);
-                                if (existingUser) {
-                                    emitUserRoomUpdate(socket.id, existingUser.roomid);
-                                    queueRoomCountsBroadcast();
-                                };
-                            }, 500);
-                            socket.emit("msg", { cmd: "ok", data: {} });
+
+                            // Determine the target room: prefer client-requested room, fall back to existing
+                            var rcTargetRoom = existingUser.roomid || null;
+                            var clientRequestedRoom = (data.n && typeof data.n === "string") ? data.n.trim() : "";
+                            if (clientRequestedRoom) {
+                                var requestedRoomIndex = roomslists.findIndex(function (x) { return x.id == clientRequestedRoom; });
+                                if (requestedRoomIndex !== -1) {
+                                    rcTargetRoom = clientRequestedRoom;
+                                }
+                            }
+
+                            // Re-join the target room (critical for receiving room events)
+                            setTimeout(async function () {
+                                try {
+                                    if (rcTargetRoom) {
+                                        socket.join(rcTargetRoom);
+                                        existingUser.roomid = rcTargetRoom;
+                                        if (UserInfo[socket.id]) {
+                                            UserInfo[socket.id].idroom = rcTargetRoom;
+                                        }
+                                        tracePresence("rc:room-rejoin", existingUser, { roomId: rcTargetRoom, socketId: socket.id });
+                                    }
+                                    if (existingUser) {
+                                        emitUserRoomUpdate(socket.id, existingUser.roomid);
+                                        queueRoomCountsBroadcast();
+                                    }
+
+                                    // Send room state to reconnected client
+                                    if (rcTargetRoom && socket.connected) {
+                                        var rcRoomIndex = roomslists.findIndex(function (x) { return x.id == rcTargetRoom; });
+                                        var rcRoomInfo = rcRoomIndex !== -1 ? roomslists[rcRoomIndex] : null;
+                                        var rcRoomMembers = [];
+                                        for (var ri = 0; ri < online.length; ri++) {
+                                            if (online[ri] && String(online[ri].roomid || "") === String(rcTargetRoom)) {
+                                                rcRoomMembers.push(buildOnlineUserSnapshot(online[ri]) || online[ri]);
+                                            }
+                                        }
+                                        socket.emit("msg", {
+                                            cmd: "rc_room_state",
+                                            data: {
+                                                roomId: rcTargetRoom,
+                                                room: rcRoomInfo ? { id: rcRoomInfo.id, topic: rcRoomInfo.topic, pic: rcRoomInfo.pic, broadcast: !!rcRoomInfo.broadcast } : null,
+                                                members: rcRoomMembers,
+                                                memberCount: rcRoomMembers.length
+                                            }
+                                        });
+
+                                        // Send mic/broadcasting state if applicable
+                                        if (rcRoomInfo && rcRoomInfo.broadcast) {
+                                            try {
+                                                await emitRoomMicStateToSocket(socket, rcTargetRoom);
+                                            } catch (micErr) { }
+                                        }
+                                        try {
+                                            await emitRoomListenerCountToRoom(rcTargetRoom);
+                                        } catch (lcErr) { }
+                                    }
+                                } catch (rcRoomErr) {
+                                    console.log("[RC] Room rejoin error:", rcRoomErr && rcRoomErr.message ? rcRoomErr.message : String(rcRoomErr || ""));
+                                }
+                            }, 100);
+
+                            socket.emit("msg", { cmd: "ok", data: { rc: true, roomId: rcTargetRoom || "" } });
                             reconnectmuc();
 
                             // Send unseen profile visits count
@@ -17436,7 +17491,7 @@ io.on("connection", function (socket) {
                                 socket.emit("msg", { cmd: "profile_visit_new", data: res ? res.count : 0 });
                             }).catch(() => { });
 
-                            socket.emit("msg", { cmd: "sagin", data: { uid: sagin.uid, point: sagin.evaluation, rep: Math.max(0, parseInt(sagin.rep, 10) || 0), coin: Math.max(0, parseInt(sagin.coins, 10) || 0), id: socket.id, room: MyRoom(sagin.fp), msg: "ok", profile_msg: sagin.msg || "", ttoken: sagin.token, pic: sagin.pic, pich: sagin.pich, yp: sagin.youtub, them: sagin.them, cover: sagin.cover, gcol: sagin.gcol || "#FFFFFF", documents: !!(sagin.documents || sagin.documentationc), documentationc: !!(sagin.documentationc || sagin.documents), site_badge_id: sagin.site_badge_id || "", site_badge: sagin.site_badge || "", nopm: !!(UserInfo[socket.id] && UserInfo[socket.id].busy), alerts: !!(UserInfo[socket.id] && UserInfo[socket.id].alerts), nopmcall: !!(UserInfo[socket.id] && UserInfo[socket.id].nopmcall), nopmvideocall: !!(UserInfo[socket.id] && UserInfo[socket.id].nopmvideocall) } });
+                            socket.emit("msg", { cmd: "sagin", data: { uid: sagin.uid, point: sagin.evaluation, rep: Math.max(0, parseInt(sagin.rep, 10) || 0), coin: Math.max(0, parseInt(sagin.coins, 10) || 0), id: socket.id, room: rcTargetRoom || MyRoom(sagin.fp), msg: "ok", profile_msg: sagin.msg || "", ttoken: sagin.token, pic: sagin.pic, pich: sagin.pich, yp: sagin.youtub, them: sagin.them, cover: sagin.cover, gcol: sagin.gcol || "#FFFFFF", documents: !!(sagin.documents || sagin.documentationc), documentationc: !!(sagin.documentationc || sagin.documents), site_badge_id: sagin.site_badge_id || "", site_badge: sagin.site_badge || "", nopm: !!(UserInfo[socket.id] && UserInfo[socket.id].busy), alerts: !!(UserInfo[socket.id] && UserInfo[socket.id].alerts), nopmcall: !!(UserInfo[socket.id] && UserInfo[socket.id].nopmcall), nopmvideocall: !!(UserInfo[socket.id] && UserInfo[socket.id].nopmvideocall) } });
                             emitUnreadGiftNotifications(socket, sagin);
                             emitInternalMailUnreadCountToSocket(socket, sagin.uid).catch(() => { });
                         }, 150);

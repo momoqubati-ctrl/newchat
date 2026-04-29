@@ -334,24 +334,79 @@ function ondata(cmd, data) {
                 tried = 0;
                 setTimeout(function () {
                     $(".ovr").remove();
-                }, 1500);
+                }, 1000);
                 cpend = false;
                 requestPresenceResync(true);
+                // Handle reconnection-specific data
+                if (data && data.rc === true) {
+                    if (typeof appTrace === "function") {
+                        appTrace("rc:ok:received", { roomId: data.roomId || "" });
+                    }
+                    // Save roomId for future reconnections
+                    if (data.roomId) {
+                        try {
+                            sessionStorage.setItem("app:lastRoomId", data.roomId);
+                        } catch (e) {}
+                    }
+                }
                 if (pendingReconnectRoomSync) {
                     pendingReconnectRoomSync = false;
-                    var targetRoomId = normalizeRoomId(myroom);
-                    if (targetRoomId) {
+                    // Server now handles socket.join, so just request presence refresh
+                    if (typeof forceGlobalPresenceRefresh === "function") {
                         setTimeout(function () {
-                            socket.emit("msg", {
-                                cmd: "room_resume",
-                                data: {
-                                    id: targetRoomId
-                                }
-                            });
-                        }, 150);
+                            forceGlobalPresenceRefresh(true);
+                        }, 300);
                     }
                 }
                 flushOutboundMsgQueue("postauth");
+                break;
+            case "rc_room_state":
+                if (myid && data) {
+                    if (typeof appTrace === "function") {
+                        appTrace("rc:room_state:received", {
+                            roomId: data.roomId || "",
+                            memberCount: data.memberCount || 0
+                        });
+                    }
+                    // Update room header with latest room info
+                    if (data.roomId) {
+                        myroom = typeof normalizeRoomId === "function" ? normalizeRoomId(data.roomId) : data.roomId;
+                        try {
+                            sessionStorage.setItem("app:lastRoomId", data.roomId);
+                        } catch (e) {}
+                    }
+                    // Refresh room members display
+                    if (data.members && data.members.length > 0) {
+                        for (var rci = 0; rci < data.members.length; rci++) {
+                            var rcMember = data.members[rci];
+                            if (rcMember && rcMember.id) {
+                                var existingIdx = -1;
+                                for (var uii = 0; uii < (users || []).length; uii++) {
+                                    if (users[uii] && users[uii].id === rcMember.id) {
+                                        existingIdx = uii;
+                                        break;
+                                    }
+                                }
+                                if (existingIdx !== -1) {
+                                    users[existingIdx] = rcMember;
+                                } else {
+                                    users.push(rcMember);
+                                }
+                                if (typeof updateu === "function") {
+                                    updateu(rcMember.id, rcMember);
+                                }
+                            }
+                        }
+                    }
+                    needUpdate = true;
+                    needSort = true;
+                    if (typeof schedulePresencePanelsRefresh === "function") {
+                        schedulePresencePanelsRefresh(true);
+                    }
+                    if (typeof updateRoomHeader === "function") {
+                        updateRoomHeader();
+                    }
+                }
                 break;
             case "sagin":
               
