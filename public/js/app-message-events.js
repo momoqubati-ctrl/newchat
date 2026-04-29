@@ -402,6 +402,7 @@ function ondata(cmd, data) {
                         window.onbeforeunload = confirmOnPageExit;
                         $(".dad").css("max-width", "100%");
                         $("#Hchat,.lonline").remove();
+                        $("body").removeClass("entry-split");
                         $("#d2,.footer,#d0").show();
                         try {
                             document.dispatchEvent(new CustomEvent("app:auth-state-changed"));
