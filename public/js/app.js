@@ -11475,7 +11475,7 @@ function ensureAppRuntimeLoaded() {
             return;
         }
         var script = document.createElement("script");
-        script.src = buildVersionedBundleSrc("/js/app-runtime.js", "20260429-silent-reconnect-1");
+        script.src = buildVersionedBundleSrc("/js/app-runtime.js", "20260429-background-resume-2h-1");
         script.async = true;
         script.defer = true;
         script.setAttribute("data-app-runtime", "1");
@@ -11680,7 +11680,7 @@ function ensureAppMessageEventsLoaded() {
                 return;
             }
             var script = document.createElement("script");
-            script.src = buildVersionedBundleSrc("/js/app-message-events.js", "20260429-silent-reconnect-1");
+            script.src = buildVersionedBundleSrc("/js/app-message-events.js", "20260411-gift-room-broadcast-fx-1");
             script.async = true;
             script.defer = true;
             script.setAttribute("data-app-message-events", "1");

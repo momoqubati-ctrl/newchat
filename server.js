@@ -406,7 +406,6 @@ var isrcs = false;
 var room1 = null;
 var room2 = null;
 const MOBILE_BACKGROUND_DISCONNECT_GRACE_MS = Math.max(30000, parseInt(process.env.MOBILE_BACKGROUND_DISCONNECT_GRACE_MS || "10800000", 10) || 10800000);
-const SOCKET_RECONNECT_DISCONNECT_GRACE_MS = Math.max(30000, parseInt(process.env.SOCKET_RECONNECT_DISCONNECT_GRACE_MS || "180000", 10) || 180000);
 const MobileBackgroundDisconnectTimers = new Map();
 const OWNER_RUNTIME_SHARED_ID = "global";
 const OWNER_RUNTIME_SYNC_INTERVAL_MS = 2000;
@@ -6172,39 +6171,27 @@ function scheduleMobileBackgroundDisconnect(socket, reason) {
     if (!socket || !socket.id) {
         return false;
     }
-    const reasonText = String(reason || "");
-    const isRecoverableReason =
-        reasonText === "transport close" ||
-        reasonText === "transport error" ||
-        reasonText === "ping timeout" ||
-        reasonText === "client namespace disconnect";
-    if (!isRecoverableReason) {
-        return false;
-    }
     const safeId = String(socket.id);
     const userData = UserInfo[safeId];
     const hiddenAt = socket.data && socket.data.mobileBackground ? parseInt(socket.data.mobileBackground.hiddenAt, 10) || 0 : 0;
-    if (!userData || userData.logout === true) {
+    if (!userData || !hiddenAt || (Date.now() - hiddenAt) > MOBILE_BACKGROUND_DISCONNECT_GRACE_MS) {
         return false;
     }
-    const hiddenAge = hiddenAt ? Date.now() - hiddenAt : 0;
-    const isBackgroundDisconnect = hiddenAt && hiddenAge <= MOBILE_BACKGROUND_DISCONNECT_GRACE_MS;
-    const graceMs = isBackgroundDisconnect ? MOBILE_BACKGROUND_DISCONNECT_GRACE_MS : SOCKET_RECONNECT_DISCONNECT_GRACE_MS;
     if (MobileBackgroundDisconnectTimers.has(safeId)) {
         return true;
     }
-    tracePresence(isBackgroundDisconnect ? "mobile-background:grace:start" : "socket-reconnect:grace:start", userData, { socketId: safeId, reason: reason || "", graceMs: graceMs });
+    tracePresence("mobile-background:grace:start", userData, { socketId: safeId, reason: reason || "", graceMs: MOBILE_BACKGROUND_DISCONNECT_GRACE_MS });
     const timer = setTimeout(function () {
         MobileBackgroundDisconnectTimers.delete(safeId);
         if (!UserInfo[safeId]) {
             return;
         }
-        tracePresence(isBackgroundDisconnect ? "mobile-background:grace:expire" : "socket-reconnect:grace:expire", UserInfo[safeId], { socketId: safeId });
+        tracePresence("mobile-background:grace:expire", UserInfo[safeId], { socketId: safeId });
         clearSocketTransientState(safeId);
         removeUserFromCarromGames(safeId, UserInfo[safeId] && UserInfo[safeId].idroom ? UserInfo[safeId].idroom : "");
         clearSocketUserSessionMeta(safeId).catch(() => { });
         UserDisconnect({ id: safeId, state: 1 });
-    }, graceMs);
+    }, MOBILE_BACKGROUND_DISCONNECT_GRACE_MS);
     MobileBackgroundDisconnectTimers.set(safeId, { timer, startedAt: Date.now() });
     return true;
 }
@@ -17400,35 +17387,31 @@ io.on("connection", function (socket) {
                     }
                     if (existingUser) {
                         const oldSocketId = existingUser.id;
-                        const previousRoomId = String((UserInfo[oldSocketId] && (UserInfo[oldSocketId].idroom || UserInfo[oldSocketId].roomid)) || existingUser.roomid || existingUser.idroom || "");
                         cancelMobileBackgroundDisconnect(oldSocketId);
                         if (UserInfo[oldSocketId]) {
                             UserInfo[oldSocketId].id = socket.id;
-                            UserInfo[oldSocketId].idroom = previousRoomId || UserInfo[oldSocketId].idroom || null;
-                            UserInfo[oldSocketId].roomid = previousRoomId || UserInfo[oldSocketId].roomid || null;
                         };
                         UserInfo[socket.id] = UserInfo[oldSocketId];
+                        io.emit("msg", { cmd: "u-", data: oldSocketId });
+                        emitUserRoomUpdate(oldSocketId, null);
+                        queueRoomCountsBroadcast();
                         delete UserInfo[oldSocketId];
 
                         removeUserFromMaps(existingUser);
                         existingUser.id = socket.id;
-                        existingUser.roomid = previousRoomId || existingUser.roomid || null;
-                        existingUser.idroom = previousRoomId || existingUser.idroom || null;
                         setUserInMaps(existingUser);
 
                         setTimeout(async function () {
-                            if (previousRoomId) {
-                                socket.join(previousRoomId);
-                            }
                             setSocketPresenceMeta(socket, existingUser);
                             await setSocketUserSessionMeta(socket, UserInfo[socket.id] || existingUser);
                             markPresenceDirty();
-                            io.emit("msg", { cmd: "u-rekey", data: { from: oldSocketId, to: socket.id, user: buildOnlineUserSnapshot(existingUser) || existingUser } });
+                            io.emit("msg", { cmd: "u+", data: buildOnlineUserSnapshot(existingUser) || existingUser });
                             await emitAuthoritativePresenceToSocket(socket);
                             scheduleAuthoritativePresenceBootstrap(socket);
                             setTimeout(function () {
+                                // socket.join(existingUser.roomid);
                                 if (existingUser) {
-                                    emitUserRoomUpdate(socket.id, previousRoomId || existingUser.roomid);
+                                    emitUserRoomUpdate(socket.id, existingUser.roomid);
                                     queueRoomCountsBroadcast();
                                 };
                             }, 500);
@@ -17440,7 +17423,7 @@ io.on("connection", function (socket) {
                                 socket.emit("msg", { cmd: "profile_visit_new", data: res ? res.count : 0 });
                             }).catch(() => { });
 
-                            socket.emit("msg", { cmd: "sagin", data: { uid: sagin.uid, point: sagin.evaluation, rep: Math.max(0, parseInt(sagin.rep, 10) || 0), coin: Math.max(0, parseInt(sagin.coins, 10) || 0), id: socket.id, room: previousRoomId || MyRoom(sagin.fp), msg: "ok", profile_msg: sagin.msg || "", ttoken: sagin.token, pic: sagin.pic, pich: sagin.pich, yp: sagin.youtub, them: sagin.them, cover: sagin.cover, gcol: sagin.gcol || "#FFFFFF", documents: !!(sagin.documents || sagin.documentationc), documentationc: !!(sagin.documentationc || sagin.documents), site_badge_id: sagin.site_badge_id || "", site_badge: sagin.site_badge || "", nopm: !!(UserInfo[socket.id] && UserInfo[socket.id].busy), alerts: !!(UserInfo[socket.id] && UserInfo[socket.id].alerts), nopmcall: !!(UserInfo[socket.id] && UserInfo[socket.id].nopmcall), nopmvideocall: !!(UserInfo[socket.id] && UserInfo[socket.id].nopmvideocall) } });
+                            socket.emit("msg", { cmd: "sagin", data: { uid: sagin.uid, point: sagin.evaluation, rep: Math.max(0, parseInt(sagin.rep, 10) || 0), coin: Math.max(0, parseInt(sagin.coins, 10) || 0), id: socket.id, room: MyRoom(sagin.fp), msg: "ok", profile_msg: sagin.msg || "", ttoken: sagin.token, pic: sagin.pic, pich: sagin.pich, yp: sagin.youtub, them: sagin.them, cover: sagin.cover, gcol: sagin.gcol || "#FFFFFF", documents: !!(sagin.documents || sagin.documentationc), documentationc: !!(sagin.documentationc || sagin.documents), site_badge_id: sagin.site_badge_id || "", site_badge: sagin.site_badge || "", nopm: !!(UserInfo[socket.id] && UserInfo[socket.id].busy), alerts: !!(UserInfo[socket.id] && UserInfo[socket.id].alerts), nopmcall: !!(UserInfo[socket.id] && UserInfo[socket.id].nopmcall), nopmvideocall: !!(UserInfo[socket.id] && UserInfo[socket.id].nopmvideocall) } });
                             emitUnreadGiftNotifications(socket, sagin);
                             emitInternalMailUnreadCountToSocket(socket, sagin.uid).catch(() => { });
                         }, 150);

@@ -339,44 +339,22 @@ function ondata(cmd, data) {
                 requestPresenceResync(true);
                 if (pendingReconnectRoomSync) {
                     pendingReconnectRoomSync = false;
+                    var targetRoomId = normalizeRoomId(myroom);
+                    var targetRoom = targetRoomId ? getroom(targetRoomId) : null;
+                    if (targetRoomId && (!targetRoom || !targetRoom.needpass)) {
+                        setTimeout(function () {
+                            socket.emit("msg", {
+                                cmd: "rjoin",
+                                data: {
+                                id: targetRoomId,
+                                pwd: "",
+                                mr: targetRoomId
+                                }
+                            });
+                        }, 150);
+                    }
                 }
                 flushOutboundMsgQueue("postauth");
-                break;
-            case "u-rekey":
-                if (myid && data && data.from && data.to) {
-                    var oldSocketId = String(data.from || "");
-                    var newSocketId = String(data.to || "");
-                    var userSnapshot = data.user || {};
-                    var existingPresenceUser = ucach[oldSocketId] || getuser(oldSocketId) || userSnapshot;
-                    existingPresenceUser = Object.assign(existingPresenceUser || {}, userSnapshot, { id: newSocketId });
-                    for (var rekeyIndex = 0; rekeyIndex < users.length; rekeyIndex++) {
-                        if (String(users[rekeyIndex] && users[rekeyIndex].id || "") === oldSocketId || String(users[rekeyIndex] && users[rekeyIndex].id || "") === newSocketId) {
-                            users[rekeyIndex] = existingPresenceUser;
-                            break;
-                        }
-                    }
-                    ucach[newSocketId] = existingPresenceUser;
-                    delete ucach[oldSocketId];
-                    if (ux[oldSocketId]) {
-                        ux[oldSocketId].removeClass("uid" + oldSocketId).addClass("uid" + newSocketId);
-                        ux[oldSocketId].attr("data-presence-card-id", newSocketId);
-                        ux[oldSocketId].attr("onclick", "upro('" + newSocketId + "');");
-                        ux[newSocketId] = ux[oldSocketId];
-                        delete ux[oldSocketId];
-                    }
-                    if (myid == oldSocketId) {
-                        myid = newSocketId;
-                    }
-                    if (typeof rebuildUsersByLidIndex === "function") {
-                        rebuildUsersByLidIndex();
-                    }
-                    AddUser(newSocketId, existingPresenceUser);
-                    updateu(newSocketId, existingPresenceUser);
-                    needUpdate = true;
-                    needSort = true;
-                    updateRoomHeader();
-                    schedulePresencePanelsRefresh(true);
-                }
                 break;
             case "sagin":
               
