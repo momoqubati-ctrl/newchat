@@ -47,7 +47,7 @@ window.__roomMessageTraceEnabled =
 window.__roomMsgLatencyDebugEnabled =
     !!window.__roomMessageTraceEnabled &&
     (window.__roomMsgLatencyDebugEnabled === true ||
-    (typeof getUrlParameter === "function" && getUrlParameter("debug") == "1"));
+        (typeof getUrlParameter === "function" && getUrlParameter("debug") == "1"));
 window.__roomMsgLatencyServerLogPath = window.__roomMsgLatencyServerLogPath || "tmp/room-message-latency.log";
 
 function getRoomShortcutRules() {
@@ -81,7 +81,7 @@ function readAndResetRoomMessageInputValue() {
     inputEl.value = "";
     try {
         inputEl.focus();
-    } catch (e) {}
+    } catch (e) { }
     return value;
 }
 
@@ -578,7 +578,7 @@ function copyRoomLatencyPanelData() {
 function getRoomLatencyPanelCollapsed() {
     try {
         return window.localStorage && localStorage.getItem(ROOM_LATENCY_PANEL_COLLAPSED_STORAGE_KEY) === "1";
-    } catch (e) {}
+    } catch (e) { }
     return false;
 }
 
@@ -588,7 +588,7 @@ function setRoomLatencyPanelCollapsed(collapsed) {
         if (window.localStorage) {
             localStorage.setItem(ROOM_LATENCY_PANEL_COLLAPSED_STORAGE_KEY, isCollapsed ? "1" : "0");
         }
-    } catch (e) {}
+    } catch (e) { }
     $("#room-latency-panel").toggle(!isCollapsed);
     $("#room-latency-launcher").toggle(isCollapsed);
 }
@@ -927,10 +927,10 @@ function stopRoomSendUiEvent(event) {
     }
     try {
         event.preventDefault();
-    } catch (e) {}
+    } catch (e) { }
     try {
         event.stopPropagation();
-    } catch (e2) {}
+    } catch (e2) { }
     return false;
 }
 
@@ -1054,9 +1054,7 @@ function getCurrentRoomMessageMode(roomId) {
 }
 
 function shouldUseOptimisticRoomEcho(roomId) {
-    // Always use optimistic echo for instant perceived message delivery.
-    // The pending message is replaced by the server-confirmed version when it arrives.
-    return true;
+    return getCurrentRoomMessageMode(roomId) === "local";
 }
 
 function removePendingRoomLocalEcho(cid) {
@@ -1376,8 +1374,8 @@ function ensureRoomComposerCarromShortcut() {
     }
     panel.append(
         '<button type="button" onclick="closeRoomComposerMenu(); openCarromModal(); return false;" class="room-composer-menu__item room-composer-menu__item--carrom">' +
-            '<span>لعبة الكيرم</span>' +
-            '<i class="fa fa-circle-o"></i>' +
+        '<span>لعبة الكيرم</span>' +
+        '<i class="fa fa-circle-o"></i>' +
         '</button>'
     );
 }
@@ -1394,7 +1392,7 @@ function setRoomMessageInputValue(value) {
     inputEl.value = String(value || "");
     try {
         inputEl.focus();
-    } catch (e) {}
+    } catch (e) { }
 }
 
 function readRoomMessageInputValue() {
@@ -1556,7 +1554,7 @@ function uploadRoomComposerBlob(blob, options) {
     getRoomUploadProgressRoot().find(".wall-upload-progress__cancel").off("click").on("click", function () {
         try {
             request.abort();
-        } catch (e) {}
+        } catch (e) { }
         resetRoomUploadProgress();
         deferred.reject();
     });
@@ -1624,7 +1622,7 @@ function stopRoomVoiceRecorderStream() {
             roomVoiceRecorderState.stream.getTracks().forEach(function (track) {
                 track.stop();
             });
-        } catch (e) {}
+        } catch (e) { }
     }
     roomVoiceRecorderState.stream = null;
 }
@@ -1644,7 +1642,7 @@ function cancelRoomVoiceRecorder() {
             roomVoiceRecorderState.recorder.onstop = null;
             roomVoiceRecorderState.recorder.stop();
         }
-    } catch (e) {}
+    } catch (e) { }
     roomVoiceRecorderState.recorder = null;
     roomVoiceRecorderState.chunks = [];
     stopRoomVoiceRecorderStream();
@@ -1690,7 +1688,7 @@ function finishRoomVoiceRecorderAndSend() {
         }).done(function (link) {
             setRoomMessageInputValue("");
             dispatchRoomComposerMessage(typedMessage, link);
-        }).fail(function () {});
+        }).fail(function () { });
     };
     try {
         recorder.stop();

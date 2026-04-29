@@ -10,7 +10,7 @@ var socket = null,
     lastRoomCountsSyncVer = 0,
     lastPresenceResyncPullAt = 0,
     lastPresenceFullResyncPullAt = 0,
-   sd,
+    sd,
     myid = null,
     myroom = null,
     nopm = false,
@@ -60,7 +60,7 @@ var socket = null,
     ucach = {},
     rcach = {},
     typing = false,
-    flagsound=0,
+    flagsound = 0,
     lastTypingTime, needSort = true;
 var lastPresenceMarkedRoomId = null;
 var lastPresenceMarkedUsers = {};
@@ -237,17 +237,17 @@ var presenceThemeMetricsPending = Object.create(null);
 var presenceUserChatSignatureCache = Object.create(null);
 var presenceSelfSignatureCache = "";
 window.__blockedRevision = 0;
-    
+
 var stor;
 var xxp = [];
 var stor;
-var sviw , yp;
-var sid1,item1;
-var tot=0 , pc=0 , com =0, like=0;
-var yytu="https://youtu.be/";
-var ybshort=yytu;
+var sviw, yp;
+var sid1, item1;
+var tot = 0, pc = 0, com = 0, like = 0;
+var yytu = "https://youtu.be/";
+var ybshort = yytu;
 var ybshortimg;
-var inmic=false;
+var inmic = false;
 prs();
 window.PRESENCE_TRACE = window.PRESENCE_TRACE === true;
 var __appTraceLogs = [];
@@ -264,7 +264,7 @@ function appTrace() {
         if (window.PRESENCE_TRACE === true) {
             console.log.apply(console, ["[APP_TRACE]"].concat(args));
         }
-    } catch (e) {}
+    } catch (e) { }
 }
 function getClientTraceViewportMeta() {
     var vv = window.visualViewport || null;
@@ -288,7 +288,7 @@ function emitServerClientTrace(label, payload) {
                 ua: String(navigator && navigator.userAgent || "").slice(0, 180)
             }, getClientTraceViewportMeta(), payload || {})
         });
-    } catch (traceErr) {}
+    } catch (traceErr) { }
 }
 function getWallYoutubeAdaptiveModeKey() {
     return "wall_youtube_low_bandwidth_mode_v1";
@@ -307,7 +307,7 @@ function setWallYoutubeAdaptiveLiteMode(enabled) {
         } else {
             window.localStorage.removeItem(getWallYoutubeAdaptiveModeKey());
         }
-    } catch (storageErr) {}
+    } catch (storageErr) { }
 }
 var __youtubeIframeApiReadyPromise = null;
 var __youtubeIframeApiSeq = 0;
@@ -342,7 +342,7 @@ function ensureYouTubeIframeApiReady() {
                 if (typeof previousReady === "function") {
                     previousReady();
                 }
-            } catch (readyErr) {}
+            } catch (readyErr) { }
             settleOk();
         };
         script.src = "https://www.youtube.com/iframe_api";
@@ -550,7 +550,7 @@ function formatCoinTopupDateTime(value) {
         if (typeof moment === "function") {
             return moment(ts).format("YYYY-MM-DD HH:mm");
         }
-    } catch (e) {}
+    } catch (e) { }
     try {
         return new Date(ts).toLocaleString();
     } catch (e2) {
@@ -917,40 +917,40 @@ function ensureCoinWalletCenterModalShell() {
     }
     $("body").append(
         '<div class="modal" id="coinWalletCenterModal" role="dialog" dir="rtl" style="z-index: 2165;">' +
-            '<div class="modal-dialog w-[95vw] max-w-6xl mx-auto my-4 sm:my-8">' +
-                '<div class="modal-content overflow-hidden rounded-[30px] border border-slate-200 bg-slate-50 shadow-[0_35px_90px_rgba(15,23,42,0.28)]">' +
-                    '<div class="flex flex-col gap-4 border-b border-slate-200 bg-white px-5 py-5 sm:px-6 lg:flex-row lg:items-center lg:justify-between">' +
-                        '<div class="min-w-0">' +
-                            '<div class="inline-flex items-center gap-2 rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-xs font-extrabold text-amber-700"><i class="fa fa-diamond"></i><span>مركز المحفظة</span></div>' +
-                            '<h3 class="mt-3 mb-0 truncate text-xl font-black text-slate-900 sm:text-2xl">محفظتك بشكل أوضح وأجمل</h3>' +
-                            '<p class="mt-2 mb-0 max-w-2xl text-sm leading-7 text-slate-500">عرض موحد للرصيد الحالي وسجل العمليات وطلبات الشحن داخل نافذة واحدة سريعة ومتجاوبة.</p>' +
-                        '</div>' +
-                        '<div class="flex items-center gap-2 self-start lg:self-auto">' +
-                            '<button type="button" onclick="openCoinTopupModal();" class="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-4 py-2 text-sm font-extrabold text-slate-600 transition hover:border-slate-300 hover:bg-slate-100 hover:text-slate-800"><i class="fa fa-credit-card"></i><span>شراء الكوينز</span></button>' +
-                            '<button type="button" onclick="loadCoinWalletCenterDashboard();" class="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-4 py-2 text-sm font-extrabold text-slate-600 transition hover:border-slate-300 hover:bg-slate-100 hover:text-slate-800"><i class="fa fa-refresh"></i><span>تحديث</span></button>' +
-                            '<button type="button" onclick="$(\'#coinWalletCenterModal\').modal(\'hide\');" class="inline-flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-500 transition hover:border-slate-300 hover:bg-slate-100 hover:text-slate-700"><i class="fa fa-times"></i></button>' +
-                        '</div>' +
-                    '</div>' +
-                    '<div class="modal-body space-y-6 bg-[radial-gradient(circle_at_top_right,_rgba(251,191,36,0.12),_transparent_28%),linear-gradient(to_bottom,_#f8fafc,_#ffffff,_#f1f5f9)] px-4 py-4 sm:px-6 sm:py-6">' +
-                        '<div id="coinWalletCenterHero"></div>' +
-                        '<div id="coinWalletCenterStatement"></div>' +
-                        '<div id="coinWalletCenterActions" class="flex flex-wrap items-center gap-3"></div>' +
-                        '<div id="coinWalletCenterPeriods" class="flex flex-wrap items-center gap-3"></div>' +
-                        '<div id="coinWalletCenterTabs" class="flex flex-wrap items-center gap-3"></div>' +
-                        '<div class="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1.08fr)_minmax(0,0.92fr)]">' +
-                            '<section id="coinWalletCenterLedgerSection" class="space-y-4">' +
-                                '<div class="flex items-center justify-between"><div><h4 class="m-0 text-base font-black text-slate-900 sm:text-lg">سجل العمليات</h4><p class="mt-1 mb-0 text-sm text-slate-500">كل حركة دخلت أو خرجت من الرصيد.</p></div></div>' +
-                                '<div id="coinWalletCenterLedgerFilters" class="flex flex-wrap gap-2"></div>' +
-                                '<div id="coinWalletCenterLedger" class="space-y-3"></div>' +
-                            '</section>' +
-                            '<section id="coinWalletCenterOrdersSection" class="space-y-4">' +
-                                '<div class="flex items-center justify-between"><div><h4 class="m-0 text-base font-black text-slate-900 sm:text-lg">طلبات الشحن</h4><p class="mt-1 mb-0 text-sm text-slate-500">متابعة مباشرة لحالات الطلبات وأسباب الرفض أو الإلغاء.</p></div></div>' +
-                                '<div id="coinWalletCenterOrders" class="space-y-3"></div>' +
-                            '</section>' +
-                        '</div>' +
-                    '</div>' +
-                '</div>' +
-            '</div>' +
+        '<div class="modal-dialog w-[95vw] max-w-6xl mx-auto my-4 sm:my-8">' +
+        '<div class="modal-content overflow-hidden rounded-[30px] border border-slate-200 bg-slate-50 shadow-[0_35px_90px_rgba(15,23,42,0.28)]">' +
+        '<div class="flex flex-col gap-4 border-b border-slate-200 bg-white px-5 py-5 sm:px-6 lg:flex-row lg:items-center lg:justify-between">' +
+        '<div class="min-w-0">' +
+        '<div class="inline-flex items-center gap-2 rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-xs font-extrabold text-amber-700"><i class="fa fa-diamond"></i><span>مركز المحفظة</span></div>' +
+        '<h3 class="mt-3 mb-0 truncate text-xl font-black text-slate-900 sm:text-2xl">محفظتك بشكل أوضح وأجمل</h3>' +
+        '<p class="mt-2 mb-0 max-w-2xl text-sm leading-7 text-slate-500">عرض موحد للرصيد الحالي وسجل العمليات وطلبات الشحن داخل نافذة واحدة سريعة ومتجاوبة.</p>' +
+        '</div>' +
+        '<div class="flex items-center gap-2 self-start lg:self-auto">' +
+        '<button type="button" onclick="openCoinTopupModal();" class="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-4 py-2 text-sm font-extrabold text-slate-600 transition hover:border-slate-300 hover:bg-slate-100 hover:text-slate-800"><i class="fa fa-credit-card"></i><span>شراء الكوينز</span></button>' +
+        '<button type="button" onclick="loadCoinWalletCenterDashboard();" class="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-4 py-2 text-sm font-extrabold text-slate-600 transition hover:border-slate-300 hover:bg-slate-100 hover:text-slate-800"><i class="fa fa-refresh"></i><span>تحديث</span></button>' +
+        '<button type="button" onclick="$(\'#coinWalletCenterModal\').modal(\'hide\');" class="inline-flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-500 transition hover:border-slate-300 hover:bg-slate-100 hover:text-slate-700"><i class="fa fa-times"></i></button>' +
+        '</div>' +
+        '</div>' +
+        '<div class="modal-body space-y-6 bg-[radial-gradient(circle_at_top_right,_rgba(251,191,36,0.12),_transparent_28%),linear-gradient(to_bottom,_#f8fafc,_#ffffff,_#f1f5f9)] px-4 py-4 sm:px-6 sm:py-6">' +
+        '<div id="coinWalletCenterHero"></div>' +
+        '<div id="coinWalletCenterStatement"></div>' +
+        '<div id="coinWalletCenterActions" class="flex flex-wrap items-center gap-3"></div>' +
+        '<div id="coinWalletCenterPeriods" class="flex flex-wrap items-center gap-3"></div>' +
+        '<div id="coinWalletCenterTabs" class="flex flex-wrap items-center gap-3"></div>' +
+        '<div class="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1.08fr)_minmax(0,0.92fr)]">' +
+        '<section id="coinWalletCenterLedgerSection" class="space-y-4">' +
+        '<div class="flex items-center justify-between"><div><h4 class="m-0 text-base font-black text-slate-900 sm:text-lg">سجل العمليات</h4><p class="mt-1 mb-0 text-sm text-slate-500">كل حركة دخلت أو خرجت من الرصيد.</p></div></div>' +
+        '<div id="coinWalletCenterLedgerFilters" class="flex flex-wrap gap-2"></div>' +
+        '<div id="coinWalletCenterLedger" class="space-y-3"></div>' +
+        '</section>' +
+        '<section id="coinWalletCenterOrdersSection" class="space-y-4">' +
+        '<div class="flex items-center justify-between"><div><h4 class="m-0 text-base font-black text-slate-900 sm:text-lg">طلبات الشحن</h4><p class="mt-1 mb-0 text-sm text-slate-500">متابعة مباشرة لحالات الطلبات وأسباب الرفض أو الإلغاء.</p></div></div>' +
+        '<div id="coinWalletCenterOrders" class="space-y-3"></div>' +
+        '</section>' +
+        '</div>' +
+        '</div>' +
+        '</div>' +
+        '</div>' +
         '</div>'
     );
 }
@@ -1025,9 +1025,9 @@ function renderCoinWalletCenterStatement() {
     var delta = Math.max(0, balances.closing - balances.opening);
     wrap.html(
         '<div class="grid grid-cols-1 gap-4 lg:grid-cols-3">' +
-            '<div class="rounded-[24px] border border-slate-200 bg-white p-5 shadow-[0_14px_35px_rgba(15,23,42,0.05)]"><div class="text-xs font-bold text-slate-500">الرصيد الافتتاحي</div><div class="mt-3 text-3xl font-black text-slate-900">' + escapeHtml(formatCoinNumber(balances.opening || 0)) + '</div><div class="mt-2 text-sm text-slate-500">coin</div></div>' +
-            '<div class="rounded-[24px] border border-slate-200 bg-white p-5 shadow-[0_14px_35px_rgba(15,23,42,0.05)]"><div class="text-xs font-bold text-slate-500">الرصيد الختامي</div><div class="mt-3 text-3xl font-black text-slate-900">' + escapeHtml(formatCoinNumber(balances.closing || 0)) + '</div><div class="mt-2 text-sm text-slate-500">coin</div></div>' +
-            '<div class="rounded-[24px] border border-slate-200 bg-white p-5 shadow-[0_14px_35px_rgba(15,23,42,0.05)]"><div class="text-xs font-bold text-slate-500">صافي التغير</div><div class="mt-3 text-3xl font-black ' + (balances.closing >= balances.opening ? 'text-emerald-600' : 'text-rose-600') + '">' + escapeHtml((balances.closing >= balances.opening ? "+" : "-") + formatCoinNumber(Math.abs((balances.closing || 0) - (balances.opening || 0)))) + '</div><div class="mt-2 text-sm text-slate-500">خلال ' + escapeHtml(getWalletCenterPeriodLabel(walletCenterState.period || "all")) + "</div></div>" +
+        '<div class="rounded-[24px] border border-slate-200 bg-white p-5 shadow-[0_14px_35px_rgba(15,23,42,0.05)]"><div class="text-xs font-bold text-slate-500">الرصيد الافتتاحي</div><div class="mt-3 text-3xl font-black text-slate-900">' + escapeHtml(formatCoinNumber(balances.opening || 0)) + '</div><div class="mt-2 text-sm text-slate-500">coin</div></div>' +
+        '<div class="rounded-[24px] border border-slate-200 bg-white p-5 shadow-[0_14px_35px_rgba(15,23,42,0.05)]"><div class="text-xs font-bold text-slate-500">الرصيد الختامي</div><div class="mt-3 text-3xl font-black text-slate-900">' + escapeHtml(formatCoinNumber(balances.closing || 0)) + '</div><div class="mt-2 text-sm text-slate-500">coin</div></div>' +
+        '<div class="rounded-[24px] border border-slate-200 bg-white p-5 shadow-[0_14px_35px_rgba(15,23,42,0.05)]"><div class="text-xs font-bold text-slate-500">صافي التغير</div><div class="mt-3 text-3xl font-black ' + (balances.closing >= balances.opening ? 'text-emerald-600' : 'text-rose-600') + '">' + escapeHtml((balances.closing >= balances.opening ? "+" : "-") + formatCoinNumber(Math.abs((balances.closing || 0) - (balances.opening || 0)))) + '</div><div class="mt-2 text-sm text-slate-500">خلال ' + escapeHtml(getWalletCenterPeriodLabel(walletCenterState.period || "all")) + "</div></div>" +
         '</div>'
     );
 }
@@ -1329,11 +1329,11 @@ function renderCoinWalletCenterLedger() {
         var item = $('<div class="rounded-[24px] border border-slate-200 bg-white p-4 shadow-[0_14px_35px_rgba(15,23,42,0.05)] sm:p-5"></div>');
         item.append(
             '<div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">' +
-                '<div class="min-w-0">' +
-                    '<div class="text-base font-black text-slate-900">' + escapeHtml(getWalletLedgerEventLabel(row.event_type)) + '</div>' +
-                    '<div class="mt-1 text-sm leading-7 text-slate-500">' + escapeHtml(row.note || "تم تسجيل حركة جديدة على المحفظة") + '</div>' +
-                '</div>' +
-                '<div class="inline-flex items-center justify-center rounded-full border px-4 py-2 text-sm font-black ' + getWalletLedgerTone(amount) + '">' + escapeHtml(amountText) + ' coin</div>' +
+            '<div class="min-w-0">' +
+            '<div class="text-base font-black text-slate-900">' + escapeHtml(getWalletLedgerEventLabel(row.event_type)) + '</div>' +
+            '<div class="mt-1 text-sm leading-7 text-slate-500">' + escapeHtml(row.note || "تم تسجيل حركة جديدة على المحفظة") + '</div>' +
+            '</div>' +
+            '<div class="inline-flex items-center justify-center rounded-full border px-4 py-2 text-sm font-black ' + getWalletLedgerTone(amount) + '">' + escapeHtml(amountText) + ' coin</div>' +
             '</div>'
         );
         if (metaDetails.length) {
@@ -1504,33 +1504,33 @@ function ensureCoinTopupModalShell() {
     content.data("coinTopupShellReady", true);
     content.html(
         '<div class="flex items-center justify-between border-b border-slate-200 bg-white px-5 py-4 sm:px-6">' +
-            '<div class="min-w-0">' +
-                '<h3 class="m-0 truncate text-lg font-extrabold text-slate-900 sm:text-xl">شراء الكوينز</h3>' +
-                '<p class="mt-1 mb-0 text-sm leading-6 text-slate-500">اختر الباقة المناسبة أولاً، ثم انتقل مباشرة إلى خطوة إتمام الطلب.</p>' +
-            "</div>" +
-            '<div class="flex items-center gap-2">' +
-                '<button type="button" onclick="openCoinWalletCenterModal();" class="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-4 py-2 text-sm font-bold text-slate-600 transition hover:border-slate-300 hover:bg-slate-100 hover:text-slate-800"><i class="fa fa-diamond"></i><span>المحفظة</span></button>' +
-                '<button type="button" onclick="$(\'#coinTopupModal\').modal(\'hide\');" class="inline-flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-500 transition hover:border-slate-300 hover:bg-slate-100 hover:text-slate-700">' +
-                    '<i class="fa fa-times"></i>' +
-                "</button>" +
-            "</div>" +
+        '<div class="min-w-0">' +
+        '<h3 class="m-0 truncate text-lg font-extrabold text-slate-900 sm:text-xl">شراء الكوينز</h3>' +
+        '<p class="mt-1 mb-0 text-sm leading-6 text-slate-500">اختر الباقة المناسبة أولاً، ثم انتقل مباشرة إلى خطوة إتمام الطلب.</p>' +
+        "</div>" +
+        '<div class="flex items-center gap-2">' +
+        '<button type="button" onclick="openCoinWalletCenterModal();" class="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-4 py-2 text-sm font-bold text-slate-600 transition hover:border-slate-300 hover:bg-slate-100 hover:text-slate-800"><i class="fa fa-diamond"></i><span>المحفظة</span></button>' +
+        '<button type="button" onclick="$(\'#coinTopupModal\').modal(\'hide\');" class="inline-flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-500 transition hover:border-slate-300 hover:bg-slate-100 hover:text-slate-700">' +
+        '<i class="fa fa-times"></i>' +
+        "</button>" +
+        "</div>" +
         "</div>" +
         '<div class="modal-body space-y-6 bg-gradient-to-b from-slate-50 via-white to-slate-100 px-4 py-4 sm:px-6 sm:py-6">' +
-            '<div class="rounded-2xl border border-sky-100 bg-sky-50/80 px-4 py-3 text-sm leading-7 text-slate-700">اعرض جميع الباقات المتاحة، واضغط على <span class="font-bold text-sky-700">شراء الآن</span> للانتقال إلى نموذج الطلب مع الاحتفاظ بالباقة المختارة.</div>' +
-            '<section class="space-y-4">' +
-                "<div>" +
-                    '<h4 class="m-0 text-base font-extrabold text-slate-900 sm:text-lg">الباقات المتاحة</h4>' +
-                    '<p class="mt-1 mb-0 text-xs sm:text-sm text-slate-500">تصميم مبسط وواضح بدون صور كبيرة أو مساحات فارغة.</p>' +
-                "</div>" +
-                '<div id="coinTopupPackages" class="max-h-[58vh] overflow-y-auto pr-1"></div>' +
-            "</section>" +
-            '<section class="space-y-4">' +
-                "<div>" +
-                    '<h4 class="m-0 text-base font-extrabold text-slate-900 sm:text-lg">طلباتك الأخيرة</h4>' +
-                    '<p class="mt-1 mb-0 text-xs sm:text-sm text-slate-500">لمتابعة حالة الطلبات السابقة بسرعة من نفس النافذة.</p>' +
-                "</div>" +
-                '<div id="coinTopupOrders" class="max-h-[38vh] overflow-y-auto pr-1"></div>' +
-            "</section>" +
+        '<div class="rounded-2xl border border-sky-100 bg-sky-50/80 px-4 py-3 text-sm leading-7 text-slate-700">اعرض جميع الباقات المتاحة، واضغط على <span class="font-bold text-sky-700">شراء الآن</span> للانتقال إلى نموذج الطلب مع الاحتفاظ بالباقة المختارة.</div>' +
+        '<section class="space-y-4">' +
+        "<div>" +
+        '<h4 class="m-0 text-base font-extrabold text-slate-900 sm:text-lg">الباقات المتاحة</h4>' +
+        '<p class="mt-1 mb-0 text-xs sm:text-sm text-slate-500">تصميم مبسط وواضح بدون صور كبيرة أو مساحات فارغة.</p>' +
+        "</div>" +
+        '<div id="coinTopupPackages" class="max-h-[58vh] overflow-y-auto pr-1"></div>' +
+        "</section>" +
+        '<section class="space-y-4">' +
+        "<div>" +
+        '<h4 class="m-0 text-base font-extrabold text-slate-900 sm:text-lg">طلباتك الأخيرة</h4>' +
+        '<p class="mt-1 mb-0 text-xs sm:text-sm text-slate-500">لمتابعة حالة الطلبات السابقة بسرعة من نفس النافذة.</p>' +
+        "</div>" +
+        '<div id="coinTopupOrders" class="max-h-[38vh] overflow-y-auto pr-1"></div>' +
+        "</section>" +
         "</div>"
     );
 }
@@ -1541,24 +1541,24 @@ function ensureCoinTopupCheckoutModalShell() {
     }
     $("body").append(
         '<div class="modal" id="coinTopupCheckoutModal" role="dialog" dir="rtl" style="z-index: 2160;">' +
-            '<div class="modal-dialog w-[95vw] max-w-3xl mx-auto my-4 sm:my-8">' +
-                '<div class="modal-content overflow-hidden rounded-[28px] border border-slate-200 bg-white shadow-[0_30px_80px_rgba(15,23,42,0.24)]">' +
-                    '<div class="flex items-center justify-between border-b border-slate-200 bg-white px-5 py-4 sm:px-6">' +
-                        '<div class="min-w-0">' +
-                            '<h3 class="m-0 truncate text-lg font-extrabold text-slate-900 sm:text-xl">إتمام طلب شراء الكوينز</h3>' +
-                            '<p class="mt-1 mb-0 text-sm leading-6 text-slate-500">أكمل النموذج الحالي بعد اختيار الباقة المناسبة.</p>' +
-                        "</div>" +
-                        '<div class="flex items-center gap-2">' +
-                            '<button type="button" onclick="backCoinTopupToPackages();" class="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-4 py-2 text-sm font-bold text-slate-600 transition hover:border-slate-300 hover:bg-slate-100 hover:text-slate-800"><i class="fa fa-arrow-right"></i><span>رجوع</span></button>' +
-                            '<button type="button" onclick="$(\'#coinTopupCheckoutModal\').modal(\'hide\');" class="inline-flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-500 transition hover:border-slate-300 hover:bg-slate-100 hover:text-slate-700"><i class="fa fa-times"></i></button>' +
-                        "</div>" +
-                    "</div>" +
-                    '<div class="modal-body space-y-5 bg-gradient-to-b from-white via-slate-50 to-slate-100 px-4 py-4 sm:px-6 sm:py-6">' +
-                        '<div id="coinTopupCheckoutSummary"></div>' +
-                        '<div id="coinTopupCheckoutForm"></div>' +
-                    "</div>" +
-                "</div>" +
-            "</div>" +
+        '<div class="modal-dialog w-[95vw] max-w-3xl mx-auto my-4 sm:my-8">' +
+        '<div class="modal-content overflow-hidden rounded-[28px] border border-slate-200 bg-white shadow-[0_30px_80px_rgba(15,23,42,0.24)]">' +
+        '<div class="flex items-center justify-between border-b border-slate-200 bg-white px-5 py-4 sm:px-6">' +
+        '<div class="min-w-0">' +
+        '<h3 class="m-0 truncate text-lg font-extrabold text-slate-900 sm:text-xl">إتمام طلب شراء الكوينز</h3>' +
+        '<p class="mt-1 mb-0 text-sm leading-6 text-slate-500">أكمل النموذج الحالي بعد اختيار الباقة المناسبة.</p>' +
+        "</div>" +
+        '<div class="flex items-center gap-2">' +
+        '<button type="button" onclick="backCoinTopupToPackages();" class="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-4 py-2 text-sm font-bold text-slate-600 transition hover:border-slate-300 hover:bg-slate-100 hover:text-slate-800"><i class="fa fa-arrow-right"></i><span>رجوع</span></button>' +
+        '<button type="button" onclick="$(\'#coinTopupCheckoutModal\').modal(\'hide\');" class="inline-flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-500 transition hover:border-slate-300 hover:bg-slate-100 hover:text-slate-700"><i class="fa fa-times"></i></button>' +
+        "</div>" +
+        "</div>" +
+        '<div class="modal-body space-y-5 bg-gradient-to-b from-white via-slate-50 to-slate-100 px-4 py-4 sm:px-6 sm:py-6">' +
+        '<div id="coinTopupCheckoutSummary"></div>' +
+        '<div id="coinTopupCheckoutForm"></div>' +
+        "</div>" +
+        "</div>" +
+        "</div>" +
         "</div>"
     );
 }
@@ -1638,7 +1638,7 @@ function renderCoinTopupPackages() {
             card.addClass("is-active");
         }
         card.append('<div class="coin-topup-card__title">' + escapeHtml(title) + '</div>');
-        card.append('<img loading="lazy" class="coin-topup-card__image" src="/imgs/gold.png" alt="Gold">');
+        card.append('<img class="coin-topup-card__image" src="/imgs/gold.png" alt="Gold">');
         card.append('<div class="coin-topup-card__price"><strong>السعر</strong> ' + escapeHtml(priceText) + '</div>');
         card.on("click", function () {
             coinTopupState.selectedPackageId = String(pkg.id || "");
@@ -2022,17 +2022,17 @@ function renderCoinTopupCheckout() {
     }
     summary.append(
         '<div class="rounded-[24px] border border-slate-200 bg-white p-5 shadow-[0_18px_45px_rgba(15,23,42,0.06)]">' +
-            '<div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">' +
-                '<div class="min-w-0">' +
-                    '<div class="text-xs font-extrabold tracking-wide text-sky-700">الباقة المختارة</div>' +
-                    '<div class="mt-2 text-xl font-black text-slate-900">' + escapeHtml($.trim(String(pkg.title || "")) || ("باقة #" + pkg.id)) + "</div>" +
-                    '<div class="mt-2 text-sm leading-7 text-slate-500">' + escapeHtml(formatCoinNumber(pkg.coins_amount || 0) + " كوين") + (pkg.notes ? (" | " + escapeHtml(pkg.notes)) : "") + "</div>" +
-                "</div>" +
-                '<div class="rounded-2xl bg-slate-900 px-5 py-4 text-right text-white">' +
-                    '<div class="text-xs font-bold text-slate-300">السعر</div>' +
-                    '<div class="mt-1 text-2xl font-black">' + escapeHtml(formatCoinTopupMoney(pkg.price_local || 0, pkg.currency || "")) + "</div>" +
-                "</div>" +
-            "</div>" +
+        '<div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">' +
+        '<div class="min-w-0">' +
+        '<div class="text-xs font-extrabold tracking-wide text-sky-700">الباقة المختارة</div>' +
+        '<div class="mt-2 text-xl font-black text-slate-900">' + escapeHtml($.trim(String(pkg.title || "")) || ("باقة #" + pkg.id)) + "</div>" +
+        '<div class="mt-2 text-sm leading-7 text-slate-500">' + escapeHtml(formatCoinNumber(pkg.coins_amount || 0) + " كوين") + (pkg.notes ? (" | " + escapeHtml(pkg.notes)) : "") + "</div>" +
+        "</div>" +
+        '<div class="rounded-2xl bg-slate-900 px-5 py-4 text-right text-white">' +
+        '<div class="text-xs font-bold text-slate-300">السعر</div>' +
+        '<div class="mt-1 text-2xl font-black">' + escapeHtml(formatCoinTopupMoney(pkg.price_local || 0, pkg.currency || "")) + "</div>" +
+        "</div>" +
+        "</div>" +
         "</div>"
     );
     renderCoinTopupCheckoutForm(pkg, formWrap);
@@ -2362,7 +2362,7 @@ function presenceConsoleTrace(label, payload) {
             return;
         }
         console.log("[PRESENCE_UI]", label, payload || {});
-    } catch (e) {}
+    } catch (e) { }
 }
 window.__appTrace = appTrace;
 window.__getAppTraceLogs = function () {
@@ -2456,14 +2456,14 @@ const updateTyping = function (id) {
         if (typeof window.__appRuntimeUpdateTyping === "function") {
             window.__appRuntimeUpdateTyping(id);
         }
-    }).catch(function () {});
+    }).catch(function () { });
 };
 function logout() {
     ensureAppRuntimeLoaded().then(function () {
         if (typeof window.__appRuntimeLogout === "function") {
             window.__appRuntimeLogout();
         }
-    }).catch(function () {});
+    }).catch(function () { });
 }
 function sagin(i) {
     ensureAppMessageEventsLoaded().then(function () {
@@ -2481,20 +2481,20 @@ function onlines() {
         if (typeof window.__appRuntimeOnlines === "function") {
             window.__appRuntimeOnlines();
         }
-    }).catch(function () {});
+    }).catch(function () { });
 }
 function puys() {
     ensureAppRuntimeLoaded().then(function () {
         if (typeof window.__appRuntimePuys === "function") {
             window.__appRuntimePuys();
         }
-    }).catch(function () {});
+    }).catch(function () { });
 }
 function refr() {
     if (typeof window.__appRuntimeRefr === "function") {
         return window.__appRuntimeRefr();
     }
-    ensureAppRuntimeLoaded().catch(function () {});
+    ensureAppRuntimeLoaded().catch(function () { });
     return "";
 }
 function requestPresenceResync(force) {
@@ -2502,42 +2502,42 @@ function requestPresenceResync(force) {
         if (typeof window.__appRuntimeRequestPresenceResync === "function") {
             window.__appRuntimeRequestPresenceResync(force);
         }
-    }).catch(function () {});
+    }).catch(function () { });
 }
 function forceGlobalPresenceRefresh(force) {
     ensureAppRuntimeLoaded().then(function () {
         if (typeof window.__appRuntimeForceGlobalPresenceRefresh === "function") {
             window.__appRuntimeForceGlobalPresenceRefresh(force);
         }
-    }).catch(function () {});
+    }).catch(function () { });
 }
 function renderProfileRoomSection(profileModal, targetUserId) {
     ensureAppRuntimeLoaded().then(function () {
         if (typeof window.__appRuntimeRenderProfileRoomSection === "function") {
             window.__appRuntimeRenderProfileRoomSection(profileModal, targetUserId);
         }
-    }).catch(function () {});
+    }).catch(function () { });
 }
 function refreshOpenProfileRoomInfo(changedUserId) {
     ensureAppRuntimeLoaded().then(function () {
         if (typeof window.__appRuntimeRefreshOpenProfileRoomInfo === "function") {
             window.__appRuntimeRefreshOpenProfileRoomInfo(changedUserId);
         }
-    }).catch(function () {});
+    }).catch(function () { });
 }
 function checkupdate() {
     ensureAppRuntimeLoaded().then(function () {
         if (typeof window.__appRuntimeCheckUpdate === "function") {
             window.__appRuntimeCheckUpdate();
         }
-    }).catch(function () {});
+    }).catch(function () { });
 }
 function flushPresencePanelsNow(force) {
     ensureAppRuntimeLoaded().then(function () {
         if (typeof window.__appRuntimeFlushPresencePanelsNow === "function") {
             window.__appRuntimeFlushPresencePanelsNow(force);
         }
-    }).catch(function () {});
+    }).catch(function () { });
 }
 var presenceRafId = 0;
 var presenceForcePending = false;
@@ -2546,26 +2546,26 @@ function schedulePresencePanelsRefresh(force) {
         if (typeof window.__appRuntimeSchedulePresencePanelsRefresh === "function") {
             window.__appRuntimeSchedulePresencePanelsRefresh(force);
         }
-    }).catch(function () {});
+    }).catch(function () { });
 }
 function deviceget() {
     if (typeof window.__appRuntimeDeviceGet === "function") {
         return window.__appRuntimeDeviceGet();
     }
-    ensureAppRuntimeLoaded().catch(function () {});
+    ensureAppRuntimeLoaded().catch(function () { });
     return {};
 }
-function st() {}
+function st() { }
 function lstat(stat, msg) {
     if (typeof window.__appLstat === "function") {
         return window.__appLstat(stat, msg);
     }
-    ensureAppMessageEventsLoaded().catch(function () {});
+    ensureAppMessageEventsLoaded().catch(function () { });
     if (typeof msg === "string" && msg.trim()) {
         appTrace("lstat:fallback", stat + " :: " + msg, stat === "danger" ? "error" : "info");
         try {
             $(".loginstat").text(msg);
-        } catch (e) {}
+        } catch (e) { }
     }
 }
 function hl(e, stat) {
@@ -2623,21 +2623,21 @@ function send(cmd, data) {
         if (typeof window.__appRuntimeSend === "function") {
             window.__appRuntimeSend(cmd, data);
         }
-    }).catch(function () {});
+    }).catch(function () { });
 }
 var outboundMsgQueueStorageKey = "chat_outbound_msg_queue_v2";
 function shouldQueueOutboundCommand(cmd) {
     if (typeof window.__appRuntimeShouldQueueOutboundCommand === "function") {
         return window.__appRuntimeShouldQueueOutboundCommand(cmd);
     }
-    ensureAppRuntimeLoaded().catch(function () {});
+    ensureAppRuntimeLoaded().catch(function () { });
     return false;
 }
 function isPreAuthOutboundCommand(cmd) {
     if (typeof window.__appRuntimeIsPreAuthOutboundCommand === "function") {
         return window.__appRuntimeIsPreAuthOutboundCommand(cmd);
     }
-    ensureAppRuntimeLoaded().catch(function () {});
+    ensureAppRuntimeLoaded().catch(function () { });
     return ["g", "sagin", "reg"].indexOf(String(cmd || "")) !== -1;
 }
 function persistOutboundMsgQueue() {
@@ -2645,21 +2645,21 @@ function persistOutboundMsgQueue() {
         if (typeof window.__appRuntimePersistOutboundMsgQueue === "function") {
             window.__appRuntimePersistOutboundMsgQueue();
         }
-    }).catch(function () {});
+    }).catch(function () { });
 }
 function restoreOutboundMsgQueue() {
     ensureAppRuntimeLoaded().then(function () {
         if (typeof window.__appRuntimeRestoreOutboundMsgQueue === "function") {
             window.__appRuntimeRestoreOutboundMsgQueue();
         }
-    }).catch(function () {});
+    }).catch(function () { });
 }
 function queueOutboundMessage(cmd, data) {
     ensureAppRuntimeLoaded().then(function () {
         if (typeof window.__appRuntimeQueueOutboundMessage === "function") {
             window.__appRuntimeQueueOutboundMessage(cmd, data);
         }
-    }).catch(function () {});
+    }).catch(function () { });
 }
 var lastSendPresenceAt = 0;
 function touchPresenceOnSend() {
@@ -2667,7 +2667,7 @@ function touchPresenceOnSend() {
         if (typeof window.__appRuntimeTouchPresenceOnSend === "function") {
             window.__appRuntimeTouchPresenceOnSend();
         }
-    }).catch(function () {});
+    }).catch(function () { });
 }
 function newsock() {
     ensureAppStartupBundlesLoaded().then(function () {
@@ -2763,7 +2763,7 @@ function saveStoredBotImage(kind, value) {
         } else {
             window.localStorage.removeItem(getBotImageStorageKey(kind));
         }
-    } catch (e) {}
+    } catch (e) { }
 }
 
 function updateBrbBotPicPreview() {
@@ -3048,30 +3048,30 @@ function renderBrbWinnerMarkup(winner, titleText) {
     var theme = brbAssetPath(winner.them || "");
     var cardClass = "brb-winner-card" + (winner.final ? " brb-winner-card-final" : "");
     var cardStyle = theme ? ' style="background-image:url(\'' + theme.replace(/'/g, "%27") + '\')"' : "";
-    var badgeHtml = badge ? '<img loading="lazy" class="brb-winner-badge" src="' + badge + '" alt="banner">' : "";
-    var coverHtml = cover ? '<img loading="lazy" class="brb-winner-cover" src="' + cover + '" alt="cover">' : "";
+    var badgeHtml = badge ? '<img class="brb-winner-badge" src="' + badge + '" alt="banner">' : "";
+    var coverHtml = cover ? '<img class="brb-winner-cover" src="' + cover + '" alt="cover">' : "";
     var crownHtml = '<div class="brb-winner-crown">' + (winner.final ? "👑" : "🏆") + '</div>';
     var chipText = winner.final ? "بطل اللعبة" : "بطل الجولة";
     var sourceText = winner.sourceName ? ('<div class="brb-winner-source">انطلقت من: ' + brbEscapeHtml(winner.sourceName) + '</div>') : "";
     return '' +
         '<div class="' + cardClass + '"' + cardStyle + '>' +
-            '<div class="brb-winner-overlay"></div>' +
-            '<div class="brb-winner-header">' + brbEscapeHtml(titleText || "فائز بوت برب") + '</div>' +
-            '<div class="brb-winner-body">' +
-                '<div class="brb-winner-avatar-wrap">' +
-                    crownHtml +
-                    '<img loading="lazy" class="brb-winner-avatar" src="' + avatar + '" alt="' + brbEscapeHtml(winner.topic || "") + '">' +
-                    badgeHtml +
-                    coverHtml +
-                '</div>' +
-                '<div class="brb-winner-meta">' +
-                    '<div class="brb-winner-chip">' + brbEscapeHtml(chipText) + '</div>' +
-                    '<div class="brb-winner-name">' + brbEscapeHtml(winner.topic || "فائز") + '</div>' +
-                    '<div class="brb-winner-subtitle">' + brbEscapeHtml(winner.final ? "حسم اللعبة بالكامل" : ("الجولة " + (parseInt(winner.roundNumber, 10) || 1))) + '</div>' +
-                    sourceText +
-                    '<div class="brb-winner-points">النقاط: ' + brbEscapeHtml((winner.points || 0) + " / " + (winner.targetPoints || 0)) + '</div>' +
-                '</div>' +
-            '</div>' +
+        '<div class="brb-winner-overlay"></div>' +
+        '<div class="brb-winner-header">' + brbEscapeHtml(titleText || "فائز بوت برب") + '</div>' +
+        '<div class="brb-winner-body">' +
+        '<div class="brb-winner-avatar-wrap">' +
+        crownHtml +
+        '<img class="brb-winner-avatar" src="' + avatar + '" alt="' + brbEscapeHtml(winner.topic || "") + '">' +
+        badgeHtml +
+        coverHtml +
+        '</div>' +
+        '<div class="brb-winner-meta">' +
+        '<div class="brb-winner-chip">' + brbEscapeHtml(chipText) + '</div>' +
+        '<div class="brb-winner-name">' + brbEscapeHtml(winner.topic || "فائز") + '</div>' +
+        '<div class="brb-winner-subtitle">' + brbEscapeHtml(winner.final ? "حسم اللعبة بالكامل" : ("الجولة " + (parseInt(winner.roundNumber, 10) || 1))) + '</div>' +
+        sourceText +
+        '<div class="brb-winner-points">النقاط: ' + brbEscapeHtml((winner.points || 0) + " / " + (winner.targetPoints || 0)) + '</div>' +
+        '</div>' +
+        '</div>' +
         '</div>';
 }
 
@@ -3428,21 +3428,21 @@ function fxi() {
         if (typeof window.__appLayoutFxi === "function") {
             window.__appLayoutFxi();
         }
-    }).catch(function () {});
+    }).catch(function () { });
 }
 function fixI(el) {
     ensureAppLayoutLoaded().then(function () {
         if (typeof window.__appLayoutFixI === "function") {
             window.__appLayoutFixI(el);
         }
-    }).catch(function () {});
+    }).catch(function () { });
 }
 function blurI() {
     ensureAppLayoutLoaded().then(function () {
         if (typeof window.__appLayoutBlurI === "function") {
             window.__appLayoutBlurI();
         }
-    }).catch(function () {});
+    }).catch(function () { });
 }
 function removegifpic(data) {
     if (typeof data !== "string" || !data) {
@@ -3564,7 +3564,7 @@ function wallPostReportAction(bid) {
         send("reportbc", {
             bid: bid
         });
-    } catch (err) {}
+    } catch (err) { }
     alert("تم إرسال البلاغ");
     return false;
 }
@@ -3634,7 +3634,7 @@ function checkTopWall() {
         if (checkTopWall !== window.__checkTopWallDeferredLoader) {
             checkTopWall();
         }
-    }).catch(function () {});
+    }).catch(function () { });
 }
 window.__checkTopWallDeferredLoader = checkTopWall;
 
@@ -3643,7 +3643,7 @@ function remstor(x, a) {
         if (remstor !== window.__remstorDeferredLoader) {
             remstor(x, a);
         }
-    }).catch(function () {});
+    }).catch(function () { });
 }
 window.__remstorDeferredLoader = remstor;
 
@@ -3652,7 +3652,7 @@ function checkstories() {
         if (checkstories !== window.__checkstoriesDeferredLoader) {
             checkstories();
         }
-    }).catch(function () {});
+    }).catch(function () { });
 }
 window.__checkstoriesDeferredLoader = checkstories;
 // function checkTopWall() {
@@ -3667,7 +3667,7 @@ window.__checkstoriesDeferredLoader = checkstories;
 //     var Walltop = [10];
 //     Walltop = d;
 //      Walltop = Walltop.sort((a, b) => b.top - a.top);
-     
+
 //     console.log("Walltop")
 //     console.log(Walltop)
 //     leng = 3;
@@ -3685,9 +3685,9 @@ window.__checkstoriesDeferredLoader = checkstories;
 //             it.find("span").text(i.topic)
 //             it2.find("p").text(i.top);
 //         } else {
-           
+
 //             $.get("top10walld?cmd=setpower&lid="+i.uid, function (d) {
-             
+
 
 //                 if (typeof d == "string") {
 //                     d = JSON.parse(d);
@@ -3699,18 +3699,18 @@ window.__checkstoriesDeferredLoader = checkstories;
 //                     console.log(e.otype);
 //                 if(e.otype=="msg"){
 //                     pc+=e.top;
-                  
+
 //                 }else if(e.otype=="like"){
 //                     like+=e.top;
-                 
+
 //                 }else if(e.otype=="comment"){
 //                     com+=e.top;
-                   
+
 //                 }
-               
-                
+
+
 //                 });
-       
+
 //         });
 //         tot = pc + com + like;
 //         var it = $(`<div class="fl top" >
@@ -3719,13 +3719,13 @@ window.__checkstoriesDeferredLoader = checkstories;
 //                     <div class="fl">
 //                         <span class="corner dots topic"></span>
 //                         <div class="fr">
-                         
+
 //                             <span title="اجمالي عدد منشوراتك" class="fr " style="   margin-top: -11px;width: 19%;    color: #099c0c;border-radius: 4px;  ">`+ tot + `</span>
 //                             <span title="اجمالي عدد منشوراتك" class="fr"  style=" margin-top: -11px;width:15%; ">= </span>
 //                             <span title="اجمالي عدد منشوراتك" class="fr fa fa-pencil-square-o">`+ pc + `</span>
 //                             <span title="اجمالي عدد التعليقات التي حصلت عليها منشوراتك" class="fr fa fa-commenting-o" style="margin: -6px 4px 0;width: 20%;">`+ com + `</span>
 //                             <span title="اجمالي عدد الايكات التي حصلت عليها منشوراتك" class="fr fa fa-thumbs-up">`+ like + `</span>
-                           
+
 //                         </div>
 //                     </div>
 //                 </div>`).appendTo(".topWall10");
@@ -3753,7 +3753,7 @@ window.__checkstoriesDeferredLoader = checkstories;
 //     $('.dpnl').show();
 
 //  });
- 
+
 // }
 function getop() {
     $.get("top10", function (d) {
@@ -3799,48 +3799,48 @@ function refreshonline() {
         if (typeof window.__appLayoutRefreshonline === "function") {
             window.__appLayoutRefreshonline();
         }
-    }).catch(function () {});
+    }).catch(function () { });
 }
 function fixSize(again) {
     ensureAppLayoutLoaded().then(function () {
         if (typeof window.__appLayoutFixSize === "function") {
             window.__appLayoutFixSize(again);
         }
-    }).catch(function () {});
+    }).catch(function () { });
 }
 function startcss() {
     ensureAppLayoutLoaded().then(function () {
         if (typeof window.__appLayoutStartcss === "function") {
             window.__appLayoutStartcss();
         }
-    }).catch(function () {});
+    }).catch(function () { });
 }
 function docss() {
     ensureAppLayoutLoaded().then(function () {
         if (typeof window.__appLayoutDocss === "function") {
             window.__appLayoutDocss();
         }
-    }).catch(function () {});
+    }).catch(function () { });
 }
 function pickedemo(e) {
     ensureAppLayoutLoaded().then(function () {
         if (typeof window.__appLayoutPickedemo === "function") {
             window.__appLayoutPickedemo(e);
         }
-    }).catch(function () {});
+    }).catch(function () { });
 }
 function pickedgift(e) {
     ensureAppLayoutLoaded().then(function () {
         if (typeof window.__appLayoutPickedgift === "function") {
             window.__appLayoutPickedgift(e);
         }
-    }).catch(function () {});
+    }).catch(function () { });
 }
 function getOnlineGiftTargets() {
     if (typeof window.__appLayoutGetOnlineGiftTargets === "function") {
         return window.__appLayoutGetOnlineGiftTargets();
     }
-    ensureAppLayoutLoaded().catch(function () {});
+    ensureAppLayoutLoaded().catch(function () { });
     return [];
 }
 function pickGiftTarget(file, coin) {
@@ -3848,28 +3848,28 @@ function pickGiftTarget(file, coin) {
         if (typeof window.__appLayoutPickGiftTarget === "function") {
             window.__appLayoutPickGiftTarget(file, coin);
         }
-    }).catch(function () {});
+    }).catch(function () { });
 }
 function setRoomMicsVisibility(show) {
     ensureAppLayoutLoaded().then(function () {
         if (typeof window.__appLayoutSetRoomMicsVisibility === "function") {
             window.__appLayoutSetRoomMicsVisibility(show);
         }
-    }).catch(function () {});
+    }).catch(function () { });
 }
 function ensureRoomMicsToggleReady() {
     ensureAppLayoutLoaded().then(function () {
         if (typeof window.__appLayoutEnsureRoomMicsToggleReady === "function") {
             window.__appLayoutEnsureRoomMicsToggleReady();
         }
-    }).catch(function () {});
+    }).catch(function () { });
 }
 function toggleRoomMics() {
     ensureAppLayoutLoaded().then(function () {
         if (typeof window.__appLayoutToggleRoomMics === "function") {
             window.__appLayoutToggleRoomMics();
         }
-    }).catch(function () {});
+    }).catch(function () { });
 }
 var lastRoomMicStateRequestAt = 0;
 var lastRoomMicStateRequestRoomId = "";
@@ -3909,7 +3909,7 @@ function requestCurrentRoomMicState(force) {
     lastRoomMicStateRequestRoomId = safeRoomId;
     try {
         socket.emit("broadcasting", { cmd: "all" });
-    } catch (e) {}
+    } catch (e) { }
 }
 function hideRoomMicBarImmediate() {
     var root = getMicBarRoot();
@@ -3920,7 +3920,7 @@ function hideRoomMicBarImmediate() {
     $("#room").removeClass("xqv-mh-1");
     try {
         $("#d2").css("padding-top", "0px");
-    } catch (e) {}
+    } catch (e) { }
 }
 function ensureRoomMicBarBootstrapped() {
     var room = getroom(normalizeRoomId(myroom));
@@ -3937,7 +3937,7 @@ function ensureRoomMicBarBootstrapped() {
     }
     try {
         fp();
-    } catch (e) {}
+    } catch (e) { }
 }
 function normalizeRoomMessageModeUi(mode) {
     return String(mode || "").toLowerCase() === "local" ? "local" : "real";
@@ -4062,7 +4062,7 @@ function getCurrentMicProviderLabel() {
         if (micsEnabled && configuredProvider === "JITSI" && typeof shouldUseLegacyStageRtc === "function" && shouldUseLegacyStageRtc()) {
             return "RTC داخلي";
         }
-    } catch (e) {}
+    } catch (e) { }
     return "غير متصل";
 }
 function getConfiguredMicProviderLabel() {
@@ -4081,7 +4081,7 @@ function getConfiguredMicProviderLabel() {
         if (configuredProvider === "LIVEKIT") {
             return "LiveKit";
         }
-    } catch (e) {}
+    } catch (e) { }
     return "غير معروف";
 }
 function updateMicProviderLabel() {
@@ -4112,13 +4112,13 @@ function cleanupLiveKitAudioElements() {
             if (el && typeof el.pause === "function") {
                 try {
                     el.pause();
-                } catch (e) {}
+                } catch (e) { }
             }
             if (el && typeof el.remove === "function") {
                 el.remove();
             }
         });
-    } catch (e) {}
+    } catch (e) { }
 }
 var __roomAudioEnsurePromise = null;
 var __roomAudioEnsureTarget = "";
@@ -4132,7 +4132,7 @@ function getExpectedJitsiRoomName(roomId) {
         if (typeof resolveJitsiMeetingUrl === "function") {
             return new URL(resolveJitsiMeetingUrl(normalizedRoomId)).pathname.replace(/^\/+/, "");
         }
-    } catch (e) {}
+    } catch (e) { }
     return encodeURIComponent("room-" + normalizedRoomId);
 }
 function shouldAutoJoinManagedRoomAudio(roomObj, roomId) {
@@ -4215,12 +4215,12 @@ function disconnectCurrentRoomAudioSync() {
         if (typeof window.__appRealDisconnectStageAudioSession === "function") {
             window.__appRealDisconnectStageAudioSession({ reason: "sync-cleanup" });
         }
-    } catch (e) {}
+    } catch (e) { }
     try {
         if (window.call && typeof window.call.leave === "function") {
             window.call.leave();
         }
-    } catch (e2) {}
+    } catch (e2) { }
     cleanupCurrentRoomAudioState();
 }
 window.disconnectCurrentRoomAudioSync = disconnectCurrentRoomAudioSync;
@@ -4234,7 +4234,7 @@ function disconnectManagedRoomAudioOnly() {
                 return leaveRoom();
             }
         })
-        .catch(function () {})
+        .catch(function () { })
         .finally(function () {
             if (opSeq === __roomAudioOpSeq) {
                 cleanupManagedRoomAudioState();
@@ -4256,7 +4256,7 @@ function disconnectCurrentRoomAudio() {
                 return leaveRoom();
             }
         })
-        .catch(function () {})
+        .catch(function () { })
         .finally(function () {
             if (opSeq === __roomAudioOpSeq) {
                 cleanupCurrentRoomAudioState();
@@ -4292,7 +4292,7 @@ function ensureCurrentRoomAudioConnected(force) {
             if (window.call && typeof call.setLocalAudio === "function" && typeof shouldEnableStageMicAfterJoin === "function") {
                 call.setLocalAudio(shouldEnableStageMicAfterJoin());
             }
-        } catch (e) {}
+        } catch (e) { }
         return Promise.resolve(true);
     }
 
@@ -4323,11 +4323,11 @@ function ensureCurrentRoomAudioConnected(force) {
             if (opSeq !== __roomAudioOpSeq) {
                 try {
                     if (typeof leaveRoom === "function") {
-                        return Promise.resolve(leaveRoom()).catch(function () {}).then(function () {
+                        return Promise.resolve(leaveRoom()).catch(function () { }).then(function () {
                             return false;
                         });
                     }
-                } catch (leaveErr) {}
+                } catch (leaveErr) { }
                 return false;
             }
             flagsound = 1;
@@ -5388,19 +5388,19 @@ function roomChanged(isme) {
     var stageAlreadyPreparedForRoom = false;
     try {
         stageAlreadyPreparedForRoom = !!(currentRoomId && typeof window.__appStageGetRoomContext === "function" && String(window.__appStageGetRoomContext() || "") === String(currentRoomId || ""));
-    } catch (stageRoomCtxErr) {}
+    } catch (stageRoomCtxErr) { }
     if (__lastStageRoomContext !== currentRoomId) {
         if (!stageAlreadyPreparedForRoom) {
             try {
                 if (typeof disconnectCurrentRoomAudioSync === "function") {
                     disconnectCurrentRoomAudioSync();
                 }
-            } catch (stageDisconnectErr) {}
+            } catch (stageDisconnectErr) { }
             try {
                 if (typeof window.__appStagePrepareRoomSwitch === "function") {
                     window.__appStagePrepareRoomSwitch(currentRoomId, !!roomSupportsStageMics(r));
                 }
-            } catch (stagePrepareErr) {}
+            } catch (stagePrepareErr) { }
         }
         lastRoomMicStateRequestAt = 0;
         lastRoomMicStateRequestRoomId = "";
@@ -5445,19 +5445,19 @@ function roomChanged(isme) {
         if (typeof window.__appMicProvidersOnRoomChanged === "function") {
             window.__appMicProvidersOnRoomChanged(true);
         }
-    } catch (micProviderRoomSyncErr) {}
+    } catch (micProviderRoomSyncErr) { }
     try {
         if (typeof window.__appRealRefreshStageAudience === "function") {
             window.__appRealRefreshStageAudience();
         }
-    } catch (stageAudienceRefreshErr) {}
+    } catch (stageAudienceRefreshErr) { }
 }
 function emopop(eid) {
     var emo = $(eid);
     var isWallEmojiPicker = emo.is(".emobc");
     try {
         emo.popover("destroy");
-    } catch (e) {}
+    } catch (e) { }
     emo.popover({
         container: "body",
         placement: "top",
@@ -5485,7 +5485,7 @@ function emopop(eid) {
                 }
                 var currentLeft = parseInt(pop.css("left"), 10) || 0;
                 pop.css("left", Math.max(8, currentLeft + 110) + "px");
-            } catch (e) {}
+            } catch (e) { }
         });
     }
 }
@@ -5494,21 +5494,21 @@ function giftpop(eid, targetBox) {
         if (giftpop !== window.__giftpopDeferredLoader) {
             giftpop(eid, targetBox);
         }
-    }).catch(function () {});
+    }).catch(function () { });
 }
 function pmgiftpop(eid, targetId) {
     ensureAppSocialLoaded().then(function () {
         if (pmgiftpop !== window.__pmgiftpopDeferredLoader) {
             pmgiftpop(eid, targetId);
         }
-    }).catch(function () {});
+    }).catch(function () { });
 }
 function initGiftPopovers() {
     ensureAppSocialLoaded().then(function () {
         if (initGiftPopovers !== window.__initGiftPopoversDeferredLoader) {
             initGiftPopovers();
         }
-    }).catch(function () {});
+    }).catch(function () { });
 }
 window.__giftpopDeferredLoader = giftpop;
 window.__pmgiftpopDeferredLoader = pmgiftpop;
@@ -5543,27 +5543,27 @@ function ft(e) {
         if (typeof window.__appRealFt === "function") {
             window.__appRealFt(e);
         }
-    }).catch(function () {});
+    }).catch(function () { });
 }
 function isSlotAvailableForJoin(slotId) {
     if (typeof window.__appRealIsSlotAvailableForJoin === "function") {
         return window.__appRealIsSlotAvailableForJoin(slotId);
     }
-    ensureAppStageRtcLoaded().catch(function () {});
+    ensureAppStageRtcLoaded().catch(function () { });
     return false;
 }
 function getFirstAvailableSlot(preferredSlot) {
     if (typeof window.__appRealGetFirstAvailableSlot === "function") {
         return window.__appRealGetFirstAvailableSlot(preferredSlot);
     }
-    ensureAppStageRtcLoaded().catch(function () {});
+    ensureAppStageRtcLoaded().catch(function () { });
     return "";
 }
 function canManageStageMicSlots() {
     if (typeof window.__appRealCanManageStageMicSlots === "function") {
         return window.__appRealCanManageStageMicSlots();
     }
-    ensureAppStageRtcLoaded().catch(function () {});
+    ensureAppStageRtcLoaded().catch(function () { });
     return false;
 }
 function applyMicAvailabilityUI() {
@@ -5571,13 +5571,13 @@ function applyMicAvailabilityUI() {
         if (typeof window.__appRealApplyMicAvailabilityUI === "function") {
             window.__appRealApplyMicAvailabilityUI();
         }
-    }).catch(function () {});
+    }).catch(function () { });
 }
 function setStageLocalAudioEnabled(enabled) {
     if (typeof window.__appRealSetStageLocalAudioEnabled === "function") {
         return window.__appRealSetStageLocalAudioEnabled(enabled);
     }
-    ensureAppStageRtcLoaded().catch(function () {});
+    ensureAppStageRtcLoaded().catch(function () { });
     return false;
 }
 function fmute(e) {
@@ -5585,21 +5585,21 @@ function fmute(e) {
         if (typeof window.__appRealFmute === "function") {
             window.__appRealFmute.call(this, e);
         }
-    }.bind(this)).catch(function () {});
+    }.bind(this)).catch(function () { });
 }
 function fmutes(e) {
     ensureAppStageRtcLoaded().then(function () {
         if (typeof window.__appRealFmutes === "function") {
             window.__appRealFmutes.call(this, e);
         }
-    }.bind(this)).catch(function () {});
+    }.bind(this)).catch(function () { });
 }
 function mutedall() {
     ensureAppStageRtcLoaded().then(function () {
         if (typeof window.__appRealMutedAll === "function") {
             window.__appRealMutedAll();
         }
-    }).catch(function () {});
+    }).catch(function () { });
 }
 function fp() {
     ensureAppStageRtcLoaded().then(function () {
@@ -5611,7 +5611,7 @@ function fp() {
             if (typeof appTrace === "function") {
                 appTrace("stage:fp:error", String((err && err.message) || err || ""), "error");
             }
-        } catch (e) {}
+        } catch (e) { }
     });
 }
 function fq(e, t, o) {
@@ -5619,21 +5619,21 @@ function fq(e, t, o) {
         if (typeof window.__appRealFq === "function") {
             window.__appRealFq(e, t, o);
         }
-    }).catch(function () {});
+    }).catch(function () { });
 }
 function clearSpeakingGlow() {
     ensureAppStageRtcLoaded().then(function () {
         if (typeof window.__appRealClearSpeakingGlow === "function") {
             window.__appRealClearSpeakingGlow();
         }
-    }).catch(function () {});
+    }).catch(function () { });
 }
 function setSpeakingGlow(userId) {
     ensureAppStageRtcLoaded().then(function () {
         if (typeof window.__appRealSetSpeakingGlow === "function") {
             window.__appRealSetSpeakingGlow(userId);
         }
-    }).catch(function () {});
+    }).catch(function () { });
 }
 function fx(e) {
     ensureAppStageRtcLoaded().then(function () {
@@ -5645,7 +5645,7 @@ function fx(e) {
             if (typeof appTrace === "function") {
                 appTrace("stage:fx:error", String((err && err.message) || err || ""), "error");
             }
-        } catch (e2) {}
+        } catch (e2) { }
     });
 }
 function fo(t) {
@@ -5653,7 +5653,7 @@ function fo(t) {
         if (typeof window.__appRealFo === "function") {
             window.__appRealFo(t);
         }
-    }).catch(function () {});
+    }).catch(function () { });
 }
 var ic = {
     peeres: {
@@ -5683,20 +5683,20 @@ function getStageAudioConstraints() {
     if (typeof window.__appRealGetStageAudioConstraints === "function") {
         return window.__appRealGetStageAudioConstraints();
     }
-    ensureAppStageRtcLoaded().catch(function () {});
+    ensureAppStageRtcLoaded().catch(function () { });
     return { audio: true };
 }
 var iceDisconnectTimers = {};
-function fa(e) { ensureAppStageRtcLoaded().then(function(){ if (typeof window.__appRealFa === "function") { window.__appRealFa(e); } }).catch(function(){}); }
-function fb(e) { ensureAppStageRtcLoaded().then(function(){ if (typeof window.__appRealFb === "function") { window.__appRealFb(e); } }).catch(function(){}); }
-function fc(e) { ensureAppStageRtcLoaded().then(function(){ if (typeof window.__appRealFc === "function") { window.__appRealFc(e); } }).catch(function(){}); }
-function fd(e) { ensureAppStageRtcLoaded().then(function(){ if (typeof window.__appRealFd === "function") { window.__appRealFd(e); } }).catch(function(){}); }
+function fa(e) { ensureAppStageRtcLoaded().then(function () { if (typeof window.__appRealFa === "function") { window.__appRealFa(e); } }).catch(function () { }); }
+function fb(e) { ensureAppStageRtcLoaded().then(function () { if (typeof window.__appRealFb === "function") { window.__appRealFb(e); } }).catch(function () { }); }
+function fc(e) { ensureAppStageRtcLoaded().then(function () { if (typeof window.__appRealFc === "function") { window.__appRealFc(e); } }).catch(function () { }); }
+function fd(e) { ensureAppStageRtcLoaded().then(function () { if (typeof window.__appRealFd === "function") { window.__appRealFd(e); } }).catch(function () { }); }
 async function fe(e) { if (typeof window.__appRealFe === "function") { return window.__appRealFe(e); } await ensureAppStageRtcLoaded(); if (typeof window.__appRealFe === "function") { return window.__appRealFe(e); } }
-function ff(t) { ensureAppStageRtcLoaded().then(function(){ if (typeof window.__appRealFf === "function") { window.__appRealFf(t); } }).catch(function(){}); }
-function fm(e) { ensureAppStageRtcLoaded().then(function(){ if (typeof window.__appRealFm === "function") { window.__appRealFm(e); } }).catch(function(){}); }
-function fj(t, o) { ensureAppStageRtcLoaded().then(function(){ if (typeof window.__appRealFj === "function") { window.__appRealFj(t, o); } }).catch(function(){}); }
+function ff(t) { ensureAppStageRtcLoaded().then(function () { if (typeof window.__appRealFf === "function") { window.__appRealFf(t); } }).catch(function () { }); }
+function fm(e) { ensureAppStageRtcLoaded().then(function () { if (typeof window.__appRealFm === "function") { window.__appRealFm(e); } }).catch(function () { }); }
+function fj(t, o) { ensureAppStageRtcLoaded().then(function () { if (typeof window.__appRealFj === "function") { window.__appRealFj(t, o); } }).catch(function () { }); }
 var id = {}, ie = null;
-function hangUpCall(e) { ensureAppStageRtcLoaded().then(function(){ if (typeof window.__appRealHangUpCall === "function") { window.__appRealHangUpCall(e); } }).catch(function(){}); }
+function hangUpCall(e) { ensureAppStageRtcLoaded().then(function () { if (typeof window.__appRealHangUpCall === "function") { window.__appRealHangUpCall(e); } }).catch(function () { }); }
 async function fn(e, t) { if (typeof window.__appRealFn === "function") { return window.__appRealFn(e, t); } await ensureAppStageRtcLoaded(); if (typeof window.__appRealFn === "function") { return window.__appRealFn(e, t); } }
 var __pendingOnDataCalls = [];
 function addElements(a) {
@@ -5704,14 +5704,14 @@ function addElements(a) {
         if (typeof window.addElements === "function" && window.addElements !== addElements) {
             window.addElements(a);
         }
-    }).catch(function () {});
+    }).catch(function () { });
 }
 function addElements2(a, b) {
     ensureAppMessageEventsLoaded().then(function () {
         if (typeof window.addElements2 === "function" && window.addElements2 !== addElements2) {
             window.addElements2(a, b);
         }
-    }).catch(function () {});
+    }).catch(function () { });
 }
 function flushPendingOnDataCalls() {
     if (typeof window.__appRealOnData !== "function" || !__pendingOnDataCalls.length) {
@@ -5730,20 +5730,20 @@ function ondata(cmd, data) {
     __pendingOnDataCalls.push({ cmd: cmd, data: data });
     ensureAppMessageEventsLoaded().then(function () {
         flushPendingOnDataCalls();
-    }).catch(function () {});
+    }).catch(function () { });
 }
 function setprofile() {
     ensureAppUsersLoaded().then(function () {
         if (typeof window.__appRealSetProfile === "function") {
             window.__appRealSetProfile();
         }
-    }).catch(function () {});
+    }).catch(function () { });
 }
 function loadprofile() {
     if (typeof window.__appRealLoadProfile === "function") {
         return window.__appRealLoadProfile();
     }
-    ensureAppUsersLoaded().catch(function () {});
+    ensureAppUsersLoaded().catch(function () { });
     return null;
 }
 function getUsersRoot() {
@@ -5866,11 +5866,11 @@ function AddUser(id, user) {
     }
     if (them != "") {
         u.find(".u-them").css("background-image", 'url("' + them + '")');
-        u.find(".u-them").css( "width", '100%');
-        u.find(".u-them").css( "height", '100px');
-        u.find(".u-them").css(  "background-size", 'cover');
-        u.find(".u-them").css( "background-position", 'center center');
-     
+        u.find(".u-them").css("width", '100%');
+        u.find(".u-them").css("height", '100px');
+        u.find(".u-them").css("background-size", 'cover');
+        u.find(".u-them").css("background-position", 'center center');
+
     }
     u.addClass("uid" + id);
     u.addClass("hid");
@@ -5939,7 +5939,7 @@ function extractYoutubeInfo(value) {
         } else if (/^[A-Za-z0-9_-]{11}$/.test(normalizedUrl)) {
             videoId = normalizedUrl;
         }
-    } catch (e) {}
+    } catch (e) { }
 
     if (!videoId) {
         var rawIdMatch = safeRaw.match(/^([A-Za-z0-9_-]{11})(?:\?.*)?$/);
@@ -6383,7 +6383,7 @@ function applyPresencePlainCardLayout(card, user, usePlainCard) {
         "background-color": "var(--presence-card-bg, #ffffff)",
         position: "relative"
     });
-        setImportantStyles(parts.status, {
+    setImportantStyles(parts.status, {
         display: "block",
         position: "absolute",
         left: "7px",
@@ -6514,16 +6514,16 @@ function ensureProfileSongPlayer() {
     }
     shell = $(
         '<div id="profile-song-player" style="display:none;position:fixed;right:14px;bottom:72px;width:320px;max-width:calc(100vw - 24px);background:#fff;border:1px solid #0e6d85;border-radius:8px;box-shadow:0 10px 24px rgba(0,0,0,.25);z-index:2600;overflow:hidden;direction:rtl;">' +
-            '<div class="psp-head" style="display:flex;align-items:center;justify-content:space-between;background:#0e6d85;color:#fff;padding:8px 10px;cursor:move;user-select:none;">' +
-                '<span class="psp-title" style="font-weight:bold;font-size:13px;">أغنية البروفايل</span>' +
-                '<div style="display:flex;gap:6px;">' +
-                    '<button type="button" class="psp-min" style="width:26px;height:24px;border:0;border-radius:4px;background:#2d9cdb;color:#fff;font-weight:bold;cursor:pointer;">_</button>' +
-                    '<button type="button" class="psp-close" style="width:26px;height:24px;border:0;border-radius:4px;background:#d9534f;color:#fff;font-weight:bold;cursor:pointer;">×</button>' +
-                '</div>' +
-            '</div>' +
-            '<div class="psp-body" style="padding:8px;background:#f6f8fb;">' +
-                '<iframe class="psp-frame" width="100%" height="220" style="border:0;border-radius:6px;background:#111;" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>' +
-            '</div>' +
+        '<div class="psp-head" style="display:flex;align-items:center;justify-content:space-between;background:#0e6d85;color:#fff;padding:8px 10px;cursor:move;user-select:none;">' +
+        '<span class="psp-title" style="font-weight:bold;font-size:13px;">أغنية البروفايل</span>' +
+        '<div style="display:flex;gap:6px;">' +
+        '<button type="button" class="psp-min" style="width:26px;height:24px;border:0;border-radius:4px;background:#2d9cdb;color:#fff;font-weight:bold;cursor:pointer;">_</button>' +
+        '<button type="button" class="psp-close" style="width:26px;height:24px;border:0;border-radius:4px;background:#d9534f;color:#fff;font-weight:bold;cursor:pointer;">×</button>' +
+        '</div>' +
+        '</div>' +
+        '<div class="psp-body" style="padding:8px;background:#f6f8fb;">' +
+        '<iframe class="psp-frame" width="100%" height="220" style="border:0;border-radius:6px;background:#111;" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>' +
+        '</div>' +
         '</div>'
     );
     $("body").append(shell);
@@ -6732,7 +6732,7 @@ function applyPresenceThemeHeight(card, themePath, hasBanner) {
             height: nextHeight + "px"
         });
         syncPresenceCardSidebarHeight(card, false);
-    }).catch(function () {});
+    }).catch(function () { });
 }
 function syncPresenceCardSidebarHeight(card, hasCover) {
     if (!card || !card.length) {
@@ -7341,7 +7341,7 @@ function renderUserUiNow(id, uuu) {
     if (shouldUpdateCard) {
         mainCardParts = getPresenceCardParts(id);
         uh = mainCardParts.card;
-        if(them != ""){
+        if (them != "") {
             if (them == "them/undefined") {
                 mainCardParts.theme.css("height", '0px');
                 mainCardParts.theme.css("background-image", '');
@@ -7352,7 +7352,7 @@ function renderUserUiNow(id, uuu) {
                 mainCardParts.theme.css("background-size", 'cover');
                 mainCardParts.theme.css("background-position", 'center center');
             }
-        }else{
+        } else {
             mainCardParts.theme.css("height", '0px');
             mainCardParts.theme.css("background-image", '');
         }
@@ -7429,7 +7429,7 @@ function renderUserUiNow(id, uuu) {
                 margin: "0"
             });
         }
-      
+
         uh.find(".ustat").attr("src", stat);
         var chatTopicEl = uh.find(".u-topic");
         setCachedTopicDisplay(chatTopicEl, u.topic, u.bg, u.ucol);
@@ -7464,7 +7464,7 @@ function renderUserUiNow(id, uuu) {
     if (shouldUpdateCard && lastus) {
         applyUserSearchVisibilityForUser(u);
     }
-    
+
     return;
 }
 function flushQueuedUserUiUpdates() {
@@ -7519,7 +7519,7 @@ function updateu(id, uuu) {
 //         u.msg = "..";
 //     }
 //     var uh = ux[id];
-   
+
 //     uh.find(".ustat").attr("src", stat);
 //     if (u.co == "--" || u.co == null || u.co == "A1" || u.co == "A2" || u.co == "EU") {
 //         uh.find(".co").remove();
@@ -7761,12 +7761,11 @@ function comparePresenceUserNodes(a, b) {
     }
     return String(as.id || "").localeCompare(String(bs.id || ""));
 }
-function buildUsersSortSignature(nodes) {
+function buildUsersSortSignature() {
     var parts = [];
-    var targetNodes = nodes || $("#users").find(".uzr").get();
-    for (var i = 0; i < targetNodes.length; i++) {
-        parts.push(buildPresenceNodeSortSignature(getPresenceNodeSortSnapshot(targetNodes[i])));
-    }
+    $("#users").find(".uzr").each(function () {
+        parts.push(buildPresenceNodeSortSignature(getPresenceNodeSortSnapshot(this)));
+    });
     return parts.join("|");
 }
 function sortUsersListIfNeeded(forceSort) {
@@ -7774,56 +7773,17 @@ function sortUsersListIfNeeded(forceSort) {
     if (!usersRoot.length) {
         return;
     }
-    
-    var nodes = usersRoot.find(".uzr").get();
-    if (!nodes.length) {
-        return;
-    }
-
-    var snapshots = new Map();
-    for (var i = 0; i < nodes.length; i++) {
-        snapshots.set(nodes[i], getPresenceNodeSortSnapshot(nodes[i]));
-    }
-
-    function compareNodes(a, b) {
-        var as = snapshots.get(a);
-        var bs = snapshots.get(b);
-        if (!as || !bs) return 0;
-
-        if (as.group !== bs.group) {
-            return bs.group - as.group;
-        }
-        if (as.rank !== bs.rank) {
-            return bs.rank - as.rank;
-        }
-        if (as.registered !== bs.registered) {
-            return bs.registered - as.registered;
-        }
-        if (as.roomTopic !== bs.roomTopic) {
-            return String(as.roomTopic || "").localeCompare(String(bs.roomTopic || ""), "ar");
-        }
-        if (as.topic !== bs.topic) {
-            return String(as.topic || "").localeCompare(String(bs.topic || ""), "ar");
-        }
-        if (as.metaTs !== bs.metaTs) {
-            return bs.metaTs - as.metaTs;
-        }
-        return String(as.id || "").localeCompare(String(bs.id || ""));
-    }
-
     if (forceSort === true) {
-        $(nodes).sort(compareNodes);
-        lastUsersSortSignature = buildUsersSortSignature(nodes);
+        usersRoot.find(".uzr").sort(comparePresenceUserNodes);
+        lastUsersSortSignature = buildUsersSortSignature();
         return;
     }
-
-    var nextSignature = buildUsersSortSignature(nodes);
+    var nextSignature = buildUsersSortSignature();
     if (nextSignature === lastUsersSortSignature) {
         return;
     }
-
-    $(nodes).sort(compareNodes);
-    lastUsersSortSignature = nextSignature;
+    usersRoot.find(".uzr").sort(comparePresenceUserNodes);
+    lastUsersSortSignature = buildUsersSortSignature();
 }
 function updateusers() {
     if (needUpdate == false && needSort !== true) {
@@ -7843,28 +7803,28 @@ function sendpm(d) {
         if (sendpm !== window.__sendpmDeferredLoader) {
             sendpm(d);
         }
-    }).catch(function () {});
+    }).catch(function () { });
 }
 function pmsg1() {
     ensureAppSendWallLoaded().then(function () {
         if (pmsg1 !== window.__pmsg1DeferredLoader) {
             pmsg1();
         }
-    }).catch(function () {});
+    }).catch(function () { });
 }
 function sendstor(wfile) {
     ensureAppSendWallLoaded().then(function () {
         if (sendstor !== window.__sendstorDeferredLoader) {
             sendstor(wfile);
         }
-    }).catch(function () {});
+    }).catch(function () { });
 }
 function pmsg() {
     ensureAppSendWallLoaded().then(function () {
         if (pmsg !== window.__pmsgDeferredLoader) {
             pmsg();
         }
-    }).catch(function () {});
+    }).catch(function () { });
 }
 window.__sendpmDeferredLoader = sendpm;
 window.__pmsg1DeferredLoader = pmsg1;
@@ -7875,7 +7835,7 @@ function noteRoomMessageAck(data) {
         if (noteRoomMessageAck !== window.__noteRoomMessageAckDeferredLoader) {
             noteRoomMessageAck(data);
         }
-    }).catch(function () {});
+    }).catch(function () { });
 }
 window.__noteRoomMessageAckDeferredLoader = noteRoomMessageAck;
 function noteRoomMessageRenderComplete(cid, meta) {
@@ -7883,7 +7843,7 @@ function noteRoomMessageRenderComplete(cid, meta) {
         if (noteRoomMessageRenderComplete !== window.__noteRoomMessageRenderCompleteDeferredLoader) {
             noteRoomMessageRenderComplete(cid, meta);
         }
-    }).catch(function () {});
+    }).catch(function () { });
 }
 window.__noteRoomMessageRenderCompleteDeferredLoader = noteRoomMessageRenderComplete;
 function Tsend() {
@@ -7891,7 +7851,7 @@ function Tsend() {
         if (Tsend !== window.__TsendDeferredLoader) {
             Tsend();
         }
-    }).catch(function () {});
+    }).catch(function () { });
 }
 window.__TsendDeferredLoader = Tsend;
 function getpower(n) {
@@ -7991,14 +7951,14 @@ function rjoin(rid) {
         if (typeof window.__appRealRoomJoin === "function") {
             window.__appRealRoomJoin(rid);
         }
-    }).catch(function () {});
+    }).catch(function () { });
 }
 function rjoinAdmin(rid, pass) {
     ensureAppRoomsLoaded().then(function () {
         if (typeof window.__appRealRoomJoinAdmin === "function") {
             window.__appRealRoomJoinAdmin(rid, pass);
         }
-    }).catch(function () {});
+    }).catch(function () { });
 }
 var umsg = "*";
 var EMO_TOKEN_PATTERN = /(^| )(?:\u0641|ظپ)(\d{1,3})(?= |$|\n)/g;
@@ -8102,14 +8062,14 @@ function updateTimes() {
         if (typeof window.__appLayoutUpdateTimes === "function") {
             window.__appLayoutUpdateTimes();
         }
-    }).catch(function () {});
+    }).catch(function () { });
 }
 function addstor(params) {
     ensureAppSocialLoaded().then(function () {
         if (addstor !== window.__addstorDeferredLoader) {
             addstor(params);
         }
-    }).catch(function () {});
+    }).catch(function () { });
 }
 window.__addstorDeferredLoader = addstor;
 function agoo(d) {
@@ -8570,14 +8530,14 @@ function closeInlineMediaSession(session, options) {
     if (targetSession.youtubePlayer && typeof targetSession.youtubePlayer.destroy === "function") {
         try {
             targetSession.youtubePlayer.destroy();
-        } catch (playerDestroyErr) {}
+        } catch (playerDestroyErr) { }
     }
     if (targetSession.mediaEl) {
         try {
             if (typeof targetSession.mediaEl.pause === "function") {
                 targetSession.mediaEl.pause();
             }
-        } catch (pauseErr) {}
+        } catch (pauseErr) { }
         try {
             if (targetSession.mediaEl.tagName === "IFRAME") {
                 targetSession.mediaEl.src = "about:blank";
@@ -8587,7 +8547,7 @@ function closeInlineMediaSession(session, options) {
                     targetSession.mediaEl.load();
                 }
             }
-        } catch (resetErr) {}
+        } catch (resetErr) { }
     }
     if (targetSession.hostEl && targetSession.hostEl.parentNode) {
         targetSession.hostEl.parentNode.removeChild(targetSession.hostEl);
@@ -8839,8 +8799,8 @@ function createInlineYoutubeMessageCard(videoInfo) {
     button.attr("title", isShort ? "تشغيل الشورت أعلى الحائط" : "تشغيل الفيديو أعلى الحائط");
     meta.append(
         '<span class="inline-youtube-card__eyebrow' + (isShort ? ' is-shorts' : '') + '">' +
-            (isShort ? '<span class="inline-youtube-card__shorts-icon" aria-hidden="true"></span>' : '') +
-            (isShort ? 'YouTube Shorts' : 'YouTube') +
+        (isShort ? '<span class="inline-youtube-card__shorts-icon" aria-hidden="true"></span>' : '') +
+        (isShort ? 'YouTube Shorts' : 'YouTube') +
         '</span>'
     );
     meta.append($('<span class="inline-youtube-card__title"></span>').text(titleText));
@@ -8900,7 +8860,7 @@ function extractTikTokInfo(value) {
                 isShortLink = true;
             }
         }
-    } catch (e) {}
+    } catch (e) { }
     if (!videoId) {
         var fallbackIdMatch = text.match(/tiktok\.com\/(?:@[^\/]+\/video\/|v\/|embed\/v2\/)(\d{8,24})/i);
         if (fallbackIdMatch) {
@@ -9218,7 +9178,7 @@ function chooseRoomMentionSuggestion(name) {
         if (typeof el.setSelectionRange === "function") {
             el.setSelectionRange(caret, caret);
         }
-    } catch (e) {}
+    } catch (e) { }
     hideRoomMentionSuggestions();
     return false;
 }
@@ -9311,7 +9271,7 @@ function addRoomMentionToComposer(name) {
         if (el && typeof el.setSelectionRange === "function") {
             el.setSelectionRange(nextValue.length, nextValue.length);
         }
-    } catch (e) {}
+    } catch (e) { }
     return false;
 }
 function insertRoomMentionFromMessage(node) {
@@ -9353,7 +9313,7 @@ function replaymsg(data) {
     fixSize();
     try {
         $("#tbox").focus();
-    } catch (e) {}
+    } catch (e) { }
 }
 function StartLove() {
     var love = setInterval(function () {
@@ -9501,20 +9461,20 @@ function ensureInlineImagePreviewModal() {
     }
     modal = $(
         '<div class="modal" id="inlineImagePreviewModal" role="dialog" style="z-index:100120 !important;">' +
-            '<div class="modal-dialog inline-image-preview-modal__dialog">' +
-                '<div class="modal-content inline-image-preview-modal__content">' +
-                    '<div class="modal-header inline-image-preview-modal__header">' +
-                        '<label class="modal-title">معاينة الصورة</label>' +
-                        '<div class="inline-image-preview-modal__header-actions">' +
-                            '<a class="btn btn-primary inline-image-preview-modal__download" href="#" download target="_blank" rel="noopener" title="تحميل الصورة" aria-label="تحميل الصورة"><i class="fa fa-download"></i></a>' +
-                            '<button type="button" class="inline-image-preview-modal__close" data-dismiss="modal" aria-label="إغلاق"><i class="fa fa-times"></i></button>' +
-                        '</div>' +
-                    '</div>' +
-                    '<div class="modal-body inline-image-preview-modal__body">' +
-                        '<img class="inline-image-preview-modal__image" src="" alt="معاينة الصورة" />' +
-                    '</div>' +
-                '</div>' +
-            '</div>' +
+        '<div class="modal-dialog inline-image-preview-modal__dialog">' +
+        '<div class="modal-content inline-image-preview-modal__content">' +
+        '<div class="modal-header inline-image-preview-modal__header">' +
+        '<label class="modal-title">معاينة الصورة</label>' +
+        '<div class="inline-image-preview-modal__header-actions">' +
+        '<a class="btn btn-primary inline-image-preview-modal__download" href="#" download target="_blank" rel="noopener" title="تحميل الصورة" aria-label="تحميل الصورة"><i class="fa fa-download"></i></a>' +
+        '<button type="button" class="inline-image-preview-modal__close" data-dismiss="modal" aria-label="إغلاق"><i class="fa fa-times"></i></button>' +
+        '</div>' +
+        '</div>' +
+        '<div class="modal-body inline-image-preview-modal__body">' +
+        '<img class="inline-image-preview-modal__image" src="" alt="معاينة الصورة" />' +
+        '</div>' +
+        '</div>' +
+        '</div>' +
         '</div>'
     );
     $("body").append(modal);
@@ -9738,7 +9698,7 @@ function enhanceMessageMediaLinks(msg) {
                     video.setAttribute("webkit-playsinline", "webkit-playsinline");
                     video.src = lnk;
                     mountManagedInlineMedia(button[0], video, "video");
-                    video.play().catch(function () {});
+                    video.play().catch(function () { });
                 });
             } else if (mim.match(/audio/i)) {
                 button = createInlineLocalMediaCard("audio", lnk);
@@ -9749,7 +9709,7 @@ function enhanceMessageMediaLinks(msg) {
                     audio.preload = "metadata";
                     audio.src = lnk;
                     mountManagedInlineMedia(button[0], audio, "audio");
-                    audio.play().catch(function () {});
+                    audio.play().catch(function () { });
                 });
             }
             if (button) {
@@ -9818,7 +9778,7 @@ function enhanceMessageMediaLinks(msg) {
                 video.setAttribute("webkit-playsinline", "webkit-playsinline");
                 video.src = lnk;
                 mountManagedInlineMedia(button[0], video, "video");
-                video.play().catch(function () {});
+                video.play().catch(function () { });
             });
         } else if (mim.match(/audio/i)) {
             button = createInlineLocalMediaCard("audio", lnk);
@@ -9829,7 +9789,7 @@ function enhanceMessageMediaLinks(msg) {
                 audio.preload = "metadata";
                 audio.src = lnk;
                 mountManagedInlineMedia(button[0], audio, "audio");
-                audio.play().catch(function () {});
+                audio.play().catch(function () { });
             });
         }
         if (button) {
@@ -10204,7 +10164,7 @@ function renderMessageNow(target, data, afterRender, options) {
     if (typeof afterRender === "function") {
         try {
             afterRender(rendered, data);
-        } catch (e) {}
+        } catch (e) { }
     }
     return rendered;
 }
@@ -10247,7 +10207,7 @@ function flushPendingMessageRenderQueues() {
             if (typeof entry.afterRender === "function") {
                 try {
                     entry.afterRender(rendered, entry.data);
-                } catch (e) {}
+                } catch (e) { }
             }
         }
     }
@@ -10283,7 +10243,7 @@ function flushPendingMessageRenderTargetNow(target, maxItems) {
         if (typeof entry.afterRender === "function") {
             try {
                 entry.afterRender(rendered, entry.data);
-            } catch (e) {}
+            } catch (e) { }
         }
     }
     return true;
@@ -10316,7 +10276,7 @@ function AddMsg(wid, data, options) {
     if (typeof window.__appRealAddMsg === "function") {
         return window.__appRealAddMsg(wid, data, options);
     }
-    ensureAppMessageRenderLoaded().catch(function () {});
+    ensureAppMessageRenderLoaded().catch(function () { });
     return null;
 }
 function gift(id, dr3, coin) {
@@ -10324,14 +10284,14 @@ function gift(id, dr3, coin) {
         if (gift !== window.__giftDeferredLoader) {
             gift(id, dr3, coin);
         }
-    }).catch(function () {});
+    }).catch(function () { });
 }
 function giftIcon(id, dr3) {
     ensureAppSocialLoaded().then(function () {
         if (giftIcon !== window.__giftIconDeferredLoader) {
             giftIcon(id, dr3);
         }
-    }).catch(function () {});
+    }).catch(function () { });
 }
 function resolveWallGiftTargetId(targetLid, fallbackId) {
     if (window.__appSocialReady && typeof window.resolveWallGiftTargetId === "function" && window.resolveWallGiftTargetId !== resolveWallGiftTargetId) {
@@ -10344,7 +10304,7 @@ function wallGiftPop(trigger, targetLid, fallbackId, ev) {
         if (wallGiftPop !== window.__wallGiftPopDeferredLoader) {
             wallGiftPop(trigger, targetLid, fallbackId, ev);
         }
-    }).catch(function () {});
+    }).catch(function () { });
     return false;
 }
 window.__giftDeferredLoader = gift;
@@ -10365,33 +10325,33 @@ function ubnr(id, bnr) {
         });
     }
 }
-function uthem(id,  uthem) {
-    if ( uthem == null) {
+function uthem(id, uthem) {
+    if (uthem == null) {
         return;
     }
-    if ( uthem == "") {
+    if (uthem == "") {
         send("uthem-", {
             u2: id
         });
     } else {
         send("uthem", {
             u2: id,
-            uthem:  uthem
+            uthem: uthem
         });
     }
 }
-function ucover(id,  ucover) {
-    if ( ucover == null) {
+function ucover(id, ucover) {
+    if (ucover == null) {
         return;
     }
-    if ( ucover == "") {
+    if (ucover == "") {
         send("ucover-", {
             u2: id
         });
     } else {
         send("ucover", {
             u2: id,
-            ucover:  ucover
+            ucover: ucover
         });
     }
 }
@@ -10562,42 +10522,42 @@ function upro(id) {
         if (typeof window.__appRealOpenProfile === "function") {
             window.__appRealOpenProfile(id);
         }
-    }).catch(function () {});
+    }).catch(function () { });
 }
 function updaterooms() {
     ensureAppRoomsLoaded().then(function () {
         if (typeof window.__appRealUpdateRooms === "function") {
             window.__appRealUpdateRooms();
         }
-    }).catch(function () {});
+    }).catch(function () { });
 }
 function updater(r) {
     ensureAppRoomsLoaded().then(function () {
         if (typeof window.__appRealUpdateRoom === "function") {
             window.__appRealUpdateRoom(r);
         }
-    }).catch(function () {});
+    }).catch(function () { });
 }
 function addroom(r) {
     ensureAppRoomsLoaded().then(function () {
         if (typeof window.__appRealAddRoom === "function") {
             window.__appRealAddRoom(r);
         }
-    }).catch(function () {});
+    }).catch(function () { });
 }
 function ChangePassword() {
     ensureAppRoomAdminLoaded().then(function () {
         if (typeof window.__appRealChangePassword === "function") {
             window.__appRealChangePassword();
         }
-    }).catch(function () {});
+    }).catch(function () { });
 }
 function redit(e) {
     ensureAppRoomAdminLoaded().then(function () {
         if (typeof window.__appRealEditRoom === "function") {
             window.__appRealEditRoom(e);
         }
-    }).catch(function () {});
+    }).catch(function () { });
 }
 function getuserbylid(id) {
     var safeLid = normalizePresenceLidKey(id);
@@ -10786,7 +10746,7 @@ function wclose(id) {
         if (typeof window.__appRealWClose === "function") {
             window.__appRealWClose(id);
         }
-    }).catch(function () {});
+    }).catch(function () { });
 }
 function hash(key, seed) {
     var remainder, bytes, h1, h1b, c1, c2, k1, i;
@@ -10848,34 +10808,34 @@ function onvnot(vnot, id) {
         if (typeof window.__appRealOnVoiceNote === "function") {
             window.__appRealOnVoiceNote(vnot, id);
         }
-    }).catch(function () {});
+    }).catch(function () { });
 }
 function openw(id, open) {
     ensureAppPmUiLoaded().then(function () {
         if (typeof window.__appRealOpenWindow === "function") {
             window.__appRealOpenWindow(id, open);
         }
-    }).catch(function () {});
+    }).catch(function () { });
 }
 function popover(el, data, pos) {
     ensureAppUiLoaded().then(function () {
         if (typeof window.__appRealPopover === "function") {
             window.__appRealPopover(el, data, pos);
         }
-    }).catch(function () {});
+    }).catch(function () { });
 }
 function msgs() {
     if (typeof window.__appRealMsgs === "function") {
         return window.__appRealMsgs();
     }
-    ensureAppUiLoaded().catch(function () {});
+    ensureAppUiLoaded().catch(function () { });
 }
 var uhd = "*";
 function uhead() {
     if (typeof window.__appRealUHead === "function") {
         return window.__appRealUHead();
     }
-    ensureAppUiLoaded().catch(function () {});
+    ensureAppUiLoaded().catch(function () { });
     if (uhd == "*") {
         uhd = $("#uhead").html();
     }
@@ -10889,13 +10849,13 @@ function loadpro() {
         if (typeof window.__appRealLoadPro === "function") {
             window.__appRealLoadPro();
         }
-    }).catch(function () {});
+    }).catch(function () { });
 }
 function getCSSRule(ruleName, deleteFlag) {
     if (typeof window.__appRealGetCSSRule === "function") {
         return window.__appRealGetCSSRule(ruleName, deleteFlag);
     }
-    ensureAppStorageLoaded().catch(function () {});
+    ensureAppStorageLoaded().catch(function () { });
     ruleName = String(ruleName || "").toLowerCase();
     return false;
 }
@@ -10903,14 +10863,14 @@ function killCSSRule(ruleName) {
     if (typeof window.__appRealKillCSSRule === "function") {
         return window.__appRealKillCSSRule(ruleName);
     }
-    ensureAppStorageLoaded().catch(function () {});
+    ensureAppStorageLoaded().catch(function () { });
     return getCSSRule(ruleName, "delete");
 }
 function addCSSRule(ruleName) {
     if (typeof window.__appRealAddCSSRule === "function") {
         return window.__appRealAddCSSRule(ruleName);
     }
-    ensureAppStorageLoaded().catch(function () {});
+    ensureAppStorageLoaded().catch(function () { });
     return getCSSRule(ruleName);
 }
 function sendpic() {
@@ -10918,21 +10878,21 @@ function sendpic() {
         if (typeof window.__appRealSendPic === "function") {
             window.__appRealSendPic();
         }
-    }).catch(function () {});
+    }).catch(function () { });
 }
 function sendpic2() {
     ensureAppUploadLoaded().then(function () {
         if (typeof window.__appRealSendPic2 === "function") {
             window.__appRealSendPic2();
         }
-    }).catch(function () {});
+    }).catch(function () { });
 }
 function sendpicroom(id) {
     ensureAppUploadLoaded().then(function () {
         if (typeof window.__appRealSendPicRoom === "function") {
             window.__appRealSendPicRoom(id);
         }
-    }).catch(function () {});
+    }).catch(function () { });
 }
 
 function sendfile(id, onsend, options) {
@@ -10940,7 +10900,7 @@ function sendfile(id, onsend, options) {
         if (typeof window.__appRealSendFile === "function") {
             window.__appRealSendFile(id, onsend, options);
         }
-    }).catch(function () {});
+    }).catch(function () { });
 }
 
 function sendfile2(id, onsend, options) {
@@ -10948,41 +10908,41 @@ function sendfile2(id, onsend, options) {
         if (typeof window.__appRealSendFile2 === "function") {
             window.__appRealSendFile2(id, onsend, options);
         }
-    }).catch(function () {});
+    }).catch(function () { });
 }
 function encode(e) {
     if (typeof window.__appRealEncode === "function") {
         return window.__appRealEncode(e);
     }
-    ensureAppStorageLoaded().catch(function () {});
+    ensureAppStorageLoaded().catch(function () { });
     return encodeURIComponent(e).split("'").join("%27");
 }
 function decode(e) {
     if (typeof window.__appRealDecode === "function") {
         return window.__appRealDecode(e);
     }
-    ensureAppStorageLoaded().catch(function () {});
+    ensureAppStorageLoaded().catch(function () { });
     return decodeURIComponent(e);
 }
 function isls() {
     if (typeof window.__appRealIsls === "function") {
         return window.__appRealIsls();
     }
-    ensureAppStorageLoaded().catch(function () {});
+    ensureAppStorageLoaded().catch(function () { });
     return "undefined" != typeof Storage;
 }
 function setv(e, t) {
     if (typeof window.__appRealSetv === "function") {
         return window.__appRealSetv(e, t);
     }
-    ensureAppStorageLoaded().catch(function () {});
+    ensureAppStorageLoaded().catch(function () { });
     isls() ? localStorage.setItem(e, t) : setCookie(e, t);
 }
 function getv(e) {
     if (typeof window.__appRealGetv === "function") {
         return window.__appRealGetv(e);
     }
-    ensureAppStorageLoaded().catch(function () {});
+    ensureAppStorageLoaded().catch(function () { });
     if (isls()) {
         var t = localStorage.getItem(e);
         return ("null" == t || null == t) && (t = ""), t;
@@ -10993,7 +10953,7 @@ function setCookie(e, t) {
     if (typeof window.__appRealSetCookie === "function") {
         return window.__appRealSetCookie(e, t);
     }
-    ensureAppStorageLoaded().catch(function () {});
+    ensureAppStorageLoaded().catch(function () { });
     var o = new Date();
     o.setTime(o.getTime() + 28771200000);
     var n = "expires=" + o.toUTCString();
@@ -11003,7 +10963,7 @@ function getCookie(e) {
     if (typeof window.__appRealGetCookie === "function") {
         return window.__appRealGetCookie(e);
     }
-    ensureAppStorageLoaded().catch(function () {});
+    ensureAppStorageLoaded().catch(function () { });
     for (var t, o = e + "=", n = document.cookie.split(";"), d = 0; d < n.length; d++) {
         for (t = n[d]; " " == t.charAt(0);) t = t.substring(1);
         if (-1 != t.indexOf(o)) return decode(t.substring(o.length, t.length));
@@ -11013,9 +10973,9 @@ function getCookie(e) {
 async function fg(e) { if (typeof window.__appRealFg === "function") { return window.__appRealFg(e); } await ensureAppStageRtcLoaded(); if (typeof window.__appRealFg === "function") { return window.__appRealFg(e); } }
 async function fh(e) { if (typeof window.__appRealFh === "function") { return window.__appRealFh(e); } await ensureAppStageRtcLoaded(); if (typeof window.__appRealFh === "function") { return window.__appRealFh(e); } }
 async function fi(e) { if (typeof window.__appRealFi === "function") { return window.__appRealFi(e); } await ensureAppStageRtcLoaded(); if (typeof window.__appRealFi === "function") { return window.__appRealFi(e); } }
-function fk(e, t, o) { ensureAppStageRtcLoaded().then(function(){ if (typeof window.__appRealFk === "function") { window.__appRealFk(e, t, o); } }).catch(function(){}); }
-function fl(e) { ensureAppStageRtcLoaded().then(function(){ if (typeof window.__appRealFl === "function") { window.__appRealFl(e); } }).catch(function(){}); }
-function fs(e) { ensureAppStageRtcLoaded().then(function(){ if (typeof window.__appRealFs === "function") { window.__appRealFs(e); } }).catch(function(){}); }
+function fk(e, t, o) { ensureAppStageRtcLoaded().then(function () { if (typeof window.__appRealFk === "function") { window.__appRealFk(e, t, o); } }).catch(function () { }); }
+function fl(e) { ensureAppStageRtcLoaded().then(function () { if (typeof window.__appRealFl === "function") { window.__appRealFl(e); } }).catch(function () { }); }
+function fs(e) { ensureAppStageRtcLoaded().then(function () { if (typeof window.__appRealFs === "function") { window.__appRealFs(e); } }).catch(function () { }); }
 uf = {
     kw: "الكويت",
     et: "إثيوبيا",
@@ -11263,7 +11223,7 @@ function stors(stor) {
         if (stors !== window.__storsDeferredLoader) {
             stors(stor);
         }
-    }).catch(function () {});
+    }).catch(function () { });
 }
 window.__storsDeferredLoader = stors;
 
@@ -11515,7 +11475,7 @@ function ensureAppRuntimeLoaded() {
             return;
         }
         var script = document.createElement("script");
-        script.src = buildVersionedBundleSrc("/js/app-runtime.js", "20260429-background-resume-2h-1");
+        script.src = buildVersionedBundleSrc("/js/app-runtime.js", "20260428-mobile-resume-1");
         script.async = true;
         script.defer = true;
         script.setAttribute("data-app-runtime", "1");
@@ -11605,11 +11565,11 @@ function ensureAppPmUiLoaded() {
                 window.__appPmUiReady = true;
                 resolve(true);
             };
-        script.onerror = function () {
-            __appPmUiLoaderPromise = null;
-            appTrace("loader:pm-ui:error", script.src, "error");
-            reject(new Error("Failed to load PM UI bundle"));
-        };
+            script.onerror = function () {
+                __appPmUiLoaderPromise = null;
+                appTrace("loader:pm-ui:error", script.src, "error");
+                reject(new Error("Failed to load PM UI bundle"));
+            };
             document.head.appendChild(script);
         });
     });
@@ -11934,32 +11894,32 @@ function ensureAppMicProvidersLoaded() {
     }
     __appMicProvidersLoaderPromise = refreshMicProviderRuntimeSetting().then(function () {
         return new Promise(function (resolve, reject) {
-        var existing = document.querySelector('script[data-app-mic-providers="1"]');
-        if (existing) {
-            existing.addEventListener("load", function () {
+            var existing = document.querySelector('script[data-app-mic-providers="1"]');
+            if (existing) {
+                existing.addEventListener("load", function () {
+                    window.__appMicProvidersReady = true;
+                    resolve(true);
+                }, { once: true });
+                existing.addEventListener("error", function () {
+                    __appMicProvidersLoaderPromise = null;
+                    reject(new Error("Failed to load app mic providers"));
+                }, { once: true });
+                return;
+            }
+            var script = document.createElement("script");
+            script.src = buildVersionedBundleSrc("/js/app-mic-providers.js", "20260425-jitsi-no-livekit-3");
+            script.async = true;
+            script.defer = true;
+            script.setAttribute("data-app-mic-providers", "1");
+            script.onload = function () {
                 window.__appMicProvidersReady = true;
                 resolve(true);
-            }, { once: true });
-            existing.addEventListener("error", function () {
+            };
+            script.onerror = function () {
                 __appMicProvidersLoaderPromise = null;
                 reject(new Error("Failed to load app mic providers"));
-            }, { once: true });
-            return;
-        }
-        var script = document.createElement("script");
-        script.src = buildVersionedBundleSrc("/js/app-mic-providers.js", "20260425-jitsi-no-livekit-3");
-        script.async = true;
-        script.defer = true;
-        script.setAttribute("data-app-mic-providers", "1");
-        script.onload = function () {
-            window.__appMicProvidersReady = true;
-            resolve(true);
-        };
-        script.onerror = function () {
-            __appMicProvidersLoaderPromise = null;
-            reject(new Error("Failed to load app mic providers"));
-        };
-        document.head.appendChild(script);
+            };
+            document.head.appendChild(script);
         });
     });
     return __appMicProvidersLoaderPromise;
@@ -12024,21 +11984,21 @@ var __leaveRoomDeferredLoader = async function () {
 };
 leaveRoom = __leaveRoomDeferredLoader;
 
-ensureAppUsersLoaded().catch(function () {});
-ensureAppMessageRenderLoaded().catch(function () {});
-ensureAppMessageEventsLoaded().catch(function () {});
-ensureAppRoomsLoaded().catch(function () {});
-ensureAppRoomAdminLoaded().catch(function () {});
-ensureAppUiLoaded().catch(function () {});
-ensureAppPmUiLoaded().catch(function () {});
-ensureAppBootstrapLoaded().catch(function () {});
-ensureAppUploadLoaded().catch(function () {});
-ensureAppStorageLoaded().catch(function () {});
-ensureAppStageRtcLoaded().catch(function () {});
-ensureAppRuntimeLoaded().catch(function () {});
-ensureAppLayoutLoaded().catch(function () {});
-ensureAppSendWallLoaded().catch(function () {});
-ensureAppSendRoomLoaded().catch(function () {});
+ensureAppUsersLoaded().catch(function () { });
+ensureAppMessageRenderLoaded().catch(function () { });
+ensureAppMessageEventsLoaded().catch(function () { });
+ensureAppRoomsLoaded().catch(function () { });
+ensureAppRoomAdminLoaded().catch(function () { });
+ensureAppUiLoaded().catch(function () { });
+ensureAppPmUiLoaded().catch(function () { });
+ensureAppBootstrapLoaded().catch(function () { });
+ensureAppUploadLoaded().catch(function () { });
+ensureAppStorageLoaded().catch(function () { });
+ensureAppStageRtcLoaded().catch(function () { });
+ensureAppRuntimeLoaded().catch(function () { });
+ensureAppLayoutLoaded().catch(function () { });
+ensureAppSendWallLoaded().catch(function () { });
+ensureAppSendRoomLoaded().catch(function () { });
 
 
 // --- NEW CARROM OVERLAY INTEGRATION ---
@@ -12047,7 +12007,7 @@ window.openCarromModal = function () {
         alert("يجب تسجيل الدخول أولاً");
         return;
     }
-    
+
     var u = typeof getuser === "function" ? getuser(myid) : null;
     var qName = "";
     var qAvatar = "";
@@ -12061,32 +12021,32 @@ window.openCarromModal = function () {
         }
         qAvatar = encodeURIComponent(rawAvatar);
     }
-    
+
     var iframeSrc = "/carrom-game/carrom.html?t=" + Date.now() + "&name=" + qName + "&avatar=" + qAvatar;
 
     var overlay = $("#actualCarromProjectOverlay");
     if (!overlay.length) {
         // Create the overlay if it doesn't exist
-        var overlayHtml = 
+        var overlayHtml =
             '<div id="actualCarromProjectOverlay" style="position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.8); z-index:9999; display:flex; flex-direction:column;">' +
-                '<div style="background:#222; color:#fff; padding:10px; display:flex; justify-content:space-between; align-items:center;">' +
-                    '<span style="font-size:18px; font-weight:bold;">لعبة الكيرم</span>' +
-                    '<button type="button" class="btn btn-danger btn-sm" onclick="closeCarromModal()">إغلاق</button>' +
-                '</div>' +
-                '<div style="flex-grow:1; position:relative;">' +
-                    '<iframe id="actualCarromIframe" src="' + iframeSrc + '" style="width:100%; height:100%; border:none;" allowfullscreen></iframe>' +
-                '</div>' +
+            '<div style="background:#222; color:#fff; padding:10px; display:flex; justify-content:space-between; align-items:center;">' +
+            '<span style="font-size:18px; font-weight:bold;">لعبة الكيرم</span>' +
+            '<button type="button" class="btn btn-danger btn-sm" onclick="closeCarromModal()">إغلاق</button>' +
+            '</div>' +
+            '<div style="flex-grow:1; position:relative;">' +
+            '<iframe id="actualCarromIframe" src="' + iframeSrc + '" style="width:100%; height:100%; border:none;" allowfullscreen></iframe>' +
+            '</div>' +
             '</div>';
         overlay = $(overlayHtml).appendTo("body");
     } else {
         // If it already exists, update the src to pass new user details/refresh game
         $("#actualCarromIframe").attr("src", iframeSrc);
     }
-    
+
     // Close other modals
     $(".modal").removeClass("in").hide().attr("aria-hidden", "true");
     $(".modal-backdrop").remove();
-    
+
     overlay.show();
     $("body").addClass("carrom-overlay-open");
 };
