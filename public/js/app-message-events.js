@@ -340,15 +340,12 @@ function ondata(cmd, data) {
                 if (pendingReconnectRoomSync) {
                     pendingReconnectRoomSync = false;
                     var targetRoomId = normalizeRoomId(myroom);
-                    var targetRoom = targetRoomId ? getroom(targetRoomId) : null;
-                    if (targetRoomId && (!targetRoom || !targetRoom.needpass)) {
+                    if (targetRoomId) {
                         setTimeout(function () {
                             socket.emit("msg", {
-                                cmd: "rjoin",
+                                cmd: "room_resume",
                                 data: {
-                                id: targetRoomId,
-                                pwd: "",
-                                mr: targetRoomId
+                                    id: targetRoomId
                                 }
                             });
                         }, 150);

@@ -21290,6 +21290,42 @@ io.on("connection", function (socket) {
                 };
             };
         }
+        else if (data.cmd == "room_resume") {
+            if (typeof data.data != "object") {
+                return;
+            }
+            if (!UserInfo[socket.id]) {
+                return;
+            }
+            const requestedRoomId = String(data.data["id"] || "").trim();
+            const currentRoomId = String(UserInfo[socket.id].idroom || "").trim();
+            if (!currentRoomId || (requestedRoomId && requestedRoomId !== currentRoomId)) {
+                return;
+            }
+            const isroom = roomslists.findIndex((x) => x.id == currentRoomId);
+            if (isroom == -1 || roomslists[isroom].deleted == true) {
+                return;
+            }
+
+            socket.join(currentRoomId);
+            const onlineIndex = getOnlineIndexBySocketId(socket.id);
+            if (onlineIndex != -1) {
+                online[onlineIndex].roomid = currentRoomId;
+                setSocketPresenceMeta(socket, online[onlineIndex]);
+            }
+            try {
+                await setSocketUserSessionMeta(socket, UserInfo[socket.id]);
+            } catch (metaErr) { }
+
+            emitUserRoomUpdate(socket.id, currentRoomId);
+            queueRoomCountsBroadcast();
+            await emitRoomListenerCountToRoom(currentRoomId);
+            if (roomslists[isroom].broadcast) {
+                await emitRoomMicStateToSocket(socket, currentRoomId);
+            }
+            await syncCarromGameForRoom(currentRoomId);
+            socket.emit("msg", { cmd: "room_resume", data: { id: currentRoomId, ok: true } });
+        }
         else if (data.cmd == "rjoin") {
             if (typeof data.data != "object") {
                 return;
