@@ -1580,6 +1580,184 @@
 
                 <script src="/js/page-init.js?z9" type="text/javascript" defer data-cfasync="false"></script>
 
+<!-- Modern App Footer Override by AI -->
+<style>
+/* Bottom Navigation Bar (#d0) */
+#d0.bg {
+    display: flex !important;
+    justify-content: space-around !important;
+    align-items: center !important;
+    background-color: #ffffff !important;
+    box-shadow: 0 -1px 8px rgba(0,0,0,0.05) !important;
+    border: none !important;
+    padding: 2px 0px 0px 0px !important; /* Ultra slim padding */
+    height: auto !important;
+    border-radius: 12px 12px 0 0 !important;
+    margin-top: 0px !important; /* No margin */
+    overflow: visible !important;
+}
+
+/* Nav Icons/Labels Container */
+#d0 .label,
+#d0 .label.active,
+#d0 .label.hl,
+#d0 .ae.active,
+#d0 .ae {
+    background: transparent !important;
+    background-color: transparent !important;
+    border: none !important;
+    padding: 2px 0px !important; /* Slimmer padding */
+    margin: 0 !important;
+    flex: 1 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: center !important;
+    align-items: center !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    font-size: 0 !important; /* Hide ugly raw text */
+    position: relative !important;
+    text-shadow: none !important;
+}
+
+/* Fix missing icons that were inside text tags */
+#d0 .label text {
+    font-size: 0 !important;
+    display: inline !important;
+    color: transparent !important;
+}
+
+/* The icon itself */
+#d0 .label i.fa {
+    font-size: 18px !important; /* Ultra slim from 20px */
+    display: block !important;
+    margin: 0 auto !important;
+    color: #8e8e93 !important; /* Default gray */
+    transition: all 0.2s ease;
+    text-shadow: none !important;
+}
+
+/* The text label generated cleanly under the icon */
+#d0 .label::after {
+    content: attr(title) !important;
+    font-size: 9px !important; /* Ultra slim text */
+    display: block !important;
+    margin-top: 2px !important;
+    font-weight: 600 !important;
+    color: #8e8e93 !important; /* Default gray */
+    transition: all 0.2s ease;
+    letter-spacing: 0.1px !important;
+    font-family: inherit !important;
+}
+
+/* Active Tab State (Targeting .active class assigned by JS) */
+#d0 .label.active i.fa,
+#d0 .label[data-active-label]:not([data-active-label=""]) i.fa {
+    color: #007aff !important; /* iOS Blue */
+    transform: translateY(-1px) !important;
+}
+
+#d0 .label.active::after,
+#d0 .label[data-active-label]:not([data-active-label=""])::after {
+    color: #007aff !important;
+}
+
+/* Notification Badges */
+#d0 .minix.badge {
+    position: absolute !important;
+    top: 0px !important;
+    right: calc(50% - 15px) !important;
+    background-color: #ff3b30 !important; /* iOS Red */
+    color: white !important;
+    font-size: 9px !important;
+    font-weight: bold !important;
+    padding: 2px 4px !important;
+    border-radius: 10px !important;
+    border: 2px solid #ffffff !important;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.15) !important;
+    min-width: 14px;
+    text-align: center;
+    z-index: 5 !important;
+    line-height: 1 !important;
+}
+
+/* Hide empty badges */
+#d0 .minix.badge:empty, #d0 .minix.badge:contains('0') { display: none !important; }
+
+/* Text Input Area */
+textarea#tbox {
+    border-radius: 16px !important;
+    border: 1px solid #e5e5ea !important;
+    background-color: #f2f2f7 !important; 
+    color: #1c1c1e !important;
+    padding: 6px 10px !important;
+    height: 32px !important; /* Ultra slim height */
+    line-height: 20px !important;
+    box-shadow: none !important;
+    transition: all 0.2s ease;
+    resize: none !important;
+    font-size: 13px !important; /* Adjusted for smaller height */
+}
+
+textarea#tbox:focus {
+    background-color: #ffffff !important;
+    border-color: #007aff !important;
+}
+
+/* Send Button */
+#room-send-btn {
+    border-radius: 50% !important;
+    width: 32px !important;
+    height: 32px !important; /* Ultra slim send btn */
+    padding: 0 !important;
+    display: flex !important;
+    justify-content: center !important;
+    align-items: center !important;
+    background-color: #007aff !important;
+    border: none !important;
+    margin-right: 5px !important;
+    box-shadow: 0 2px 4px rgba(0,122,255,0.2) !important;
+}
+#room-send-btn i {
+    font-size: 14px !important;
+    margin-right: -1px !important;
+    color: #ffffff !important;
+}
+
+/* Icons next to input */
+.room-footer-tools i.fa.chroo {
+    color: #8e8e93 !important;
+    font-size: 20px !important; /* Shrunk from 24px */
+    margin: 0 6px !important;
+    transition: color 0.2s;
+}
+.room-footer-tools i.fa.chroo:hover {
+    color: #007aff !important;
+}
+
+/* Dark Mode Adjustments */
+body.dark #d0.bg {
+    background-color: #1c1c1e !important;
+    box-shadow: 0 -2px 10px rgba(0,0,0,0.5) !important;
+}
+body.dark #d0 .label::after,
+body.dark #d0 .label i.fa { color: #8e8e93 !important; }
+body.dark #d0 .label.active i.fa,
+body.dark #d0 .label.active::after,
+body.dark #d0 .label[data-active-label]:not([data-active-label=""]) i.fa,
+body.dark #d0 .label[data-active-label]:not([data-active-label=""])::after {
+    color: #0a84ff !important;
+}
+body.dark #d0 .minix.badge { border-color: #1c1c1e !important; }
+body.dark textarea#tbox {
+    background-color: #2c2c2e !important;
+    border-color: #3a3a3c !important;
+    color: #ffffff !important;
+}
+body.dark textarea#tbox:focus {
+    background-color: #1c1c1e !important;
+}
+</style>
 </head>
 
 
