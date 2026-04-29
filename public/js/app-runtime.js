@@ -8,9 +8,12 @@ var socketRecoverySignalTimer = 0;
 var socketHealthProbeTimer = 0;
 var socketHealthProbePending = false;
 var pageHiddenSince = 0;
+var pageHiddenSignalTimer = 0;
+var pageLifecycleLeaving = false;
 var SOCKET_HEALTH_PROBE_TIMEOUT_MS = 4000;
 var SOCKET_BACKGROUND_THRESHOLD_MS = 3000;
 var SOCKET_BACKGROUND_GRACE_MS = 3 * 60 * 60 * 1000;
+var SOCKET_HIDDEN_SIGNAL_DELAY_MS = 900;
 var SOCKET_RESUME_OVERLAY_GRACE_MS = 4500;
 var RESPONSIVE_VIEWPORT_FIXSIZE_DELAY_MS = 90;
 var RESPONSIVE_VIEWPORT_MIN_DELTA_PX = 24;
@@ -100,11 +103,21 @@ function notePageHidden() {
     try {
         sessionStorage.setItem("app:lastHiddenAt", String(pageHiddenSince));
     } catch (e) {}
-    try {
-        if (socket && socket.connected) {
-            socket.emit("__visibility", { state: "hidden", at: pageHiddenSince });
+    pageLifecycleLeaving = false;
+    if (pageHiddenSignalTimer) {
+        clearTimeout(pageHiddenSignalTimer);
+    }
+    pageHiddenSignalTimer = setTimeout(function () {
+        pageHiddenSignalTimer = 0;
+        if (pageLifecycleLeaving || document.visibilityState !== "hidden") {
+            return;
         }
-    } catch (e2) {}
+        try {
+            if (socket && socket.connected) {
+                socket.emit("__visibility", { state: "hidden", at: pageHiddenSince });
+            }
+        } catch (e2) {}
+    }, SOCKET_HIDDEN_SIGNAL_DELAY_MS);
 }
 function getRecentBackgroundDuration() {
     var startedAt = pageHiddenSince;
@@ -119,11 +132,16 @@ function getRecentBackgroundDuration() {
 }
 function clearPageHiddenMarker() {
     pageHiddenSince = 0;
+    if (pageHiddenSignalTimer) {
+        clearTimeout(pageHiddenSignalTimer);
+        pageHiddenSignalTimer = 0;
+    }
     try {
         sessionStorage.removeItem("app:lastHiddenAt");
     } catch (e) {}
 }
 function notePageVisible(reason, backgroundDuration) {
+    pageLifecycleLeaving = false;
     try {
         if (socket && socket.connected) {
             socket.emit("__visibility", { state: "visible", at: Date.now(), bg: Math.max(0, backgroundDuration || 0), reason: reason || "" });
@@ -131,6 +149,15 @@ function notePageVisible(reason, backgroundDuration) {
         }
     } catch (e) {}
     window.__suppressReconnectOverlayUntil = Date.now() + SOCKET_RESUME_OVERLAY_GRACE_MS;
+    clearPageHiddenMarker();
+}
+function notePageLeaving(reason) {
+    pageLifecycleLeaving = true;
+    try {
+        if (socket && socket.connected) {
+            socket.emit("__visibility", { state: "unloading", at: Date.now(), reason: reason || "" });
+        }
+    } catch (e) {}
     clearPageHiddenMarker();
 }
 function forceSocketRecoveryNow(reason) {
@@ -274,6 +301,14 @@ function bindSocketRecoverySignals() {
     });
     window.addEventListener("focus", function () {
         scheduleSocketRecoveryCheck("focus", 150);
+    });
+    window.addEventListener("pagehide", function (e) {
+        if (!e || !e.persisted) {
+            notePageLeaving("pagehide");
+        }
+    });
+    window.addEventListener("beforeunload", function () {
+        notePageLeaving("beforeunload");
     });
     document.addEventListener("visibilitychange", function () {
         if (document.visibilityState === "hidden") {

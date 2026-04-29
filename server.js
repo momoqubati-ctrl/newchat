@@ -6155,6 +6155,15 @@ function markSocketVisibility(socket, payload) {
         socket.data = {};
     }
     const state = String(payload && payload.state || "").trim().toLowerCase();
+    if (state === "unloading" || state === "pagehide" || state === "beforeunload") {
+        socket.data.pageLifecycleExit = {
+            at: Date.now(),
+            reason: String(payload && payload.reason || state || "").slice(0, 80)
+        };
+        delete socket.data.mobileBackground;
+        cancelMobileBackgroundDisconnect(socket.id);
+        return;
+    }
     if (state === "hidden") {
         socket.data.mobileBackground = {
             hiddenAt: Date.now()
@@ -6163,6 +6172,7 @@ function markSocketVisibility(socket, payload) {
     }
     if (state === "visible") {
         delete socket.data.mobileBackground;
+        delete socket.data.pageLifecycleExit;
         cancelMobileBackgroundDisconnect(socket.id);
     }
 }
@@ -6173,6 +6183,9 @@ function scheduleMobileBackgroundDisconnect(socket, reason) {
     }
     const safeId = String(socket.id);
     const userData = UserInfo[safeId];
+    if (socket.data && socket.data.pageLifecycleExit) {
+        return false;
+    }
     const hiddenAt = socket.data && socket.data.mobileBackground ? parseInt(socket.data.mobileBackground.hiddenAt, 10) || 0 : 0;
     if (!userData || !hiddenAt || (Date.now() - hiddenAt) > MOBILE_BACKGROUND_DISCONNECT_GRACE_MS) {
         return false;
