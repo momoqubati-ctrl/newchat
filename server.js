@@ -17,8 +17,8 @@ const options = {
 };
 const http = require("http").createServer(app);
 const io = require("socket.io")(http, {
-    transports: ["websocket"],
-    allowUpgrades: false,
+    transports: ["websocket", "polling"],
+    allowUpgrades: true,
     pingInterval: 25000,
     pingTimeout: 30000,
     maxHttpBufferSize: 1e6
@@ -51,8 +51,8 @@ const GetBars = require("./router/bars_list");
 const GetIntroMsg = require("./router/intromsg_list");
 const GetStats = require("./router/state_list");
 const GetStorie = require("./router/storie_list");
-const GetStorieView=require("./router/storie_view");
-const GetTop10wall= require("./router/top10wall");
+const GetStorieView = require("./router/storie_view");
+const GetTop10wall = require("./router/top10wall");
 const CoinLedgerRepoClass = require("./router/coin_ledger_list");
 const GiftNotificationsRepoClass = require("./router/gift_notifications_list");
 const InternalMailRepoClass = require("./router/internal_mail_list");
@@ -405,7 +405,7 @@ var isrc = true;
 var isrcs = false;
 var room1 = null;
 var room2 = null;
-const MOBILE_BACKGROUND_DISCONNECT_GRACE_MS = Math.max(30000, parseInt(process.env.MOBILE_BACKGROUND_DISCONNECT_GRACE_MS || "240000", 10) || 240000);
+const MOBILE_BACKGROUND_DISCONNECT_GRACE_MS = Math.max(30000, parseInt(process.env.MOBILE_BACKGROUND_DISCONNECT_GRACE_MS || "10800000", 10) || 10800000);
 const MobileBackgroundDisconnectTimers = new Map();
 const OWNER_RUNTIME_SHARED_ID = "global";
 const OWNER_RUNTIME_SYNC_INTERVAL_MS = 2000;
@@ -622,7 +622,7 @@ function startBotTalkLoop(messageText, intervalMs) {
             }, initialDelay);
             BotTalkLoopState.timers.set(String(botRow.id), handles);
         });
-    }).catch(() => {});
+    }).catch(() => { });
 }
 
 function stripWallLinkFromText(rawMsg, link) {
@@ -765,7 +765,7 @@ async function disconnectClusterSocket(socketId, closeTransport) {
         if (sock && typeof sock.disconnect === "function") {
             try {
                 await sock.disconnect(closeTransport !== false);
-            } catch (error) {}
+            } catch (error) { }
         }
     }));
     return true;
@@ -785,7 +785,7 @@ function forceRefreshClusterSocketSession(socketId) {
     }
     emitDirectMsg(safeId, "ev", buildSessionReplacedClientScript());
     setTimeout(function () {
-        disconnectClusterSocket(safeId, true).catch(() => {});
+        disconnectClusterSocket(safeId, true).catch(() => { });
     }, 180);
 }
 
@@ -802,7 +802,7 @@ async function forceClusterSocketLeaveRoom(socketId, roomId) {
         if (sock && typeof sock.leave === "function") {
             try {
                 await sock.leave(safeRoomId);
-            } catch (error) {}
+            } catch (error) { }
         }
     }));
     return true;
@@ -856,7 +856,7 @@ async function cacheRecentChatMessage(scope, targetId, payload) {
 }
 
 function queueRecentChatMessageCache(scope, targetId, payload) {
-    cacheRecentChatMessage(scope, targetId, payload).catch(() => {});
+    cacheRecentChatMessage(scope, targetId, payload).catch(() => { });
 }
 
 function getLikeStateCount(likesPayload, stateValue) {
@@ -870,7 +870,7 @@ function getLikeStateCount(likesPayload, stateValue) {
             if (Array.isArray(parsed)) {
                 list = parsed;
             }
-        } catch (e) {}
+        } catch (e) { }
     }
     if (!list.length) {
         return 0;
@@ -967,7 +967,7 @@ function normalizeWallLikesList(likesPayload) {
             if (Array.isArray(parsed)) {
                 list = parsed;
             }
-        } catch (e) {}
+        } catch (e) { }
     }
     return list.map(normalizeWallLikeRow);
 }
@@ -1147,7 +1147,7 @@ function maybeApplyAutoPromotion(socketId) {
         rank: targetPower,
         power: targetPower,
         auto_power: targetPower
-    }).catch(() => {});
+    }).catch(() => { });
     UsersRepo.updateAutoPower({
         uid: user.uid,
         power: targetPower,
@@ -1201,7 +1201,7 @@ function awardUserEvaluation(socketId, actionKey, amount, options) {
     online[index].evaluation += delta;
     user.evaluation += delta;
     broadcastUserUpdateAllMembers(online[index]);
-    patchDistributedUserSessionMeta(socketId, { evaluation: user.evaluation }).catch(() => {});
+    patchDistributedUserSessionMeta(socketId, { evaluation: user.evaluation }).catch(() => { });
     if (user.evaluation == 200) {
         emitNewLevelBySocketId(socketId);
     } else if (user.evaluation == 350) {
@@ -1560,7 +1560,7 @@ async function publishCompetitionHint(gameKey) {
                 key: safeKey,
                 hint: next
             });
-        } catch (error) {}
+        } catch (error) { }
     }
     return next;
 }
@@ -1603,7 +1603,7 @@ async function saveBrbGame(game) {
         return false;
     }
     BrbGames[game.key] = game;
-    publishCompetitionHint(game.key).catch(() => {});
+    publishCompetitionHint(game.key).catch(() => { });
     if (!SharedStateRedisClient) {
         return false;
     }
@@ -1616,7 +1616,7 @@ async function deleteBrbGame(gameKey) {
         return false;
     }
     delete BrbGames[safeKey];
-    publishCompetitionHint(safeKey).catch(() => {});
+    publishCompetitionHint(safeKey).catch(() => { });
     if (!SharedStateRedisClient) {
         return false;
     }
@@ -1873,7 +1873,7 @@ async function saveCapitalsGame(game) {
         return false;
     }
     CapitalsGames[game.key] = game;
-    publishCompetitionHint(game.key).catch(() => {});
+    publishCompetitionHint(game.key).catch(() => { });
     if (!SharedStateRedisClient) {
         return false;
     }
@@ -1886,7 +1886,7 @@ async function deleteCapitalsGame(gameKey) {
         return false;
     }
     delete CapitalsGames[safeKey];
-    publishCompetitionHint(safeKey).catch(() => {});
+    publishCompetitionHint(safeKey).catch(() => { });
     if (!SharedStateRedisClient) {
         return false;
     }
@@ -2184,7 +2184,7 @@ async function saveOddNumberGame(game) {
         return false;
     }
     OddNumberGames[game.key] = game;
-    publishCompetitionHint(game.key).catch(() => {});
+    publishCompetitionHint(game.key).catch(() => { });
     if (!SharedStateRedisClient) {
         return false;
     }
@@ -2197,7 +2197,7 @@ async function deleteOddNumberGame(gameKey) {
         return false;
     }
     delete OddNumberGames[safeKey];
-    publishCompetitionHint(safeKey).catch(() => {});
+    publishCompetitionHint(safeKey).catch(() => { });
     if (!SharedStateRedisClient) {
         return false;
     }
@@ -2348,14 +2348,14 @@ function createCarromInitialPieces() {
     const stepX = 31;
     const stepY = 27;
     const rows = [
-        { y: -2 * stepY, cells: [ { x: -stepX, kind: "dark" }, { x: 0, kind: "light" }, { x: stepX, kind: "dark" } ] },
-        { y: -stepY, cells: [ { x: -1.5 * stepX, kind: "light" }, { x: -0.5 * stepX, kind: "dark" }, { x: 0.5 * stepX, kind: "light" }, { x: 1.5 * stepX, kind: "light" } ] },
-        { y: 0, cells: [ { x: -2 * stepX, kind: "dark" }, { x: -stepX, kind: "light" }, { x: 0, kind: "queen" }, { x: stepX, kind: "dark" }, { x: 2 * stepX, kind: "dark" } ] },
-        { y: stepY, cells: [ { x: -1.5 * stepX, kind: "light" }, { x: -0.5 * stepX, kind: "dark" }, { x: 0.5 * stepX, kind: "light" }, { x: 1.5 * stepX, kind: "light" } ] },
-        { y: 2 * stepY, cells: [ { x: -stepX, kind: "dark" }, { x: 0, kind: "light" }, { x: stepX, kind: "dark" } ] }
+        { y: -2 * stepY, cells: [{ x: -stepX, kind: "dark" }, { x: 0, kind: "light" }, { x: stepX, kind: "dark" }] },
+        { y: -stepY, cells: [{ x: -1.5 * stepX, kind: "light" }, { x: -0.5 * stepX, kind: "dark" }, { x: 0.5 * stepX, kind: "light" }, { x: 1.5 * stepX, kind: "light" }] },
+        { y: 0, cells: [{ x: -2 * stepX, kind: "dark" }, { x: -stepX, kind: "light" }, { x: 0, kind: "queen" }, { x: stepX, kind: "dark" }, { x: 2 * stepX, kind: "dark" }] },
+        { y: stepY, cells: [{ x: -1.5 * stepX, kind: "light" }, { x: -0.5 * stepX, kind: "dark" }, { x: 0.5 * stepX, kind: "light" }, { x: 1.5 * stepX, kind: "light" }] },
+        { y: 2 * stepY, cells: [{ x: -stepX, kind: "dark" }, { x: 0, kind: "light" }, { x: stepX, kind: "dark" }] }
     ];
-    rows.forEach(function(row) {
-        row.cells.forEach(function(cell) {
+    rows.forEach(function (row) {
+        row.cells.forEach(function (cell) {
             var kind = cell.kind;
             var id;
             if (kind === "queen") {
@@ -2454,7 +2454,7 @@ function scheduleCarromAutoReset(roomId, finishedAt) {
             await saveCarromGame(game);
             emitCarromNotice(safeRoomId, "الفائز: " + winnerName + " - تم تصفير الجولة.");
             await emitCarromState(game);
-        }).catch(() => {});
+        }).catch(() => { });
     }, CARROM_AUTO_RESET_DELAY_MS);
     CarromAutoResetTimers.set(safeRoomId, timer);
 }
@@ -2490,7 +2490,7 @@ async function acquireCarromRoomLock(roomId) {
                         shared: true
                     };
                 }
-            } catch (error) {}
+            } catch (error) { }
         } else {
             const current = LocalCarromRoomLocks.get(safeRoomId);
             if (!current || current.expiresAt <= Date.now()) {
@@ -2522,7 +2522,7 @@ async function releaseCarromRoomLock(lockHandle) {
                 await SharedStateRedisClient.del(key);
                 return true;
             }
-        } catch (error) {}
+        } catch (error) { }
         return false;
     }
     const currentLocal = LocalCarromRoomLocks.get(lockHandle.roomId);
@@ -2538,7 +2538,7 @@ async function withCarromRoomLock(roomId, handler) {
     try {
         return await handler();
     } finally {
-        await releaseCarromRoomLock(lockHandle).catch(() => {});
+        await releaseCarromRoomLock(lockHandle).catch(() => { });
     }
 }
 
@@ -2665,7 +2665,7 @@ async function getCarromSpectatorsCount(game) {
                 return count + 1;
             }, 0);
         }
-    } catch (error) {}
+    } catch (error) { }
     if (!roomCount) {
         const roomMembers = io.sockets.adapter.rooms.get(game.roomId);
         roomCount = roomMembers ? roomMembers.size : 0;
@@ -2707,7 +2707,7 @@ async function isActiveChatUsernameTakenGlobal(username, excludeSocketId) {
                 }
             }
         }
-    } catch (error) {}
+    } catch (error) { }
     if (UserInfo && typeof UserInfo === "object") {
         const socketIds = Object.keys(UserInfo);
         for (let i = 0; i < socketIds.length; i += 1) {
@@ -3035,7 +3035,7 @@ async function removeUserFromCarromGames(userId, roomId) {
                 await saveCarromGame(game);
                 await emitCarromState(game);
             }
-        }).catch(() => {});
+        }).catch(() => { });
     }
 }
 
@@ -3242,7 +3242,7 @@ function simulateCarromShot(game, seat, shotData, playerTopic) {
     if (qIn && !game.queenPocketed) {
         if (nq > 0 && !strikerPocketed) { game.queenPocketed = true; game.queenCoveredBy = seat; }
         else {
-            game.pieces.push({ id: "queen", kind: "queen", x: CARROM_BOARD_SIZE/2, y: CARROM_BOARD_SIZE/2, r: 15, alive: true });
+            game.pieces.push({ id: "queen", kind: "queen", x: CARROM_BOARD_SIZE / 2, y: CARROM_BOARD_SIZE / 2, r: 15, alive: true });
             const idx = pocketed.indexOf("queen"); if (idx !== -1) pocketed.splice(idx, 1);
         }
     } else if (game.queenPocketed && game.queenCoveredBy === null && nq > 0 && !strikerPocketed) {
@@ -3531,7 +3531,7 @@ async function initSharedStateRedis() {
         client.on("error", (err) => console.log("[STATE-REDIS]", err && err.message ? err.message : err));
         await client.connect();
         SharedStateRedisClient = client;
-        await sharedStateDel("pinned_presence", VIRTUAL_PRESENCE_SHARED_ID).catch(() => {});
+        await sharedStateDel("pinned_presence", VIRTUAL_PRESENCE_SHARED_ID).catch(() => { });
         console.log("[STATE-REDIS] Shared state enabled:", REDIS_URL);
     } catch (err) {
         console.log("[STATE-REDIS] Init failed:", err && err.message ? err.message : err);
@@ -3553,7 +3553,7 @@ if (io && typeof io.on === "function") {
         clearInternalSiteCaches();
     });
     io.on("internal_cache_warmup", function () {
-        warmInternalSiteCaches().catch(() => {});
+        warmInternalSiteCaches().catch(() => { });
     });
     io.on("competition_hint_sync", function (payload) {
         if (!payload || !payload.key) {
@@ -3601,13 +3601,13 @@ if (io && typeof io.on === "function") {
 
 if (SHARED_STATE_ENABLED) {
     const ownerRuntimeSyncTimer = setInterval(function () {
-        syncOwnerRuntimeStateFromShared().catch(() => {});
+        syncOwnerRuntimeStateFromShared().catch(() => { });
     }, OWNER_RUNTIME_SYNC_INTERVAL_MS);
     if (ownerRuntimeSyncTimer && typeof ownerRuntimeSyncTimer.unref === "function") {
         ownerRuntimeSyncTimer.unref();
     }
     const siteRuntimeSyncTimer = setInterval(function () {
-        syncSiteRuntimeStateFromShared().catch(() => {});
+        syncSiteRuntimeStateFromShared().catch(() => { });
     }, SITE_RUNTIME_SYNC_INTERVAL_MS);
     if (siteRuntimeSyncTimer && typeof siteRuntimeSyncTimer.unref === "function") {
         siteRuntimeSyncTimer.unref();
@@ -3755,7 +3755,7 @@ async function getDistributedPresenceBootsMap() {
                 out[safeBootId] = aliveTs;
             });
             if (staleIds.length && typeof SharedStateRedisClient.hDel === "function") {
-                SharedStateRedisClient.hDel(getDistributedPresenceBootsRedisKey(), staleIds.filter(Boolean)).catch(() => {});
+                SharedStateRedisClient.hDel(getDistributedPresenceBootsRedisKey(), staleIds.filter(Boolean)).catch(() => { });
             }
             return out;
         }
@@ -3779,7 +3779,7 @@ async function getDistributedPresenceBootsMap() {
         out[safeBootId] = aliveTs;
     });
     if (changed) {
-        sharedStateSet("presence_live_boots", DISTRIBUTED_PRESENCE_SHARED_ID, out).catch(() => {});
+        sharedStateSet("presence_live_boots", DISTRIBUTED_PRESENCE_SHARED_ID, out).catch(() => { });
     }
     return out;
 }
@@ -3836,7 +3836,7 @@ async function getDistributedPresenceRowsMap() {
                 let parsed = null;
                 try {
                     parsed = JSON.parse(rawMap[id]);
-                } catch (error) {}
+                } catch (error) { }
                 const rowBootId = String(parsed && parsed._boot_id || "").trim();
                 if (rowBootId && !activeBoots[rowBootId]) {
                     staleIds.push(String(id || "").trim());
@@ -3850,7 +3850,7 @@ async function getDistributedPresenceRowsMap() {
                 out[String(normalized.id)] = normalized;
             });
             if (staleIds.length && typeof SharedStateRedisClient.hDel === "function") {
-                SharedStateRedisClient.hDel(getDistributedPresenceRowsRedisKey(), staleIds.filter(Boolean)).catch(() => {});
+                SharedStateRedisClient.hDel(getDistributedPresenceRowsRedisKey(), staleIds.filter(Boolean)).catch(() => { });
             }
             return out;
         }
@@ -3874,7 +3874,7 @@ async function getDistributedPresenceRowsMap() {
         out[String(normalized.id)] = normalized;
     });
     if (changed) {
-        sharedStateSet("presence_live_rows", DISTRIBUTED_PRESENCE_SHARED_ID, out).catch(() => {});
+        sharedStateSet("presence_live_rows", DISTRIBUTED_PRESENCE_SHARED_ID, out).catch(() => { });
     }
     return out;
 }
@@ -4207,7 +4207,7 @@ async function publishOwnerRuntimeState(patch) {
     if (io && typeof io.serverSideEmit === "function") {
         try {
             io.serverSideEmit("owner_runtime_sync", next);
-        } catch (error) {}
+        } catch (error) { }
     }
     return next;
 }
@@ -4471,7 +4471,7 @@ function queueStageListenerBootstrap(socket, roomId, delayMs) {
             }
             io.to(roomId).emit("broadcasting", { cmd: "rjoin", user: socket.id, roomid: roomId, rebroadcast: true });
             await emitRoomMicStateToSocket(socket, roomId);
-        } catch (error) {}
+        } catch (error) { }
     }, waitMs);
 }
 
@@ -4498,7 +4498,7 @@ async function clearUserMicSlots(roomId, userId) {
     if (changed) {
         try {
             await persistRoomMicState(roomId);
-        } catch (error) {}
+        } catch (error) { }
     }
     return changed;
 }
@@ -4567,7 +4567,7 @@ async function cleanupStaleRoomMicSlots(roomId) {
     if (changed) {
         try {
             await persistRoomMicState(roomId);
-        } catch (error) {}
+        } catch (error) { }
     }
     return changed;
 }
@@ -4617,7 +4617,7 @@ async function applyRoomMicLocks(roomId, inputLocks) {
     PeerRoomLocks[roomId] = lockedSlots;
     try {
         await persistRoomMicState(roomId);
-    } catch (error) {}
+    } catch (error) { }
     return removedUsers;
 }
 
@@ -4666,7 +4666,7 @@ async function getUserActiveStageVoiceSession(userId) {
         }
         try {
             await syncRoomMicState(roomId);
-        } catch (error) {}
+        } catch (error) { }
         const slotId = findUserActiveMicSlotInRoom(roomId, safeUserId);
         if (slotId) {
             return {
@@ -5236,7 +5236,7 @@ const search = async function (query, nb, options) {
                         return mapped;
                     }
                 }
-            } catch (error) {}
+            } catch (error) { }
         }
         var url = "https://www.youtube.com/results?search_query=" + encodeURIComponent(requestQuery);
         if (preferArabicDiscovery) {
@@ -5403,11 +5403,11 @@ async function resolveTikTokVideoMeta(url) {
                 merged.isShortLink = false;
                 return merged;
             }
-        } catch (readErr) {}
+        } catch (readErr) { }
         if (resolved) {
             return resolved;
         }
-    } catch (error) {}
+    } catch (error) { }
     return initial;
 }
 
@@ -5646,7 +5646,7 @@ function pruneMapByExpiry(cacheMap, isExpired) {
                 cacheMap.delete(key);
                 removed += 1;
             }
-        } catch (error) {}
+        } catch (error) { }
     });
     return removed;
 }
@@ -5683,7 +5683,7 @@ async function publishInternalCachePurge(meta) {
     if (io && typeof io.serverSideEmit === "function") {
         try {
             io.serverSideEmit("internal_cache_purge", payload);
-        } catch (error) {}
+        } catch (error) { }
     }
     return payload;
 }
@@ -5819,7 +5819,7 @@ async function publishInternalCacheWarmup(meta) {
     if (io && typeof io.serverSideEmit === "function") {
         try {
             io.serverSideEmit("internal_cache_warmup", payload);
-        } catch (error) {}
+        } catch (error) { }
     }
     return result;
 }
@@ -5851,7 +5851,7 @@ function scheduleAutoCacheMaintenance() {
         trackEventLoopBlockScope("auto_cache:warmup", {
             trigger: "startup"
         }, function () {
-            return warmInternalSiteCaches().catch(() => {});
+            return warmInternalSiteCaches().catch(() => { });
         });
     }, warmupDelay);
     if (startupWarmupTimer && typeof startupWarmupTimer.unref === "function") {
@@ -5861,7 +5861,7 @@ function scheduleAutoCacheMaintenance() {
         trackEventLoopBlockScope("auto_cache:warmup", {
             trigger: "interval"
         }, function () {
-            return warmInternalSiteCaches().catch(() => {});
+            return warmInternalSiteCaches().catch(() => { });
         });
     }, AUTO_CACHE_WARMUP_INTERVAL_MS + Math.floor(Math.random() * (AUTO_CACHE_TIMER_JITTER_MS + 1)));
     if (warmupTimer && typeof warmupTimer.unref === "function") {
@@ -5884,7 +5884,7 @@ async function publishSiteRuntimeState(nextState) {
     if (io && typeof io.serverSideEmit === "function") {
         try {
             io.serverSideEmit("site_runtime_sync", applied);
-        } catch (error) {}
+        } catch (error) { }
     }
     return applied;
 }
@@ -6112,14 +6112,14 @@ function removeOnlineEntryImmediately(socketId) {
     const idx = online.findIndex((x) => String(x && x.id || "") === safeId);
     if (idx === -1) {
         delete UserInfo[safeId];
-        deleteDistributedPinnedPresence(safeId).catch(() => {});
-        clearSocketUserSessionMeta(safeId).catch(() => {});
+        deleteDistributedPinnedPresence(safeId).catch(() => { });
+        clearSocketUserSessionMeta(safeId).catch(() => { });
         return false;
     }
     const existing = online[idx];
     tracePresence("removeOnlineEntryImmediately", existing, { socketId: safeId });
-    deleteDistributedPinnedPresence(safeId).catch(() => {});
-    clearSocketUserSessionMeta(safeId).catch(() => {});
+    deleteDistributedPinnedPresence(safeId).catch(() => { });
+    clearSocketUserSessionMeta(safeId).catch(() => { });
     io.emit("msg", { cmd: "u-", data: safeId });
     if (existing && existing.roomid != null) {
         emitUserRoomUpdate(safeId, null);
@@ -6189,7 +6189,7 @@ function scheduleMobileBackgroundDisconnect(socket, reason) {
         tracePresence("mobile-background:grace:expire", UserInfo[safeId], { socketId: safeId });
         clearSocketTransientState(safeId);
         removeUserFromCarromGames(safeId, UserInfo[safeId] && UserInfo[safeId].idroom ? UserInfo[safeId].idroom : "");
-        clearSocketUserSessionMeta(safeId).catch(() => {});
+        clearSocketUserSessionMeta(safeId).catch(() => { });
         UserDisconnect({ id: safeId, state: 1 });
     }, MOBILE_BACKGROUND_DISCONNECT_GRACE_MS);
     MobileBackgroundDisconnectTimers.set(safeId, { timer, startedAt: Date.now() });
@@ -6439,11 +6439,11 @@ function setSocketPresenceMeta(socket, userRow) {
     const meta = buildPresenceMetaFromUserRow(userRow);
     if (!meta) {
         delete socket.data.presenceMeta;
-        deleteDistributedPresenceRow(socket.id || (userRow && userRow.id)).catch(() => {});
+        deleteDistributedPresenceRow(socket.id || (userRow && userRow.id)).catch(() => { });
         return;
     }
     socket.data.presenceMeta = meta;
-    upsertDistributedPresenceRow(meta).catch(() => {});
+    upsertDistributedPresenceRow(meta).catch(() => { });
 }
 
 async function setSocketUserSessionMeta(socket, userRow) {
@@ -6463,7 +6463,7 @@ async function setSocketUserSessionMeta(socket, userRow) {
     const presenceMeta = buildPresenceMetaFromUserRow(userRow);
     if (presenceMeta) {
         socket.data.presenceMeta = presenceMeta;
-        await upsertDistributedPresenceRow(presenceMeta).catch(() => {});
+        await upsertDistributedPresenceRow(presenceMeta).catch(() => { });
     }
 }
 
@@ -6472,7 +6472,7 @@ async function clearSocketUserSessionMeta(socketId) {
     if (!safeId) {
         return;
     }
-    await deleteDistributedPresenceRow(safeId).catch(() => {});
+    await deleteDistributedPresenceRow(safeId).catch(() => { });
     await sharedStateDel("user_session", safeId);
 }
 
@@ -6492,7 +6492,7 @@ async function getActiveSocketUserSessionMeta(socketId) {
                 return Object.assign({}, sock.data.userSessionMeta);
             }
         }
-    } catch (error) {}
+    } catch (error) { }
     return null;
 }
 
@@ -6533,7 +6533,7 @@ async function patchDistributedUserSessionMeta(socketId, patch) {
         meta_ts: Date.now()
     });
     await sharedStateSet("user_session", safeId, next);
-    await patchDistributedPresenceMeta(safeId, patch).catch(() => {});
+    await patchDistributedPresenceMeta(safeId, patch).catch(() => { });
     return next;
 }
 
@@ -6777,11 +6777,11 @@ function syncOnlineUserVerification(targetSocketId, isVerified, loginGValue) {
     if (hasLoginG) {
         verificationPatch.loginG = !!loginGValue;
     }
-    patchDistributedUserSessionMeta(safeId, verificationPatch).catch(() => {});
-    patchDistributedPresenceMeta(safeId, verificationPatch).catch(() => {});
+    patchDistributedUserSessionMeta(safeId, verificationPatch).catch(() => { });
+    patchDistributedPresenceMeta(safeId, verificationPatch).catch(() => { });
     const targetSocket = io && io.sockets && io.sockets.sockets ? io.sockets.sockets.get(safeId) : null;
     if (targetSocket && (UserInfo[safeId] || onlineIndex !== -1)) {
-        setSocketUserSessionMeta(targetSocket, UserInfo[safeId] || online[onlineIndex]).catch(() => {});
+        setSocketUserSessionMeta(targetSocket, UserInfo[safeId] || online[onlineIndex]).catch(() => { });
     }
 }
 
@@ -7125,7 +7125,7 @@ async function refreshLocalDistributedPresenceRows() {
     if (!SharedStateRedisClient) {
         return false;
     }
-    await touchDistributedPresenceBoot().catch(() => {});
+    await touchDistributedPresenceBoot().catch(() => { });
     const localIds = Object.keys(UserInfo || {});
     if (!localIds.length) {
         return true;
@@ -7133,10 +7133,10 @@ async function refreshLocalDistributedPresenceRows() {
     await Promise.allSettled(localIds.map(async function (socketId) {
         const row = getSocketUserSnapshot(socketId);
         if (!row || row.offline === true || row.islogin === "بوت") {
-            await deleteDistributedPresenceRow(socketId).catch(() => {});
+            await deleteDistributedPresenceRow(socketId).catch(() => { });
             return;
         }
-        await upsertDistributedPresenceRow(row).catch(() => {});
+        await upsertDistributedPresenceRow(row).catch(() => { });
     }));
     return true;
 }
@@ -7148,11 +7148,11 @@ async function cleanupLocalDistributedPresenceOnShutdown() {
     }
     DistributedPresenceShutdownCleanupStarted = true;
     try {
-        await deleteDistributedPresenceBoot().catch(() => {});
+        await deleteDistributedPresenceBoot().catch(() => { });
         const localIds = Object.keys(UserInfo || {});
         if (localIds.length) {
             await Promise.allSettled(localIds.map(function (socketId) {
-                return deleteDistributedPresenceRow(socketId).catch(() => {});
+                return deleteDistributedPresenceRow(socketId).catch(() => { });
             }));
         }
         return true;
@@ -7162,9 +7162,9 @@ async function cleanupLocalDistributedPresenceOnShutdown() {
 }
 
 if (SHARED_STATE_ENABLED && DISTRIBUTED_PRESENCE_HEARTBEAT_MS > 0) {
-    touchDistributedPresenceBoot().catch(() => {});
+    touchDistributedPresenceBoot().catch(() => { });
     const distributedPresenceHeartbeatTimer = setInterval(function () {
-        refreshLocalDistributedPresenceRows().catch(() => {});
+        refreshLocalDistributedPresenceRows().catch(() => { });
     }, DISTRIBUTED_PRESENCE_HEARTBEAT_MS);
     if (distributedPresenceHeartbeatTimer && typeof distributedPresenceHeartbeatTimer.unref === "function") {
         distributedPresenceHeartbeatTimer.unref();
@@ -7173,7 +7173,7 @@ if (SHARED_STATE_ENABLED && DISTRIBUTED_PRESENCE_HEARTBEAT_MS > 0) {
 
 ["SIGINT", "SIGTERM", "beforeExit"].forEach(function (eventName) {
     process.on(eventName, function () {
-        cleanupLocalDistributedPresenceOnShutdown().catch(() => {});
+        cleanupLocalDistributedPresenceOnShutdown().catch(() => { });
     });
 });
 
@@ -7188,10 +7188,10 @@ function emitUserRoomUpdate(userId, roomId) {
     if (UserInfo[userId]) {
         UserInfo[userId].idroom = roomId;
         UserInfo[userId].roomid = roomId;
-        sharedStateSet("user_session", userId, buildUserSessionMeta(UserInfo[userId])).catch(() => {});
+        sharedStateSet("user_session", userId, buildUserSessionMeta(UserInfo[userId])).catch(() => { });
         patchDistributedPresenceMeta(userId, {
             roomid: roomId == null || roomId === "" ? null : String(roomId)
-        }).catch(() => {});
+        }).catch(() => { });
     }
     markPresenceDirty();
 }
@@ -7628,21 +7628,23 @@ function savestor(data) {
     ////console.log("data.msg");
     if (data) {
 
-        StorieRep.create({ sid: data.lid,photo: data.pic,name: data.topic,link: " ",lastup: "",item:  
-        JSON.stringify([{ 
-            itid: data.id,
-            type: data.type,
-            length: 3,
-            src:data.msg,
-            preview: ' ',
-            link: "",
-            linkText: false,
-            time:  timestamp(),
-            seen: false
-         }]) ,
-           
-        seen: false,currentp: timestamp()});
- 
+        StorieRep.create({
+            sid: data.lid, photo: data.pic, name: data.topic, link: " ", lastup: "", item:
+                JSON.stringify([{
+                    itid: data.id,
+                    type: data.type,
+                    length: 3,
+                    src: data.msg,
+                    preview: ' ',
+                    link: "",
+                    linkText: false,
+                    time: timestamp(),
+                    seen: false
+                }]),
+
+            seen: false, currentp: timestamp()
+        });
+
 
 
     }
@@ -7725,22 +7727,22 @@ app.post("/picroom", function (req, res) {
 });
 
 app.post("/pic", function (req, res) {
-    
+
     islink = "/pic";
     try {
         upload(req, res, function (err) {
             if (err) {
                 res.sendStatus(401);
             } else {
-    
+
                 if (typeof req != 'object') {
                     return;
                 };
-    
+
                 if (typeof req.file != 'object') {
                     return;
                 };
-    
+
                 if (typeof req.file.filename != 'string') {
                     return;
                 };
@@ -7759,7 +7761,7 @@ app.post("/pic", function (req, res) {
                         await resizeWriteImageSafe(image, 100, 100, "uploads/pic/" + req.file["filename"] + ".jpg");
                     }
                 })();
-    
+
                 if (req.file["filename"].includes('.jpg') ||
                     req.file["filename"].includes('.jpeg') ||
                     req.file["filename"].includes('.gif') ||
@@ -7778,7 +7780,7 @@ app.post("/pic", function (req, res) {
     } catch (error) {
         console.log(error);
     }
-   
+
 });
 
 app.post("/bot-pic", function (req, res) {
@@ -7830,15 +7832,15 @@ app.post("/pic2", function (req, res) {
             if (err) {
                 res.sendStatus(401);
             } else {
-    
+
                 if (typeof req != 'object') {
                     return;
                 };
-    
+
                 if (typeof req.file != 'object') {
                     return;
                 };
-    
+
                 if (typeof req.file.filename != 'string') {
                     return;
                 };
@@ -7857,7 +7859,7 @@ app.post("/pic2", function (req, res) {
                         await resizeWriteImageSafe(image, 100, 100, "uploads/pic2/" + req.file["filename"] + ".jpg");
                     }
                 })();
-    
+
                 if (req.file["filename"].includes('.jpg') ||
                     req.file["filename"].includes('.jpeg') ||
                     req.file["filename"].includes('.gif') ||
@@ -7876,10 +7878,10 @@ app.post("/pic2", function (req, res) {
     } catch (error) {
         console.log(error);
     }
-   
+
 });
 app.post("/cp/pic", function (req, res) {
-   
+
     islink = "/picroom";
     try {
         upload(req, res, function (err) {
@@ -7889,11 +7891,11 @@ app.post("/cp/pic", function (req, res) {
                 if (typeof req != 'object') {
                     return;
                 };
-    
+
                 if (typeof req.file != 'object') {
                     return;
                 };
-    
+
                 if (typeof req.file.filename != 'string') {
                     return;
                 };
@@ -7954,7 +7956,7 @@ function RoomGroupByID(data) {
     } catch (error) {
         console.log(error);
     }
-  
+
 };
 
 function VerPower(data) {
@@ -7978,7 +7980,7 @@ function VerPower(data) {
     } catch (error) {
         console.log(error);
     }
-   
+
 };
 
 setInterval(async function () {
@@ -7990,7 +7992,7 @@ setInterval(async function () {
     } catch (error) {
         console.log(error);
     }
- 
+
 }, 1000 * 60);
 
 setInterval(function () {
@@ -8002,7 +8004,7 @@ setInterval(function () {
     } catch (error) {
         console.log(error);
     }
- 
+
 }, 60000 * 60 * 10);
 
 
@@ -8044,7 +8046,7 @@ function MyOptionalert(data) {
     } catch (error) {
         console.log(error);
     }
-  
+
 };
 
 
@@ -8065,7 +8067,7 @@ function MyOptionpm(data) {
     } catch (error) {
         console.log(error);
     }
-  
+
 };
 
 
@@ -8080,7 +8082,7 @@ function MyOptionDone(data) {
     } catch (error) {
         console.log(error);
     }
- 
+
 };
 
 setInterval(function () {
@@ -8109,7 +8111,7 @@ setInterval(function () {
                         onlineMap.delete(String(isof[i].id));
                     }
                     markPresenceDirty();
-                    deleteDistributedPinnedPresence(isof[i].id).catch(() => {});
+                    deleteDistributedPinnedPresence(isof[i].id).catch(() => { });
                     delete UserInfo[isof[i].id];
                     queueRoomCountsBroadcast();
                 };
@@ -8123,7 +8125,7 @@ setInterval(function () {
     } catch (error) {
         console.log(error);
     }
-  
+
 }, 1000 * 60 * 15);
 
 
@@ -8148,7 +8150,7 @@ function VerAdminPanel(data) {
     } catch (error) {
         console.log(error);
     }
-   
+
 };
 
 function VerRoomsOwner(data) {
@@ -8166,7 +8168,7 @@ function VerRoomsOwner(data) {
     } catch (error) {
         console.log(error);
     }
-  
+
 };
 
 function VerStealthPanel(data) {
@@ -8181,11 +8183,11 @@ function VerStealthPanel(data) {
                 };
             };
         };
-        
+
     } catch (error) {
         console.log(error);
     }
- 
+
 };
 
 var RoomEnter = 'D8D8A9A9C00';
@@ -8194,7 +8196,7 @@ function OwnerList() {
     OwnerRepo.getById(1).then(function (own) {
         if (own) {
             const next = applyOwnerRuntimeState(buildOwnerRuntimeStateFromOwnerRow(own));
-            storeOwnerRuntimeState(next).catch(() => {});
+            storeOwnerRuntimeState(next).catch(() => { });
         };
     });
 };
@@ -10945,11 +10947,11 @@ app.post("/cp/site", function (req, res) {
                             if (typeof req != 'object') {
                                 return;
                             };
-    
+
                             if (typeof req.file != 'object') {
                                 return;
                             };
-    
+
                             if (typeof req.file.filename != 'string') {
                                 return;
                             };
@@ -10970,7 +10972,7 @@ app.post("/cp/site", function (req, res) {
                                     };
                                 };
                             })
-    
+
                         }
                     });
                 } else {
@@ -10981,7 +10983,7 @@ app.post("/cp/site", function (req, res) {
     } catch (error) {
         console.log(error);
     }
-   
+
 });
 
 if (!fs.existsSync("uploads")) {
@@ -11004,7 +11006,7 @@ if (!fs.existsSync("uploads/emo")) {
 }
 
 if (!fs.existsSync("uploads/pic")) {
-    
+
     fs.mkdirSync("uploads/pic");
 }
 if (!fs.existsSync("uploads/pic2")) {
@@ -11051,7 +11053,7 @@ function StopVPN(data) {
     } catch (error) {
         console.log(error);
     }
- 
+
 };
 
 function RefreshRooms() {
@@ -11068,7 +11070,7 @@ function RefreshRooms() {
     } catch (error) {
         console.log(error);
     }
- 
+
 };
 
 function RefreshRoom() {
@@ -11083,7 +11085,7 @@ function RefreshRoom() {
     } catch (error) {
         console.log(error);
     }
- 
+
 };
 function syncRoomSummarySnapshot(roomData) {
     if (!roomData || !roomData.id) {
@@ -11112,7 +11114,7 @@ setInterval(function () {
     } catch (error) {
         console.log(error);
     }
-  
+
 }, 60000 * 5);
 
 app.post("/upload", function (req, res) {
@@ -11126,11 +11128,11 @@ app.post("/upload", function (req, res) {
                     if (typeof req != 'object') {
                         return;
                     };
-    
+
                     if (typeof req.file != 'object') {
                         return;
                     };
-    
+
                     if (typeof req.file.filename != 'string') {
                         return;
                     };
@@ -11166,16 +11168,16 @@ app.post("/upload", function (req, res) {
                         upload(req, res, function (err) {
                             if (err) {
                                 res.sendStatus(401);
-    
+
                             } else {
                                 if (typeof req != 'object') {
                                     return;
                                 };
-    
+
                                 if (typeof req.file != 'object') {
                                     return;
                                 };
-    
+
                                 if (typeof req.file.filename != 'string') {
                                     return;
                                 };
@@ -11222,7 +11224,7 @@ app.post("/upload", function (req, res) {
     } catch (error) {
         console.log(error);
     }
-    
+
 });
 
 function StartEktisar() {
@@ -11246,7 +11248,7 @@ function StartEktisar() {
     } catch (error) {
         console.log(error);
     }
-   
+
 };
 StartEktisar();
 NotextRepo.createTable().then((table) => {
@@ -11261,7 +11263,7 @@ NotextRepo.createTable().then((table) => {
     } catch (error) {
         console.log(error);
     }
-  
+
 });
 
 PowersRepo.createTable().then((table) => {
@@ -11284,7 +11286,7 @@ PowersRepo.createTable().then((table) => {
     } catch (error) {
         console.log(error);
     }
-   
+
 });
 
 function findWithAttr(array, attr, value) {
@@ -11306,7 +11308,7 @@ function RefreshUsers() {
     } catch (error) {
         console.log(error);
     }
-  
+
 };
 
 OwnerRepo.createTable().then((table) => {
@@ -11315,7 +11317,7 @@ OwnerRepo.createTable().then((table) => {
             OwnerRepo.getById(1).then((res) => {
                 if (res) {
                     const next = applyOwnerRuntimeState(buildOwnerRuntimeStateFromOwnerRow(res));
-                    storeOwnerRuntimeState(next).catch(() => {});
+                    storeOwnerRuntimeState(next).catch(() => { });
                 } else {
                     applyOwnerRuntimeState({
                         bars: true,
@@ -11330,7 +11332,7 @@ OwnerRepo.createTable().then((table) => {
                     OwnerRepo.create({ bars: true, offline: false });
                 };
             });
-        }; 
+        };
     } catch (error) {
         console.log(error);
     }
@@ -11351,12 +11353,12 @@ app.get("/getonline", async function (req, res, next) {
         });
         res.end(payload);
     } catch (error) {
-       console.log(error) ;
-       if (!res.headersSent) {
+        console.log(error);
+        if (!res.headersSent) {
             res.status(500).json({ powers: [], online: [], onlineCount: 0, err: true });
-       }
+        }
     }
-  
+
 });
 
 app.get("/micprovider.nd", function (req, res) {
@@ -11394,9 +11396,9 @@ app.get("/top10", function (req, res, next) {
             res.end(payload);
         });
     } catch (error) {
-       console.log(error) ;
+        console.log(error);
     }
- 
+
 });
 app.get("/top10wall", function (req, res, next) {
     try {
@@ -11411,10 +11413,10 @@ app.get("/top10wall", function (req, res, next) {
             res.end(payload);
         });
     } catch (error) {
-       console.log(error) ;
+        console.log(error);
     }
-  
-    
+
+
 });
 
 app.get("/storieswall", function (req, res, next) {
@@ -11430,23 +11432,23 @@ app.get("/storieswall", function (req, res, next) {
             res.end(payload);
         });
     } catch (error) {
-       console.log(error) ;
+        console.log(error);
     }
-  
-    
+
+
 });
 
 app.get("/top10walld", function (req, res, next) {
     try {
-        var lid=req.query["lid"];
-        Top10wallRepo.getop10walldet({lid:lid}).then((data) => {
+        var lid = req.query["lid"];
+        Top10wallRepo.getop10walldet({ lid: lid }).then((data) => {
             res.end(JSON.stringify(data));
         });
     } catch (error) {
-       console.log(error) ;
+        console.log(error);
     }
-  
-    
+
+
 });
 
 
@@ -11463,9 +11465,9 @@ app.get("/stor10", function (req, res, next) {
             res.end(payload);
         });
     } catch (error) {
-       console.log(error) ;
+        console.log(error);
     }
-   
+
 });
 
 UsersRepo.createTable().then((table) => {
@@ -11496,7 +11498,7 @@ UsersRepo.createTable().then((table) => {
                         token: stringGen(177),
                         joinuser: new Date().getTime()
                     });
-    
+
                     UsersRepo.create({
                         ip: "192.168.1.1",
                         fp: "",
@@ -11511,7 +11513,7 @@ UsersRepo.createTable().then((table) => {
                         token: stringGen(177),
                         joinuser: new Date().getTime()
                     });
-    
+
                     UsersRepo.create({
                         ip: "192.168.1.1",
                         fp: "",
@@ -11526,7 +11528,7 @@ UsersRepo.createTable().then((table) => {
                         token: stringGen(177),
                         joinuser: new Date().getTime()
                     });
-    
+
                     UsersRepo.create({
                         ip: "192.168.1.1",
                         fp: "",
@@ -11545,9 +11547,9 @@ UsersRepo.createTable().then((table) => {
             });
         };
     } catch (error) {
-       console.log(error) ;
+        console.log(error);
     }
- 
+
 });
 
 BsbRepo.createTable().then((table) => {
@@ -11572,9 +11574,9 @@ BsbRepo.createTable().then((table) => {
             });
         };
     } catch (error) {
-       console.log(error) ;
+        console.log(error);
     }
-  
+
 });
 
 function RefreshBand() {
@@ -11585,9 +11587,9 @@ function RefreshBand() {
             };
         });
     } catch (error) {
-       console.log(error) ;
+        console.log(error);
     }
-   
+
 };
 
 function RefreshHostList() {
@@ -11598,9 +11600,9 @@ function RefreshHostList() {
             };
         });
     } catch (error) {
-       console.log(error) ;
+        console.log(error);
     }
-   
+
 };
 
 RefreshBand();
@@ -11617,9 +11619,9 @@ function BandComplier(data) {
             };
         };
     } catch (error) {
-       console.log(error) ;
+        console.log(error);
     }
-   
+
 };
 
 function BandComplierIp(data) {
@@ -11633,9 +11635,9 @@ function BandComplierIp(data) {
             };
         };
     } catch (error) {
-       console.log(error) ;
+        console.log(error);
     }
-   
+
 };
 
 function BandUser(data) {
@@ -11659,9 +11661,9 @@ function BandUser(data) {
             });
         };
     } catch (error) {
-       console.log(error) ;
+        console.log(error);
     }
-  
+
 };
 
 function DataBase(data) {
@@ -11701,9 +11703,9 @@ function DataBase(data) {
             }
         });
     } catch (error) {
-       console.log(error) ;
+        console.log(error);
     }
- 
+
 }
 
 
@@ -11715,9 +11717,9 @@ function BackUpDataBase() {
             // console.log('database is!');
         };
     } catch (error) {
-       console.log(error) ;
+        console.log(error);
     }
-   
+
 };
 
 setInterval(function () {
@@ -11766,9 +11768,9 @@ function WlCMsg() {
             };
         });
     } catch (error) {
-       console.log(error) ;
+        console.log(error);
     }
-  
+
 };
 
 var iswlc = false;
@@ -11823,7 +11825,7 @@ function beginserver(state) {
                     });
                 };
             });
-    
+
             SettingRepo.createTable().then((table) => {
                 if (table) {
                     SettingRepo.getById(1).then((res) => {
@@ -11832,7 +11834,7 @@ function beginserver(state) {
                                 site: JSON.parse(res.site),
                                 walllikes: JSON.parse(JSON.parse(res.site)["walllikes"])
                             });
-                            storeSiteRuntimeState(runtimeState).catch(() => {});
+                            storeSiteRuntimeState(runtimeState).catch(() => { });
                             emos = JSON.parse(res.emo);
                             dro3s = JSON.parse(res.dro3);
                             GiftsGit = normalizeGiftsGit(res.gifts_git || "[]");
@@ -11843,7 +11845,7 @@ function beginserver(state) {
                             cover3 = JSON.parse(res.cover);
                             RoomBadges = normalizeRoomBadgesCatalog(res.room_badges || "[]");
                             SiteBadges = normalizeSiteBadgesCatalog(res.site_badges || "[]");
-                          
+
                             if (iswlc == false) {
                                 iswlc = true;
                                 WlCMsg();
@@ -11886,7 +11888,7 @@ function beginserver(state) {
                                 }),
                                 dro3: JSON.stringify([
                                     "1604251747557.gif",
-                                   
+
                                     "1604251846871.gif",
                                 ]),
                                 gifts_git: JSON.stringify([]),
@@ -11899,11 +11901,11 @@ function beginserver(state) {
                                 ]),
                                 emo: JSON.stringify([
                                     "1604249548786.gif",
-                                   
+
                                 ]),
                                 sico: JSON.stringify([
                                     "1604252172995.gif",
-                                   
+
                                 ]),
                             });
                             SettingRepo.getById(1).then((res) => {
@@ -11912,7 +11914,7 @@ function beginserver(state) {
                                         site: JSON.parse(res.site),
                                         walllikes: JSON.parse(JSON.parse(res.site)["walllikes"])
                                     });
-                                    storeSiteRuntimeState(runtimeState).catch(() => {});
+                                    storeSiteRuntimeState(runtimeState).catch(() => { });
                                     emos = JSON.parse(res.emo);
                                     dro3s = JSON.parse(res.dro3);
                                     GiftsGit = normalizeGiftsGit(res.gifts_git || "[]");
@@ -11932,12 +11934,12 @@ function beginserver(state) {
                     });
                 };
             });
-    
+
         };
     } catch (error) {
-       console.log(error) ;
+        console.log(error);
     }
-   
+
 };
 beginserver(0);
 
@@ -12220,7 +12222,7 @@ function removeAllEntrySlideFiles() {
     listEntrySlideFiles().forEach(function (fileName) {
         try {
             fs.unlinkSync(path.join(slidesDir, fileName));
-        } catch (error) {}
+        } catch (error) { }
     });
     clearEntrySlidesCache();
 }
@@ -12235,7 +12237,7 @@ function getEntrySlideAdminPayload() {
 
 function refreshSiteCacheAfterAssetChange(meta) {
     return publishInternalCachePurge(meta).then(function () {
-        return publishInternalCacheWarmup(meta).catch(function () {});
+        return publishInternalCacheWarmup(meta).catch(function () { });
     }).catch(function () {
         return null;
     });
@@ -13428,22 +13430,22 @@ function setHomeDocumentCacheHeaders(res) {
 async function buildHomeRenderData(renderBase) {
     const onlineSnapshot = await buildOnlineSnapshotForClient();
     const onlineCount = await getPublicOnlineCount();
-        return Object.assign({}, renderBase, {
-            entrySlides: getEntrySlides(),
-            roomShortcuts: Array.isArray(ektisar) ? ektisar.map(function (row) {
-                return {
-                    text1: String(row && row.text1 || ""),
-                    text2: String(row && row.text2 || "")
-                };
-            }) : [],
-            online: onlineCount,
-            initialOnlinePayload: {
-                powers: ShowPowers || [],
-                online: buildLoginOnlinePreview(onlineSnapshot, LOGIN_ONLINE_PREVIEW_LIMIT),
-                onlineCount: onlineCount,
-                ts: Date.now()
-            }
-        });
+    return Object.assign({}, renderBase, {
+        entrySlides: getEntrySlides(),
+        roomShortcuts: Array.isArray(ektisar) ? ektisar.map(function (row) {
+            return {
+                text1: String(row && row.text1 || ""),
+                text2: String(row && row.text2 || "")
+            };
+        }) : [],
+        online: onlineCount,
+        initialOnlinePayload: {
+            powers: ShowPowers || [],
+            online: buildLoginOnlinePreview(onlineSnapshot, LOGIN_ONLINE_PREVIEW_LIMIT),
+            onlineCount: onlineCount,
+            ts: Date.now()
+        }
+    });
 }
 
 async function getPublicOnlineCount() {
@@ -13660,7 +13662,7 @@ app.get("/", async function (req, res) {
         if (perf) {
             perf.mark("host-check");
         }
-    
+
         if (!Array.isArray(ListHost)) {
             return sendPageNotFound();
         }
@@ -13827,16 +13829,16 @@ app.get("/", async function (req, res) {
             sendPageNotFound();
         }
     } catch (error) {
-       console.log(error) ;
-       if (perf) {
+        console.log(error);
+        if (perf) {
             perf.mark("catch", error && error.message ? error.message : "unknown");
             perf.flush(500);
-       }
-       if (!res.headersSent) {
+        }
+        if (!res.headersSent) {
             res.status(500).send("Internal Server Error");
-       }
+        }
     }
-   
+
 });
 
 function updtaed(data) {
@@ -13861,13 +13863,13 @@ function updtaed(data) {
                 patchDistributedUserSessionMeta(data.id, {
                     rank: data.power,
                     power: data.power
-                }).catch(() => {});
+                }).catch(() => { });
             }
         }
     } catch (error) {
-       console.log(error) ;
+        console.log(error);
     }
-  
+
 }
 
 
@@ -13903,7 +13905,7 @@ async function UserDisconnect(data) {
                     }
                 };
             };
-    
+
             if (userData.uid && userData.islogin == "عضو" && data.state != 3) {
                 UsersRepo.updateSeenOnly({ lastssen: new Date().getTime(), ip: userData.ip, fp: userData.fp, uid: userData.uid });
             }
@@ -13920,23 +13922,23 @@ async function UserDisconnect(data) {
                 };
             };
             // io.to(userData.idroom).emit("tyoff", { id: userData.id });
-    
+
             // socket.leave(userData.idroom);
-    
+
             emitUserRoomUpdate(data.id, null);
             queueRoomCountsBroadcast();
             await emitRoomListenerCountToRoom(previousRoomId);
-    
+
             const indexue = UserEntre.findIndex((x) => x == data.id);
             if (indexue != -1) {
                 UserEntre.splice(UserEntre.indexOf(data.id), 1);
             };
-    
+
             const indexuea = ListIP.findIndex((x) => x == userData.ip);
             if (indexuea != -1) {
                 ListIP.splice(ListIP.indexOf(userData.ip), 1);
             };
-    
+
             setTimeout(function () {
                 if (Offline && userData.uid && userData.islogin == "عضو" && !userData.s && data.state == 1) {
                     const isoffonline = getOnlineIndexBySocketId(data.id);
@@ -13952,8 +13954,8 @@ async function UserDisconnect(data) {
                             roomid: null,
                             stat: 3,
                             offline: true
-                        }).catch(() => {});
-                        upsertDistributedPinnedPresence(online[isoffonline]).catch(() => {});
+                        }).catch(() => { });
+                        upsertDistributedPinnedPresence(online[isoffonline]).catch(() => { });
                         tracePresence("UserDisconnect:pinned-offline", online[isoffonline], { state: data.state });
                         broadcastUserUpdateAllMembers(online[isoffonline]);
                         markPresenceDirty();
@@ -13970,11 +13972,11 @@ async function UserDisconnect(data) {
                     io.emit("msg", { cmd: "u-", data: data.id });
                     markPresenceDirty();
                     PublicOnlineCountCache = { expiresAt: 0, value: 0 };
-                    deleteDistributedPinnedPresence(data.id).catch(() => {});
-                    clearSocketUserSessionMeta(data.id).catch(() => {});
+                    deleteDistributedPinnedPresence(data.id).catch(() => { });
+                    clearSocketUserSessionMeta(data.id).catch(() => { });
                     if (userData.islogin == "بوت") {
-                        deleteDistributedVirtualPresence(data.id).catch(() => {});
-                        sharedStateDel("user_session", data.id).catch(() => {});
+                        deleteDistributedVirtualPresence(data.id).catch(() => { });
+                        sharedStateDel("user_session", data.id).catch(() => { });
                     }
                     delete UserInfo[data.id];
                     queueRoomCountsBroadcast();
@@ -13982,7 +13984,7 @@ async function UserDisconnect(data) {
             }, 200);
         };
     } catch (error) {
-       console.log(error) ;
+        console.log(error);
     }
 
 };
@@ -14047,7 +14049,7 @@ app.get("/cp.nd", function (req, res) {
                             return;
                         }
                     }
-    
+
                     if (req.query["power"] == "chatmaster" && data.power != "Hide" && data.power != "ispower") {
                         res.end(JSON.stringify({ err: true, msg: "هذه الترقية خاصة" }));
                         return;
@@ -14117,9 +14119,9 @@ app.get("/cp.nd", function (req, res) {
             }
         });
     } catch (error) {
-       console.log(error) ;
+        console.log(error);
     }
- 
+
 });
 
 app.get("/cp/cp.nd", function (req, res) {
@@ -14466,8 +14468,8 @@ app.get("/cp/cp.nd", function (req, res) {
                         SettingRepo.updateSico({ sico: JSON.stringify(sicos), id: 1 });
                         io.emit("msg", { cmd: "sicos", data: sicos });
                         savestate({ state: "إظافة بنر", topic: data.topic, topic1: data.username, room: "", ip: data.ip, time: new Date().getTime() });
-                    } 
-                    
+                    }
+
                     else if (req.query.tar == "them") {
                         them3.push(req.query.pid);
                         io.emit("msg", { cmd: "sicos", data: sicos });
@@ -14476,7 +14478,7 @@ app.get("/cp/cp.nd", function (req, res) {
                         io.emit("msg", { cmd: "dro3", data: dro3s });
                         SettingRepo.updatethem({ them: JSON.stringify(them3), id: 1 });
                         savestate({ state: "إظافة ثيم", topic: data.topic, topic1: data.username, room: "", ip: data.ip, time: new Date().getTime() });
-                    } 
+                    }
                     else if (req.query.tar == "cover") {
                         cover3.push(req.query.pid);
                         io.emit("msg", { cmd: "sicos", data: sicos });
@@ -14485,7 +14487,7 @@ app.get("/cp/cp.nd", function (req, res) {
                         io.emit("msg", { cmd: "dro3", data: dro3s });
                         SettingRepo.updatecover({ cover: JSON.stringify(cover3), id: 1 });
                         savestate({ state: "إظافة  اطار للصورة", topic: data.topic, topic1: data.username, room: "", ip: data.ip, time: new Date().getTime() });
-                    } 
+                    }
                     else if (req.query.tar == "dro3") {
                         dro3s.push(req.query.pid);
                         io.emit("msg", { cmd: "sicos", data: sicos });
@@ -14494,8 +14496,8 @@ app.get("/cp/cp.nd", function (req, res) {
                         io.emit("msg", { cmd: "cover", data: cover3 });
                         SettingRepo.updateDro3({ dro3: JSON.stringify(dro3s), id: 1 });
                         savestate({ state: "إظافة هدية", topic: data.topic, topic1: data.username, room: "", ip: data.ip, time: new Date().getTime() });
-                    } 
-                    
+                    }
+
                     else if (req.query.tar == "emo") {
                         emos.push(req.query.pid);
                         io.emit("msg", { cmd: "emos", data: emos });
@@ -14642,7 +14644,7 @@ app.get("/cp/cp.nd", function (req, res) {
                     rebuildGiftsGitIndex();
                     try {
                         fs.unlinkSync("uploads/gifts_git/" + removed.file);
-                    } catch (e) {}
+                    } catch (e) { }
                     SettingRepo.updateGiftsGit({ gifts_git: JSON.stringify(GiftsGit), id: 1 });
                     SettingRepo.updateGiftCategories({ gift_categories: JSON.stringify(GiftCategories), id: 1 });
                     io.emit("msg", { cmd: "gifts_git", data: { gifts: GiftsGit, categories: GiftCategories } });
@@ -14693,9 +14695,9 @@ app.get("/cp/cp.nd", function (req, res) {
                         return;
                     }
                     UsersRepo.getById(req.query["id"]).then(function (uid) {
-                if (uid) {
-                    if (VerPower({ to: data.power, me: uid.power })) {
-                        UsersRepo.updatelikeI({ rep: repValue, idreg: req.query["id"] }).then((drlg) => {
+                        if (uid) {
+                            if (VerPower({ to: data.power, me: uid.power })) {
+                                UsersRepo.updatelikeI({ rep: repValue, idreg: req.query["id"] }).then((drlg) => {
                                     if (drlg) {
                                         if (UserInfo[uid.id]) {
                                             const indexa = getOnlineIndexBySocketId(uid.id);
@@ -14707,11 +14709,11 @@ app.get("/cp/cp.nd", function (req, res) {
                                                 broadcastUserUpdateAllMembers(online[indexa]);
                                             }
                                         }
-                                        patchDistributedUserSessionMeta(uid.id, { rep: repValue }).catch(() => {});
-                                res.end(JSON.stringify({ err: false, msg: "تم تعديل اللايكات" }));
-                                savestate({ state: "تعديل لايكات", topic: data.topic, topic1: uid.topic, room: "", ip: data.ip, time: new Date().getTime() });
-                            }
-                        });
+                                        patchDistributedUserSessionMeta(uid.id, { rep: repValue }).catch(() => { });
+                                        res.end(JSON.stringify({ err: false, msg: "تم تعديل اللايكات" }));
+                                        savestate({ state: "تعديل لايكات", topic: data.topic, topic1: uid.topic, room: "", ip: data.ip, time: new Date().getTime() });
+                                    }
+                                });
                             } else {
                                 res.end(JSON.stringify({ err: true, msg: "لا يمكنك التعديل على من هوا اعلى منك رتبة" }));
                             }
@@ -14827,8 +14829,8 @@ app.get("/cp/cp.nd", function (req, res) {
                     UsersRepo.getById(req.query["id"]).then(function (uid) {
                         if (uid) {
                             if (VerPower({ to: data.power, me: uid.power })) {
-    
-    
+
+
                                 if (UserInfo[uid.id] && UserInfo[data.id]) {
                                     if (UserInfo[uid.id].idroom) {
                                         io.to(UserInfo[uid.id].idroom).emit("msg", {
@@ -14894,7 +14896,7 @@ app.get("/cp/cp.nd", function (req, res) {
                                                 io.to(uid.id).emit("msg", { cmd: "alert", data: "تم اعطائك الدخول المميز" });
                                             }
                                         }
-    
+
                                         res.end(JSON.stringify({ err: false, msg: "تم التعديل بنجاح" }));
                                     }
                                 });
@@ -14976,7 +14978,7 @@ app.get("/cp/cp.nd", function (req, res) {
                     } else {
                         res.end(JSON.stringify({ err: false, msg: 'لا يوجد عضويات لديهم اكثر من ' + req.query["d"] + ' يوم' }));
                     };
-    
+
                 } else if (req.query.cmd == "ban") {
                     if (!ShowPowers[MyCpA].ban) {
                         res.end(JSON.stringify({ err: true, msg: "لا تملك صلاحية" }));
@@ -15007,7 +15009,7 @@ app.get("/cp/cp.nd", function (req, res) {
                                     ip_band: "",
                                     device_band: "",
                                 });
-    
+
                                 res.end(
                                     JSON.stringify({
                                         country_band: "",
@@ -15123,7 +15125,7 @@ app.get("/cp/cp.nd", function (req, res) {
                         res.end(JSON.stringify({ err: true, msg: "لا تملك صلاحية" }));
                         return;
                     }
-    
+
                     if (req.query["name"] == "chatmaster" || req.query["name"] == "Hide" || req.query["name"] == "ispower") {
                         res.end(JSON.stringify({ err: true, msg: "لا يمكنك حذف هذه لصلاحية" }));
                     };
@@ -15163,7 +15165,7 @@ app.get("/cp/cp.nd", function (req, res) {
                                 res.end(JSON.stringify({ err: true, msg: "لا تملك صلاحية" }));
                                 return;
                             }
-    
+
                             if (Config.maxPower <= ShowPowers.length) {
                                 socket.emit("msg", {
                                     cmd: "not",
@@ -15199,11 +15201,11 @@ app.get("/cp/cp.nd", function (req, res) {
                                     });
                                     return;
                                 }
-    
+
                                 if (VerPower({ to: data.power, me: JSON.parse(req.query["power"]).name })) {
                                     const indexpd = ShowPowers.findIndex((x) => x.name == JSON.parse(req.query["power"]).name);
                                     const indexme = ShowPowers.findIndex((x) => x.name == data.power);
-    
+
                                     if (indexpd != -1 && indexme != -1) {
                                         if (JSON.parse(req.query["power"]).rank > ShowPowers[indexme].rank) {
                                             res.end(JSON.stringify({ err: true, msg: "noRank" }));
@@ -15288,7 +15290,7 @@ app.get("/cp/cp.nd", function (req, res) {
                         OwnerRepo.updateTF({ time: req.query["event"], id: 1 });
                         res.end(JSON.stringify({ err: false, data: "تم تعديل الاشتراك" }));
                         OwnerList();
-                        publishOwnerRuntimeState({ datafinish: req.query["event"] }).catch(() => {});
+                        publishOwnerRuntimeState({ datafinish: req.query["event"] }).catch(() => { });
                     } else {
                         res.end(JSON.stringify({ err: true, data: "ليس لديك صلاحية" }));
                     }
@@ -15347,7 +15349,7 @@ app.get("/cp/cp.nd", function (req, res) {
                     if (canAccessHostingSection(data.power, "hostsettings")) {
                         OwnerRepo.updateTv({ Tv: req.query["event"], id: 1 });
                         OwnerList();
-                        publishOwnerRuntimeState({ tv: req.query["event"] }).catch(() => {});
+                        publishOwnerRuntimeState({ tv: req.query["event"] }).catch(() => { });
                         io.emit("msg", { cmd: "IsTv", data: req.query["event"] });
                         res.end(JSON.stringify({ err: false, data: "تم إظافة راديو" }));
                     } else {
@@ -15358,7 +15360,7 @@ app.get("/cp/cp.nd", function (req, res) {
                         if (req.query["event"] > 3 && req.query["event"] < 100) {
                             OwnerRepo.updateMaxRep({ max: req.query["event"], id: 1 });
                             OwnerList();
-                            publishOwnerRuntimeState({ maxRep: req.query["event"] }).catch(() => {});
+                            publishOwnerRuntimeState({ maxRep: req.query["event"] }).catch(() => { });
                             io.emit("msg", { cmd: "Maxrep", data: req.query["event"] });
                             res.end(JSON.stringify({ err: false, data: "تم التعديل بنجاح" }));
                         } else {
@@ -15374,20 +15376,20 @@ app.get("/cp/cp.nd", function (req, res) {
                             return;
                         }
                         OwnerRepo.getById(1).then((isfd) => {
-                                if (isfd) {
-                                    if (isfd.Vpn) {
-                                        OwnerRepo.updateVPN({ vpn: false, id: 1 });
-                                        OwnerList();
-                                        savestate({ state: "VPN الغاء حظر ", topic: data.username, topic1: data.topic, room: "", ip: data.ip, time: new Date().getTime() });
-                                        publishOwnerRuntimeState({ vpn: false }).catch(() => {});
-                                    } else {
-                                        OwnerRepo.updateVPN({ vpn: true, id: 1 });
-                                        OwnerList();
-                                        savestate({ state: "VPN تفعيل حظر ", topic: data.username, topic1: data.topic, room: "", ip: data.ip, time: new Date().getTime() });
-                                        publishOwnerRuntimeState({ vpn: true }).catch(() => {});
-                                    }
-                                    res.end(JSON.stringify({ err: false, data: "" }));
+                            if (isfd) {
+                                if (isfd.Vpn) {
+                                    OwnerRepo.updateVPN({ vpn: false, id: 1 });
+                                    OwnerList();
+                                    savestate({ state: "VPN الغاء حظر ", topic: data.username, topic1: data.topic, room: "", ip: data.ip, time: new Date().getTime() });
+                                    publishOwnerRuntimeState({ vpn: false }).catch(() => { });
+                                } else {
+                                    OwnerRepo.updateVPN({ vpn: true, id: 1 });
+                                    OwnerList();
+                                    savestate({ state: "VPN تفعيل حظر ", topic: data.username, topic1: data.topic, room: "", ip: data.ip, time: new Date().getTime() });
+                                    publishOwnerRuntimeState({ vpn: true }).catch(() => { });
                                 }
+                                res.end(JSON.stringify({ err: false, data: "" }));
+                            }
                         });
                     };
                     const hostingEventSectionMap = {
@@ -15421,7 +15423,7 @@ app.get("/cp/cp.nd", function (req, res) {
                                     savestate({ state: "حذف سجل الدخول", topic: data.username, topic1: data.topic, room: "", ip: data.ip, time: new Date().getTime() });
                                 }
                             });
-                        }else if (req.query["event"] == "strdel") {
+                        } else if (req.query["event"] == "strdel") {
                             StorieRep.deleteall().then((isdf) => {
                                 if (isdf) {
                                     res.end(JSON.stringify({ err: false, data: "تم حذف جميع القصص" }));
@@ -15437,14 +15439,14 @@ app.get("/cp/cp.nd", function (req, res) {
                                         OwnerRepo.updateBann({ bnr: false, id: 1 }).then(() => {
                                             OwnerList();
                                             savestate({ state: "ايقاف البنر", topic: data.username, topic1: data.topic, room: "", ip: data.ip, time: new Date().getTime() });
-                                            publishOwnerRuntimeState({ isbanner: false }).catch(() => {});
+                                            publishOwnerRuntimeState({ isbanner: false }).catch(() => { });
                                             res.end(JSON.stringify({ err: false, data: "", state: false, control: "mbnr" }));
                                         });
                                     } else {
                                         OwnerRepo.updateBann({ bnr: true, id: 1 }).then(() => {
                                             OwnerList();
                                             savestate({ state: "تفعيل البنر", topic: data.username, topic1: data.topic, room: "", ip: data.ip, time: new Date().getTime() });
-                                            publishOwnerRuntimeState({ isbanner: true }).catch(() => {});
+                                            publishOwnerRuntimeState({ isbanner: true }).catch(() => { });
                                             res.end(JSON.stringify({ err: false, data: "", state: true, control: "mbnr" }));
                                         });
                                     }
@@ -15457,14 +15459,14 @@ app.get("/cp/cp.nd", function (req, res) {
                                         OwnerRepo.updateRc({ rc: false, id: 1 }).then(() => {
                                             OwnerList();
                                             savestate({ state: "ايقاف إعادة الاتصال", topic: data.username, topic1: data.topic, room: "", ip: data.ip, time: new Date().getTime() });
-                                            publishOwnerRuntimeState({ rc: false }).catch(() => {});
+                                            publishOwnerRuntimeState({ rc: false }).catch(() => { });
                                             res.end(JSON.stringify({ err: false, data: "", state: false, control: "rc" }));
                                         });
                                     } else {
                                         OwnerRepo.updateRc({ rc: true, id: 1 }).then(() => {
                                             OwnerList();
                                             savestate({ state: "تفعيل إعادة الاتصال", topic: data.username, topic1: data.topic, room: "", ip: data.ip, time: new Date().getTime() });
-                                            publishOwnerRuntimeState({ rc: true }).catch(() => {});
+                                            publishOwnerRuntimeState({ rc: true }).catch(() => { });
                                             res.end(JSON.stringify({ err: false, data: "", state: true, control: "rc" }));
                                         });
                                     }
@@ -15477,7 +15479,7 @@ app.get("/cp/cp.nd", function (req, res) {
                                         OwnerRepo.updateCom({ cooment: false, id: 1 }).then(() => {
                                             OwnerList();
                                             savestate({ state: "الغاء تفعيل تعليقات الجدار", topic: data.username, topic1: data.topic, room: "", ip: data.ip, time: new Date().getTime() });
-                                            publishOwnerRuntimeState({ cooment: false }).catch(() => {});
+                                            publishOwnerRuntimeState({ cooment: false }).catch(() => { });
                                             io.emit("msg", { cmd: "coom", data: false });
                                             res.end(JSON.stringify({ err: false, data: "", state: false, control: "coom" }));
                                         });
@@ -15485,7 +15487,7 @@ app.get("/cp/cp.nd", function (req, res) {
                                         OwnerRepo.updateCom({ cooment: true, id: 1 }).then(() => {
                                             OwnerList();
                                             savestate({ state: "تفعيل تعليقات الجدار", topic: data.username, topic1: data.topic, room: "", ip: data.ip, time: new Date().getTime() });
-                                            publishOwnerRuntimeState({ cooment: true }).catch(() => {});
+                                            publishOwnerRuntimeState({ cooment: true }).catch(() => { });
                                             io.emit("msg", { cmd: "coom", data: true });
                                             res.end(JSON.stringify({ err: false, data: "", state: true, control: "coom" }));
                                         });
@@ -15513,8 +15515,8 @@ app.get("/cp/cp.nd", function (req, res) {
                             });
                         } else if (req.query["event"] == "import") {
                             if (fs.existsSync("database/database0.sql")) {
-    
-    
+
+
                                 OwnerRepo.DeleteDatabase();
                                 setTimeout(function () {
                                     OwnerRepo.CreateDatabase();
@@ -15522,7 +15524,7 @@ app.get("/cp/cp.nd", function (req, res) {
                                         cp.exec('mysql -u ' + Config.UserDB + ' -p' + Config.PassDB + ' ' + Config.DBDB + ' < ' + 'database/' + 'database0.sql', (error, stdout, stderr) => {
                                             if (error) throw error;
                                             res.end(JSON.stringify({ err: true, msg: " تم تركيب النسخة الإحتياطية بنجاح " }));
-    
+
                                             setTimeout(function () {
                                                 fs.unlink("database/database0.sql", (err) => {
                                                     if (err) {
@@ -15534,8 +15536,8 @@ app.get("/cp/cp.nd", function (req, res) {
                                         });
                                     }, 1000);
                                 }, 1000);
-    
-    
+
+
                                 /*fs.rename("database/database0.sql", "database/database.sql", (err) => {
                                     if (err) {
                                         res.end(JSON.stringify({ err: false, data: "فشل تركيب النسخة الاحطياطية" }));
@@ -15561,14 +15563,14 @@ app.get("/cp/cp.nd", function (req, res) {
                                         OwnerRepo.updateOff({ offline: false, id: 1 }).then(() => {
                                             OwnerList();
                                             savestate({ state: "الغاء تثبيت العضويات", topic: data.username, topic1: data.topic, room: "", ip: data.ip, time: new Date().getTime() });
-                                            publishOwnerRuntimeState({ offline: false }).catch(() => {});
+                                            publishOwnerRuntimeState({ offline: false }).catch(() => { });
                                             res.end(JSON.stringify({ err: false, data: "", state: false, control: "fixuser" }));
                                         });
                                     } else {
                                         OwnerRepo.updateOff({ offline: true, id: 1 }).then(() => {
                                             OwnerList();
                                             savestate({ state: "تثبيت العضويات", topic: data.username, topic1: data.topic, room: "", ip: data.ip, time: new Date().getTime() });
-                                            publishOwnerRuntimeState({ offline: true }).catch(() => {});
+                                            publishOwnerRuntimeState({ offline: true }).catch(() => { });
                                             res.end(JSON.stringify({ err: false, data: "", state: true, control: "fixuser" }));
                                         });
                                     }
@@ -15581,14 +15583,14 @@ app.get("/cp/cp.nd", function (req, res) {
                                         OwnerRepo.update({ bars: false, id: 1 }).then(() => {
                                             OwnerList();
                                             savestate({ state: "الغاء تثبيت الحائط", topic: data.username, topic1: data.topic, room: "", ip: data.ip, time: new Date().getTime() });
-                                            publishOwnerRuntimeState({ bars: false }).catch(() => {});
+                                            publishOwnerRuntimeState({ bars: false }).catch(() => { });
                                             res.end(JSON.stringify({ err: false, data: "", state: false, control: "ficbar" }));
                                         });
                                     } else {
                                         OwnerRepo.update({ bars: true, id: 1 }).then(() => {
                                             OwnerList();
                                             savestate({ state: "تثبيت الحائط", topic: data.username, topic1: data.topic, room: "", ip: data.ip, time: new Date().getTime() });
-                                            publishOwnerRuntimeState({ bars: true }).catch(() => {});
+                                            publishOwnerRuntimeState({ bars: true }).catch(() => { });
                                             res.end(JSON.stringify({ err: false, data: "", state: true, control: "ficbar" }));
                                         });
                                     }
@@ -15604,7 +15606,7 @@ app.get("/cp/cp.nd", function (req, res) {
                             });
                         } else if (req.query["event"] == "purgecache") {
                             publishInternalCachePurge({ by: data.username, ip: data.ip }).then(() => {
-                                publishInternalCacheWarmup({ by: data.username, ip: data.ip }).catch(() => {});
+                                publishInternalCacheWarmup({ by: data.username, ip: data.ip }).catch(() => { });
                                 savestate({ state: "مسح كاش الموقع", topic: data.username, topic1: data.topic, room: "", ip: data.ip, time: new Date().getTime() });
                                 res.end(JSON.stringify({ err: false, data: "تم مسح كاش الموقع الداخلي وبدأت إعادة بنائه" }));
                             }).catch((error) => {
@@ -15649,7 +15651,7 @@ app.get("/cp/cp.nd", function (req, res) {
                             });
                             SettingRepo.updateSite({ site: JSON.stringify(nextSiteData), id: req.query.domin }).then((isdone) => {
                                 if (isdone) {
-        
+
                                     SettingRepo.getById(req.query.domin || 1).then((isdres) => {
                                         if (isdres) {
                                             const savedSiteSetting = normalizeSiteSettingShape(JSON.parse(isdres.site));
@@ -15657,12 +15659,12 @@ app.get("/cp/cp.nd", function (req, res) {
                                                 publishSiteRuntimeState({
                                                     site: savedSiteSetting,
                                                     walllikes: parseWallLikesShape(savedSiteSetting["walllikes"])
-                                                }).catch(() => {});
+                                                }).catch(() => { });
                                             } else {
                                                 HomePageRenderCache.clear();
                                                 HomePageHtmlCache.clear();
                                             }
-                                            if (isdres.emo || isdres.dro3 || isdres.sico || isdres.cover|| isdres.them) {
+                                            if (isdres.emo || isdres.dro3 || isdres.sico || isdres.cover || isdres.them) {
                                                 emos = JSON.parse(isdres.emo);
                                                 dro3s = JSON.parse(isdres.dro3);
                                                 GiftsGit = normalizeGiftsGit(isdres.gifts_git || "[]");
@@ -15739,7 +15741,7 @@ app.get("/cp/cp.nd", function (req, res) {
                                 publishSiteRuntimeState({
                                     site: normalizeSiteSettingShape(siteData),
                                     walllikes: parseWallLikesShape(siteData.walllikes)
-                                }).catch(() => {});
+                                }).catch(() => { });
                             } else {
                                 HomePageRenderCache.clear();
                                 HomePageHtmlCache.clear();
@@ -15788,7 +15790,7 @@ app.get("/cp/cp.nd", function (req, res) {
                                 io.emit("msg", { cmd: "sicos", data: sicos });
                                 savestate({ state: "مسح بنر | ايقونه", topic: data.topic, topic1: data.username, room: "", ip: data.ip, time: new Date().getTime() });
                             }
-                        } 
+                        }
                         else if (req.query.pid.split("/")[1] == "dro3") {
                             const indexdro3 = dro3s.findIndex((x) => x == req.query.pid.split("/")[2]);
                             if (indexdro3 !== -1) {
@@ -15797,7 +15799,7 @@ app.get("/cp/cp.nd", function (req, res) {
                                 io.emit("msg", { cmd: "dro3", data: dro3s });
                                 savestate({ state: "مسح هدية | ايقونه", topic: data.topic, topic1: data.username, room: "", ip: data.ip, time: new Date().getTime() });
                             }
-                        } 
+                        }
                         else if (req.query.pid.split("/")[1] == "them") {
                             const indexdro3 = them3.findIndex((x) => x == req.query.pid.split("/")[2]);
                             if (indexdro3 !== -1) {
@@ -15806,7 +15808,7 @@ app.get("/cp/cp.nd", function (req, res) {
                                 io.emit("msg", { cmd: "them", data: them3 });
                                 savestate({ state: "مسح ثيم | ايقونه", topic: data.topic, topic1: data.username, room: "", ip: data.ip, time: new Date().getTime() });
                             }
-                        } 
+                        }
                         else if (req.query.pid.split("/")[1] == "cover") {
                             const indexdro3 = cover3.findIndex((x) => x == req.query.pid.split("/")[2]);
                             if (indexdro3 !== -1) {
@@ -15815,7 +15817,7 @@ app.get("/cp/cp.nd", function (req, res) {
                                 io.emit("msg", { cmd: "cover", data: cover3 });
                                 savestate({ state: "مسح اطار صورة | ايقونه", topic: data.topic, topic1: data.username, room: "", ip: data.ip, time: new Date().getTime() });
                             }
-                        } 
+                        }
                         else if (req.query.pid.split("/")[1] == "emo") {
                             const indexemo = emos.findIndex((x) => x == req.query.pid.split("/")[2]);
                             if (indexemo !== -1) {
@@ -15831,7 +15833,7 @@ app.get("/cp/cp.nd", function (req, res) {
                     }
                 } else if (req.query.cmd == "bots") {
                     if (data.power == "chatmaster" || data.power == "Hide" || data.power == "ispower") {
-    
+
                         BotsRepo.getAll().then((bot) => {
                             if (bot) {
                                 res.end(JSON.stringify({ err: false, msg: bot }));
@@ -15839,7 +15841,7 @@ app.get("/cp/cp.nd", function (req, res) {
                         });
                     } else {
                         res.end(JSON.stringify({ err: true, msg: "لا تملك صلاحية" }));
-    
+
                     };
                 } else if (req.query.cmd == "chkeduser") {
                     if (!ShowPowers[MyCpA].edituser) {
@@ -15849,7 +15851,7 @@ app.get("/cp/cp.nd", function (req, res) {
                     if (typeof req.query["id"] != "string") {
                         return;
                     };
-    
+
                     UsersRepo.updatedoc({ documentationc: true, id: req.query["id"] }).then((drlg) => {
                         if (drlg) {
                             UsersRepo.getByUserName(req.query["id"]).then(function (uid) {
@@ -15965,9 +15967,9 @@ app.get("/cp/cp.nd", function (req, res) {
                                 exited += 1;
                             }
                             if (targetIds.length) {
-                                await deleteDistributedVirtualPresenceMany(targetIds).catch(() => {});
+                                await deleteDistributedVirtualPresenceMany(targetIds).catch(() => { });
                                 await Promise.all(targetIds.map(function (id) {
-                                    return sharedStateDel("user_session", id).catch(() => {});
+                                    return sharedStateDel("user_session", id).catch(() => { });
                                 }));
                                 PublicOnlineCountCache = { expiresAt: 0, value: 0 };
                                 if (io && typeof io.serverSideEmit === "function") {
@@ -15976,7 +15978,7 @@ app.get("/cp/cp.nd", function (req, res) {
                                             ids: targetIds,
                                             state: 2
                                         });
-                                    } catch (error) {}
+                                    } catch (error) { }
                                 }
                                 targetIds.forEach(function (id) {
                                     io.emit("msg", { cmd: "u-", data: id });
@@ -16000,7 +16002,7 @@ app.get("/cp/cp.nd", function (req, res) {
                         if (io && typeof io.serverSideEmit === "function") {
                             try {
                                 io.serverSideEmit("virtual_bots_talk_stop", {});
-                            } catch (error) {}
+                            } catch (error) { }
                         }
                         stopBotTalkLoop();
                         startBotTalkLoop(talkMessage, talkIntervalMs);
@@ -16014,7 +16016,7 @@ app.get("/cp/cp.nd", function (req, res) {
                         if (io && typeof io.serverSideEmit === "function") {
                             try {
                                 io.serverSideEmit("virtual_bots_talk_stop", {});
-                            } catch (error) {}
+                            } catch (error) { }
                         }
                         res.end(JSON.stringify({ err: false, msg: "تم إنهاء الحديث" }));
                     } else {
@@ -16034,7 +16036,7 @@ app.get("/cp/cp.nd", function (req, res) {
                     };
                 } else if (req.query.cmd == "addbots") {
                     if (data.power == "chatmaster" || data.power == "Hide" || data.power == "ispower") {
-    
+
                         const infobot = JSON.parse(req.query['db']);
                         if (typeof infobot != "object") {
                             return;
@@ -16051,9 +16053,9 @@ app.get("/cp/cp.nd", function (req, res) {
                         };
                     } else {
                         res.end(JSON.stringify({ err: true, msg: "لا تملك صلاحية" }));
-    
+
                     };
-    
+
                 } else if (req.query.cmd == "enterbot") {
                     if (data.power == "chatmaster" || data.power == "Hide" || data.power == "ispower") {
                         BotsRepo.getById(req.query['id']).then(async (isbot) => {
@@ -16081,10 +16083,10 @@ app.get("/cp/cp.nd", function (req, res) {
                                 };
                             };
                         });
-    
+
                     } else {
                         res.end(JSON.stringify({ err: true, msg: "لا تملك صلاحية" }));
-    
+
                     };
                 } else if (req.query.cmd == "logins") {
                     if (!ShowPowers[MyCpA].edituser) {
@@ -16167,7 +16169,7 @@ app.get("/cp/cp.nd", function (req, res) {
                                     setNoLetterRules(isres);
                                 }
                             });
-    
+
                             savestate({ state: "إظافة فلتر", topic: data.username, topic1: req.query.v, room: "", ip: data.ip, time: new Date().getTime() });
                             NotextRepo.getById(done.id).then((doneis) => {
                                 if (doneis) {
@@ -16491,7 +16493,7 @@ app.get("/cp/cp.nd", function (req, res) {
                                     } else {
                                         var isv = 0;
                                     }
-    
+
                                     if (vus["Gust"]) {
                                         var isg = JSON.parse(vus["Gust"]).length;
                                     } else {
@@ -16692,11 +16694,11 @@ app.get("/cp/cp.nd", function (req, res) {
                                     mic: room.mic,
                                     stage_count: stageCountSafe,
                                     stage_state: stageStateSafe,
-                                            micLocks: PeerRoomLocks[room.id] || createLockedSlots(),
-                                            room_owner_meta: room.room_owner_meta,
-                                            message_mode: normalizeRoomMessageMode(room.message_mode)
-                                        }
-                                    });
+                                    micLocks: PeerRoomLocks[room.id] || createLockedSlots(),
+                                    room_owner_meta: room.room_owner_meta,
+                                    message_mode: normalizeRoomMessageMode(room.message_mode)
+                                }
+                            });
                         });
                         Promise.all(syncTasks).finally(() => {
                             io.emit("msg", { cmd: "room_badges", data: RoomBadges });
@@ -16765,7 +16767,7 @@ app.get("/cp/cp.nd", function (req, res) {
                                     savestate({ state: "تعديل صورة غرفة", topic: data.topic, topic1: data.username, ip: data.ip, room: RoomGroupByID(req.query.id), time: new Date().getTime() });
                                 }
                             });
-    
+
                             res.end(JSON.stringify({ err: false, msg: req.query.pic }));
                         }
                     });
@@ -16779,7 +16781,7 @@ app.get("/cp/cp.nd", function (req, res) {
                             OwnerRepo.updateRoom({ room: req.query.id, id: 1 });
                             res.end(JSON.stringify({ err: false, msg: "تم تحديد الغرفة بنجاح" }));
                             OwnerList();
-                            publishOwnerRuntimeState({ room: req.query.id }).catch(() => {});
+                            publishOwnerRuntimeState({ room: req.query.id }).catch(() => { });
                         };
                     });
                 } else if (req.query.cmd == "roomsdel") {
@@ -16846,7 +16848,7 @@ app.get("/cp/cp.nd", function (req, res) {
             }
         });
     } catch (error) {
-       console.log(error) ;
+        console.log(error);
     }
 
 });
@@ -16863,7 +16865,7 @@ app.get("/cp/token=:token", function (req, res, next) {
             }
         });
     } catch (error) {
-       console.log(error) ;
+        console.log(error);
     }
 
 });
@@ -16909,11 +16911,11 @@ function savelogin(data) {
                     });
                 };
             });
-        };  
+        };
     } catch (error) {
-       console.log(error) ;
+        console.log(error);
     }
-    
+
 };
 
 function save_names(data) {
@@ -16929,25 +16931,25 @@ function save_names(data) {
                     });
                 }
             });
-        } 
+        }
     } catch (error) {
-       console.log(error) ;
+        console.log(error);
     }
-   
+
 }
 
 function isMuted(data) {
     try {
         const ism = UserMuted.findIndex((x) => x == data);
-    if (ism != -1) {
-        return true;
-    } else {
-        return false;
-    } 
+        if (ism != -1) {
+            return true;
+        } else {
+            return false;
+        }
     } catch (error) {
-       console.log(error) ;
+        console.log(error);
     }
-   
+
 }
 
 function isBandRoom(data) {
@@ -16959,11 +16961,11 @@ function isBandRoom(data) {
             } else {
                 return false;
             }
-        }  
+        }
     } catch (error) {
-       console.log(error) ;
+        console.log(error);
     }
-  
+
 }
 
 var users = {};
@@ -16978,9 +16980,9 @@ function isgusts(data) {
             return false;
         };
     } catch (error) {
-       console.log(error) ;
+        console.log(error);
     }
- 
+
 };
 
 function buildBotRuntimePayload(isbot) {
@@ -17130,9 +17132,9 @@ function EnterBoot(data) {
             stealth: data.stealth,
             fp: data.fp,
             pic: data.pic,
-            yp:data.youtub,
-            them:data.them,
-            cover:data.cover,
+            yp: data.youtub,
+            them: data.them,
+            cover: data.cover,
             site_badge_id: String(data.site_badge_id || "").trim(),
             site_badge: data.site_badge || "",
             idroom: data.idroom,
@@ -17153,7 +17155,7 @@ function EnterBoot(data) {
                 ico: data.ico,
                 gift_ico: data.gift_ico || "",
                 id: data.id,
-                 //username: data.username.split("<").join("&#x3C;"),
+                //username: data.username.split("<").join("&#x3C;"),
                 idreg: data.idreg,
                 lid: data.lid,
                 mcol: data.mcol,
@@ -17171,8 +17173,8 @@ function EnterBoot(data) {
                 nopmcall: data.nopmcall === true,
                 nopmvideocall: data.nopmvideocall === true,
                 yp: data.youtub,
-                them:data.them,
-                cover:data.cover,
+                them: data.them,
+                cover: data.cover,
                 site_badge_id: String(data.site_badge_id || "").trim(),
                 site_badge: data.site_badge || "",
                 topic: data.topic.split("<").join("&#x3C;"),
@@ -17206,16 +17208,16 @@ function EnterBoot(data) {
                     roomid: data.idroom,
                     stat: data.stat,
                     yp: "data.youtub",
-                    them:data.them,
-                    cover:data.cover,
+                    them: data.them,
+                    cover: data.cover,
                     site_badge_id: String(data.site_badge_id || "").trim(),
                     site_badge: data.site_badge || "",
                     topic: data.topic.split("<").join("&#x3C;"),
                     ucol: data.ucol,
                 }
             });
-            sharedStateSet("user_session", String(data.id), buildUserSessionMeta(UserInfo[data.id])).catch(() => {});
-            upsertDistributedVirtualPresence(botOnlineRow).catch(() => {});
+            sharedStateSet("user_session", String(data.id), buildUserSessionMeta(UserInfo[data.id])).catch(() => { });
+            upsertDistributedVirtualPresence(botOnlineRow).catch(() => { });
             PublicOnlineCountCache = { expiresAt: 0, value: 0 };
         };
         const index = roomslists.findIndex((x) => x.id == data.idroom);
@@ -17279,7 +17281,7 @@ io.on("connection", function (socket) {
             return ismyip;
         };
     } catch (error) {
-       console.log(error) ;
+        console.log(error);
     }
 
     // Lightweight health-check probe for mobile background recovery.
@@ -17289,7 +17291,7 @@ io.on("connection", function (socket) {
     socket.on("__ping", function (ts) {
         try {
             socket.emit("__pong", ts || Date.now());
-        } catch (e) {}
+        } catch (e) { }
     });
     socket.on("__visibility", function (payload) {
         try {
@@ -17297,7 +17299,7 @@ io.on("connection", function (socket) {
                 return;
             }
             markSocketVisibility(socket, payload);
-        } catch (e) {}
+        } catch (e) { }
     });
 
     const preloadedCountryMetaPromise = (function () {
@@ -17326,21 +17328,21 @@ io.on("connection", function (socket) {
     function getCountryMetaForLogin(url) {
         return withTimeout(
             preloadedCountryMetaPromise
-            .then((meta) => (meta ? meta : fetchCountryMeta(url, MyIp())))
-            .catch(() => fetchCountryMeta(url, MyIp()))
-            .catch(() => fallbackCountryMeta()),
+                .then((meta) => (meta ? meta : fetchCountryMeta(url, MyIp())))
+                .catch(() => fetchCountryMeta(url, MyIp()))
+                .catch(() => fallbackCountryMeta()),
             1800,
             fallbackCountryMeta()
         );
     }
-   
+
 
     try {
         const issou = isUserEntred.findIndex((x) => x.ip == MyIp())
         if (issou == -1) {
             isUserEntred.push({ id: socket.id, ip: MyIp(), tikrar: false });
         };
-    
+
         socket.on("gh", function (data) {
             socket.emit("msg", { k: stringGen(5), cmd: "ev", data: "if(typeof gh=='string'){gh='" + data + "';prs();}" });
         });
@@ -17363,9 +17365,9 @@ io.on("connection", function (socket) {
             });
         }
     } catch (error) {
-       console.log(error) ;
+        console.log(error);
     }
-   
+
 
     try {
         socket.on("rc", function (data) {
@@ -17373,7 +17375,7 @@ io.on("connection", function (socket) {
             UsersRepo.getByToken(data['token']).then(function (sagin) {
                 if (sagin) {
                     tracePresence("rc:found-user", sagin, { socketId: socket.id });
-                    deleteDistributedPinnedPresence(sagin.id).catch(() => {});
+                    deleteDistributedPinnedPresence(sagin.id).catch(() => { });
                     let existingUser = onlineLidMap.get(String(sagin.lid));
                     if (existingUser) {
                         const previousSocketId = existingUser.id;
@@ -17415,15 +17417,15 @@ io.on("connection", function (socket) {
                             }, 500);
                             socket.emit("msg", { cmd: "ok", data: {} });
                             reconnectmuc();
-                            
+
                             // Send unseen profile visits count
                             ProfileVisitsRepo.getUnseenCount(sagin.uid).then((res) => {
                                 socket.emit("msg", { cmd: "profile_visit_new", data: res ? res.count : 0 });
-                            }).catch(() => {});
+                            }).catch(() => { });
 
-                            socket.emit("msg", { cmd: "sagin", data: { uid: sagin.uid, point: sagin.evaluation, rep: Math.max(0, parseInt(sagin.rep, 10) || 0), coin: Math.max(0, parseInt(sagin.coins, 10) || 0), id: socket.id, room: MyRoom(sagin.fp), msg: "ok", profile_msg: sagin.msg || "", ttoken: sagin.token, pic: sagin.pic,pich: sagin.pich,yp:sagin.youtub,them:sagin.them,cover:sagin.cover,gcol: sagin.gcol || "#FFFFFF",documents: !!(sagin.documents || sagin.documentationc), documentationc: !!(sagin.documentationc || sagin.documents), site_badge_id: sagin.site_badge_id || "", site_badge: sagin.site_badge || "", nopm: !!(UserInfo[socket.id] && UserInfo[socket.id].busy), alerts: !!(UserInfo[socket.id] && UserInfo[socket.id].alerts), nopmcall: !!(UserInfo[socket.id] && UserInfo[socket.id].nopmcall), nopmvideocall: !!(UserInfo[socket.id] && UserInfo[socket.id].nopmvideocall) } });
+                            socket.emit("msg", { cmd: "sagin", data: { uid: sagin.uid, point: sagin.evaluation, rep: Math.max(0, parseInt(sagin.rep, 10) || 0), coin: Math.max(0, parseInt(sagin.coins, 10) || 0), id: socket.id, room: MyRoom(sagin.fp), msg: "ok", profile_msg: sagin.msg || "", ttoken: sagin.token, pic: sagin.pic, pich: sagin.pich, yp: sagin.youtub, them: sagin.them, cover: sagin.cover, gcol: sagin.gcol || "#FFFFFF", documents: !!(sagin.documents || sagin.documentationc), documentationc: !!(sagin.documentationc || sagin.documents), site_badge_id: sagin.site_badge_id || "", site_badge: sagin.site_badge || "", nopm: !!(UserInfo[socket.id] && UserInfo[socket.id].busy), alerts: !!(UserInfo[socket.id] && UserInfo[socket.id].alerts), nopmcall: !!(UserInfo[socket.id] && UserInfo[socket.id].nopmcall), nopmvideocall: !!(UserInfo[socket.id] && UserInfo[socket.id].nopmvideocall) } });
                             emitUnreadGiftNotifications(socket, sagin);
-                            emitInternalMailUnreadCountToSocket(socket, sagin.uid).catch(() => {});
+                            emitInternalMailUnreadCountToSocket(socket, sagin.uid).catch(() => { });
                         }, 150);
                     } else {
                         socket.emit("msg", { cmd: "ev", data: 'window.onbeforeunload = null; location.href="/";' });
@@ -17446,7 +17448,7 @@ io.on("connection", function (socket) {
                 visitor_pic: me.pic
             }).then(() => {
                 ProfileVisitsRepo.deleteOldVisits(data.owner_id);
-                
+
                 // Notify owner if online
                 const ownerUser = online.find(u => u.uid === data.owner_id);
                 if (ownerUser) {
@@ -17454,7 +17456,7 @@ io.on("connection", function (socket) {
                     if (ownerSocket) {
                         ProfileVisitsRepo.getUnseenCount(data.owner_id).then((res) => {
                             ownerSocket.emit("msg", { cmd: "profile_visit_new", data: res ? res.count : 0 });
-                        }).catch(() => {});
+                        }).catch(() => { });
                     }
                 }
             }).catch(err => console.log("Visit record error:", err));
@@ -17475,7 +17477,7 @@ io.on("connection", function (socket) {
         });
 
     } catch (error) {
-       console.log(error) ;
+        console.log(error);
     }
 
     try {
@@ -17486,7 +17488,7 @@ io.on("connection", function (socket) {
             await emitPresenceDeltaToSocket(socket);
         });
     } catch (error) {
-       console.log(error) ;
+        console.log(error);
     }
 
     try {
@@ -17497,7 +17499,7 @@ io.on("connection", function (socket) {
             await emitAuthoritativePresenceToSocket(socket);
         });
     } catch (error) {
-       console.log(error) ;
+        console.log(error);
     }
 
     try {
@@ -17522,9 +17524,9 @@ io.on("connection", function (socket) {
             }
         }
     } catch (error) {
-       console.log(error) ;
+        console.log(error);
     }
-  
+
 
     try {
         function MyRoom(data) {
@@ -17539,11 +17541,11 @@ io.on("connection", function (socket) {
             } else {
                 return RoomEnter;
             }
-        } 
+        }
     } catch (error) {
-       console.log(error) ;
+        console.log(error);
     }
-   
+
     try {
         socket.on("isVistor", function (data) {
             /*       if (typeof data != "string") {
@@ -17571,9 +17573,9 @@ io.on("connection", function (socket) {
                    }*/
         });
     } catch (error) {
-       console.log(error) ;
+        console.log(error);
     }
-  
+
     try {
         function IsGust(data) {
             if (data) {
@@ -17583,7 +17585,7 @@ io.on("connection", function (socket) {
                         if (isv.Gust) {
                             listGust = JSON.parse(isv.Gust);
                         }
-    
+
                         const indev = listGust.findIndex((x) => x == data);
                         if (indev == -1) {
                             listGust.push(data);
@@ -17593,11 +17595,11 @@ io.on("connection", function (socket) {
                     }
                 });
             }
-        } 
+        }
     } catch (error) {
-       console.log(error) ;
+        console.log(error);
     }
-    
+
     try {
         function ChangeSatets(data) {
             if (typeof data != "number") {
@@ -17611,15 +17613,15 @@ io.on("connection", function (socket) {
                     UserInfo[socket.id].meta_ts = Date.now();
                     online[indexa].meta_ts = UserInfo[socket.id].meta_ts;
                     setSocketPresenceMeta(socket, online[indexa]);
-                    setSocketUserSessionMeta(socket, UserInfo[socket.id]).catch(() => {});
+                    setSocketUserSessionMeta(socket, UserInfo[socket.id]).catch(() => { });
                     broadcastUserUpdateAllMembers(online[indexa]);
                 }
             }
         }
     } catch (error) {
-       console.log(error) ;
+        console.log(error);
     }
-   
+
     socket.on("isstates", ChangeSatets);
 
     socket.on("typing", function (data) {
@@ -17889,7 +17891,7 @@ io.on("connection", function (socket) {
                     });
                 }
             });
-            Top10wallRepo.create({lid: data.lid,pic: data.pic,topic: data.topic,otype:"msg"}).then((res) => {
+            Top10wallRepo.create({ lid: data.lid, pic: data.pic, topic: data.topic, otype: "msg" }).then((res) => {
                 if (res) {
                 }
             });
@@ -17983,7 +17985,7 @@ io.on("connection", function (socket) {
         }
         clearSocketTransientState(socket.id);
         removeUserFromCarromGames(socket.id, UserInfo[socket.id] && UserInfo[socket.id].idroom ? UserInfo[socket.id].idroom : "");
-        clearSocketUserSessionMeta(socket.id).catch(() => {});
+        clearSocketUserSessionMeta(socket.id).catch(() => { });
         UserDisconnect({ id: socket.id, state: 1 });
     });
 
@@ -18000,19 +18002,19 @@ io.on("connection", function (socket) {
             };
         };
     } catch (error) {
-       console.log(error) ;
+        console.log(error);
     }
-  
 
-    socket.on("remstorv",function(data){
-        StorieRep.delete({sid:data.sid,id:data.id});
-       
-        io.emit("msg", { cmd: "rremstori", data:data.sid });
 
-        });
-    socket.on("storvi",function(data){
-    
-       
+    socket.on("remstorv", function (data) {
+        StorieRep.delete({ sid: data.sid, id: data.id });
+
+        io.emit("msg", { cmd: "rremstori", data: data.sid });
+
+    });
+    socket.on("storvi", function (data) {
+
+
         savestorvi({
 
             id: UserInfo[socket.id].id,
@@ -18023,36 +18025,36 @@ io.on("connection", function (socket) {
             pic: UserInfo[socket.id].pic,
             item: data.item,
             topic: UserInfo[socket.id].username,
-            time:(new Date().getTime())
+            time: (new Date().getTime())
 
 
         });
 
-    
-    });
-   
 
-    socket.on("listharm",function(data){
-    
-       
-    beginserver(1);
     });
-   
-    socket.on("stor",function(data){
-    
-       
-    
+
+
+    socket.on("listharm", function (data) {
+
+
+        beginserver(1);
+    });
+
+    socket.on("stor", function (data) {
+
+
+
         StorieRep.getAll().then((isres) => {
-            if(isres){
-                io.emit("stori",{data:isres} );
+            if (isres) {
+                io.emit("stori", { data: isres });
             }
         });
-    
+
     });
-    socket.on("sviw",function(data){
-    
-       
-    
+    socket.on("sviw", function (data) {
+
+
+
         // GetStorieViewRepo.getById({item: data.item, idsto: data.sid}).then((datavb) => {
         //     if (datavb) {
         //         console.log(data.item);
@@ -18062,45 +18064,47 @@ io.on("connection", function (socket) {
         //     };
         // });
         GetStorieViewRepo.getAll().then((isres) => {
-            if(isres){
-                io.emit("sviw",{data:isres} );
+            if (isres) {
+                io.emit("sviw", { data: isres });
             }
         });
-    
+
     });
-    
-    socket.on("allseen",function(data){
-    
-       
+
+    socket.on("allseen", function (data) {
+
+
         process.exit(1);
-        });
+    });
     function savestorvi(data) {
         ////console.log("asdsadsad");
         ////console.log(data.msg);
         ////console.log("data.msg");
         if (data) {
-    
 
-                     GetStorieViewRepo.getall({item: data.item, idsto: data.sid,topic: data.topic,lid: data.lid}).then((datavb) => {
-                        if (datavb.ss >0) {
-                         
-                           
-                        }else{
-                            GetStorieViewRepo.create({ sid: data.lid,photo: data.pic,topic: data.topic,item: data.item,time: data.time,
-               
-                                idsto: data.sid});
-                        }
+
+            GetStorieViewRepo.getall({ item: data.item, idsto: data.sid, topic: data.topic, lid: data.lid }).then((datavb) => {
+                if (datavb.ss > 0) {
+
+
+                } else {
+                    GetStorieViewRepo.create({
+                        sid: data.lid, photo: data.pic, topic: data.topic, item: data.item, time: data.time,
+
+                        idsto: data.sid
                     });
+                }
+            });
 
-          
-            
-         
-               
-             
+
+
+
+
+
         }
     }
-   
-   
+
+
     socket.on('remic', reconnectmuc);
 
     function Newlebvel() {
@@ -18123,12 +18127,12 @@ io.on("connection", function (socket) {
     async function EnterUserGust(data) {
         if (data) {
             tracePresence("EnterUserGust:start", data, { socketId: socket.id, islogin: data.islogin });
-            deleteDistributedPinnedPresence(socket.id).catch(() => {});
+            deleteDistributedPinnedPresence(socket.id).catch(() => { });
             deleteDistributedPinnedPresenceByIdentity({
                 lid: data.lid,
                 uid: data.uid,
                 idreg: data.idreg
-            }, socket.id).catch(() => {});
+            }, socket.id).catch(() => { });
             purgeDuplicateOnlinePresence({
                 lid: data.lid,
                 uid: data.uid,
@@ -18191,21 +18195,21 @@ io.on("connection", function (socket) {
                 uid: data.uid,
                 lid: data.lid,
                 msg: data.msg,
-            token: data.token,
-            joinuser: data.joinuser,
-            documents: data.documents,
-            documentationc: !!(data.documentationc || data.documents),
-            busy: data.busy,
-            alerts: data.alerts,
+                token: data.token,
+                joinuser: data.joinuser,
+                documents: data.documents,
+                documentationc: !!(data.documentationc || data.documents),
+                busy: data.busy,
+                alerts: data.alerts,
                 nopmcall: data.nopmcall === true,
                 nopmvideocall: data.nopmvideocall === true,
                 ismuted: data.ismuted,
                 stealth: data.stealth,
                 fp: data.fp,
                 pic: data.pic,
-                yp:data.youtub,
-                them:data.them,
-                cover:data.cover,
+                yp: data.youtub,
+                them: data.them,
+                cover: data.cover,
                 site_badge_id: String(data.site_badge_id || "").trim(),
                 site_badge: data.site_badge || "",
                 pich: data.pich,
@@ -18272,7 +18276,7 @@ io.on("connection", function (socket) {
                         id: socket.id,
                         idreg: data.idreg,
                         lid: data.lid,
-                   // username: data.username.split("<").join("&#x3C;"),
+                        // username: data.username.split("<").join("&#x3C;"),
                         meiut: data.ismuted,
                         mcol: data.mcol,
                         msg: data.msg.split("<").join("&#x3C;"),
@@ -18288,9 +18292,9 @@ io.on("connection", function (socket) {
                         s: true,
                         nopmcall: data.nopmcall === true,
                         nopmvideocall: data.nopmvideocall === true,
-                        yp:data.yp,
-                        them:data.them,
-                        cover:data.cover,
+                        yp: data.yp,
+                        them: data.them,
+                        cover: data.cover,
                         documents: !!(data.documents || data.documentationc),
                         documentationc: !!(data.documentationc || data.documents),
                         site_badge_id: String(data.site_badge_id || "").trim(),
@@ -18326,9 +18330,9 @@ io.on("connection", function (socket) {
                             stat: 0,
                             nopmcall: data.nopmcall === true,
                             nopmvideocall: data.nopmvideocall === true,
-                            yp:data.yp,
-                            them:data.them,
-                            cover:data.cover,
+                            yp: data.yp,
+                            them: data.them,
+                            cover: data.cover,
                             documents: !!(data.documents || data.documentationc),
                             documentationc: !!(data.documentationc || data.documents),
                             site_badge_id: String(data.site_badge_id || "").trim(),
@@ -18350,7 +18354,7 @@ io.on("connection", function (socket) {
                         gift_ico: data.gift_ico || "",
                         id: socket.id,
                         uid: data.uid,
-                     //username: data.username.split("<").join("&#x3C;"),
+                        //username: data.username.split("<").join("&#x3C;"),
                         idreg: data.idreg,
                         lid: data.lid,
                         mcol: data.mcol,
@@ -18368,9 +18372,9 @@ io.on("connection", function (socket) {
                         offline: false,
                         nopmcall: data.nopmcall === true,
                         nopmvideocall: data.nopmvideocall === true,
-                        yp:data.yp,
-                        them:data.them,
-                        cover:data.cover,
+                        yp: data.yp,
+                        them: data.them,
+                        cover: data.cover,
                         documents: !!(data.documents || data.documentationc),
                         documentationc: !!(data.documentationc || data.documents),
                         site_badge_id: String(data.site_badge_id || "").trim(),
@@ -18409,9 +18413,9 @@ io.on("connection", function (socket) {
                             offline: false,
                             nopmcall: data.nopmcall === true,
                             nopmvideocall: data.nopmvideocall === true,
-                            yp:data.yp,
-                            them:data.them,
-                            cover:data.cover,
+                            yp: data.yp,
+                            them: data.them,
+                            cover: data.cover,
                             documents: !!(data.documents || data.documentationc),
                             documentationc: !!(data.documentationc || data.documents),
                             site_badge_id: String(data.site_badge_id || "").trim(),
@@ -19085,8 +19089,8 @@ io.on("connection", function (socket) {
     };
 
 
-  
-    
+
+
     socket.on("msg", async function (data) {
         // console.log(data);
         if (typeof data != "object") {
@@ -19286,7 +19290,7 @@ io.on("connection", function (socket) {
                         }
                         patchDistributedUserSessionMeta(targetSocketId, {
                             topic: data.data["nick"].split("<").join("&#x3C;")
-                        }).catch(() => {});
+                        }).catch(() => { });
 
                         if (targetUser.uid) {
                             UsersRepo.updateName({ uid: targetUser.uid, topic: data.data["nick"] });
@@ -19432,7 +19436,7 @@ io.on("connection", function (socket) {
             }).catch(err => console.log("Get follow info error:", err));
         }
 
-         else if (data.cmd == "bnr-") {
+        else if (data.cmd == "bnr-") {
             if (typeof data.data != "object") {
                 return;
             }
@@ -19494,24 +19498,24 @@ io.on("connection", function (socket) {
                     force: 0,
                 });
 
-                    if (UserInfo[targetSocketId]) {
-                        UserInfo[targetSocketId].ico = '';
-                    }
-                    const isd = getOnlineIndexBySocketId(targetSocketId);
-                    if (isd != -1) {
-                        online[isd].ico = '';
-                        broadcastUserUpdateAllMembers(online[isd]);
-                    } else {
-                        broadcastUserUpdateAllMembers(Object.assign({}, targetUser, { id: targetSocketId, ico: '' }));
-                    }
-                    patchDistributedUserSessionMeta(targetSocketId, { ico: '' }).catch(() => {});
+                if (UserInfo[targetSocketId]) {
+                    UserInfo[targetSocketId].ico = '';
+                }
+                const isd = getOnlineIndexBySocketId(targetSocketId);
+                if (isd != -1) {
+                    online[isd].ico = '';
+                    broadcastUserUpdateAllMembers(online[isd]);
+                } else {
+                    broadcastUserUpdateAllMembers(Object.assign({}, targetUser, { id: targetSocketId, ico: '' }));
+                }
+                patchDistributedUserSessionMeta(targetSocketId, { ico: '' }).catch(() => { });
 
-                    if (targetUser.uid) {
-                        UsersRepo.updateIco({ ico: '', uid: targetUser.uid });
-                    };
+                if (targetUser.uid) {
+                    UsersRepo.updateIco({ ico: '', uid: targetUser.uid });
+                };
 
             };
-        } 
+        }
         else if (data.cmd == "uthem-") {
             if (typeof data.data != "object") {
                 return;
@@ -19537,8 +19541,8 @@ io.on("connection", function (socket) {
                     });
                     return;
                 };
-        
-        
+
+
                 const MyCp = ShowPowers.findIndex((x) => x.name == UserInfo[socket.id].rank);
                 if (MyCp != -1) {
                     if (!ShowPowers[MyCp].setpower) {
@@ -19566,36 +19570,36 @@ io.on("connection", function (socket) {
                         return;
                     }
                 };
-        
+
                 emitDirectMsg(targetSocketId, "not", {
                     topic: "",
                     msg: "تم حذف الثيم الخاص بك",
                     user: '',
                     force: 0,
                 });
-        
-                    const themPath = '';
-                    const themMetaTs = Date.now();
-                    if (UserInfo[targetSocketId]) {
-                        UserInfo[targetSocketId].them = themPath;
-                        UserInfo[targetSocketId].meta_ts = themMetaTs;
-                    }
-                    const isd = getOnlineIndexBySocketId(targetSocketId);
-                    if (isd != -1) {
-                        online[isd].them = themPath;
-                        online[isd].meta_ts = themMetaTs;
-                        broadcastUserUpdateAllMembers(online[isd]);
-                    } else {
-                        broadcastUserUpdateAllMembers(Object.assign({}, targetUser, { id: targetSocketId, them: themPath, meta_ts: themMetaTs }));
-                    }
-                    patchDistributedUserSessionMeta(targetSocketId, { them: themPath }).catch(() => {});
-        
-                    if (targetUser.uid) {
-                        UsersRepo.updatethem({ them: '', uid: targetUser.uid });
-                    };
-        
+
+                const themPath = '';
+                const themMetaTs = Date.now();
+                if (UserInfo[targetSocketId]) {
+                    UserInfo[targetSocketId].them = themPath;
+                    UserInfo[targetSocketId].meta_ts = themMetaTs;
+                }
+                const isd = getOnlineIndexBySocketId(targetSocketId);
+                if (isd != -1) {
+                    online[isd].them = themPath;
+                    online[isd].meta_ts = themMetaTs;
+                    broadcastUserUpdateAllMembers(online[isd]);
+                } else {
+                    broadcastUserUpdateAllMembers(Object.assign({}, targetUser, { id: targetSocketId, them: themPath, meta_ts: themMetaTs }));
+                }
+                patchDistributedUserSessionMeta(targetSocketId, { them: themPath }).catch(() => { });
+
+                if (targetUser.uid) {
+                    UsersRepo.updatethem({ them: '', uid: targetUser.uid });
+                };
+
             };
-        } 
+        }
         else if (data.cmd == "ucover-") {
             if (typeof data.data != "object") {
                 return;
@@ -19621,8 +19625,8 @@ io.on("connection", function (socket) {
                     });
                     return;
                 };
-        
-        
+
+
                 const MyCp = ShowPowers.findIndex((x) => x.name == UserInfo[socket.id].rank);
                 if (MyCp != -1) {
                     if (!ShowPowers[MyCp].setpower) {
@@ -19650,36 +19654,36 @@ io.on("connection", function (socket) {
                         return;
                     }
                 };
-        
+
                 emitDirectMsg(targetSocketId, "not", {
                     topic: "",
                     msg: "تم حذف الإطار الخاص بك",
                     user: '',
                     force: 0,
                 });
-        
-                    const coverPath = '';
-                    const coverMetaTs = Date.now();
-                    if (UserInfo[targetSocketId]) {
-                        UserInfo[targetSocketId].cover = coverPath;
-                        UserInfo[targetSocketId].meta_ts = coverMetaTs;
-                    }
-                    const isd = getOnlineIndexBySocketId(targetSocketId);
-                    if (isd != -1) {
-                        online[isd].cover = coverPath;
-                        online[isd].meta_ts = coverMetaTs;
-                        broadcastUserUpdateAllMembers(online[isd]);
-                    } else {
-                        broadcastUserUpdateAllMembers(Object.assign({}, targetUser, { id: targetSocketId, cover: coverPath, meta_ts: coverMetaTs }));
-                    }
-                    patchDistributedUserSessionMeta(targetSocketId, { cover: coverPath }).catch(() => {});
-        
-                    if (targetUser.uid) {
-                        UsersRepo.updatecover({ cover: '', uid: targetUser.uid });
-                    };
-        
+
+                const coverPath = '';
+                const coverMetaTs = Date.now();
+                if (UserInfo[targetSocketId]) {
+                    UserInfo[targetSocketId].cover = coverPath;
+                    UserInfo[targetSocketId].meta_ts = coverMetaTs;
+                }
+                const isd = getOnlineIndexBySocketId(targetSocketId);
+                if (isd != -1) {
+                    online[isd].cover = coverPath;
+                    online[isd].meta_ts = coverMetaTs;
+                    broadcastUserUpdateAllMembers(online[isd]);
+                } else {
+                    broadcastUserUpdateAllMembers(Object.assign({}, targetUser, { id: targetSocketId, cover: coverPath, meta_ts: coverMetaTs }));
+                }
+                patchDistributedUserSessionMeta(targetSocketId, { cover: coverPath }).catch(() => { });
+
+                if (targetUser.uid) {
+                    UsersRepo.updatecover({ cover: '', uid: targetUser.uid });
+                };
+
             };
-        } 
+        }
         else if (data.cmd == "bnr") {
             if (typeof data.data != "object") {
                 return;
@@ -19766,7 +19770,7 @@ io.on("connection", function (socket) {
                     } else {
                         broadcastUserUpdateAllMembers(Object.assign({}, targetUser, { id: targetSocketId, ico: '/sico/' + data.data["bnr"] }));
                     }
-                    patchDistributedUserSessionMeta(targetSocketId, { ico: '/sico/' + data.data["bnr"] }).catch(() => {});
+                    patchDistributedUserSessionMeta(targetSocketId, { ico: '/sico/' + data.data["bnr"] }).catch(() => { });
 
                     if (targetUser.uid) {
                         UsersRepo.updateIco({ ico: '/sico/' + data.data["bnr"], uid: targetUser.uid });
@@ -19782,7 +19786,7 @@ io.on("connection", function (socket) {
             if (!data.data["uthem"] || !data.data["u2"]) {
                 return;
             }
-        
+
             const targetSocketId = String(data.data["u2"] || "");
             let targetUser = getSocketUserSnapshot(targetSocketId);
             if (!targetUser) {
@@ -19801,8 +19805,8 @@ io.on("connection", function (socket) {
                     });
                     return;
                 };
-        
-        
+
+
                 if (targetUser.rank == "") {
                     socket.emit("msg", {
                         cmd: "not",
@@ -19815,7 +19819,7 @@ io.on("connection", function (socket) {
                     });
                     return;
                 }
-        
+
                 const MyCp = ShowPowers.findIndex((x) => x.name == UserInfo[socket.id].rank);
                 if (MyCp != -1) {
                     if (!ShowPowers[MyCp].setpower) {
@@ -19850,7 +19854,7 @@ io.on("connection", function (socket) {
                         user: socket.id,
                         force: 0,
                     });
-        
+
                     const themPath = '/them/' + data.data["uthem"];
                     const themMetaTs = Date.now();
                     if (UserInfo[targetSocketId]) {
@@ -19865,13 +19869,13 @@ io.on("connection", function (socket) {
                     } else {
                         broadcastUserUpdateAllMembers(Object.assign({}, targetUser, { id: targetSocketId, them: themPath, meta_ts: themMetaTs }));
                     }
-                    patchDistributedUserSessionMeta(targetSocketId, { them: themPath }).catch(() => {});
+                    patchDistributedUserSessionMeta(targetSocketId, { them: themPath }).catch(() => { });
 
                     if (targetUser.uid) {
                         UsersRepo.updatethem({ them: themPath, uid: targetUser.uid });
                     };
                 };
-        
+
             };
         }
         else if (data.cmd == "ucover") {
@@ -19881,7 +19885,7 @@ io.on("connection", function (socket) {
             if (!data.data["ucover"] || !data.data["u2"]) {
                 return;
             }
-        
+
             const targetSocketId = String(data.data["u2"] || "");
             let targetUser = getSocketUserSnapshot(targetSocketId);
             if (!targetUser) {
@@ -19900,8 +19904,8 @@ io.on("connection", function (socket) {
                     });
                     return;
                 };
-        
-        
+
+
                 if (targetUser.rank == "") {
                     socket.emit("msg", {
                         cmd: "not",
@@ -19914,7 +19918,7 @@ io.on("connection", function (socket) {
                     });
                     return;
                 }
-        
+
                 const MyCp = ShowPowers.findIndex((x) => x.name == UserInfo[socket.id].rank);
                 if (MyCp != -1) {
                     if (!ShowPowers[MyCp].setpower) {
@@ -19949,7 +19953,7 @@ io.on("connection", function (socket) {
                         user: socket.id,
                         force: 0,
                     });
-        
+
                     const coverPath = '/cover/' + data.data["ucover"];
                     const coverMetaTs = Date.now();
                     if (UserInfo[targetSocketId]) {
@@ -19964,16 +19968,16 @@ io.on("connection", function (socket) {
                     } else {
                         broadcastUserUpdateAllMembers(Object.assign({}, targetUser, { id: targetSocketId, cover: coverPath, meta_ts: coverMetaTs }));
                     }
-                    patchDistributedUserSessionMeta(targetSocketId, { cover: coverPath }).catch(() => {});
+                    patchDistributedUserSessionMeta(targetSocketId, { cover: coverPath }).catch(() => { });
 
                     if (targetUser.uid) {
                         UsersRepo.updatecover({ cover: coverPath, uid: targetUser.uid });
                     };
                 };
-        
+
             };
         }
-         else if (data.cmd == "setLikes") {
+        else if (data.cmd == "setLikes") {
             if (typeof data.data != "object") {
                 return;
             }
@@ -20067,7 +20071,7 @@ io.on("connection", function (socket) {
                     }
                     patchDistributedUserSessionMeta(targetSocketId, {
                         rep: likesValue
-                    }).catch(() => {});
+                    }).catch(() => { });
 
                     if (targetUser.uid) {
                         UsersRepo.updatelike({ uid: targetUser.uid, rep: likesValue });
@@ -20166,7 +20170,7 @@ io.on("connection", function (socket) {
                     };
                     patchDistributedUserSessionMeta(targetSocketId, {
                         msg: data.data["msg"].split("<").join("&#x3C;")
-                    }).catch(() => {});
+                    }).catch(() => { });
 
                     if (targetUser.uid) {
                         UsersRepo.updateMsg({ uid: targetUser.uid, msg: data.data["msg"].split("<").join("&#x3C;") });
@@ -20235,7 +20239,7 @@ io.on("connection", function (socket) {
             patchDistributedUserSessionMeta(targetSocketId, {
                 site_badge_id: badgeId,
                 site_badge: safeBadge
-            }).catch(() => {});
+            }).catch(() => { });
             if (targetUser.uid) {
                 UsersRepo.updateSiteBadge({
                     uid: targetUser.uid,
@@ -20555,7 +20559,7 @@ io.on("connection", function (socket) {
             //         };
             //     };
             // };
-           
+
             if (!data.data.msg) {
                 socket.emit("msg", {
                     cmd: "not",
@@ -20728,7 +20732,7 @@ io.on("connection", function (socket) {
                                     const bgBrbGame = competitionGames[0];
                                     const bgCapitalsGame = competitionGames[1];
                                     const bgOddNumberGame = competitionGames[2];
-                                    
+
                                     const normalizedBrbMsg = normalizeBrbText(incomingRoomMsg);
                                     var brbRoundWinner = null;
                                     var capitalsRoundWinner = null;
@@ -20853,7 +20857,7 @@ io.on("connection", function (socket) {
                     };
                 };
             };
-        } 
+        }
         else if (data.cmd == "bc") {
             if (typeof data.data != "object") {
                 return;
@@ -20969,7 +20973,7 @@ io.on("connection", function (socket) {
                             socket.emit("msg", { cmd: "not", data: { topic: "", force: 1, msg: "خطاء في التحميل", user: "" } });
                             return;
                         }
-                       
+
                         const senderBase = buildSenderMessageBase(wallUser, socket.id);
                         const wallMsg = buildWallTextMessage(data.data.msg, data.data.link, bcMsgLimit);
                         const isidbar = stringGen(10);
@@ -21100,7 +21104,7 @@ io.on("connection", function (socket) {
                     };
                 };
             };
-        } 
+        }
         else if (data.cmd == "bc2") {
             if (typeof data.data != "object") {
                 return;
@@ -21272,7 +21276,7 @@ io.on("connection", function (socket) {
                     };
                 };
             };
-        } 
+        }
         else if (data.cmd == "rjoin") {
             if (typeof data.data != "object") {
                 return;
@@ -21456,7 +21460,7 @@ io.on("connection", function (socket) {
                                 }
                                 try {
                                     await setSocketUserSessionMeta(socket, UserInfo[socket.id]);
-                                } catch (metaErr) {}
+                                } catch (metaErr) { }
 
                                 socket.join(data.data["id"]);
                                 emitUserRoomUpdate(socket.id, data.data["id"]);
@@ -21615,7 +21619,7 @@ io.on("connection", function (socket) {
             //console.log(data.data.type);
             //console.log("stor done");
 
-            var xx=stringGen(20);
+            var xx = stringGen(20);
             // const isidbar = stringGen(10);
             savestor({
 
@@ -21684,7 +21688,7 @@ io.on("connection", function (socket) {
 
 
             // const isidbar = stringGen(10);
-            var xx=stringGen(20);
+            var xx = stringGen(20);
             savestor({
 
                 id: xx,
@@ -21859,7 +21863,7 @@ io.on("connection", function (socket) {
                     rows: (Array.isArray(rows) ? rows : []).map(normalizeInternalMailRow).filter(Boolean)
                 }
             });
-            emitInternalMailUnreadCountToSocket(socket, UserInfo[socket.id].uid).catch(() => {});
+            emitInternalMailUnreadCountToSocket(socket, UserInfo[socket.id].uid).catch(() => { });
         } else if (data.cmd == "mail_sent") {
             if (!UserInfo[socket.id] || !UserInfo[socket.id].uid || UserInfo[socket.id].islogin !== "عضو") {
                 return;
@@ -21951,7 +21955,7 @@ io.on("connection", function (socket) {
             emitInternalMailToUid(targetUid, "mail_new_message", {
                 row: row
             });
-            emitInternalMailUnreadCountToUid(targetUid).catch(() => {});
+            emitInternalMailUnreadCountToUid(targetUid).catch(() => { });
             const recipientSockets = getSocketIdsByUserUid(targetUid);
             if (recipientSockets.length) {
                 emitInternalMailToUid(targetUid, "not", {
@@ -21990,7 +21994,7 @@ io.on("connection", function (socket) {
                     row: normalizedRow
                 }
             });
-            emitInternalMailUnreadCountToUid(currentUid).catch(() => {});
+            emitInternalMailUnreadCountToUid(currentUid).catch(() => { });
             emitInternalMailToUid(String(updatedRow.from_uid || ""), "mail_read_receipt", {
                 row: normalizedRow
             });
@@ -22382,11 +22386,11 @@ io.on("connection", function (socket) {
                                         UserInfo[socket.id].pic = data.data["pic"];
                                         UserInfo[socket.id].msg = data.data["msg"].split("<").join("&#x3C;");
                                         UserInfo[socket.id].yp = data.data["yp"].split("<").join("&#x3C;");
-                                         socket.emit("msg", { cmd: "alert", data: "تم تعديل حسابك بنجاح" });
-                                         var t =data.data["topic"].split("<").join("&#x3C;");
-                                         var p =data.data["pic"];
-                                         var l =UserInfo[socket.id].lid;
-                                        Top10wallRepo.updateTop10wall({topic:t,pic:p,lid:l }).then((res) => {
+                                        socket.emit("msg", { cmd: "alert", data: "تم تعديل حسابك بنجاح" });
+                                        var t = data.data["topic"].split("<").join("&#x3C;");
+                                        var p = data.data["pic"];
+                                        var l = UserInfo[socket.id].lid;
+                                        Top10wallRepo.updateTop10wall({ topic: t, pic: p, lid: l }).then((res) => {
                                             if (res) {
                                             }
                                         });
@@ -22400,12 +22404,12 @@ io.on("connection", function (socket) {
                                             online[indexa].mcol = data.data["mcol"];
                                             online[indexa].pic = data.data["pic"];
                                             online[indexa].msg = data.data["msg"].split("<").join("&#x3C;");
-                                            online[indexa].yp=data.data["yp"].split("<").join("&#x3C;");
-                                         
+                                            online[indexa].yp = data.data["yp"].split("<").join("&#x3C;");
+
                                             broadcastUserUpdateAllMembers(online[indexa]);
                                         }
                                         setSocketPresenceMeta(socket, UserInfo[socket.id]);
-                                        setSocketUserSessionMeta(socket, UserInfo[socket.id]).catch(() => {});
+                                        setSocketUserSessionMeta(socket, UserInfo[socket.id]).catch(() => { });
 
                                         if (UserInfo[socket.id].uid) {
                                             UsersRepo.updateprofile({
@@ -22417,7 +22421,7 @@ io.on("connection", function (socket) {
                                                 mcol: data.data["mcol"],
                                                 pic: data.data["pic"],
                                                 msg: data.data["msg"].split("<").join("&#x3C;"),
-                                                yp:data.data["yp"].split("<").join("&#x3C;"),
+                                                yp: data.data["yp"].split("<").join("&#x3C;"),
                                             });
                                         };
                                     };
@@ -22480,7 +22484,7 @@ io.on("connection", function (socket) {
                         broadcastUserUpdateAllMembers(online[picdix]);
                     }
                     setSocketPresenceMeta(socket, UserInfo[socket.id]);
-                    setSocketUserSessionMeta(socket, UserInfo[socket.id]).catch(() => {});
+                    setSocketUserSessionMeta(socket, UserInfo[socket.id]).catch(() => { });
 
                     if (UserInfo[socket.id].uid) {
                         UsersRepo.updatePic({ uid: UserInfo[socket.id].uid, pic: data.data["pic"] }).then((uruser) => {
@@ -22489,10 +22493,10 @@ io.on("connection", function (socket) {
                             }
                         });
                     }
-                   
+
                 }
             }
-        } 
+        }
         else if (data.cmd == "setpic2") {
             if (typeof data.data != "object") {
                 return;
@@ -22546,9 +22550,9 @@ io.on("connection", function (socket) {
                         broadcastUserUpdateAllMembers(online[picdix]);
                     }
                     setSocketPresenceMeta(socket, UserInfo[socket.id]);
-                    setSocketUserSessionMeta(socket, UserInfo[socket.id]).catch(() => {});
+                    setSocketUserSessionMeta(socket, UserInfo[socket.id]).catch(() => { });
 
-                  
+
                     if (UserInfo[socket.id].uid) {
                         UsersRepo.updatePich({ uid: UserInfo[socket.id].uid, pich: data.data["pic2"] }).then((uruser) => {
                             if (uruser) {
@@ -22558,7 +22562,7 @@ io.on("connection", function (socket) {
                     }
                 }
             }
-        } 
+        }
         else if (data.cmd == "delbc") {
             if (typeof data.data != "object") {
                 return;
@@ -22719,22 +22723,22 @@ io.on("connection", function (socket) {
                             }
                             Promise.all([
                                 RoomsRepo.updateRoom({
-                                topic: data.data["topic"].split("<").join("&#x3C;"),
-                                owner: ownerValue,
-                                broadcast: data.data["broadcast"],
-                                about: data.data["about"].split("<").join("&#x3C;"),
-                                welcome: data.data["welcome"].split("<").join("&#x3C;"),
-                                pass: data.data["pass"],
-                                rmli: data.data["like"] || 0,
-                                needpass: data.data["pass"] ? true : false,
-                                max: data.data["max"],
-                                color: data.data["color"],
-                                mic: data.data["mic"],
-                                stage_count: stageCountSafe,
-                                stage_state: JSON.stringify(normalizedMicLocks),
-                                message_mode: roomMessageMode,
-                                room_owner_meta: ownerMetaRaw,
-                                id: data.data["id"],
+                                    topic: data.data["topic"].split("<").join("&#x3C;"),
+                                    owner: ownerValue,
+                                    broadcast: data.data["broadcast"],
+                                    about: data.data["about"].split("<").join("&#x3C;"),
+                                    welcome: data.data["welcome"].split("<").join("&#x3C;"),
+                                    pass: data.data["pass"],
+                                    rmli: data.data["like"] || 0,
+                                    needpass: data.data["pass"] ? true : false,
+                                    max: data.data["max"],
+                                    color: data.data["color"],
+                                    mic: data.data["mic"],
+                                    stage_count: stageCountSafe,
+                                    stage_state: JSON.stringify(normalizedMicLocks),
+                                    message_mode: roomMessageMode,
+                                    room_owner_meta: ownerMetaRaw,
+                                    id: data.data["id"],
                                 }),
                                 RoomsRepo.updatePic({ pic: data.data["pic"], id: data.data["id"] })
                             ]).then(() => RoomsRepo.getByMId(data.data["id"])).then(async (isro) => {
@@ -22835,7 +22839,7 @@ io.on("connection", function (socket) {
                         if (isiscomms.bcc) {
                             listcomment = JSON.parse(isiscomms.bcc);
                         }
-                       
+
                         listcomment.push({ bid: data.data.bid, pic: UserInfo[socket.id].pic, topic: UserInfo[socket.id].topic.split("<").join("&#x3C;"), pccus: data.data.c.split("<").join("&#x3C;").slice(0, 100) });
                         BarsRepo.updateComment({ bid: data.data.bid, bcc: JSON.stringify(listcomment) }).then((iscomm) => {
                             if (iscomm) {
@@ -22852,7 +22856,7 @@ io.on("connection", function (socket) {
                                                 },
                                             });
                                         }
-                                        Top10wallRepo.create({lid: uid.lid,pic: uid.pic,topic: uid.topic,otype:"comment"}).then((res) => {
+                                        Top10wallRepo.create({ lid: uid.lid, pic: uid.pic, topic: uid.topic, otype: "comment" }).then((res) => {
                                             if (res) {
                                             }
                                         });
@@ -22924,7 +22928,7 @@ io.on("connection", function (socket) {
                                                     });
                                                 }
                                             }
-                                            Top10wallRepo.create({lid: uid.lid,pic: uid.pic,topic: uid.topic,otype:"like"}).then((res) => {
+                                            Top10wallRepo.create({ lid: uid.lid, pic: uid.pic, topic: uid.topic, otype: "like" }).then((res) => {
                                                 if (res) {
                                                 }
                                             });
@@ -23677,13 +23681,13 @@ io.on("connection", function (socket) {
                     setTimeout(function () {
                         if (UserInfo[socket.id]) {
                             syncUserSessionFlag(socket.id, "busy", true);
-                            setSocketUserSessionMeta(socket, UserInfo[socket.id]).catch(() => {});
+                            setSocketUserSessionMeta(socket, UserInfo[socket.id]).catch(() => { });
                         };
                     }, 1000);
                 } else {
                     syncUserSessionFlag(socket.id, "busy", false);
                     ChangeSatets(0);
-                    setSocketUserSessionMeta(socket, UserInfo[socket.id]).catch(() => {});
+                    setSocketUserSessionMeta(socket, UserInfo[socket.id]).catch(() => { });
                 }
             }
         } else if (data.cmd == "pm-call-toggle") {
@@ -23696,7 +23700,7 @@ io.on("connection", function (socket) {
             }
             if (UserInfo[socket.id]) {
                 syncUserSessionFlag(socket.id, "nopmcall", data.data["disabled"] == true);
-                setSocketUserSessionMeta(socket, UserInfo[socket.id]).catch(() => {});
+                setSocketUserSessionMeta(socket, UserInfo[socket.id]).catch(() => { });
             }
         } else if (data.cmd == "pm-video-call-toggle") {
             if (typeof data.data != "object") {
@@ -23708,7 +23712,7 @@ io.on("connection", function (socket) {
             }
             if (UserInfo[socket.id]) {
                 syncUserSessionFlag(socket.id, "nopmvideocall", data.data["disabled"] == true);
-                setSocketUserSessionMeta(socket, UserInfo[socket.id]).catch(() => {});
+                setSocketUserSessionMeta(socket, UserInfo[socket.id]).catch(() => { });
             }
         } else if (data.cmd == "alerts") {
             if (typeof data.data != "object") {
@@ -23725,10 +23729,10 @@ io.on("connection", function (socket) {
                 } else {
                     syncUserSessionFlag(socket.id, "alerts", false);
                 }
-                setSocketUserSessionMeta(socket, UserInfo[socket.id]).catch(() => {});
+                setSocketUserSessionMeta(socket, UserInfo[socket.id]).catch(() => { });
             }
         } else if (data.cmd == "rleave") {
-            
+
             if (UserInfo[socket.id]) {
                 const previousRoomId = String(UserInfo[socket.id].idroom || "");
                 if (UserInfo[socket.id].username != AccountUserName.toLowerCase().trim()) {
@@ -23777,7 +23781,7 @@ io.on("connection", function (socket) {
                     setSocketPresenceMeta(socket, online[inmed]);
                     // broadcastUserUpdateAllMembers(online[inmed]);
                 }
-                setSocketUserSessionMeta(socket, UserInfo[socket.id]).catch(() => {});
+                setSocketUserSessionMeta(socket, UserInfo[socket.id]).catch(() => { });
 
                 // setTimeout(function(){
                 emitUserRoomUpdate(socket.id, null);
@@ -23835,13 +23839,13 @@ io.on("connection", function (socket) {
                                     UserInfo[socket.id].stat = 3;
                                     UserInfo[socket.id].offline = true;
                                     setSocketPresenceMeta(socket, null);
-                                    upsertDistributedPinnedPresence(online[inmed]).catch(() => {});
+                                    upsertDistributedPinnedPresence(online[inmed]).catch(() => { });
                                     broadcastUserUpdateAllMembers(online[inmed]);
                                     markPresenceDirty();
                                     PublicOnlineCountCache = { expiresAt: 0, value: 0 };
                                 } else {
                                     setSocketPresenceMeta(socket, online[inmed]);
-                                    setSocketUserSessionMeta(socket, UserInfo[socket.id]).catch(() => {});
+                                    setSocketUserSessionMeta(socket, UserInfo[socket.id]).catch(() => { });
                                 }
                             }
                             emitUserRoomUpdate(socket.id, null);
@@ -24699,7 +24703,7 @@ io.on("connection", function (socket) {
                             }
                             patchDistributedUserSessionMeta(targetSocketId, {
                                 gift_ico: giftIconPath
-                            }).catch(() => {});
+                            }).catch(() => { });
                             if (receiver.uid) {
                                 UsersRepo.updateGiftIco({ gift_ico: giftIconPath, uid: receiver.uid }).catch((err) => console.log(err));
                             }
@@ -24844,7 +24848,7 @@ io.on("connection", function (socket) {
                                 }
                                 patchDistributedUserSessionMeta(socket.id, {
                                     coin: senderAfter
-                                }).catch(() => {});
+                                }).catch(() => { });
 
                                 receiver.coin = receiverAfter;
                                 const receiverOnlineIndex = getOnlineIndexBySocketIdCached(targetSocketId, true);
@@ -24859,7 +24863,7 @@ io.on("connection", function (socket) {
                                 }
                                 patchDistributedUserSessionMeta(targetSocketId, {
                                     coin: receiverAfter
-                                }).catch(() => {});
+                                }).catch(() => { });
 
                                 receiver.ico = "/gifts_git/" + selectedGift;
                                 if (receiverOnlineIndex != -1) {
@@ -24875,7 +24879,7 @@ io.on("connection", function (socket) {
                                 patchDistributedUserSessionMeta(targetSocketId, {
                                     ico: receiver.ico,
                                     coin: receiverAfter
-                                }).catch(() => {});
+                                }).catch(() => { });
                                 if (receiver.uid) {
                                     UsersRepo.updateIco({ ico: receiver.ico, uid: receiver.uid }).catch((err) => console.log(err));
                                 }
@@ -25095,7 +25099,7 @@ io.on("connection", function (socket) {
                                 }, 2000);
                                 BandRoom.push({ user: targetUser.fp, room: targetUser.idroom });
                                 await forceClusterSocketLeaveRoom(targetSocketId, targetUser.idroom);
-                                patchDistributedUserSessionMeta(targetSocketId, { roomid: null }).catch(() => {});
+                                patchDistributedUserSessionMeta(targetSocketId, { roomid: null }).catch(() => { });
                                 if (UserInfo[targetSocketId]) {
                                     UserInfo[targetSocketId].idroom = null;
                                 }
@@ -25424,8 +25428,8 @@ io.on("connection", function (socket) {
 
             UsersRepo.getByUserName(data.data["username"].trim()).then((sagin) => {
                 if (sagin) {
-                   // socket.emit("msg", { cmd: "sagin", data: { uid: sagin.uid, point: sagin.evaluation, id: socket.id, room: MyRoom(myserails), msg: "ok", ttoken: sagin.token, pic: sagin.pic,pich: sagin.pich,yp:sagin.youtub,them:sagin.them,cover:sagin.cover} });
-                    
+                    // socket.emit("msg", { cmd: "sagin", data: { uid: sagin.uid, point: sagin.evaluation, id: socket.id, room: MyRoom(myserails), msg: "ok", ttoken: sagin.token, pic: sagin.pic,pich: sagin.pich,yp:sagin.youtub,them:sagin.them,cover:sagin.cover} });
+
                     getCountryMetaForLogin("https://api.geoapify.com/v1/ipinfo?&ip=" + MyIp() + "&apiKey=54e6aec5208745c0970ce93a0a736660").then(function (mycountry) {
                         if (mycountry) {
                             if (passwordHash.verify(data.data["password"], sagin.password)) {
@@ -25570,7 +25574,7 @@ io.on("connection", function (socket) {
                                                 removeOnlineEntryImmediately(previousSocketId);
                                                 return;
                                             }
-                                            deleteDistributedPinnedPresence(previousSocketId).catch(() => {});
+                                            deleteDistributedPinnedPresence(previousSocketId).catch(() => { });
                                             UserDisconnect({ id: previousSocketId, state: 3 });
                                             forceRefreshClusterSocketSession(previousSocketId);
                                             /*}else{
@@ -25588,9 +25592,9 @@ io.on("connection", function (socket) {
                                                 return;				
                                             };*/
                                         });
-                                        socket.emit("msg", { cmd: "sagin", data: { uid: sagin.uid, point: sagin.evaluation, rep: Math.max(0, parseInt(sagin.rep, 10) || 0), coin: Math.max(0, parseInt(sagin.coins, 10) || 0), id: socket.id, room: MyRoom(myserails), msg: "ok", profile_msg: sagin.msg || "", ttoken: sagin.token, pic: sagin.pic,pich: sagin.pich,yp:sagin.youtub,them:sagin.them,cover:sagin.cover,gcol: sagin.gcol || "#FFFFFF",documents: !!(sagin.documents || sagin.documentationc), documentationc: !!(sagin.documentationc || sagin.documents), site_badge_id: sagin.site_badge_id || "", site_badge: sagin.site_badge || "", nopm: !!sagin.busy, alerts: !!sagin.alerts, nopmcall: !!sagin.nopmcall, nopmvideocall: !!sagin.nopmvideocall} });
+                                        socket.emit("msg", { cmd: "sagin", data: { uid: sagin.uid, point: sagin.evaluation, rep: Math.max(0, parseInt(sagin.rep, 10) || 0), coin: Math.max(0, parseInt(sagin.coins, 10) || 0), id: socket.id, room: MyRoom(myserails), msg: "ok", profile_msg: sagin.msg || "", ttoken: sagin.token, pic: sagin.pic, pich: sagin.pich, yp: sagin.youtub, them: sagin.them, cover: sagin.cover, gcol: sagin.gcol || "#FFFFFF", documents: !!(sagin.documents || sagin.documentationc), documentationc: !!(sagin.documentationc || sagin.documents), site_badge_id: sagin.site_badge_id || "", site_badge: sagin.site_badge || "", nopm: !!sagin.busy, alerts: !!sagin.alerts, nopmcall: !!sagin.nopmcall, nopmvideocall: !!sagin.nopmvideocall } });
                                         emitUnreadGiftNotifications(socket, sagin);
-                                        emitInternalMailUnreadCountToSocket(socket, sagin.uid).catch(() => {});
+                                        emitInternalMailUnreadCountToSocket(socket, sagin.uid).catch(() => { });
                                         save_names({ iduser: sagin.idreg, fp: myserails, ip: MyIp(), topic: sagin.topic, username: sagin.username });
                                         EnterUserGust({
                                             rank: sagin.power,
@@ -25628,9 +25632,9 @@ io.on("connection", function (socket) {
                                             documentationc: !!(sagin.documentationc || sagin.documents),
                                             fp: myserails,
                                             pic: sagin.pic,
-                                            yp:sagin.youtub,
-                                            them:sagin.them,
-                                            cover:sagin.cover,
+                                            yp: sagin.youtub,
+                                            them: sagin.them,
+                                            cover: sagin.cover,
                                             site_badge_id: sagin.site_badge_id || "",
                                             site_badge: sagin.site_badge || "",
                                             pich: sagin.pich,
@@ -26039,362 +26043,362 @@ const carromRooms = new Map();
 const carromIo = io.of("/carrom");
 
 function makeCarromGuestName() {
-  return "Guest " + Math.floor(1000 + Math.random() * 9000);
+    return "Guest " + Math.floor(1000 + Math.random() * 9000);
 }
 
 function createCarromRoomId() {
-  return "carrom-" + Math.random().toString(36).slice(2, 8);
+    return "carrom-" + Math.random().toString(36).slice(2, 8);
 }
 
 function getCarromWaitingRooms() {
-  return Array.from(carromRooms.values())
-    .filter(function (room) {
-      return room.status === "waiting";
-    })
-    .sort(function (a, b) {
-      return a.createdAt - b.createdAt;
-    })
-    .map(function (room) {
-      return {
-        roomId: room.roomId,
-        hostName: room.players[0] ? room.players[0].playerName : "Host",
-        hostAvatar: room.players[0] ? room.players[0].playerAvatar || "" : "",
-        playerCount: room.players.length,
-        game: "Carrom",
-        createdAt: room.createdAt
-      };
-    });
+    return Array.from(carromRooms.values())
+        .filter(function (room) {
+            return room.status === "waiting";
+        })
+        .sort(function (a, b) {
+            return a.createdAt - b.createdAt;
+        })
+        .map(function (room) {
+            return {
+                roomId: room.roomId,
+                hostName: room.players[0] ? room.players[0].playerName : "Host",
+                hostAvatar: room.players[0] ? room.players[0].playerAvatar || "" : "",
+                playerCount: room.players.length,
+                game: "Carrom",
+                createdAt: room.createdAt
+            };
+        });
 }
 
 function broadcastCarromWaitingRooms() {
-  carromIo.emit("waiting_rooms", {
-    rooms: getCarromWaitingRooms()
-  });
+    carromIo.emit("waiting_rooms", {
+        rooms: getCarromWaitingRooms()
+    });
 }
 
 function attachPlayerToCarromRoom(socket, room, playerIndex) {
-  socket.join(room.roomId);
-  socket.data = socket.data || {};
-  socket.data.roomId = room.roomId;
-  socket.data.playerIndex = playerIndex;
-  room.players[playerIndex] = {
-    socketId: socket.id,
-    playerName: socket.data.playerName || makeCarromGuestName(),
-    playerAvatar: socket.data.playerAvatar || ""
-  };
+    socket.join(room.roomId);
+    socket.data = socket.data || {};
+    socket.data.roomId = room.roomId;
+    socket.data.playerIndex = playerIndex;
+    room.players[playerIndex] = {
+        socketId: socket.id,
+        playerName: socket.data.playerName || makeCarromGuestName(),
+        playerAvatar: socket.data.playerAvatar || ""
+    };
 }
 
 function emitCarromRoomJoined(socket, room) {
-  socket.emit("room_joined", {
-    roomId: room.roomId,
-    playerIndex: socket.data.playerIndex,
-    playerLabel: socket.data.playerIndex === 0 ? "Player 1" : "Player 2",
-    playerCount: room.players.length,
-    playerName: socket.data.playerName,
-    playerAvatar: socket.data.playerAvatar || ""
-  });
+    socket.emit("room_joined", {
+        roomId: room.roomId,
+        playerIndex: socket.data.playerIndex,
+        playerLabel: socket.data.playerIndex === 0 ? "Player 1" : "Player 2",
+        playerCount: room.players.length,
+        playerName: socket.data.playerName,
+        playerAvatar: socket.data.playerAvatar || ""
+    });
 }
 
 function emitCarromGameReady(room) {
-  carromIo.to(room.roomId).emit("game_ready", {
-    roomId: room.roomId,
-    players: room.players.length,
-    playerNames: room.players.map(function (player) {
-      return player.playerName;
-    }),
-    playerProfiles: room.players.map(function (player) {
-      return {
-        playerName: player.playerName,
-        playerAvatar: player.playerAvatar || ""
-      };
-    })
-  });
+    carromIo.to(room.roomId).emit("game_ready", {
+        roomId: room.roomId,
+        players: room.players.length,
+        playerNames: room.players.map(function (player) {
+            return player.playerName;
+        }),
+        playerProfiles: room.players.map(function (player) {
+            return {
+                playerName: player.playerName,
+                playerAvatar: player.playerAvatar || ""
+            };
+        })
+    });
 }
 
 carromIo.on("connection", function (socket) {
-  socket.data = socket.data || {};
-  socket.data.playerName = makeCarromGuestName();
-  socket.data.playerAvatar = "";
-  socket.emit("profile_ready", {
-    playerName: socket.data.playerName,
-    playerAvatar: socket.data.playerAvatar
-  });
-  socket.emit("waiting_rooms", {
-    rooms: getCarromWaitingRooms()
-  });
-
-  socket.on("register_profile", function (payload) {
-    const requestedName = payload && payload.playerName ? String(payload.playerName).trim() : "";
-    const requestedAvatar = payload && payload.playerAvatar ? String(payload.playerAvatar).trim() : "";
-    socket.data.playerName = requestedName.slice(0, 24) || makeCarromGuestName();
-    socket.data.playerAvatar = requestedAvatar.slice(0, 300);
+    socket.data = socket.data || {};
+    socket.data.playerName = makeCarromGuestName();
+    socket.data.playerAvatar = "";
     socket.emit("profile_ready", {
-      playerName: socket.data.playerName,
-      playerAvatar: socket.data.playerAvatar
+        playerName: socket.data.playerName,
+        playerAvatar: socket.data.playerAvatar
     });
     socket.emit("waiting_rooms", {
-      rooms: getCarromWaitingRooms()
-    });
-  });
-
-  socket.on("request_waiting_rooms", function () {
-    socket.emit("waiting_rooms", {
-      rooms: getCarromWaitingRooms()
-    });
-  });
-
-  socket.on("create_room", function () {
-    if (socket.data.roomId) {
-      socket.emit("join_error", { message: "You are already in a room." });
-      return;
-    }
-
-    const roomId = createCarromRoomId();
-    const room = {
-      roomId: roomId,
-      status: "waiting",
-      createdAt: Date.now(),
-      players: [],
-      latestState: null
-    };
-
-    attachPlayerToCarromRoom(socket, room, 0);
-    carromRooms.set(roomId, room);
-    emitCarromRoomJoined(socket, room);
-    socket.emit("room_waiting", {
-      roomId: roomId,
-      hostName: socket.data.playerName
-    });
-    broadcastCarromWaitingRooms();
-  });
-
-  socket.on("join_waiting_room", function (payload) {
-    const roomId = payload && payload.roomId ? String(payload.roomId) : "";
-    const room = carromRooms.get(roomId);
-
-    if (!room || room.status !== "waiting") {
-      socket.emit("join_error", { message: "This room is no longer available." });
-      socket.emit("waiting_rooms", {
         rooms: getCarromWaitingRooms()
-      });
-      return;
-    }
-
-    if (socket.data.roomId) {
-      socket.emit("join_error", { message: "You are already in a room." });
-      return;
-    }
-
-    if (room.players.length >= CARROM_MAX_PLAYERS) {
-      socket.emit("join_error", { message: "This room is already full." });
-      broadcastCarromWaitingRooms();
-      return;
-    }
-
-    attachPlayerToCarromRoom(socket, room, 1);
-    room.status = "playing";
-    emitCarromRoomJoined(socket, room);
-    emitCarromGameReady(room);
-    if (room.latestState) {
-      carromIo.to(room.roomId).emit("room_resume_state", {
-        roomId: room.roomId,
-        snapshot: room.latestState
-      });
-    }
-    broadcastCarromWaitingRooms();
-  });
-
-  socket.on("state_snapshot", function (payload) {
-    const roomId = socket.data.roomId;
-    const room = roomId ? carromRooms.get(roomId) : null;
-    if (!room || !payload || !payload.snapshot) {
-      return;
-    }
-    room.latestState = payload.snapshot;
-  });
-
-  socket.on("striker_place", function (payload) {
-    if (!socket.data.roomId) {
-      return;
-    }
-
-    socket.to(socket.data.roomId).volatile.emit("opponent_striker_place", {
-      playerIndex: socket.data.playerIndex,
-      x: payload && typeof payload.x === "number" ? payload.x : null,
-      y: payload && typeof payload.y === "number" ? payload.y : null
     });
-  });
 
-  socket.on("striker_aim", function (payload) {
-    if (!socket.data.roomId) {
-      return;
-    }
-
-    socket.to(socket.data.roomId).volatile.emit("opponent_striker_aim", {
-      playerIndex: socket.data.playerIndex,
-      aimX: payload && typeof payload.aimX === "number" ? payload.aimX : null,
-      aimY: payload && typeof payload.aimY === "number" ? payload.aimY : null
+    socket.on("register_profile", function (payload) {
+        const requestedName = payload && payload.playerName ? String(payload.playerName).trim() : "";
+        const requestedAvatar = payload && payload.playerAvatar ? String(payload.playerAvatar).trim() : "";
+        socket.data.playerName = requestedName.slice(0, 24) || makeCarromGuestName();
+        socket.data.playerAvatar = requestedAvatar.slice(0, 300);
+        socket.emit("profile_ready", {
+            playerName: socket.data.playerName,
+            playerAvatar: socket.data.playerAvatar
+        });
+        socket.emit("waiting_rooms", {
+            rooms: getCarromWaitingRooms()
+        });
     });
-  });
 
-  socket.on("striker_hit", function (payload) {
-    if (!socket.data.roomId) {
-      return;
-    }
-
-    socket.to(socket.data.roomId).emit("opponent_striker_hit", {
-      playerIndex: socket.data.playerIndex,
-      strikerX: payload && typeof payload.strikerX === "number" ? payload.strikerX : null,
-      strikerY: payload && typeof payload.strikerY === "number" ? payload.strikerY : null,
-      vX: payload && typeof payload.vX === "number" ? payload.vX : null,
-      vY: payload && typeof payload.vY === "number" ? payload.vY : null
+    socket.on("request_waiting_rooms", function () {
+        socket.emit("waiting_rooms", {
+            rooms: getCarromWaitingRooms()
+        });
     });
-  });
 
-  socket.on("play_again", function () {
-    if (!socket.data.roomId) {
-      return;
-    }
-    var room = carromRooms.get(socket.data.roomId);
-    if (room) {
-      room.latestState = null;
-    }
-    socket.to(socket.data.roomId).emit("opponent_play_again");
-  });
-
-  socket.on("send_chat_message", function (payload) {
-    if (!socket.data.roomId) {
-      return;
-    }
-
-    const message = payload && payload.message ? String(payload.message).trim().slice(0, 500) : "";
-    if (!message) return;
-
-    const roomId = socket.data.roomId;
-    
-    carromIo.to(roomId).emit("chat_message", {
-      senderName: socket.data.playerName,
-      senderAvatar: socket.data.playerAvatar || "",
-      message: message,
-      timestamp: Date.now()
-    });
-  });
-
-  socket.on("leave_room", function () {
-    const roomId = socket.data.roomId;
-    const room = roomId ? carromRooms.get(roomId) : null;
-    if (!room) {
-      return;
-    }
-
-    var leavingPlayerIndex = socket.data.playerIndex;
-    socket.leave(roomId);
-    room.players = room.players.filter(function (player) {
-      return player.socketId !== socket.id;
-    });
-    socket.data.roomId = null;
-    socket.data.playerIndex = null;
-
-    if (room.players.length === 0) {
-      carromRooms.delete(roomId);
-    } else {
-      var remainingPlayer = room.players[0];
-      var remainingSocket = carromIo.sockets.get(remainingPlayer.socketId);
-      var oldRemainingIndex = remainingSocket ? remainingSocket.data.playerIndex : null;
-      room.status = "waiting";
-
-      // Fix snapshot when remaining player changes index
-      if (oldRemainingIndex === 1 && room.latestState && room.latestState.players && room.latestState.players.length === 2) {
-        var tmp = room.latestState.players[0];
-        room.latestState.players[0] = room.latestState.players[1];
-        room.latestState.players[1] = tmp;
-      }
-      // Fix currPlayer in snapshot: if the leaving player had the turn, give it to remaining (now index 0)
-      if (room.latestState) {
-        if (leavingPlayerIndex === room.latestState.currPlayer) {
-          room.latestState.currPlayer = 0;
-        } else if (oldRemainingIndex === 1) {
-          room.latestState.currPlayer = room.latestState.currPlayer === 1 ? 0 : 1;
+    socket.on("create_room", function () {
+        if (socket.data.roomId) {
+            socket.emit("join_error", { message: "You are already in a room." });
+            return;
         }
-      }
 
-      if (remainingSocket) {
-        remainingSocket.data.playerIndex = 0;
-        remainingSocket.emit("player_reassigned", {
-          playerIndex: 0,
-          playerLabel: "Player 1"
+        const roomId = createCarromRoomId();
+        const room = {
+            roomId: roomId,
+            status: "waiting",
+            createdAt: Date.now(),
+            players: [],
+            latestState: null
+        };
+
+        attachPlayerToCarromRoom(socket, room, 0);
+        carromRooms.set(roomId, room);
+        emitCarromRoomJoined(socket, room);
+        socket.emit("room_waiting", {
+            roomId: roomId,
+            hostName: socket.data.playerName
         });
-        remainingSocket.emit("room_waiting", {
-          roomId: room.roomId,
-          hostName: remainingPlayer.playerName
-        });
-        remainingSocket.emit("match_paused", {
-          message: "Opponent left. Waiting for a player to resume from the latest saved state."
-        });
-      }
-    }
-
-    broadcastCarromWaitingRooms();
-  });
-
-  socket.on("disconnect", function () {
-    const roomId = socket.data ? socket.data.roomId : null;
-    const room = roomId ? carromRooms.get(roomId) : null;
-    if (!room) {
-      return;
-    }
-
-    var leavingPlayerIndex = socket.data ? socket.data.playerIndex : null;
-    room.players = room.players.filter(function (player) {
-      return player.socketId !== socket.id;
+        broadcastCarromWaitingRooms();
     });
 
-    if (room.players.length === 0) {
-      carromRooms.delete(roomId);
-      broadcastCarromWaitingRooms();
-      return;
-    }
+    socket.on("join_waiting_room", function (payload) {
+        const roomId = payload && payload.roomId ? String(payload.roomId) : "";
+        const room = carromRooms.get(roomId);
 
-    var remainingPlayer = room.players[0];
-    var remainingSocket = carromIo.sockets.get(remainingPlayer.socketId);
-    var oldRemainingIndex = remainingSocket && remainingSocket.data ? remainingSocket.data.playerIndex : null;
-    room.status = "waiting";
+        if (!room || room.status !== "waiting") {
+            socket.emit("join_error", { message: "This room is no longer available." });
+            socket.emit("waiting_rooms", {
+                rooms: getCarromWaitingRooms()
+            });
+            return;
+        }
 
-    // Fix snapshot when remaining player changes index
-    if (oldRemainingIndex === 1 && room.latestState && room.latestState.players && room.latestState.players.length === 2) {
-      var tmp = room.latestState.players[0];
-      room.latestState.players[0] = room.latestState.players[1];
-      room.latestState.players[1] = tmp;
-    }
-    // Fix currPlayer in snapshot
-    if (room.latestState) {
-      if (leavingPlayerIndex === room.latestState.currPlayer) {
-        room.latestState.currPlayer = 0;
-      } else if (oldRemainingIndex === 1) {
-        room.latestState.currPlayer = room.latestState.currPlayer === 1 ? 0 : 1;
-      }
-    }
+        if (socket.data.roomId) {
+            socket.emit("join_error", { message: "You are already in a room." });
+            return;
+        }
 
-    if (remainingSocket) {
-      remainingSocket.data.playerIndex = 0;
-      remainingSocket.emit("player_reassigned", {
-        playerIndex: 0,
-        playerLabel: "Player 1"
-      });
-      remainingSocket.emit("player_left", {
-        message: "The other player disconnected."
-      });
-      remainingSocket.emit("room_waiting", {
-        roomId: room.roomId,
-        hostName: remainingPlayer.playerName
-      });
-      remainingSocket.emit("match_paused", {
-        message: "Opponent disconnected. Waiting for them or another player to resume from the latest saved state."
-      });
-    }
+        if (room.players.length >= CARROM_MAX_PLAYERS) {
+            socket.emit("join_error", { message: "This room is already full." });
+            broadcastCarromWaitingRooms();
+            return;
+        }
 
-    broadcastCarromWaitingRooms();
-  });
+        attachPlayerToCarromRoom(socket, room, 1);
+        room.status = "playing";
+        emitCarromRoomJoined(socket, room);
+        emitCarromGameReady(room);
+        if (room.latestState) {
+            carromIo.to(room.roomId).emit("room_resume_state", {
+                roomId: room.roomId,
+                snapshot: room.latestState
+            });
+        }
+        broadcastCarromWaitingRooms();
+    });
+
+    socket.on("state_snapshot", function (payload) {
+        const roomId = socket.data.roomId;
+        const room = roomId ? carromRooms.get(roomId) : null;
+        if (!room || !payload || !payload.snapshot) {
+            return;
+        }
+        room.latestState = payload.snapshot;
+    });
+
+    socket.on("striker_place", function (payload) {
+        if (!socket.data.roomId) {
+            return;
+        }
+
+        socket.to(socket.data.roomId).volatile.emit("opponent_striker_place", {
+            playerIndex: socket.data.playerIndex,
+            x: payload && typeof payload.x === "number" ? payload.x : null,
+            y: payload && typeof payload.y === "number" ? payload.y : null
+        });
+    });
+
+    socket.on("striker_aim", function (payload) {
+        if (!socket.data.roomId) {
+            return;
+        }
+
+        socket.to(socket.data.roomId).volatile.emit("opponent_striker_aim", {
+            playerIndex: socket.data.playerIndex,
+            aimX: payload && typeof payload.aimX === "number" ? payload.aimX : null,
+            aimY: payload && typeof payload.aimY === "number" ? payload.aimY : null
+        });
+    });
+
+    socket.on("striker_hit", function (payload) {
+        if (!socket.data.roomId) {
+            return;
+        }
+
+        socket.to(socket.data.roomId).emit("opponent_striker_hit", {
+            playerIndex: socket.data.playerIndex,
+            strikerX: payload && typeof payload.strikerX === "number" ? payload.strikerX : null,
+            strikerY: payload && typeof payload.strikerY === "number" ? payload.strikerY : null,
+            vX: payload && typeof payload.vX === "number" ? payload.vX : null,
+            vY: payload && typeof payload.vY === "number" ? payload.vY : null
+        });
+    });
+
+    socket.on("play_again", function () {
+        if (!socket.data.roomId) {
+            return;
+        }
+        var room = carromRooms.get(socket.data.roomId);
+        if (room) {
+            room.latestState = null;
+        }
+        socket.to(socket.data.roomId).emit("opponent_play_again");
+    });
+
+    socket.on("send_chat_message", function (payload) {
+        if (!socket.data.roomId) {
+            return;
+        }
+
+        const message = payload && payload.message ? String(payload.message).trim().slice(0, 500) : "";
+        if (!message) return;
+
+        const roomId = socket.data.roomId;
+
+        carromIo.to(roomId).emit("chat_message", {
+            senderName: socket.data.playerName,
+            senderAvatar: socket.data.playerAvatar || "",
+            message: message,
+            timestamp: Date.now()
+        });
+    });
+
+    socket.on("leave_room", function () {
+        const roomId = socket.data.roomId;
+        const room = roomId ? carromRooms.get(roomId) : null;
+        if (!room) {
+            return;
+        }
+
+        var leavingPlayerIndex = socket.data.playerIndex;
+        socket.leave(roomId);
+        room.players = room.players.filter(function (player) {
+            return player.socketId !== socket.id;
+        });
+        socket.data.roomId = null;
+        socket.data.playerIndex = null;
+
+        if (room.players.length === 0) {
+            carromRooms.delete(roomId);
+        } else {
+            var remainingPlayer = room.players[0];
+            var remainingSocket = carromIo.sockets.get(remainingPlayer.socketId);
+            var oldRemainingIndex = remainingSocket ? remainingSocket.data.playerIndex : null;
+            room.status = "waiting";
+
+            // Fix snapshot when remaining player changes index
+            if (oldRemainingIndex === 1 && room.latestState && room.latestState.players && room.latestState.players.length === 2) {
+                var tmp = room.latestState.players[0];
+                room.latestState.players[0] = room.latestState.players[1];
+                room.latestState.players[1] = tmp;
+            }
+            // Fix currPlayer in snapshot: if the leaving player had the turn, give it to remaining (now index 0)
+            if (room.latestState) {
+                if (leavingPlayerIndex === room.latestState.currPlayer) {
+                    room.latestState.currPlayer = 0;
+                } else if (oldRemainingIndex === 1) {
+                    room.latestState.currPlayer = room.latestState.currPlayer === 1 ? 0 : 1;
+                }
+            }
+
+            if (remainingSocket) {
+                remainingSocket.data.playerIndex = 0;
+                remainingSocket.emit("player_reassigned", {
+                    playerIndex: 0,
+                    playerLabel: "Player 1"
+                });
+                remainingSocket.emit("room_waiting", {
+                    roomId: room.roomId,
+                    hostName: remainingPlayer.playerName
+                });
+                remainingSocket.emit("match_paused", {
+                    message: "Opponent left. Waiting for a player to resume from the latest saved state."
+                });
+            }
+        }
+
+        broadcastCarromWaitingRooms();
+    });
+
+    socket.on("disconnect", function () {
+        const roomId = socket.data ? socket.data.roomId : null;
+        const room = roomId ? carromRooms.get(roomId) : null;
+        if (!room) {
+            return;
+        }
+
+        var leavingPlayerIndex = socket.data ? socket.data.playerIndex : null;
+        room.players = room.players.filter(function (player) {
+            return player.socketId !== socket.id;
+        });
+
+        if (room.players.length === 0) {
+            carromRooms.delete(roomId);
+            broadcastCarromWaitingRooms();
+            return;
+        }
+
+        var remainingPlayer = room.players[0];
+        var remainingSocket = carromIo.sockets.get(remainingPlayer.socketId);
+        var oldRemainingIndex = remainingSocket && remainingSocket.data ? remainingSocket.data.playerIndex : null;
+        room.status = "waiting";
+
+        // Fix snapshot when remaining player changes index
+        if (oldRemainingIndex === 1 && room.latestState && room.latestState.players && room.latestState.players.length === 2) {
+            var tmp = room.latestState.players[0];
+            room.latestState.players[0] = room.latestState.players[1];
+            room.latestState.players[1] = tmp;
+        }
+        // Fix currPlayer in snapshot
+        if (room.latestState) {
+            if (leavingPlayerIndex === room.latestState.currPlayer) {
+                room.latestState.currPlayer = 0;
+            } else if (oldRemainingIndex === 1) {
+                room.latestState.currPlayer = room.latestState.currPlayer === 1 ? 0 : 1;
+            }
+        }
+
+        if (remainingSocket) {
+            remainingSocket.data.playerIndex = 0;
+            remainingSocket.emit("player_reassigned", {
+                playerIndex: 0,
+                playerLabel: "Player 1"
+            });
+            remainingSocket.emit("player_left", {
+                message: "The other player disconnected."
+            });
+            remainingSocket.emit("room_waiting", {
+                roomId: room.roomId,
+                hostName: remainingPlayer.playerName
+            });
+            remainingSocket.emit("match_paused", {
+                message: "Opponent disconnected. Waiting for them or another player to resume from the latest saved state."
+            });
+        }
+
+        broadcastCarromWaitingRooms();
+    });
 });
 // --- END CARROM MULTIPLAYER INTEGRATION ---
 

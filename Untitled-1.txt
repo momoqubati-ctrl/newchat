@@ -29,3 +29,13 @@ setTimeout(() => {
   console.log({ before, after, diff: after - before });
 }, 1000);
 
+---------
+
+Fast-forward
+ public/js/app-bootstrap.js      |  382 +++---
+ public/js/app-layout.js         | 2672 ++++++++++++++++++++-------------------
+ public/js/app-message-render.js | 2140 +++++++++++++++----------------
+ public/js/app-send-room.js      |   30 +-
+ public/js/app.js                |  862 ++++++-------
+ server.js                       | 1864 ++++++++++++++-------------
+ 6 files changed, 3965 insertions(+), 3985 deletions(-)
