@@ -10,7 +10,7 @@ var socketHealthProbePending = false;
 var pageHiddenSince = 0;
 var SOCKET_HEALTH_PROBE_TIMEOUT_MS = 4000;
 var SOCKET_BACKGROUND_THRESHOLD_MS = 3000;
-var SOCKET_BACKGROUND_GRACE_MS = 3 * 60 * 60 * 1000;
+var SOCKET_BACKGROUND_GRACE_MS = 4 * 60 * 1000;
 var SOCKET_RESUME_OVERLAY_GRACE_MS = 4500;
 var RESPONSIVE_VIEWPORT_FIXSIZE_DELAY_MS = 90;
 var RESPONSIVE_VIEWPORT_MIN_DELTA_PX = 24;
@@ -265,9 +265,8 @@ function bindSocketRecoverySignals() {
         scheduleSocketRecoveryCheck("online", 80);
     });
     window.addEventListener("pageshow", function (e) {
-        var isBackForwardCacheRestore = !!(e && e.persisted);
-        if (isBackForwardCacheRestore || getRecentBackgroundDuration() >= SOCKET_BACKGROUND_THRESHOLD_MS) {
-            handlePageResume(isBackForwardCacheRestore ? "pageshow:bfcache" : "pageshow:background", 200);
+        if (e && e.persisted) {
+            handlePageResume("pageshow:bfcache", 200);
             return;
         }
         scheduleSocketRecoveryCheck("pageshow", 120);
@@ -904,7 +903,7 @@ function newsock() {
     if (typeof appTrace === "function") {
         appTrace("socket:create:start", "Preparing io() call");
     }
-    var trans = ["websocket", "polling"];
+    var trans = ["websocket"];
     if (socket != null) {
         try {
             socket.removeAllListeners();
