@@ -11653,7 +11653,7 @@ function ensureAppUsersLoaded() {
             return;
         }
         var script = document.createElement("script");
-        script.src = "/js/app-users.js?v=20260501-profile-top-admirer-note-1";
+        script.src = "/js/app-users.js?v=20260501-profile-public-cover-image-1";
         script.async = true;
         script.defer = true;
         script.setAttribute("data-app-users", "1");
@@ -11694,7 +11694,7 @@ function ensureAppMessageEventsLoaded() {
                 return;
             }
             var script = document.createElement("script");
-            script.src = buildVersionedBundleSrc("/js/app-message-events.js", "20260501-profile-top-admirer-note-1");
+            script.src = buildVersionedBundleSrc("/js/app-message-events.js", "20260501-profile-public-cover-image-1");
             script.async = true;
             script.defer = true;
             script.setAttribute("data-app-message-events", "1");

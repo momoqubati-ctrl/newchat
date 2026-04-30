@@ -205,7 +205,9 @@ function upro(id) {
     } else if (u.evaluation > 10000) {
         ht.find(".star").html('<i class="fa fa-star" style="color:orange"></i><i class="fa fa-star" style="color:orange"></i><i class="fa fa-star" style="color:orange"></i><i class="fa fa-star" style="color:orange"></i><i class="fa fa-star" style="color:orange"></i>');
     }
-    ht.find(".spic2").css("background-image", 'url("' + u.pich + '")').removeClass("fitimg").addClass("fitimg");
+    var publicProfilePic = String(u.pich || "").trim();
+    ht.find(".spic2").css("background-image", publicProfilePic ? 'url("' + publicProfilePic + '")' : "").removeClass("fitimg").addClass("fitimg");
+    ht.find(".upro-public-cover-image").attr("src", publicProfilePic || "pic.png").toggleClass("hidden", !publicProfilePic);
     ht.find(".u-pic").css("background-image", 'url("' + upic.join(".") + '")').removeClass("fitimg").addClass("fitimg");
     if(ybshort == "https://youtu.be/")
     {

@@ -3861,6 +3861,24 @@ a#remove::before,
     content: "";
 }
 
+#upro .upro-public-cover-image {
+    z-index: 0;
+    border-radius: inherit;
+    background-color: #111827;
+}
+
+#upro .upro-public-cover-image.hidden {
+    display: none !important;
+}
+
+#upro .upro-public-cover-image + div {
+    z-index: 1;
+}
+
+#upro .upro-public-cover-image ~ .relative {
+    z-index: 2;
+}
+
 /* Gift sheet redesign */
 .gift-sheet-popover {
     position: fixed !important;
