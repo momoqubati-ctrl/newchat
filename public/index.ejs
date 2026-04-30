@@ -77,7 +77,7 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <script data-cfasync="false">
 
-        window.APP_BUNDLE_VERSION = "20260501-room-bubble-ack-animation-1";
+        window.APP_BUNDLE_VERSION = "20260501-room-message-sound-1";
 
         window.DAILY_ROOM_URL = <%- JSON.stringify(typeof dailyRoomUrl !== "undefined" ? dailyRoomUrl : "") %>;
 
@@ -277,7 +277,7 @@
 
     <script type="text/javascript" src="/js/zuck-runtime.js?z1" defer data-cfasync="false"></script>
 
-    <script type="text/javascript" src="/js/app.js?v=20260501-room-bubble-ack-animation-1" defer
+    <script type="text/javascript" src="/js/app.js?v=20260501-room-message-sound-1" defer
         data-cfasync="false"></script>
     <script type="text/javascript" src="/js/app-mail.js?v=20260413-internal-mail-1" defer data-cfasync="false"></script>
     <link rel="stylesheet" href="/css/app-inline-extracted.css?z39-wall-external-stage-dynamic-1" />
@@ -2147,6 +2147,16 @@
 
                             </button>
 
+                            <button id="roomMessageSoundToggle" class="xqv-ms-k5" type="button" title="كتم صوت الرسائل"
+                                aria-pressed="false"
+                                onclick="if (typeof toggleRoomMessageSoundMute === 'function') { return toggleRoomMessageSoundMute(); } return false;">
+
+                                <i class="fa fa-volume-up"></i>
+
+                                <span class="xqv-ms-t1">صوت الرسائل</span>
+
+                            </button>
+
                             <span id="roomHeaderMessageModeWrap" class="xqv-rh-chip xqv-rh-mm is-real"
                                 title="إرسال حقيقي من السيرفر">
 
@@ -3304,7 +3314,8 @@
 
                     #roomHeader .xqv-rh-chip,
 
-                    #roomHeader #roomMicToggle.xqv-mt-k4 {
+                    #roomHeader #roomMicToggle.xqv-mt-k4,
+                    #roomHeader #roomMessageSoundToggle.xqv-ms-k5 {
 
                         height: 30px !important;
 
@@ -3392,7 +3403,8 @@
 
                     #roomHeader #roomHeaderMessageModeText,
 
-                    #roomHeader #roomMicToggle .xqv-mt-t1 {
+                    #roomHeader #roomMicToggle .xqv-mt-t1,
+                    #roomHeader #roomMessageSoundToggle .xqv-ms-t1 {
 
                         display: none !important;
 
@@ -3420,7 +3432,8 @@
 
                     #roomHeader .xqv-rh-chip-icon,
 
-                    #roomHeader #roomMicToggle.xqv-mt-k4 .fa {
+                    #roomHeader #roomMicToggle.xqv-mt-k4 .fa,
+                    #roomHeader #roomMessageSoundToggle.xqv-ms-k5 .fa {
 
                         width: 14px !important;
 
@@ -3436,7 +3449,8 @@
 
 
 
-                    #roomHeader #roomMicToggle.xqv-mt-k4 {
+                    #roomHeader #roomMicToggle.xqv-mt-k4,
+                    #roomHeader #roomMessageSoundToggle.xqv-ms-k5 {
 
                         width: 30px !important;
 
@@ -3447,6 +3461,12 @@
                         gap: 0 !important;
 
                         justify-content: center !important;
+
+                    }
+
+                    #roomHeader #roomMessageSoundToggle.xqv-ms-k5.is-muted {
+
+                        opacity: .58 !important;
 
                     }
 

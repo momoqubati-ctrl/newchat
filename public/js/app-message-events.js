@@ -2,6 +2,124 @@
 
     var pmCallStatus = window.pmCallStatus || {};
     window.pmCallStatus = pmCallStatus;
+    var ROOM_MESSAGE_SOUND_MUTED_STORAGE_KEY = "roomMessageSoundMuted";
+    var roomMessageSoundMuted = readRoomMessageSoundMutedState();
+    var roomMessageSoundAudioContext = null;
+    var lastRoomMessageSoundAt = 0;
+
+    function readRoomMessageSoundMutedState() {
+        try {
+            return window.localStorage && localStorage.getItem(ROOM_MESSAGE_SOUND_MUTED_STORAGE_KEY) === "1";
+        } catch (e) {
+            return false;
+        }
+    }
+
+    function writeRoomMessageSoundMutedState(isMuted) {
+        roomMessageSoundMuted = !!isMuted;
+        try {
+            if (window.localStorage) {
+                localStorage.setItem(ROOM_MESSAGE_SOUND_MUTED_STORAGE_KEY, roomMessageSoundMuted ? "1" : "0");
+            }
+        } catch (e) { }
+        syncRoomMessageSoundToggle();
+    }
+
+    function syncRoomMessageSoundToggle() {
+        var btn = document.getElementById("roomMessageSoundToggle");
+        if (!btn) {
+            return;
+        }
+        var icon = btn.querySelector(".fa");
+        btn.classList.toggle("is-muted", roomMessageSoundMuted);
+        btn.setAttribute("aria-pressed", roomMessageSoundMuted ? "true" : "false");
+        btn.setAttribute("title", roomMessageSoundMuted ? "تشغيل صوت الرسائل" : "كتم صوت الرسائل");
+        if (icon) {
+            icon.className = "fa " + (roomMessageSoundMuted ? "fa-volume-off" : "fa-volume-up");
+        }
+    }
+
+    function getRoomMessageSoundAudioContext() {
+        var AudioContextCtor = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextCtor) {
+            return null;
+        }
+        if (!roomMessageSoundAudioContext) {
+            roomMessageSoundAudioContext = new AudioContextCtor();
+        }
+        return roomMessageSoundAudioContext;
+    }
+
+    function playRoomMessageTone(ctx) {
+        if (!ctx) {
+            return;
+        }
+        var now = ctx.currentTime || 0;
+        var master = ctx.createGain();
+        var toneA = ctx.createOscillator();
+        var toneB = ctx.createOscillator();
+        master.gain.setValueAtTime(0.0001, now);
+        master.gain.exponentialRampToValueAtTime(0.055, now + 0.018);
+        master.gain.exponentialRampToValueAtTime(0.0001, now + 0.34);
+        toneA.type = "sine";
+        toneB.type = "sine";
+        toneA.frequency.setValueAtTime(660, now);
+        toneB.frequency.setValueAtTime(920, now + 0.045);
+        toneA.connect(master);
+        toneB.connect(master);
+        master.connect(ctx.destination);
+        toneA.start(now);
+        toneA.stop(now + 0.18);
+        toneB.start(now + 0.055);
+        toneB.stop(now + 0.34);
+    }
+
+    function playRoomMessageSound(data) {
+        if (roomMessageSoundMuted || !data || String(data.uid || "") === String(myid || "")) {
+            return;
+        }
+        var nowMs = Date.now();
+        if (nowMs - lastRoomMessageSoundAt < 350) {
+            return;
+        }
+        lastRoomMessageSoundAt = nowMs;
+        var ctx = getRoomMessageSoundAudioContext();
+        if (!ctx) {
+            return;
+        }
+        if (ctx.state === "suspended" && typeof ctx.resume === "function") {
+            ctx.resume().then(function () {
+                playRoomMessageTone(ctx);
+            }).catch(function () { });
+            return;
+        }
+        playRoomMessageTone(ctx);
+    }
+
+    function unlockRoomMessageSoundContext() {
+        var ctx = getRoomMessageSoundAudioContext();
+        if (ctx && ctx.state === "suspended" && typeof ctx.resume === "function") {
+            ctx.resume().catch(function () { });
+        }
+    }
+
+    function initRoomMessageSoundUi() {
+        syncRoomMessageSoundToggle();
+        document.addEventListener("pointerdown", unlockRoomMessageSoundContext, { once: true, passive: true });
+        document.addEventListener("keydown", unlockRoomMessageSoundContext, { once: true });
+    }
+
+    window.toggleRoomMessageSoundMute = function () {
+        writeRoomMessageSoundMutedState(!roomMessageSoundMuted);
+        unlockRoomMessageSoundContext();
+        return false;
+    };
+
+    if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", initRoomMessageSoundUi);
+    } else {
+        initRoomMessageSoundUi();
+    }
 
     function resolvePmPeerIdFromCallData(data) {
         var callerId = String((data && data.caller) || "");
@@ -1210,6 +1328,7 @@
                         if (u != null && ismuted(u)) {
                             return;
                         }
+                        playRoomMessageSound(data);
                         var roomAck = noteRoomMessageAck(data);
                         if (roomAck && typeof removePendingRoomLocalEcho === "function") {
                             if (typeof hasRenderedPendingRoomLocalEcho === "function" && hasRenderedPendingRoomLocalEcho(roomAck.cid)) {
