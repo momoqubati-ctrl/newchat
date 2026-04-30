@@ -601,10 +601,11 @@ function upro(id) {
     var targetId = u && u.uid ? String(u.uid) : String(id || "");
     var targetSocketId = String(id || "");
     var myFollowId = me && me.uid ? String(me.uid) : String(myid || "");
+    var canUseFollow = !!(me && me.islogin === "عضو" && u && u.islogin === "عضو");
     var followBtn = ht.find(".upro-follow-btn");
 
     followBtn.attr("data-following", "false").removeAttr("data-follow-pending");
-    if (targetId && targetId !== myFollowId) {
+    if (canUseFollow && targetId && targetId !== myFollowId) {
         followBtn.removeClass("hidden").css("display", "flex");
         ht.off("click.uproFollow", ".upro-follow-btn").on("click.uproFollow", ".upro-follow-btn", function () {
             var btn = $(this);
@@ -628,6 +629,7 @@ function upro(id) {
         send("get_follow_info", { target_id: targetId, target_uid: targetId, target_socket_id: targetSocketId });
     } else {
         followBtn.addClass("hidden").hide();
+        ht.off("click.uproFollow", ".upro-follow-btn");
         if (targetId) {
             send("get_follow_info", { target_id: targetId, target_uid: targetId, target_socket_id: targetSocketId });
         }
@@ -722,7 +724,12 @@ function upro(id) {
         ht.find(".upro-visitors-container").addClass("hidden");
     } else {
         ht.find(".upro-visitors-container").removeClass("hidden");
-        socket.emit("get_profile_visitors_count");
+        if (me && me.islogin === "عضو") {
+            socket.emit("get_profile_visitors_count");
+        } else {
+            updateProfileVisitorsCount(0);
+            $(".upro-visitors-badge").addClass("hidden").text("0");
+        }
     }
 
     ht.find(".upm").off().click(function () {
@@ -733,6 +740,15 @@ function upro(id) {
 }
 function openProfileVisitors() {
     if (!myid) return;
+    var me = typeof getuser === "function" ? getuser(myid) : null;
+    if (!me || me.islogin !== "عضو") {
+        $(".upro-visitors-list").empty();
+        $(".upro-visitors-empty")
+            .removeClass("hidden")
+            .html("قم بتسجيل عضوية حتى تتمتع بهذه الميزة والعديد من الميزات الأخرى");
+        $("#profileVisitorsModal").modal("show");
+        return;
+    }
     socket.emit("get_profile_visitors");
     $("#profileVisitorsModal").modal("show");
     
@@ -755,7 +771,7 @@ function renderProfileVisitors(data) {
     updateProfileVisitorsCount(totalCount);
     
     if (!visitors.length) {
-        empty.removeClass("hidden");
+        empty.text("لا توجد مشاهدات حتى الآن").removeClass("hidden");
         return;
     }
     

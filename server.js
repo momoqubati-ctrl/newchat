@@ -17510,16 +17510,18 @@ io.on("connection", function (socket) {
         socket.on("record_profile_visit", function (data) {
             if (typeof data != "object" || !data.owner_id) { return; }
             const me = UserInfo[socket.id];
-            if (!me || me.uid === data.owner_id || me.islogin !== "عضو") { return; }
+            const ownerSocketId = String(data.owner_socket_id || "").trim();
+            const ownerUser = (ownerSocketId && UserInfo[ownerSocketId]) || online.find(u => u.uid === data.owner_id);
+            const visitorId = String((me && me.uid) || socket.id || "").trim();
+            if (!me || !ownerUser || ownerUser.islogin !== "عضو" || visitorId === data.owner_id) { return; }
 
             ProfileVisitsRepo.create({
                 owner_id: data.owner_id,
-                visitor_id: me.uid,
+                visitor_id: visitorId,
                 visitor_name: me.topic,
                 visitor_pic: me.pic
             }).then(() => {
                 // Notify owner if online
-                const ownerUser = online.find(u => u.uid === data.owner_id);
                 if (ownerUser) {
                     const ownerSocket = io.sockets.sockets.get(ownerUser.id);
                     if (ownerSocket) {
@@ -19471,6 +19473,10 @@ io.on("connection", function (socket) {
                 socket.emit("msg", { cmd: "not", data: { topic: "", force: 1, msg: "المتابعة متاحة للأعضاء فقط", user: "" } });
                 return;
             }
+            if (!targetUser || targetUser.islogin !== "عضو") {
+                socket.emit("msg", { cmd: "not", data: { topic: "", force: 1, msg: "يمكن متابعة الأعضاء فقط", user: "" } });
+                return;
+            }
             if (!targetId || myFollowId === targetId) { return; }
 
             FollowersRepo.follow(myFollowId, targetId).then(() => {
@@ -19490,6 +19496,10 @@ io.on("connection", function (socket) {
             const myFollowId = String(me && me.uid || "").trim();
             if (!me || me.islogin !== "عضو" || !myFollowId) {
                 socket.emit("msg", { cmd: "not", data: { topic: "", force: 1, msg: "المتابعة متاحة للأعضاء فقط", user: "" } });
+                return;
+            }
+            if (!targetUser || targetUser.islogin !== "عضو") {
+                socket.emit("msg", { cmd: "not", data: { topic: "", force: 1, msg: "يمكن متابعة الأعضاء فقط", user: "" } });
                 return;
             }
             if (!targetId || myFollowId === targetId) { return; }
