@@ -776,10 +776,19 @@ function renderProfileVisitors(data) {
     }
     
     empty.addClass("hidden");
+    var topMemberVisitCount = 0;
+    $.each(visitors, function(i, visitor) {
+        if (visitor && visitor.visitor_type !== "زائر") {
+            topMemberVisitCount = Math.max(topMemberVisitCount, parseInt(visitor.visit_count, 10) || 0);
+        }
+    });
     $.each(visitors, function(i, v) {
         var visitCount = Math.max(1, parseInt(v.visit_count, 10) || 1);
         var visitorType = v.visitor_type === "زائر" ? "زائر" : "عضو";
         var visitorTypeClass = visitorType === "زائر" ? "bg-amber-50 text-amber-700" : "bg-emerald-50 text-emerald-700";
+        var admirerNote = visitorType === "عضو" && visitCount > 10 && visitCount === topMemberVisitCount
+            ? '<div class="mt-1 text-[10px] font-bold text-rose-500">قد يكون معجب بك</div>'
+            : "";
         var time = "منذ فترة";
         try {
             if (typeof moment === "function") {
@@ -816,7 +825,10 @@ function renderProfileVisitors(data) {
                     </div>
                     <div class="text-[10px] text-slate-400 mt-0.5 font-medium">${time}</div>
                 </div>
-                <div class="shrink-0 rounded-full bg-indigo-50 px-2.5 py-1 text-xs font-bold text-indigo-700" dir="ltr">${visitCount}x</div>
+                <div class="shrink-0 text-center">
+                    <div class="rounded-full bg-indigo-50 px-2.5 py-1 text-xs font-bold text-indigo-700" dir="ltr">${visitCount}x</div>
+                    ${admirerNote}
+                </div>
                 <div class="text-slate-300">
                     <i class="fa fa-chevron-left text-xs"></i>
                 </div>
