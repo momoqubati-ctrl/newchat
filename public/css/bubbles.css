@@ -38,6 +38,7 @@
 .room-msg-theme-bubble .u-msg {
     border-radius: 18px !important;
     margin-top: 0 !important;
+    font-size: inherit !important;
 }
 
 .room-msg-theme-bubble .u-msg img,
