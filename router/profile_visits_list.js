@@ -3,6 +3,10 @@ class ProfileVisitsRepo {
         this.dao = dao;
     }
 
+    addColumnIfMissing(columnName, columnDefinition) {
+        return this.dao.run("ALTER TABLE profile_visits ADD COLUMN " + columnName + " " + columnDefinition).catch(() => true);
+    }
+
     createTable() {
         const sql = `
         CREATE TABLE IF NOT EXISTS profile_visits (
@@ -11,22 +15,25 @@ class ProfileVisitsRepo {
             visitor_id VARCHAR(255),
             visitor_name VARCHAR(255),
             visitor_pic VARCHAR(255),
+            visitor_type VARCHAR(20) DEFAULT 'عضو',
             seen INTEGER DEFAULT 0,
             time BIGINT
         )`;
-        return this.dao.run(sql);
+        return this.dao.run(sql).then(() => {
+            return this.addColumnIfMissing("visitor_type", "VARCHAR(20) DEFAULT 'عضو'");
+        });
     }
 
     create(data) {
         return this.dao.run(
-            "INSERT INTO profile_visits (owner_id, visitor_id, visitor_name, visitor_pic, seen, time) VALUES (?, ?, ?, ?, 0, ?)",
-            [data.owner_id, data.visitor_id, data.visitor_name, data.visitor_pic, Date.now()]
+            "INSERT INTO profile_visits (owner_id, visitor_id, visitor_name, visitor_pic, visitor_type, seen, time) VALUES (?, ?, ?, ?, ?, 0, ?)",
+            [data.owner_id, data.visitor_id, data.visitor_name, data.visitor_pic, data.visitor_type || "عضو", Date.now()]
         );
     }
 
     getVisitors(owner_id) {
         return this.dao.all(
-            `SELECT pv.id, pv.owner_id, pv.visitor_id, pv.visitor_name, pv.visitor_pic, pv.seen, pv.time as visit_time, vc.visit_count
+            `SELECT pv.id, pv.owner_id, pv.visitor_id, pv.visitor_name, pv.visitor_pic, COALESCE(NULLIF(pv.visitor_type, ''), 'عضو') as visitor_type, pv.seen, pv.time as visit_time, vc.visit_count
              FROM (
                 SELECT visitor_id, COUNT(*) as visit_count, MAX(id) as latest_id
                 FROM profile_visits

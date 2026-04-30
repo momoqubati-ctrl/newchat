@@ -17519,7 +17519,8 @@ io.on("connection", function (socket) {
                 owner_id: data.owner_id,
                 visitor_id: visitorId,
                 visitor_name: me.topic,
-                visitor_pic: me.pic
+                visitor_pic: me.pic,
+                visitor_type: me.islogin === "عضو" ? "عضو" : "زائر"
             }).then(() => {
                 // Notify owner if online
                 if (ownerUser) {

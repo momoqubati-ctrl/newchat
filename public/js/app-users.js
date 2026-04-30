@@ -778,6 +778,8 @@ function renderProfileVisitors(data) {
     empty.addClass("hidden");
     $.each(visitors, function(i, v) {
         var visitCount = Math.max(1, parseInt(v.visit_count, 10) || 1);
+        var visitorType = v.visitor_type === "زائر" ? "زائر" : "عضو";
+        var visitorTypeClass = visitorType === "زائر" ? "bg-amber-50 text-amber-700" : "bg-emerald-50 text-emerald-700";
         var time = "منذ فترة";
         try {
             if (typeof moment === "function") {
@@ -808,7 +810,10 @@ function renderProfileVisitors(data) {
                     <div class="absolute -bottom-1 -right-1 w-3 h-3 bg-green-500 border-2 border-white rounded-full"></div>
                 </div>
                 <div class="flex-1 min-w-0">
-                    <div class="text-sm font-bold text-slate-800 truncate">${v.visitor_name}</div>
+                    <div class="flex items-center gap-2 min-w-0">
+                        <div class="text-sm font-bold text-slate-800 truncate">${v.visitor_name}</div>
+                        <span class="shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold ${visitorTypeClass}">${visitorType}</span>
+                    </div>
                     <div class="text-[10px] text-slate-400 mt-0.5 font-medium">${time}</div>
                 </div>
                 <div class="shrink-0 rounded-full bg-indigo-50 px-2.5 py-1 text-xs font-bold text-indigo-700" dir="ltr">${visitCount}x</div>
