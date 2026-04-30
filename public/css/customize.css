@@ -7259,7 +7259,12 @@ body.entry-split .pm-window-shell .pm-window-composer .tbox {
 /* --- PREMIUM CHAT BUBBLES ENHANCEMENTS --- */
 .room-msg-theme-bubble {
     padding: 6px 0 !important;
-    animation: bubble-fade-in 0.3s ease-out forwards;
+    animation: bubble-fade-in 0.48s cubic-bezier(0.22, 1, 0.36, 1) both;
+    will-change: opacity, transform;
+}
+
+.room-msg-theme-bubble.room-msg-no-initial-animation {
+    animation: none !important;
 }
 
 .room-msg-theme-bubble .room-msg-theme-bubble-main {
@@ -7328,14 +7333,19 @@ body.entry-split .pm-window-shell .pm-window-composer .tbox {
 }
 
 @keyframes bubble-fade-in {
-    from {
+    0% {
         opacity: 0;
-        transform: translateY(10px);
+        transform: translate3d(0, 14px, 0) scale(0.985);
     }
 
-    to {
+    65% {
         opacity: 1;
-        transform: translateY(0);
+        transform: translate3d(0, -1px, 0) scale(1);
+    }
+
+    100% {
+        opacity: 1;
+        transform: translate3d(0, 0, 0) scale(1);
     }
 }
 

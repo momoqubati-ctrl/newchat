@@ -10212,6 +10212,7 @@ function flushPendingMessageRenderQueues() {
             var rendered = AddMsg(target, entry.data, {
                 skipViewportUpdate: !!renderOptions.skipViewportUpdate,
                 deferEnhancements: !!renderOptions.deferEnhancements,
+                suppressInitialAnimation: !!renderOptions.suppressInitialAnimation,
                 syncViewportUpdate: !!renderOptions.syncViewportUpdate,
                 forceViewportUpdate: !!renderOptions.forceViewportUpdate,
                 newRoomMessagesCount: renderOptions.newRoomMessagesCount || 0
@@ -10248,6 +10249,7 @@ function flushPendingMessageRenderTargetNow(target, maxItems) {
         var rendered = AddMsg(target, entry.data, {
             skipViewportUpdate: !!renderOptions.skipViewportUpdate,
             deferEnhancements: !!renderOptions.deferEnhancements,
+            suppressInitialAnimation: !!renderOptions.suppressInitialAnimation,
             syncViewportUpdate: !!renderOptions.syncViewportUpdate,
             forceViewportUpdate: !!renderOptions.forceViewportUpdate,
             newRoomMessagesCount: renderOptions.newRoomMessagesCount || 0
@@ -11261,7 +11263,7 @@ function ensureAppMessageRenderLoaded() {
             return;
         }
         var script = document.createElement("script");
-        script.src = "/js/app-message-render.js?v=20260501-room-message-render-fix-1";
+        script.src = "/js/app-message-render.js?v=20260501-room-bubble-ack-animation-1";
         script.async = true;
         script.defer = true;
         script.setAttribute("data-app-message-render", "1");

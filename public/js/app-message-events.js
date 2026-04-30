@@ -1248,6 +1248,9 @@
                         var roomRenderOptions = {
                             deferEnhancements: !!(typingSensitiveRender || mobileLightRender)
                         };
+                        if (pendingRoomEchoRemovalCid) {
+                            roomRenderOptions.suppressInitialAnimation = true;
+                        }
                         if (
                             String(data.uid || "") === String(myid || "") &&
                             !pendingRoomEchoRemovalCid &&

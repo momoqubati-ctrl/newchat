@@ -1203,6 +1203,9 @@
         } else {
             applyRoomMessageFeatures(context, data);
         }
+        if (options.suppressInitialAnimation) {
+            context.msg.addClass("room-msg-no-initial-animation");
+        }
         var renderedMessage = appendMessageToContainer(context, wid, data, options);
         scheduleDeferredMessageEnhancements(context, wid, data, options);
         return renderedMessage;
