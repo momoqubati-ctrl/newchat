@@ -79,21 +79,21 @@
 
         window.APP_BUNDLE_VERSION = "20260425-redact-sensitive-console-1";
 
-        window.DAILY_ROOM_URL = <%- JSON.stringify(typeof dailyRoomUrl !== "undefined" ? dailyRoomUrl : "") %>;
+        window.DAILY_ROOM_URL = <% - JSON.stringify(typeof dailyRoomUrl !== "undefined" ? dailyRoomUrl : "") %>;
 
-        window.JITSI_MEETING_URL = <%- JSON.stringify(typeof jitsiMeetingUrl !== "undefined" ? jitsiMeetingUrl : "") %>;
+        window.JITSI_MEETING_URL = <% - JSON.stringify(typeof jitsiMeetingUrl !== "undefined" ? jitsiMeetingUrl : "") %>;
 
-        window.LIVEKIT_WS_URL = <%- JSON.stringify(typeof liveKitWsUrl !== "undefined" ? liveKitWsUrl : "") %>;
+        window.LIVEKIT_WS_URL = <% - JSON.stringify(typeof liveKitWsUrl !== "undefined" ? liveKitWsUrl : "") %>;
 
-        window.MIC_PROVIDER = <%- JSON.stringify(typeof micProvider !== "undefined" ? micProvider : "LIVEKIT") %>;
+        window.MIC_PROVIDER = <% - JSON.stringify(typeof micProvider !== "undefined" ? micProvider : "LIVEKIT") %>;
 
-        window.ROOM_MESSAGE_THEME = <%- JSON.stringify(typeof roomMessageTheme !== "undefined" ? roomMessageTheme : "classic") %>;
+        window.ROOM_MESSAGE_THEME = <% - JSON.stringify(typeof roomMessageTheme !== "undefined" ? roomMessageTheme : "classic") %>;
 
-        window.LIVEKIT_TOKEN = <%- JSON.stringify(typeof liveKitToken !== "undefined" ? liveKitToken : "") %>;
+        window.LIVEKIT_TOKEN = <% - JSON.stringify(typeof liveKitToken !== "undefined" ? liveKitToken : "") %>;
 
-        window.LIVEKIT_ROOM_NAME = <%- JSON.stringify(typeof liveKitRoomName !== "undefined" ? liveKitRoomName : "") %>;
+        window.LIVEKIT_ROOM_NAME = <% - JSON.stringify(typeof liveKitRoomName !== "undefined" ? liveKitRoomName : "") %>;
 
-        window.RTC_ICE_SERVERS = <%- JSON.stringify(typeof rtcIceServers !== "undefined" ? rtcIceServers : []) %>;
+        window.RTC_ICE_SERVERS = <% - JSON.stringify(typeof rtcIceServers !== "undefined" ? rtcIceServers : []) %>;
 
         if (["JITSI", "JISTI"].indexOf(String(window.MIC_PROVIDER || "").toUpperCase()) !== -1) {
             window.LIVEKIT_WS_URL = "";
@@ -101,11 +101,11 @@
             window.LIVEKIT_ROOM_NAME = "";
         }
 
-        window.ENTRY_SLIDES = <%- JSON.stringify(typeof entrySlides !== "undefined" ? entrySlides : []) %>;
+        window.ENTRY_SLIDES = <% - JSON.stringify(typeof entrySlides !== "undefined" ? entrySlides : []) %>;
 
-        window.ROOM_SHORTCUTS = <%- JSON.stringify(typeof roomShortcuts !== "undefined" ? roomShortcuts : []) %>;
+        window.ROOM_SHORTCUTS = <% - JSON.stringify(typeof roomShortcuts !== "undefined" ? roomShortcuts : []) %>;
 
-        window.INITIAL_ONLINE_PAYLOAD = <%- JSON.stringify(typeof initialOnlinePayload !== "undefined" ? initialOnlinePayload : null) %>;
+        window.INITIAL_ONLINE_PAYLOAD = <% - JSON.stringify(typeof initialOnlinePayload !== "undefined" ? initialOnlinePayload : null) %>;
 
         document.documentElement.setAttribute("data-room-message-theme", window.ROOM_MESSAGE_THEME || "classic");
 
@@ -277,7 +277,8 @@
 
     <script type="text/javascript" src="/js/zuck-runtime.js?z1" defer data-cfasync="false"></script>
 
-    <script type="text/javascript" src="/js/app.js?v=20260429-background-resume-2h-1" defer data-cfasync="false"></script>
+    <script type="text/javascript" src="/js/app.js?v=20260429-background-resume-2h-1" defer
+        data-cfasync="false"></script>
     <script type="text/javascript" src="/js/app-mail.js?v=20260413-internal-mail-1" defer data-cfasync="false"></script>
     <link rel="stylesheet" href="/css/app-inline-extracted.css?z39-wall-external-stage-dynamic-1" />
 
@@ -1580,184 +1581,211 @@
 
                 <script src="/js/page-init.js?z9" type="text/javascript" defer data-cfasync="false"></script>
 
-<!-- Modern App Footer Override by AI -->
-<style>
-/* Bottom Navigation Bar (#d0) */
-#d0.bg {
-    display: flex !important;
-    justify-content: space-around !important;
-    align-items: center !important;
-    background-color: #ffffff !important;
-    box-shadow: 0 -1px 8px rgba(0,0,0,0.05) !important;
-    border: none !important;
-    padding: 2px 0px 0px 0px !important; /* Ultra slim padding */
-    height: auto !important;
-    border-radius: 12px 12px 0 0 !important;
-    margin-top: 0px !important; /* No margin */
-    overflow: visible !important;
-}
+                <!-- Modern App Footer Override by AI -->
+                <style>
+                    /* Bottom Navigation Bar (#d0) */
+                    #d0.bg {
+                        display: flex !important;
+                        justify-content: space-around !important;
+                        align-items: center !important;
+                        background-color: #ffffff !important;
+                        box-shadow: 0 -1px 8px rgba(0, 0, 0, 0.05) !important;
+                        border: none !important;
+                        padding: 2px 0px 0px 0px !important;
+                        /* Ultra slim padding */
+                        height: auto !important;
+                        border-radius: 12px 12px 0 0 !important;
+                        margin-top: 0px !important;
+                        /* No margin */
+                        overflow: visible !important;
+                    }
 
-/* Nav Icons/Labels Container */
-#d0 .label,
-#d0 .label.active,
-#d0 .label.hl,
-#d0 .ae.active,
-#d0 .ae {
-    background: transparent !important;
-    background-color: transparent !important;
-    border: none !important;
-    padding: 2px 0px !important; /* Slimmer padding */
-    margin: 0 !important;
-    flex: 1 !important;
-    display: flex !important;
-    flex-direction: column !important;
-    justify-content: center !important;
-    align-items: center !important;
-    border-radius: 0 !important;
-    box-shadow: none !important;
-    font-size: 0 !important; /* Hide ugly raw text */
-    position: relative !important;
-    text-shadow: none !important;
-}
+                    /* Nav Icons/Labels Container */
+                    #d0 .label,
+                    #d0 .label.active,
+                    #d0 .label.hl,
+                    #d0 .ae.active,
+                    #d0 .ae {
+                        background: transparent !important;
+                        background-color: transparent !important;
+                        border: none !important;
+                        padding: 2px 0px !important;
+                        /* Slimmer padding */
+                        margin: 0 !important;
+                        flex: 1 !important;
+                        display: flex !important;
+                        flex-direction: column !important;
+                        justify-content: center !important;
+                        align-items: center !important;
+                        border-radius: 0 !important;
+                        box-shadow: none !important;
+                        font-size: 0 !important;
+                        /* Hide ugly raw text */
+                        position: relative !important;
+                        text-shadow: none !important;
+                    }
 
-/* Fix missing icons that were inside text tags */
-#d0 .label text {
-    font-size: 0 !important;
-    display: inline !important;
-    color: transparent !important;
-}
+                    /* Fix missing icons that were inside text tags */
+                    #d0 .label text {
+                        font-size: 0 !important;
+                        display: inline !important;
+                        color: transparent !important;
+                    }
 
-/* The icon itself */
-#d0 .label i.fa {
-    font-size: 18px !important; /* Ultra slim from 20px */
-    display: block !important;
-    margin: 0 auto !important;
-    color: #8e8e93 !important; /* Default gray */
-    transition: all 0.2s ease;
-    text-shadow: none !important;
-}
+                    /* The icon itself */
+                    #d0 .label i.fa {
+                        font-size: 18px !important;
+                        /* Ultra slim from 20px */
+                        display: block !important;
+                        margin: 0 auto !important;
+                        color: #8e8e93 !important;
+                        /* Default gray */
+                        transition: all 0.2s ease;
+                        text-shadow: none !important;
+                    }
 
-/* The text label generated cleanly under the icon */
-#d0 .label::after {
-    content: attr(title) !important;
-    font-size: 9px !important; /* Ultra slim text */
-    display: block !important;
-    margin-top: 2px !important;
-    font-weight: 600 !important;
-    color: #8e8e93 !important; /* Default gray */
-    transition: all 0.2s ease;
-    letter-spacing: 0.1px !important;
-    font-family: inherit !important;
-}
+                    /* The text label generated cleanly under the icon */
+                    #d0 .label::after {
+                        content: attr(title) !important;
+                        font-size: 10px !important;
+                        /* Ultra slim text */
+                        display: block !important;
+                        margin-top: 2px !important;
+                        font-weight: 600 !important;
+                        color: #3c3c3f !important;
+                        /* Default gray */
+                        transition: all 0.2s ease;
+                        letter-spacing: 0.1px !important;
+                        font-family: inherit !important;
+                    }
 
-/* Active Tab State (Targeting .active class assigned by JS) */
-#d0 .label.active i.fa,
-#d0 .label[data-active-label]:not([data-active-label=""]) i.fa {
-    color: #007aff !important; /* iOS Blue */
-    transform: translateY(-1px) !important;
-}
+                    /* Active Tab State (Targeting .active class assigned by JS) */
+                    #d0 .label.active i.fa,
+                    #d0 .label[data-active-label]:not([data-active-label=""]) i.fa {
+                        color: #007aff !important;
+                        /* iOS Blue */
+                        transform: translateY(-1px) !important;
+                    }
 
-#d0 .label.active::after,
-#d0 .label[data-active-label]:not([data-active-label=""])::after {
-    color: #007aff !important;
-}
+                    #d0 .label.active::after,
+                    #d0 .label[data-active-label]:not([data-active-label=""])::after {
+                        color: #007aff !important;
+                    }
 
-/* Notification Badges */
-#d0 .minix.badge {
-    position: absolute !important;
-    top: 0px !important;
-    right: calc(50% - 15px) !important;
-    background-color: #ff3b30 !important; /* iOS Red */
-    color: white !important;
-    font-size: 9px !important;
-    font-weight: bold !important;
-    padding: 2px 4px !important;
-    border-radius: 10px !important;
-    border: 2px solid #ffffff !important;
-    box-shadow: 0 1px 3px rgba(0,0,0,0.15) !important;
-    min-width: 14px;
-    text-align: center;
-    z-index: 5 !important;
-    line-height: 1 !important;
-}
+                    /* Notification Badges */
+                    #d0 .minix.badge {
+                        position: absolute !important;
+                        top: 0px !important;
+                        right: calc(50% - 49px) !important;
+                        background-color: #ff3b30 !important;
+                        color: white !important;
+                        font-size: 9px !important;
+                        font-weight: bold !important;
+                        padding: 3px 4px !important;
+                        border-radius: 10px !important;
+                        border: 2px solid #ffffff !important;
+                        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15) !important;
+                        min-width: 19px;
+                        text-align: center;
+                        z-index: 5 !important;
+                        line-height: 1 !important;
+                    }
 
-/* Hide empty badges */
-#d0 .minix.badge:empty, #d0 .minix.badge:contains('0') { display: none !important; }
+                    /* Hide empty badges */
+                    #d0 .minix.badge:empty,
+                    #d0 .minix.badge:contains('0') {
+                        display: none !important;
+                    }
 
-/* Text Input Area */
-textarea#tbox {
-    border-radius: 16px !important;
-    border: 1px solid #e5e5ea !important;
-    background-color: #f2f2f7 !important; 
-    color: #1c1c1e !important;
-    padding: 6px 10px !important;
-    height: 32px !important; /* Ultra slim height */
-    line-height: 20px !important;
-    box-shadow: none !important;
-    transition: all 0.2s ease;
-    resize: none !important;
-    font-size: 13px !important; /* Adjusted for smaller height */
-}
+                    /* Text Input Area */
+                    textarea#tbox {
+                        border-radius: 16px !important;
+                        border: 1px solid #e5e5ea !important;
+                        background-color: #f2f2f7 !important;
+                        color: #1c1c1e !important;
+                        padding: 6px 10px !important;
+                        height: 32px !important;
+                        /* Ultra slim height */
+                        line-height: 20px !important;
+                        box-shadow: none !important;
+                        transition: all 0.2s ease;
+                        resize: none !important;
+                        font-size: 13px !important;
+                        /* Adjusted for smaller height */
+                    }
 
-textarea#tbox:focus {
-    background-color: #ffffff !important;
-    border-color: #007aff !important;
-}
+                    textarea#tbox:focus {
+                        background-color: #ffffff !important;
+                        border-color: #007aff !important;
+                    }
 
-/* Send Button */
-#room-send-btn {
-    border-radius: 50% !important;
-    width: 32px !important;
-    height: 32px !important; /* Ultra slim send btn */
-    padding: 0 !important;
-    display: flex !important;
-    justify-content: center !important;
-    align-items: center !important;
-    background-color: #007aff !important;
-    border: none !important;
-    margin-right: 5px !important;
-    box-shadow: 0 2px 4px rgba(0,122,255,0.2) !important;
-}
-#room-send-btn i {
-    font-size: 14px !important;
-    margin-right: -1px !important;
-    color: #ffffff !important;
-}
+                    /* Send Button */
+                    #room-send-btn {
+                        border-radius: 50% !important;
+                        width: 32px !important;
+                        height: 32px !important;
+                        /* Ultra slim send btn */
+                        padding: 0 !important;
+                        display: flex !important;
+                        justify-content: center !important;
+                        align-items: center !important;
+                        background-color: #007aff !important;
+                        border: none !important;
+                        margin-right: 5px !important;
+                        box-shadow: 0 2px 4px rgba(0, 122, 255, 0.2) !important;
+                    }
 
-/* Icons next to input */
-.room-footer-tools i.fa.chroo {
-    color: #8e8e93 !important;
-    font-size: 20px !important; /* Shrunk from 24px */
-    margin: 0 6px !important;
-    transition: color 0.2s;
-}
-.room-footer-tools i.fa.chroo:hover {
-    color: #007aff !important;
-}
+                    #room-send-btn i {
+                        font-size: 14px !important;
+                        margin-right: -1px !important;
+                        color: #ffffff !important;
+                    }
 
-/* Dark Mode Adjustments */
-body.dark #d0.bg {
-    background-color: #1c1c1e !important;
-    box-shadow: 0 -2px 10px rgba(0,0,0,0.5) !important;
-}
-body.dark #d0 .label::after,
-body.dark #d0 .label i.fa { color: #8e8e93 !important; }
-body.dark #d0 .label.active i.fa,
-body.dark #d0 .label.active::after,
-body.dark #d0 .label[data-active-label]:not([data-active-label=""]) i.fa,
-body.dark #d0 .label[data-active-label]:not([data-active-label=""])::after {
-    color: #0a84ff !important;
-}
-body.dark #d0 .minix.badge { border-color: #1c1c1e !important; }
-body.dark textarea#tbox {
-    background-color: #2c2c2e !important;
-    border-color: #3a3a3c !important;
-    color: #ffffff !important;
-}
-body.dark textarea#tbox:focus {
-    background-color: #1c1c1e !important;
-}
-</style>
+                    /* Icons next to input */
+                    .room-footer-tools i.fa.chroo {
+                        color: #8e8e93 !important;
+                        font-size: 20px !important;
+                        /* Shrunk from 24px */
+                        margin: 0 6px !important;
+                        transition: color 0.2s;
+                    }
+
+                    .room-footer-tools i.fa.chroo:hover {
+                        color: #007aff !important;
+                    }
+
+                    /* Dark Mode Adjustments */
+                    body.dark #d0.bg {
+                        background-color: #1c1c1e !important;
+                        box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.5) !important;
+                    }
+
+                    body.dark #d0 .label::after,
+                    body.dark #d0 .label i.fa {
+                        color: #8e8e93 !important;
+                    }
+
+                    body.dark #d0 .label.active i.fa,
+                    body.dark #d0 .label.active::after,
+                    body.dark #d0 .label[data-active-label]:not([data-active-label=""]) i.fa,
+                    body.dark #d0 .label[data-active-label]:not([data-active-label=""])::after {
+                        color: #0a84ff !important;
+                    }
+
+                    body.dark #d0 .minix.badge {
+                        border-color: #1c1c1e !important;
+                    }
+
+                    body.dark textarea#tbox {
+                        background-color: #2c2c2e !important;
+                        border-color: #3a3a3c !important;
+                        color: #ffffff !important;
+                    }
+
+                    body.dark textarea#tbox:focus {
+                        background-color: #1c1c1e !important;
+                    }
+                </style>
 </head>
 
 
@@ -5279,7 +5307,9 @@ position: relative;display:flex;text-align:center;color:#fff;">
                                     <div
                                         class="relative overflow-hidden rounded-[26px] bg-gradient-to-br from-[#121826] via-[#1b2332] to-[#232f41] text-white p-4 md:p-5">
                                         <div class="pointer-events-none absolute inset-0 opacity-30">
-                                            <div class="safarihost fitimg spic2 lazy pointer-events-none absolute inset-0"></div>
+                                            <div
+                                                class="safarihost fitimg spic2 lazy pointer-events-none absolute inset-0">
+                                            </div>
                                         </div>
                                         <div class="relative grid grid-cols-[auto_1fr_auto] items-start gap-4">
                                             <div class="h-20 w-20 rounded-full border-4 border-white/70 shadow-lg">
@@ -5687,7 +5717,8 @@ position: relative;display:flex;text-align:center;color:#fff;">
                                     <div class="fl" style="width: auto; max-width: 100%; min-width:0; flex:1 1 auto;">
                                         <span
                                             style="margin-top: 1px; padding: 0px 2px; max-width: 100%; border-radius: 3px;"
-                                            class="corner u-topic dots"></span></div>
+                                            class="corner u-topic dots"></span>
+                                    </div>
 
                                 </div>
 
@@ -5963,7 +5994,8 @@ position: relative;display:flex;text-align:center;color:#fff;">
                     <img style="width: 46px; height: 46px; margin-left: 1px; margin-top: 1px;"
                         class="fl fitimg hand u-pic" />
 
-                    <span style="display:inline-block; min-width: 18px; margin-top: 2px; padding: 0px 2px; margin-left: 0px; margin-right: 4px; color: grey; font-size: 10px; line-height: 14px;"
+                    <span
+                        style="display:inline-block; min-width: 18px; margin-top: 2px; padding: 0px 2px; margin-left: 0px; margin-right: 4px; color: grey; font-size: 10px; line-height: 14px;"
                         class="fr minix tago"></span>
 
                     <div class="uzr fl" style="padding: 2px 4px; width: 75%;">
@@ -6791,23 +6823,23 @@ position: relative;display:flex;text-align:center;color:#fff;">
                 $(function () {
                     var audioHackStarted = false;
                     var audioEl = $('#playios')[0];
-                    
+
                     function startAudioHack() {
                         if (audioHackStarted || !audioEl) return;
-                        
+
                         // Set loop directly on the element
                         audioEl.loop = true;
-                        
+
                         // Keep volume extremely low just in case the file isn't perfectly silent
-                        if(audioEl.volume > 0.1) audioEl.volume = 0.01; 
-                        
+                        if (audioEl.volume > 0.1) audioEl.volume = 0.01;
+
                         var playPromise = audioEl.play();
                         if (playPromise !== undefined) {
-                            playPromise.then(function() {
+                            playPromise.then(function () {
                                 audioHackStarted = true;
                                 // Remove global listeners once successfully started
                                 $(document).off('click touchstart', startAudioHack);
-                            }).catch(function(error) {
+                            }).catch(function (error) {
                                 // Autoplay prevented, wait for next interaction
                                 audioHackStarted = false;
                             });
@@ -6816,17 +6848,17 @@ position: relative;display:flex;text-align:center;color:#fff;">
 
                     // Original specific buttons
                     $('#l1,#l2,#l3,button.btn.btn-primary').on('click', startAudioHack);
-                    
+
                     // Global fallback for any interaction (very effective for mobile)
                     $(document).on('click touchstart', startAudioHack);
 
                     // Aggressive resume: if the OS tries to pause the audio while in background, force it back on
                     if (audioEl) {
-                        $(audioEl).on('pause', function() {
+                        $(audioEl).on('pause', function () {
                             if (audioHackStarted && document.visibilityState === 'hidden') {
                                 var p = this.play();
                                 if (p !== undefined) {
-                                    p.catch(function(){});
+                                    p.catch(function () { });
                                 }
                             }
                         });
@@ -6839,7 +6871,7 @@ position: relative;display:flex;text-align:center;color:#fff;">
 
                 <script type="text/javascript">
 
-            <%- script %>
+            <% - script %>
 
 
 
@@ -6893,8 +6925,3 @@ crossorigin="anonymous"></script> -->
     onclick="setBrbBotDialogAction('start')">���</button> -->
 
 </html>
-
-
-
-
-
