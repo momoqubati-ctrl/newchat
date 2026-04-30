@@ -3351,7 +3351,7 @@ function retry() {
 
     var suppressReconnectOverlay = window.__suppressReconnectOverlayUntil && Date.now() < window.__suppressReconnectOverlayUntil;
     var delaySecs = Math.round(reconnectDelayMs / 1000);
-    
+
     if (!suppressReconnectOverlay) {
         $(".ovr").remove();
         if ($(".ovr").length == 0) {
@@ -11261,7 +11261,7 @@ function ensureAppMessageRenderLoaded() {
             return;
         }
         var script = document.createElement("script");
-        script.src = "/js/app-message-render.js?v=20260425-redact-sensitive-console-1";
+        script.src = "/js/app-message-render.js?v=20260501-room-message-render-fix-1";
         script.async = true;
         script.defer = true;
         script.setAttribute("data-app-message-render", "1");
