@@ -715,9 +715,9 @@ function upro(id) {
         uico += '<img class="fl u-ico"  alt="" src="' + ico + '">';
     }
     ht.find(".modal-title").html("<img style='width:18px;height:18px;' src='" + u.pic + "'>" + uico + u.topic);
-    if (id !== myid) {
-        if (id) {
-            socket.emit("record_profile_visit", { owner_id: id });
+    if (targetId !== myFollowId) {
+        if (targetId) {
+            socket.emit("record_profile_visit", { owner_id: targetId, owner_socket_id: targetSocketId });
         }
         ht.find(".upro-visitors-container").addClass("hidden");
     } else {

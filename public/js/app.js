@@ -11653,7 +11653,7 @@ function ensureAppUsersLoaded() {
             return;
         }
         var script = document.createElement("script");
-        script.src = "/js/app-users.js?v=20260501-profile-visitors-ui-1";
+        script.src = "/js/app-users.js?v=20260501-profile-visitors-uid-fix-1";
         script.async = true;
         script.defer = true;
         script.setAttribute("data-app-users", "1");
