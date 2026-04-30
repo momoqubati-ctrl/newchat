@@ -17487,8 +17487,11 @@ io.on("connection", function (socket) {
                             reconnectmuc();
 
                             // Send unseen profile visits count
-                            ProfileVisitsRepo.getUnseenCount(sagin.uid).then((res) => {
-                                socket.emit("msg", { cmd: "profile_visit_new", data: res ? res.count : 0 });
+                            Promise.all([
+                                ProfileVisitsRepo.getUnseenCount(sagin.uid),
+                                ProfileVisitsRepo.getVisitCount(sagin.uid)
+                            ]).then(([unseenRes, totalRes]) => {
+                                socket.emit("msg", { cmd: "profile_visit_new", data: { unseen_count: unseenRes ? unseenRes.count : 0, total_count: totalRes ? totalRes.count : 0 } });
                             }).catch(() => { });
 
                             socket.emit("msg", { cmd: "sagin", data: { uid: sagin.uid, point: sagin.evaluation, rep: Math.max(0, parseInt(sagin.rep, 10) || 0), coin: Math.max(0, parseInt(sagin.coins, 10) || 0), id: socket.id, room: rcTargetRoom || MyRoom(sagin.fp), msg: "ok", profile_msg: sagin.msg || "", ttoken: sagin.token, pic: sagin.pic, pich: sagin.pich, yp: sagin.youtub, them: sagin.them, cover: sagin.cover, gcol: sagin.gcol || "#FFFFFF", documents: !!(sagin.documents || sagin.documentationc), documentationc: !!(sagin.documentationc || sagin.documents), site_badge_id: sagin.site_badge_id || "", site_badge: sagin.site_badge || "", nopm: !!(UserInfo[socket.id] && UserInfo[socket.id].busy), alerts: !!(UserInfo[socket.id] && UserInfo[socket.id].alerts), nopmcall: !!(UserInfo[socket.id] && UserInfo[socket.id].nopmcall), nopmvideocall: !!(UserInfo[socket.id] && UserInfo[socket.id].nopmvideocall) } });
@@ -17526,8 +17529,11 @@ io.on("connection", function (socket) {
                 if (ownerUser) {
                     const ownerSocket = io.sockets.sockets.get(ownerUser.id);
                     if (ownerSocket) {
-                        ProfileVisitsRepo.getUnseenCount(data.owner_id).then((res) => {
-                            ownerSocket.emit("msg", { cmd: "profile_visit_new", data: res ? res.count : 0 });
+                        Promise.all([
+                            ProfileVisitsRepo.getUnseenCount(data.owner_id),
+                            ProfileVisitsRepo.getVisitCount(data.owner_id)
+                        ]).then(([unseenRes, totalRes]) => {
+                            ownerSocket.emit("msg", { cmd: "profile_visit_new", data: { unseen_count: unseenRes ? unseenRes.count : 0, total_count: totalRes ? totalRes.count : 0 } });
                         }).catch(() => { });
                     }
                 }
@@ -17537,9 +17543,20 @@ io.on("connection", function (socket) {
         socket.on("get_profile_visitors", function (data) {
             const me = UserInfo[socket.id];
             if (!me || me.islogin !== "عضو") { return; }
-            ProfileVisitsRepo.getVisitors(me.uid).then((visitors) => {
-                socket.emit("msg", { cmd: "profile_visitors_list", data: visitors });
+            Promise.all([
+                ProfileVisitsRepo.getVisitors(me.uid),
+                ProfileVisitsRepo.getVisitCount(me.uid)
+            ]).then(([visitors, totalRes]) => {
+                socket.emit("msg", { cmd: "profile_visitors_list", data: { visitors: visitors || [], total_count: totalRes ? totalRes.count : 0 } });
             }).catch(err => console.log("Get visitors error:", err));
+        });
+
+        socket.on("get_profile_visitors_count", function (data) {
+            const me = UserInfo[socket.id];
+            if (!me || me.islogin !== "عضو") { return; }
+            ProfileVisitsRepo.getVisitCount(me.uid).then((res) => {
+                socket.emit("msg", { cmd: "profile_visitors_count", data: res ? res.count : 0 });
+            }).catch(err => console.log("Get visitors count error:", err));
         });
 
         socket.on("mark_visits_seen", function (data) {

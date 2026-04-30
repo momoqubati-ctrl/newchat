@@ -722,6 +722,7 @@ function upro(id) {
         ht.find(".upro-visitors-container").addClass("hidden");
     } else {
         ht.find(".upro-visitors-container").removeClass("hidden");
+        socket.emit("get_profile_visitors_count");
     }
 
     ht.find(".upm").off().click(function () {
@@ -740,18 +741,26 @@ function openProfileVisitors() {
     socket.emit("mark_visits_seen");
 }
 
+function updateProfileVisitorsCount(count) {
+    count = Math.max(0, parseInt(count, 10) || 0);
+    $(".upro-visitors-total").text(count);
+}
+
 function renderProfileVisitors(data) {
     var list = $(".upro-visitors-list");
     var empty = $(".upro-visitors-empty");
+    var visitors = $.isArray(data) ? data : (data && $.isArray(data.visitors) ? data.visitors : []);
+    var totalCount = data && typeof data === "object" && !$.isArray(data) && data.total_count !== undefined ? data.total_count : visitors.length;
     list.empty();
+    updateProfileVisitorsCount(totalCount);
     
-    if (!data || !data.length) {
+    if (!visitors.length) {
         empty.removeClass("hidden");
         return;
     }
     
     empty.addClass("hidden");
-    $.each(data, function(i, v) {
+    $.each(visitors, function(i, v) {
         var time = "منذ فترة";
         try {
             if (typeof moment === "function") {
@@ -796,6 +805,7 @@ function renderProfileVisitors(data) {
 
 window.openProfileVisitors = openProfileVisitors;
 window.renderProfileVisitors = renderProfileVisitors;
+window.updateProfileVisitorsCount = updateProfileVisitorsCount;
 
 function popdiv(div, title) {
     ensureAppUiLoaded().then(function () {

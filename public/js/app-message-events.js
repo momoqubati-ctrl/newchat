@@ -405,13 +405,21 @@
                     break;
                 case "profile_visit_new":
                     if (myid) {
-                        var count = parseInt(data, 10) || 0;
+                        var count = typeof data === "object" && data !== null ? parseInt(data.unseen_count, 10) || 0 : parseInt(data, 10) || 0;
                         var badge = $(".upro-visitors-badge");
                         if (count > 0) {
                             badge.text(count).removeClass("hidden");
                         } else {
                             badge.addClass("hidden");
                         }
+                        if (typeof data === "object" && data !== null && typeof updateProfileVisitorsCount === "function") {
+                            updateProfileVisitorsCount(data.total_count);
+                        }
+                    }
+                    break;
+                case "profile_visitors_count":
+                    if (myid && typeof updateProfileVisitorsCount === "function") {
+                        updateProfileVisitorsCount(data);
                     }
                     break;
                 case "follow_info":

@@ -31,6 +31,13 @@ class ProfileVisitsRepo {
         );
     }
 
+    getVisitCount(owner_id) {
+        return this.dao.get(
+            "SELECT COUNT(*) as count FROM profile_visits WHERE owner_id = ?",
+            [owner_id]
+        );
+    }
+
     getUnseenCount(owner_id) {
         return this.dao.get(
             "SELECT COUNT(*) as count FROM profile_visits WHERE owner_id = ? AND seen = 0",
