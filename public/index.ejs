@@ -79,21 +79,21 @@
 
         window.APP_BUNDLE_VERSION = "20260425-redact-sensitive-console-1";
 
-        window.DAILY_ROOM_URL = <% - JSON.stringify(typeof dailyRoomUrl !== "undefined" ? dailyRoomUrl : "") %>;
+        window.DAILY_ROOM_URL = <%- JSON.stringify(typeof dailyRoomUrl !== "undefined" ? dailyRoomUrl : "") %>;
 
-        window.JITSI_MEETING_URL = <% - JSON.stringify(typeof jitsiMeetingUrl !== "undefined" ? jitsiMeetingUrl : "") %>;
+        window.JITSI_MEETING_URL = <%- JSON.stringify(typeof jitsiMeetingUrl !== "undefined" ? jitsiMeetingUrl : "") %>;
 
-        window.LIVEKIT_WS_URL = <% - JSON.stringify(typeof liveKitWsUrl !== "undefined" ? liveKitWsUrl : "") %>;
+        window.LIVEKIT_WS_URL = <%- JSON.stringify(typeof liveKitWsUrl !== "undefined" ? liveKitWsUrl : "") %>;
 
-        window.MIC_PROVIDER = <% - JSON.stringify(typeof micProvider !== "undefined" ? micProvider : "LIVEKIT") %>;
+        window.MIC_PROVIDER = <%- JSON.stringify(typeof micProvider !== "undefined" ? micProvider : "LIVEKIT") %>;
 
-        window.ROOM_MESSAGE_THEME = <% - JSON.stringify(typeof roomMessageTheme !== "undefined" ? roomMessageTheme : "classic") %>;
+        window.ROOM_MESSAGE_THEME = <%- JSON.stringify(typeof roomMessageTheme !== "undefined" ? roomMessageTheme : "classic") %>;
 
-        window.LIVEKIT_TOKEN = <% - JSON.stringify(typeof liveKitToken !== "undefined" ? liveKitToken : "") %>;
+        window.LIVEKIT_TOKEN = <%- JSON.stringify(typeof liveKitToken !== "undefined" ? liveKitToken : "") %>;
 
-        window.LIVEKIT_ROOM_NAME = <% - JSON.stringify(typeof liveKitRoomName !== "undefined" ? liveKitRoomName : "") %>;
+        window.LIVEKIT_ROOM_NAME = <%- JSON.stringify(typeof liveKitRoomName !== "undefined" ? liveKitRoomName : "") %>;
 
-        window.RTC_ICE_SERVERS = <% - JSON.stringify(typeof rtcIceServers !== "undefined" ? rtcIceServers : []) %>;
+        window.RTC_ICE_SERVERS = <%- JSON.stringify(typeof rtcIceServers !== "undefined" ? rtcIceServers : []) %>;
 
         if (["JITSI", "JISTI"].indexOf(String(window.MIC_PROVIDER || "").toUpperCase()) !== -1) {
             window.LIVEKIT_WS_URL = "";
@@ -101,11 +101,11 @@
             window.LIVEKIT_ROOM_NAME = "";
         }
 
-        window.ENTRY_SLIDES = <% - JSON.stringify(typeof entrySlides !== "undefined" ? entrySlides : []) %>;
+        window.ENTRY_SLIDES = <%- JSON.stringify(typeof entrySlides !== "undefined" ? entrySlides : []) %>;
 
-        window.ROOM_SHORTCUTS = <% - JSON.stringify(typeof roomShortcuts !== "undefined" ? roomShortcuts : []) %>;
+        window.ROOM_SHORTCUTS = <%- JSON.stringify(typeof roomShortcuts !== "undefined" ? roomShortcuts : []) %>;
 
-        window.INITIAL_ONLINE_PAYLOAD = <% - JSON.stringify(typeof initialOnlinePayload !== "undefined" ? initialOnlinePayload : null) %>;
+        window.INITIAL_ONLINE_PAYLOAD = <%- JSON.stringify(typeof initialOnlinePayload !== "undefined" ? initialOnlinePayload : null) %>;
 
         document.documentElement.setAttribute("data-room-message-theme", window.ROOM_MESSAGE_THEME || "classic");
 
@@ -6872,7 +6872,7 @@ position: relative;display:flex;text-align:center;color:#fff;">
 
                 <script type="text/javascript">
 
-            <% - script %>
+            <%- script %>
 
 
 
