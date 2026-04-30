@@ -26,7 +26,16 @@ class ProfileVisitsRepo {
 
     getVisitors(owner_id) {
         return this.dao.all(
-            "SELECT id, owner_id, visitor_id, visitor_name, visitor_pic, seen, time as visit_time FROM profile_visits WHERE owner_id = ? ORDER BY time DESC LIMIT 50",
+            `SELECT pv.id, pv.owner_id, pv.visitor_id, pv.visitor_name, pv.visitor_pic, pv.seen, pv.time as visit_time, vc.visit_count
+             FROM (
+                SELECT visitor_id, COUNT(*) as visit_count, MAX(id) as latest_id
+                FROM profile_visits
+                WHERE owner_id = ?
+                GROUP BY visitor_id
+             ) vc
+             JOIN profile_visits pv ON pv.id = vc.latest_id
+             ORDER BY pv.time DESC
+             LIMIT 50`,
             [owner_id]
         );
     }
@@ -61,13 +70,8 @@ class ProfileVisitsRepo {
     }
 
     clearDailyVisits() {
-        // Delete visits older than today
-        const startOfToday = new Date();
-        startOfToday.setHours(0, 0, 0, 0);
-        return this.dao.run(
-            "DELETE FROM profile_visits WHERE time < ?",
-            [startOfToday.getTime()]
-        );
+        // Keep profile visit history because totals and repeat counts are read from this table.
+        return Promise.resolve();
     }
     
     checkIfVisitedToday(owner_id, visitor_id) {

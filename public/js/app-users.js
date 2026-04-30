@@ -761,6 +761,7 @@ function renderProfileVisitors(data) {
     
     empty.addClass("hidden");
     $.each(visitors, function(i, v) {
+        var visitCount = Math.max(1, parseInt(v.visit_count, 10) || 1);
         var time = "منذ فترة";
         try {
             if (typeof moment === "function") {
@@ -794,6 +795,7 @@ function renderProfileVisitors(data) {
                     <div class="text-sm font-bold text-slate-800 truncate">${v.visitor_name}</div>
                     <div class="text-[10px] text-slate-400 mt-0.5 font-medium">${time}</div>
                 </div>
+                <div class="shrink-0 rounded-full bg-indigo-50 px-2.5 py-1 text-xs font-bold text-indigo-700" dir="ltr">${visitCount}x</div>
                 <div class="text-slate-300">
                     <i class="fa fa-chevron-left text-xs"></i>
                 </div>

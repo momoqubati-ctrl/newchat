@@ -17512,18 +17512,12 @@ io.on("connection", function (socket) {
             const me = UserInfo[socket.id];
             if (!me || me.uid === data.owner_id || me.islogin !== "عضو") { return; }
 
-            ProfileVisitsRepo.checkIfVisitedToday(data.owner_id, me.uid).then((existingVisit) => {
-                if (existingVisit) { return null; }
-                return ProfileVisitsRepo.create({
-                    owner_id: data.owner_id,
-                    visitor_id: me.uid,
-                    visitor_name: me.topic,
-                    visitor_pic: me.pic
-                });
-            }).then((createdVisit) => {
-                if (!createdVisit) { return; }
-                ProfileVisitsRepo.deleteOldVisits(data.owner_id);
-
+            ProfileVisitsRepo.create({
+                owner_id: data.owner_id,
+                visitor_id: me.uid,
+                visitor_name: me.topic,
+                visitor_pic: me.pic
+            }).then(() => {
                 // Notify owner if online
                 const ownerUser = online.find(u => u.uid === data.owner_id);
                 if (ownerUser) {
