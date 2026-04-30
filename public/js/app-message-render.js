@@ -495,6 +495,19 @@
             return cachedHtml;
         }
         var renderedMsg = emo(data.msg);
+        if (
+            shouldUseBubbleMessageTheme(wid, data) &&
+            typeof renderedMsg === "string" &&
+            renderedMsg.indexOf("uplink") === -1 &&
+            renderedMsg.indexOf("sendfile/") === -1 &&
+            renderedMsg.indexOf("uploads/") === -1
+        ) {
+            renderedMsg = renderedMsg
+                .replace(/<br\s*\/?>/gi, " ")
+                .replace(/[\r\n]+/g, " ")
+                .replace(/\s{2,}/g, " ")
+                .trim();
+        }
         var normalizedMsg = "";
         var yt = [];
         var allowInlineYoutubeSwap = wid != "#d2" && wid != ".d2bc" && typeof renderedMsg === "string" && renderedMsg.indexOf("uplink") === -1;

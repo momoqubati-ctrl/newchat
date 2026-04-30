@@ -11263,7 +11263,7 @@ function ensureAppMessageRenderLoaded() {
             return;
         }
         var script = document.createElement("script");
-        script.src = "/js/app-message-render.js?v=20260501-room-bubble-ack-animation-1";
+        script.src = "/js/app-message-render.js?v=20260501-room-bubble-inline-emoji-1";
         script.async = true;
         script.defer = true;
         script.setAttribute("data-app-message-render", "1");

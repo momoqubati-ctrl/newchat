@@ -7305,8 +7305,17 @@ body.entry-split .pm-window-shell .pm-window-composer .tbox {
     max-width: 320px !important;
     min-width: 60px !important;
     margin: 0 !important;
+    white-space: normal !important;
+    word-break: normal !important;
     transition: all 0.2s ease !important;
     /* NO COLOR PROPERTY HERE */
+}
+
+.room-msg-theme-bubble .u-msg .emoi {
+    display: inline-block !important;
+    float: none !important;
+    margin: 0 2px !important;
+    vertical-align: -4px !important;
 }
 
 /* Topic Design (NO COLOR OVERRIDES) */
