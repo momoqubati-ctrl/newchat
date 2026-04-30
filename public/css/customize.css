@@ -5551,9 +5551,7 @@ a#remove::before,
     color: #3c3c3f !important;
 }
 
-#d0>.ae.active .badge {
-    background: rgba(255, 255, 255, 0.18) !important;
-}
+
 
 @media (max-width: 991px) {
     #room>#d0 {
