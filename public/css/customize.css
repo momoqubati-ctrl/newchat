@@ -1,4 +1,4 @@
-@import url("https://fonts.googleapis.com/css2?family=Tajawal:wght@200;300;400;500;700;800;900&display=swap");
+﻿@import url("https://fonts.googleapis.com/css2?family=Tajawal:wght@200;300;400;500;700;800;900&display=swap");
 
 /* Removable visual skin only: keeps current app logic intact */
 :root {
@@ -813,16 +813,16 @@ a#remove::before,
 }
 
 #d2bc a.like2::after {
-    content: "إعجاب" !important;
+    content: "ط¥ط¹ط¬ط§ط¨" !important;
 }
 
 #d2bc a#giftbc::after {
-    content: "هدية" !important;
+    content: "ظ‡ط¯ظٹط©" !important;
 }
 
 #d2bc a#cooment::after,
 #d2bc a.wall-comment-toggle::after {
-    content: "تعليق" !important;
+    content: "طھط¹ظ„ظٹظ‚" !important;
 }
 
 #d2 a.like2.btn.minix,
@@ -7252,4 +7252,94 @@ body.entry-split .pm-window-shell .pm-window-composer .tbox {
         border-radius: 13px;
         font-size: 13px;
     }
+}
+
+
+
+/* --- PREMIUM CHAT BUBBLES ENHANCEMENTS --- */
+.room-msg-theme-bubble {
+    padding: 6px 0 !important;
+    animation: bubble-fade-in 0.3s ease-out forwards;
+}
+
+.room-msg-theme-bubble .room-msg-theme-bubble-main {
+    gap: 12px !important;
+    align-items: flex-end !important;
+}
+
+/* Avatar Enhancement */
+.room-msg-theme-bubble .u-pic {
+    width: 44px !important;
+    height: 44px !important;
+    min-width: 44px !important;
+    border-radius: 14px !important;
+    border: 2px solid rgba(255, 255, 255, 0.15) !important;
+    box-shadow: 0 8px 16px rgba(0, 0, 0, 0.25) !important;
+    position: relative;
+    transition: transform 0.2s ease;
+    background-color: #222 !important;
+}
+
+.room-msg-theme-bubble:hover .u-pic {
+    transform: scale(1.05) translateY(-2px);
+}
+
+/* Premium Bubble Design (NO COLOR OVERRIDES) */
+.room-msg-theme-bubble .u-msg {
+    position: relative !important;
+    padding: 10px 14px !important;
+    border-radius: 20px 20px 0px 20px !important;
+    background-color: rgba(255, 255, 255, 0.05) !important;
+    background-image: linear-gradient(135deg, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0) 100%) !important;
+    background-blend-mode: overlay !important;
+    backdrop-filter: blur(12px) saturate(180%) !important;
+    -webkit-backdrop-filter: blur(12px) saturate(180%) !important;
+    border: 1px solid rgba(255, 255, 255, 0.12) !important;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15), inset 0 1px 1px rgba(255, 255, 255, 0.15) !important;
+    line-height: 1.6 !important;
+    max-width: 320px !important;
+    min-width: 60px !important;
+    margin: 0 !important;
+    transition: all 0.2s ease !important;
+    /* NO COLOR PROPERTY HERE */
+}
+
+/* Topic Design (NO COLOR OVERRIDES) */
+.room-msg-theme-bubble .u-topic {
+    font-weight: 700 !important;
+    margin-bottom: 4px !important;
+    display: block !important;
+    /* NO COLOR PROPERTY HERE */
+}
+
+/* Interaction Actions */
+.room-msg-theme-bubble .room-msg-inline-action {
+    background: rgba(255, 255, 255, 0.1) !important;
+    border: 1px solid rgba(255, 255, 255, 0.15) !important;
+    backdrop-filter: blur(4px) !important;
+    opacity: 0;
+    transform: scale(0.8);
+    transition: all 0.2s ease !important;
+}
+
+.room-msg-theme-bubble:hover .room-msg-inline-action {
+    opacity: 1;
+    transform: scale(1);
+}
+
+@keyframes bubble-fade-in {
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* RTL Adjustments */
+[dir='rtl'] .room-msg-theme-bubble .u-msg {
+    border-radius: 20px 20px 20px 0px !important;
+    text-align: right !important;
 }

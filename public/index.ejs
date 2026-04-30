@@ -1588,14 +1588,16 @@
                         display: flex !important;
                         justify-content: space-around !important;
                         align-items: center !important;
-                        background: #242427 !important; /* Dark Premium Background */
-                        box-shadow: 0 -2px 15px rgba(0, 0, 0, 0.4) !important;
-                        border-top: 1px solid rgba(255, 255, 255, 0.05) !important;
-                        padding: 6px 0px 4px 0px !important;
+                        background-color: #ffffff !important;
+                        box-shadow: 0 -1px 8px rgba(0, 0, 0, 0.05) !important;
+                        border: none !important;
+                        padding: 2px 0px 0px 0px !important;
+                        /* Ultra slim padding */
                         height: auto !important;
+
                         margin-top: 0px !important;
+                        /* No margin */
                         overflow: visible !important;
-                        border-radius: 0 !important;
                     }
 
                     /* Nav Icons/Labels Container */
@@ -1605,188 +1607,185 @@
                     #d0 .ae.active,
                     #d0 .ae {
                         background: transparent !important;
+                        background-color: transparent !important;
                         border: none !important;
-                        padding: 0px !important;
+                        padding: 2px 0px !important;
+                        /* Slimmer padding */
                         margin: 0 !important;
                         flex: 1 !important;
                         display: flex !important;
                         flex-direction: column !important;
                         justify-content: center !important;
                         align-items: center !important;
+                        border-radius: 0 !important;
+                        box-shadow: none !important;
+                        font-size: 0 !important;
+                        /* Hide ugly raw text */
                         position: relative !important;
                         text-shadow: none !important;
-                        color: #a1a1aa !important; /* Muted text color */
+                        color: #1e1e85 !important;
+                    }
+
+                    /* Fix missing icons that were inside text tags */
+                    #d0 .label text {
                         font-size: 0 !important;
+                        display: inline !important;
+                        color: transparent !important;
                     }
 
-                    #d0 .label i.fa, #d0 .ae i.fa {
-                        font-size: 20px !important;
+                    /* The icon itself */
+                    #d0 .label i.fa {
+                        font-size: 18px !important;
+                        /* Ultra slim from 20px */
                         display: block !important;
-                        margin: 0 auto 3px !important;
-                        color: #a1a1aa !important;
+                        margin: 0 auto !important;
+                        color: #8e8e93 !important;
+                        /* Default gray */
                         transition: all 0.2s ease;
+                        text-shadow: none !important;
                     }
 
-                    #d0 .label::after, #d0 .ae::after {
+                    /* The text label generated cleanly under the icon */
+                    #d0 .label::after {
                         content: attr(title) !important;
                         font-size: 10px !important;
+                        /* Ultra slim text */
                         display: block !important;
-                        font-weight: 500 !important;
-                        color: #a1a1aa !important;
+                        margin-top: 2px !important;
+                        font-weight: 600 !important;
+                        color: #3c3c3f !important;
+                        /* Default gray */
                         transition: all 0.2s ease;
-                        letter-spacing: 0.2px !important;
+                        letter-spacing: 0.1px !important;
+                        font-family: inherit !important;
                     }
 
-                    /* Active/Hover State */
-                    #d0 .label.active i.fa, 
-                    #d0 .ae.active i.fa,
-                    #d0 .label:hover i.fa {
-                        color: #ffffff !important;
-                        transform: scale(1.05) !important;
+                    /* Active Tab State (Targeting .active class assigned by JS) */
+                    #d0 .label.active i.fa,
+                    #d0 .label[data-active-label]:not([data-active-label=""]) i.fa {
+                        color: #007aff !important;
+                        /* iOS Blue */
+                        transform: translateY(-1px) !important;
                     }
 
-                    #d0 .label.active::after, 
-                    #d0 .ae.active::after {
-                        color: #ffffff !important;
+                    #d0 .label.active::after,
+                    #d0 .label[data-active-label]:not([data-active-label=""])::after {
+                        color: #007aff !important;
                     }
 
-                    /* Badges Styling */
+                    /* Notification Badges */
                     #d0 .minix.badge {
                         position: absolute !important;
-                        top: -5px !important;
-                        right: calc(50% - 16px) !important;
-                        background: #ef4444 !important; /* Default red */
+                        top: 0px !important;
+                        right: calc(50% - 27px) !important;
+                        background-color: #ff3b30 !important;
                         color: white !important;
                         font-size: 9px !important;
-                        font-weight: 800 !important;
-                        padding: 1px 4px !important;
-                        border-radius: 8px !important;
-                        border: 1px solid #242427 !important;
-                        min-width: 16px;
-                        height: 14px;
-                        line-height: 12px !important;
-                        z-index: 10 !important;
-                        box-shadow: 0 2px 4px rgba(0,0,0,0.3) !important;
+                        font-weight: bold !important;
+                        padding: 3px 4px !important;
+                        border-radius: 10px !important;
+                        border: 2px solid #ffffff !important;
+                        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15) !important;
+                        min-width: 19px;
+                        text-align: center;
+                        z-index: 5 !important;
+                        line-height: 1 !important;
                     }
 
-                    /* Specific Badge Colors */
-                    #d0 .busers.badge { background: #10b981 !important; } /* Green for Users */
-                    #d0 .brooms.badge { background: #f59e0b !important; } /* Orange for Rooms */
-                    #d0 .bwall.badge { background: #6366f1 !important; }  /* Indigo for Wall */
-
-                    /* Online Status Dot on Users */
-                    #d0 .ae[data-target="#users"]::before {
-                        content: "";
-                        position: absolute;
-                        left: calc(50% - 15px);
-                        top: 2px;
-                        width: 7px;
-                        height: 7px;
-                        background: #10b981;
-                        border-radius: 50%;
-                        border: 1.5px solid #242427;
-                        z-index: 11;
+                    /* Hide empty badges */
+                    #d0 .minix.badge:empty,
+                    #d0 .minix.badge:contains('0') {
+                        display: none !important;
                     }
 
-                    /* Room Input Footer (#room > .footer) */
-                    #room > .room-footer {
-                        background: rgba(0, 0, 0, 0.2) !important;
-                        backdrop-filter: blur(8px);
-                        padding: 8px 12px !important;
-                        gap: 8px !important;
-                        display: flex !important;
-                        align-items: center !important;
-                        border-top: 1px solid rgba(255, 255, 255, 0.05) !important;
-                    }
-
-                    .room-footer-tools {
-                        display: flex !important;
-                        gap: 8px !important;
-                        align-items: center !important;
-                    }
-
-                    .room-footer-icon-btn {
-                        color: #ffffff !important;
-                        font-size: 19px !important;
-                        opacity: 0.85;
-                        cursor: pointer;
-                        transition: all 0.2s;
-                        width: 32px;
-                        height: 32px;
-                        display: flex !important;
-                        align-items: center;
-                        justify-content: center;
-                        background: transparent !important;
-                        border: none !important;
-                        box-shadow: none !important;
-                    }
-
-                    .room-footer-icon-btn:hover {
-                        opacity: 1;
-                        transform: scale(1.1);
-                        color: #ffffff !important;
-                    }
-
-                    /* Rounded Dark Input */
-                    #room textarea#tbox {
-                        flex: 1 !important;
-                        background: rgba(255, 255, 255, 0.12) !important;
-                        border: 1px solid rgba(255, 255, 255, 0.1) !important;
-                        border-radius: 22px !important;
-                        color: #ffffff !important;
-                        padding: 10px 16px !important;
-                        height: 40px !important;
-                        max-height: 100px !important;
-                        font-size: 14px !important;
+                    /* Text Input Area */
+                    textarea#tbox {
+                        border-radius: 16px !important;
+                        border: 1px solid #e5e5ea !important;
+                        background-color: #f2f2f7 !important;
+                        color: #1c1c1e !important;
+                        padding: 6px 10px !important;
+                        height: 32px !important;
+                        /* Ultra slim height */
                         line-height: 20px !important;
+                        box-shadow: none !important;
+                        transition: all 0.2s ease;
                         resize: none !important;
-                        overflow-y: auto;
-                        transition: background 0.3s, border-color 0.3s;
+                        font-size: 13px !important;
+                        /* Adjusted for smaller height */
                     }
 
-                    #room textarea#tbox::placeholder {
-                        color: rgba(255, 255, 255, 0.5) !important;
+                    textarea#tbox:focus {
+                        background-color: #ffffff !important;
+                        border-color: #007aff !important;
                     }
 
-                    #room textarea#tbox:focus {
-                        background: rgba(255, 255, 255, 0.18) !important;
-                        border-color: rgba(255, 255, 255, 0.2) !important;
-                        outline: none !important;
-                    }
-
-                    /* Right Side Action Buttons */
-                    .room-footer-action-btn {
-                        width: 38px !important;
-                        height: 38px !important;
-                        border-radius: 50% !important;
-                        display: flex !important;
-                        align-items: center;
-                        justify-content: center;
-                        background: rgba(255, 255, 255, 0.1) !important;
-                        color: #ffffff !important;
-                        border: none !important;
-                        transition: all 0.2s;
-                        font-size: 16px !important;
-                    }
-
+                    /* Send Button */
                     #room-send-btn {
-                        background: #007aff !important; /* Premium Blue for Send */
-                        box-shadow: 0 4px 12px rgba(0, 122, 255, 0.3) !important;
+                        border-radius: 50% !important;
+                        width: 32px !important;
+                        height: 32px !important;
+                        /* Ultra slim send btn */
+                        padding: 0 !important;
+                        display: flex !important;
+                        justify-content: center !important;
+                        align-items: center !important;
+                        background-color: #007aff !important;
+                        border: none !important;
+                        margin-right: 5px !important;
+                        box-shadow: 0 2px 4px rgba(0, 122, 255, 0.2) !important;
                     }
 
-                    .room-composer-menu__toggle {
-                        background: rgba(255, 255, 255, 0.1) !important;
+                    #room-send-btn i {
+                        font-size: 14px !important;
+                        margin-right: -1px !important;
+                        color: #ffffff !important;
                     }
 
-                    .room-footer-action-btn:hover {
-                        transform: translateY(-2px);
-                        filter: brightness(1.2);
+                    /* Icons next to input */
+                    .room-footer-tools i.fa.chroo {
+                        color: #8e8e93 !important;
+                        font-size: 20px !important;
+                        /* Shrunk from 24px */
+                        margin: 0 6px !important;
+                        transition: color 0.2s;
                     }
 
-                    /* Dark Mode (Force same style or tweak) */
-                    body.dark #d0.bg { background: #1a1a1c !important; }
-                    body.dark .room-footer { background: rgba(0, 0, 0, 0.4) !important; }
+                    .room-footer-tools i.fa.chroo:hover {
+                        color: #007aff !important;
+                    }
 
+                    /* Dark Mode Adjustments */
+                    body.dark #d0.bg {
+                        background-color: #1c1c1e !important;
+                        box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.5) !important;
+                    }
+
+                    body.dark #d0 .label::after,
+                    body.dark #d0 .label i.fa {
+                        color: #8e8e93 !important;
+                    }
+
+                    body.dark #d0 .label.active i.fa,
+                    body.dark #d0 .label.active::after,
+                    body.dark #d0 .label[data-active-label]:not([data-active-label=""]) i.fa,
+                    body.dark #d0 .label[data-active-label]:not([data-active-label=""])::after {
+                        color: #0a84ff !important;
+                    }
+
+                    body.dark #d0 .minix.badge {
+                        border-color: #1c1c1e !important;
+                    }
+
+                    body.dark textarea#tbox {
+                        background-color: #2c2c2e !important;
+                        border-color: #3a3a3c !important;
+                        color: #ffffff !important;
+                    }
+
+                    body.dark textarea#tbox:focus {
+                        background-color: #1c1c1e !important;
+                    }
                 </style>
 </head>
 
@@ -3651,29 +3650,54 @@
 
                     <label title="المتواجدين" href="#"
                         onclick="$('.pnhead').text($(this).attr('title'));setTimeout(function(){$('#users').scrollTop(0);},100);$('.dpnl').show();$('#usearch').val('');"
-                        data-toggle="tab" data-target="#users" class="ae fa label label-primary ">
-                        <i class="fa fa-users"></i>
-                        <span class="busers minix badge">0</span>
+                        data-toggle="tab" data-target="#users" class="ae fa label label-primary "><i class="fa fa-users"
+                            style="
+
+                    font-size: 20px !important;
+
+                "></i>
+
+                        <span class="busers minix badge border" style="margin-top: -8px;">0</span>
+
+                    </label>
+
+                    <label title="الخاصه" href="#"
+                        onclick="$('.pnhead').text($(this).attr('title'));hl($(this),'primary');setTimeout(function(){$('#users').scrollTop(0);},100);$('.dpnl').show();"
+                        data-toggle="tab" data-target="#chats" class="ae fa chats label label-primary "><i
+                            class="fa fa-comments-o" style="
+
+                    font-size: 20px !important;
+
+                "></i>
+
+                        <span class="minix badge border" style="margin-top: -8px; padding: 1px 4px;">0</span>
+
                     </label>
 
                     <label title="الغرف" href="#" onclick="$('.pnhead').text($(this).attr('title'));$('.dpnl').show();"
-                        data-toggle="tab" data-target="#rooms" class="ae fa label label-primary">
-                        <i class="fa fa-home"></i>
-                        <span class="brooms minix badge">0</span>
-                    </label>
+                        data-toggle="tab" data-target="#rooms" class="ae fa label label-primary"><text><i
+                                class="fa fa-home" style="
 
-                    <label title="الرسائل" href="#"
-                        onclick="$('.pnhead').text($(this).attr('title'));hl($(this),'primary');setTimeout(function(){$('#users').scrollTop(0);},100);$('.dpnl').show();"
-                        data-toggle="tab" data-target="#chats" class="ae fa chats label label-primary ">
-                        <i class="fa fa-envelope-o"></i>
-                        <span class="minix badge">0</span>
+                        font-size: 20px !important;
+
+                    "></i></text>
+
+                        <span class="brooms minix badge border" style="margin-top: -8px; padding: 1px 4px;">0</span>
+
                     </label>
 
                     <label title="الحائط" href="#"
                         onclick="$('.pnhead').text($(this).attr('title'));$('.dpnl').show();setTimeout(function(){$('#d2bc').scrollTop(0);},100);hl($(this),'primary');$(this).find('.bwall').text('0');bcc=0;"
-                        data-toggle="tab" data-target="#wall" class="ae fa label label-primary ">
-                        <i class="fa fa-list-alt"></i>
-                        <span class="bwall minix badge">0</span>
+                        data-toggle="tab" data-target="#wall" class="ae fa label label-primary "><i
+                            class="fa fa-comment" style="
+
+                    font-size: 20px !important;
+
+                "></i>
+
+                        <span class="bwall minix badge border"
+                            style="margin-top: -8px; padding: 1px 4px;">0</span><text></text>
+
                     </label>
 
                     <label title="الإعدادات" href="#"
