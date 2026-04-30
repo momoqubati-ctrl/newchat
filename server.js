@@ -3957,6 +3957,7 @@ const DISTRIBUTED_PRESENCE_PATCH_FIELDS = Object.freeze({
     rank: true,
     power: true,
     rep: true,
+    wall_post_likes: true,
     coin: true,
     islogin: true,
     pic: true,
@@ -6365,6 +6366,7 @@ function buildPresenceMetaFromUserRow(userRow) {
         rank: String(userRow.rank || userRow.power || ""),
         power: userRow.power,
         rep: userRow.rep,
+        wall_post_likes: Math.max(0, parseInt(userRow.wall_post_likes, 10) || 0),
         coin: Math.max(0, parseInt(userRow.coin, 10) || 0),
         islogin: userRow.islogin,
         pic: userRow.pic,
@@ -6916,6 +6918,9 @@ function mergeResolvedPresenceRow(rawRow, sessionMeta) {
         rep: mergedSessionMeta && mergedSessionMeta.rep != null
             ? Math.max(0, parseInt(mergedSessionMeta.rep, 10) || 0)
             : Math.max(0, parseInt(rawRow.rep, 10) || 0),
+        wall_post_likes: mergedSessionMeta && mergedSessionMeta.wall_post_likes != null
+            ? Math.max(0, parseInt(mergedSessionMeta.wall_post_likes, 10) || 0)
+            : Math.max(0, parseInt(rawRow.wall_post_likes, 10) || 0),
         coin: mergedSessionMeta && mergedSessionMeta.coin != null
             ? Math.max(0, parseInt(mergedSessionMeta.coin, 10) || 0)
             : Math.max(0, parseInt(rawRow.coin, 10) || 0),
@@ -17013,6 +17018,7 @@ function buildBotRuntimePayload(isbot) {
         mcol: "#000000",
         bg: "#ffffff",
         rep: 0,
+        wall_post_likes: 0,
         coin: 0,
         ico: "",
         gift_ico: "",
@@ -17118,6 +17124,7 @@ function EnterBoot(data) {
             islogin: data.islogin,
             bg: data.bg,
             rep: data.rep,
+            wall_post_likes: Math.max(0, parseInt(data.wall_post_likes, 10) || 0),
             coin: Math.max(0, parseInt(data.coin, 10) || 0),
             ico: data.ico,
             gift_ico: data.gift_ico || "",
@@ -17176,6 +17183,7 @@ function EnterBoot(data) {
                 meiut: data.ismuted,
                 power: data.power,
                 rep: data.rep,
+                wall_post_likes: Math.max(0, parseInt(data.wall_post_likes, 10) || 0),
                 coin: Math.max(0, parseInt(data.coin, 10) || 0),
                 islogin: data.islogin,
                 pic: data.pic,
@@ -17494,7 +17502,7 @@ io.on("connection", function (socket) {
                                 socket.emit("msg", { cmd: "profile_visit_new", data: { unseen_count: unseenRes ? unseenRes.count : 0, total_count: totalRes ? totalRes.count : 0 } });
                             }).catch(() => { });
 
-                            socket.emit("msg", { cmd: "sagin", data: { uid: sagin.uid, point: sagin.evaluation, rep: Math.max(0, parseInt(sagin.rep, 10) || 0), coin: Math.max(0, parseInt(sagin.coins, 10) || 0), id: socket.id, room: rcTargetRoom || MyRoom(sagin.fp), msg: "ok", profile_msg: sagin.msg || "", ttoken: sagin.token, pic: sagin.pic, pich: sagin.pich, yp: sagin.youtub, them: sagin.them, cover: sagin.cover, gcol: sagin.gcol || "#FFFFFF", documents: !!(sagin.documents || sagin.documentationc), documentationc: !!(sagin.documentationc || sagin.documents), site_badge_id: sagin.site_badge_id || "", site_badge: sagin.site_badge || "", nopm: !!(UserInfo[socket.id] && UserInfo[socket.id].busy), alerts: !!(UserInfo[socket.id] && UserInfo[socket.id].alerts), nopmcall: !!(UserInfo[socket.id] && UserInfo[socket.id].nopmcall), nopmvideocall: !!(UserInfo[socket.id] && UserInfo[socket.id].nopmvideocall) } });
+                            socket.emit("msg", { cmd: "sagin", data: { uid: sagin.uid, point: sagin.evaluation, rep: Math.max(0, parseInt(sagin.rep, 10) || 0), wall_post_likes: Math.max(0, parseInt(sagin.wall_post_likes, 10) || 0), coin: Math.max(0, parseInt(sagin.coins, 10) || 0), id: socket.id, room: rcTargetRoom || MyRoom(sagin.fp), msg: "ok", profile_msg: sagin.msg || "", ttoken: sagin.token, pic: sagin.pic, pich: sagin.pich, yp: sagin.youtub, them: sagin.them, cover: sagin.cover, gcol: sagin.gcol || "#FFFFFF", documents: !!(sagin.documents || sagin.documentationc), documentationc: !!(sagin.documentationc || sagin.documents), site_badge_id: sagin.site_badge_id || "", site_badge: sagin.site_badge || "", nopm: !!(UserInfo[socket.id] && UserInfo[socket.id].busy), alerts: !!(UserInfo[socket.id] && UserInfo[socket.id].alerts), nopmcall: !!(UserInfo[socket.id] && UserInfo[socket.id].nopmcall), nopmvideocall: !!(UserInfo[socket.id] && UserInfo[socket.id].nopmvideocall) } });
                             emitUnreadGiftNotifications(socket, sagin);
                             emitInternalMailUnreadCountToSocket(socket, sagin.uid).catch(() => { });
                         }, 150);
@@ -18261,6 +18269,7 @@ io.on("connection", function (socket) {
                 islogin: data.islogin,
                 bg: data.bg,
                 rep: data.rep,
+                wall_post_likes: Math.max(0, parseInt(data.wall_post_likes, 10) || 0),
                 coin: Math.max(0, parseInt(data.coin, 10) || 0),
                 ico: data.ico,
                 gift_ico: data.gift_ico || "",
@@ -18369,6 +18378,7 @@ io.on("connection", function (socket) {
                         istolk: false,
                         power: data.power,
                         rep: data.rep,
+                        wall_post_likes: Math.max(0, parseInt(data.wall_post_likes, 10) || 0),
                         coin: Math.max(0, parseInt(data.coin, 10) || 0),
                         islogin: data.islogin,
                         pic: data.pic,
@@ -18410,6 +18420,7 @@ io.on("connection", function (socket) {
                             meiut: data.ismuted,
                             power: data.power,
                             rep: data.rep,
+                            wall_post_likes: Math.max(0, parseInt(data.wall_post_likes, 10) || 0),
                             coin: Math.max(0, parseInt(data.coin, 10) || 0),
                             pic: data.pic,
                             roomid: data.idroom,
@@ -18531,6 +18542,7 @@ io.on("connection", function (socket) {
                     istolk: false,
                     power: data.power,
                     rep: data.rep,
+                    wall_post_likes: Math.max(0, parseInt(data.wall_post_likes, 10) || 0),
                     coin: Math.max(0, parseInt(data.coin, 10) || 0),
                     islogin: data.islogin,
                     pic: data.pic,
@@ -23062,6 +23074,22 @@ io.on("connection", function (socket) {
                                                 if (res) {
                                                 }
                                             });
+                                            if (data.data["state"] == 2 && uid.uid) {
+                                                UsersRepo.incrementWallPostLikes(uid.uid, 1).then(() => {
+                                                    const ownerOnlineIndex = online.findIndex((row) => row && row.uid === uid.uid);
+                                                    const nextWallPostLikes = Math.max(0, parseInt((ownerOnlineIndex !== -1 ? online[ownerOnlineIndex].wall_post_likes : uid.wall_post_likes), 10) || 0) + 1;
+                                                    if (ownerOnlineIndex !== -1) {
+                                                        online[ownerOnlineIndex].wall_post_likes = nextWallPostLikes;
+                                                        online[ownerOnlineIndex].meta_ts = Date.now();
+                                                        if (UserInfo[online[ownerOnlineIndex].id]) {
+                                                            UserInfo[online[ownerOnlineIndex].id].wall_post_likes = nextWallPostLikes;
+                                                            UserInfo[online[ownerOnlineIndex].id].meta_ts = online[ownerOnlineIndex].meta_ts;
+                                                        }
+                                                        patchDistributedUserSessionMeta(online[ownerOnlineIndex].id, { wall_post_likes: nextWallPostLikes }).catch(() => { });
+                                                        broadcastUserUpdateAllMembers(online[ownerOnlineIndex]);
+                                                    }
+                                                }).catch((err) => console.log("Wall post likes increment error:", err));
+                                            }
                                         }
                                     });
                                     io.emit("msg", { cmd: "bc^", data: { bid: data.data.bid, likes: JSON.stringify(listlike), like2_count: getLikeStateCount(listlike, 2) } });
@@ -25722,7 +25750,7 @@ io.on("connection", function (socket) {
                                                 return;				
                                             };*/
                                         });
-                                        socket.emit("msg", { cmd: "sagin", data: { uid: sagin.uid, point: sagin.evaluation, rep: Math.max(0, parseInt(sagin.rep, 10) || 0), coin: Math.max(0, parseInt(sagin.coins, 10) || 0), id: socket.id, room: MyRoom(myserails), msg: "ok", profile_msg: sagin.msg || "", ttoken: sagin.token, pic: sagin.pic, pich: sagin.pich, yp: sagin.youtub, them: sagin.them, cover: sagin.cover, gcol: sagin.gcol || "#FFFFFF", documents: !!(sagin.documents || sagin.documentationc), documentationc: !!(sagin.documentationc || sagin.documents), site_badge_id: sagin.site_badge_id || "", site_badge: sagin.site_badge || "", nopm: !!sagin.busy, alerts: !!sagin.alerts, nopmcall: !!sagin.nopmcall, nopmvideocall: !!sagin.nopmvideocall } });
+                                        socket.emit("msg", { cmd: "sagin", data: { uid: sagin.uid, point: sagin.evaluation, rep: Math.max(0, parseInt(sagin.rep, 10) || 0), wall_post_likes: Math.max(0, parseInt(sagin.wall_post_likes, 10) || 0), coin: Math.max(0, parseInt(sagin.coins, 10) || 0), id: socket.id, room: MyRoom(myserails), msg: "ok", profile_msg: sagin.msg || "", ttoken: sagin.token, pic: sagin.pic, pich: sagin.pich, yp: sagin.youtub, them: sagin.them, cover: sagin.cover, gcol: sagin.gcol || "#FFFFFF", documents: !!(sagin.documents || sagin.documentationc), documentationc: !!(sagin.documentationc || sagin.documents), site_badge_id: sagin.site_badge_id || "", site_badge: sagin.site_badge || "", nopm: !!sagin.busy, alerts: !!sagin.alerts, nopmcall: !!sagin.nopmcall, nopmvideocall: !!sagin.nopmvideocall } });
                                         emitUnreadGiftNotifications(socket, sagin);
                                         emitInternalMailUnreadCountToSocket(socket, sagin.uid).catch(() => { });
                                         save_names({ iduser: sagin.idreg, fp: myserails, ip: MyIp(), topic: sagin.topic, username: sagin.username });
@@ -25738,6 +25766,7 @@ io.on("connection", function (socket) {
                                             bg: sagin.bg,
                                             gcol: sagin.gcol || "#FFFFFF",
                                             rep: Math.max(0, parseInt(sagin.rep, 10) || 0),
+                                            wall_post_likes: Math.max(0, parseInt(sagin.wall_post_likes, 10) || 0),
                                             coin: Math.max(0, parseInt(sagin.coins, 10) || 0),
                                             ico: sagin.ico || "",
                                             gift_ico: sagin.gift_ico || "",

@@ -59,6 +59,7 @@ class GetUsers {
       pich VARCHAR(255) DEFAULT "pich.png",
       power VARCHAR(255) DEFAULT "",
       rep BIGINT DEFAULT 0,
+      wall_post_likes BIGINT DEFAULT 0,
       coins BIGINT DEFAULT 0,
       topic VARCHAR(255) NOT NULL,
       username VARCHAR(50) NOT NULL UNIQUE,
@@ -80,6 +81,8 @@ class GetUsers {
             }).then(() => {
                 return this.ensureColumnExists("coins", "BIGINT DEFAULT 0");
             }).then(() => {
+                return this.ensureColumnExists("wall_post_likes", "BIGINT DEFAULT 0");
+            }).then(() => {
                 return this.ensureColumnExists("gift_ico", "VARCHAR(255) DEFAULT ''");
             }).then(() => {
                 return this.ensureColumnExists("last_eval_login_day", "VARCHAR(20) DEFAULT ''");
@@ -93,6 +96,8 @@ class GetUsers {
                 return this.dao.run("UPDATE users SET gcol = '#FFFFFF' WHERE gcol IS NULL OR gcol = ''");
             }).then(() => {
                 return this.dao.run("UPDATE users SET coins = 0 WHERE coins IS NULL");
+            }).then(() => {
+                return this.dao.run("UPDATE users SET wall_post_likes = 0 WHERE wall_post_likes IS NULL");
             }).then(() => {
                 return this.dao.run("UPDATE users SET gift_ico = '' WHERE gift_ico IS NULL");
             }).then(() => {
@@ -195,6 +200,12 @@ class GetUsers {
         if (data) {
             return this.dao.run(`UPDATE users SET coins = ? WHERE idreg = ?`, [data.coins, data.idreg]);
         }
+    }
+    incrementWallPostLikes(uid, amount) {
+        const delta = Math.max(1, parseInt(amount, 10) || 1);
+        return this.ensureColumnExists("wall_post_likes", "BIGINT DEFAULT 0").then(() => {
+            return this.dao.run(`UPDATE users SET wall_post_likes = COALESCE(wall_post_likes, 0) + ? WHERE uid = ?`, [delta, uid]);
+        });
     }
     updateEvaluationLoginDay(data) {
         if (data) {

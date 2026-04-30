@@ -240,6 +240,7 @@ function upro(id) {
     var plainStatus = $("<div>" + (u.msg || "") + "</div>").text().trim();
     ht.find(".upro-points-value").text(abbreviateNumber(u.evaluation || 0));
     ht.find(".upro-coins-value").text(formatCoinNumber(u.coin || 0));
+    ht.find(".upro-wall-likes-count").text(abbreviateNumber(u.wall_post_likes || 0));
     ht.find(".upro-quick-views").text(abbreviateNumber(u.rep || 0));
     ht.find(".upro-quick-message").text(plainStatus || "لا توجد رسالة حالة");
     ht.find('.pointtop').text(u.evaluation + ' : النقاط');

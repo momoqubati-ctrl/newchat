@@ -1796,6 +1796,9 @@
                         var ou = existingUserState;
                         syncRoomCountsForPresenceTransition(previousRoomCountSnapshot, ou);
                         updateu(data.id, ou);
+                        if ($("#upro").attr("data-profile-user-id") === String(data.id) && typeof data.wall_post_likes !== "undefined") {
+                            $("#upro").find(".upro-wall-likes-count").text(abbreviateNumber(data.wall_post_likes || 0));
+                        }
                         if (typeof window.__appRealRefreshStageAudience === "function") {
                             window.__appRealRefreshStageAudience();
                         }
