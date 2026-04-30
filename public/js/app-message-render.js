@@ -170,7 +170,7 @@
             color: "#ffffff",
             "margin-top": "3px",
             "font-weight": "700",
-            "font-size": "16px",
+            "font-size": "inherit",
             "text-align": "center",
             "border-radius": "18px",
             "margin-top": "0",
