@@ -41,6 +41,10 @@
     font-size: inherit !important;
 }
 
+room-msg-theme-bubble {
+    font-size: 14px !important;
+}
+
 .room-msg-theme-bubble .u-msg img,
 .room-msg-theme-bubble .u-msg video,
 .room-msg-theme-bubble .u-msg audio,
