@@ -5380,6 +5380,14 @@ position: relative;display:flex;text-align:center;color:#fff;">
                                             </div>
                                         </div>
                                         <button type="button"
+                                            class="upro-visitors-container hidden relative mt-3 w-full rounded-xl border border-white/10 bg-white/10 px-4 py-3 text-sm font-bold text-white backdrop-blur transition hover:bg-white/15"
+                                            onclick="openProfileVisitors(); return false;">
+                                            <i class="fa fa-eye ml-2"></i>
+                                            <span>مشاهدات البروفايل</span>
+                                            <span
+                                                class="upro-visitors-badge hidden absolute -top-2 -left-2 min-w-[22px] rounded-full bg-rose-500 px-2 py-0.5 text-xs font-bold text-white shadow">0</span>
+                                        </button>
+                                        <button type="button"
                                             class="upro-follow-btn mt-3 hidden w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-3 text-sm font-bold text-white shadow-lg shadow-indigo-900/20 transition hover:bg-indigo-500 focus:outline-none focus:ring-2 focus:ring-white/70"
                                             data-following="false">
                                             <i class="fa fa-user-plus"></i>
@@ -5668,6 +5676,27 @@ position: relative;display:flex;text-align:center;color:#fff;">
                 </div>
             </div>
 
+
+            <div class="modal" id="profileVisitorsModal" role="dialog" style="z-index: 2200;">
+                <div class="modal-dialog" style="max-width:420px;">
+                    <div class="modal-content rounded-2xl overflow-hidden bg-slate-50">
+                        <div class="flex items-center justify-between border-b border-slate-200 bg-white px-4 py-3">
+                            <div class="text-sm font-bold text-slate-800">
+                                <i class="fa fa-eye ml-1 text-indigo-500"></i>
+                                مشاهدات البروفايل
+                            </div>
+                            <button type="button" class="rounded-full bg-slate-100 px-3 py-2 text-slate-600"
+                                onclick="$('#profileVisitorsModal').modal('hide');">
+                                <i class="fa fa-times"></i>
+                            </button>
+                        </div>
+                        <div class="upro-visitors-list max-h-[420px] overflow-y-auto divide-y divide-slate-100"></div>
+                        <div class="upro-visitors-empty hidden p-6 text-center text-sm font-semibold text-slate-500">
+                            لا توجد مشاهدات حتى الآن
+                        </div>
+                    </div>
+                </div>
+            </div>
 
 
             <!-- <x id="uhtml" style="display: none;">
