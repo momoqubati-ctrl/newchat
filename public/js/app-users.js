@@ -158,6 +158,82 @@ function bindProfileActionPopover(ht, selector, title, contentFactory) {
     });
 }
 
+function getAutoPromotionClientRequiredPoints(powerRow) {
+    if (!powerRow) {
+        return 0;
+    }
+    var explicitPoints = parseInt(powerRow.auto_points, 10) || 0;
+    return explicitPoints > 0 ? explicitPoints : 0;
+}
+
+function isAutoPromotionClientPower(powerRow) {
+    if (!powerRow || !powerRow.name) {
+        return false;
+    }
+    if (!Number(powerRow.auto_enabled || powerRow.auto_promote || 0)) {
+        return false;
+    }
+    return getAutoPromotionClientRequiredPoints(powerRow) > 0;
+}
+
+function getAutoPromotionClientRules() {
+    var source = $.isArray(powers) ? powers : [];
+    return $.map(source, function (powerRow) {
+        if (!isAutoPromotionClientPower(powerRow)) {
+            return null;
+        }
+        return {
+            power: powerRow,
+            points: getAutoPromotionClientRequiredPoints(powerRow),
+            rank: Math.max(0, parseInt(powerRow.rank, 10) || 0)
+        };
+    }).sort(function (a, b) {
+        if (a.points !== b.points) {
+            return a.points - b.points;
+        }
+        return a.rank - b.rank;
+    });
+}
+
+function renderAutoPromotionProgress(ht, user) {
+    var box = ht.find(".upro-auto-progress");
+    if (!box.length) {
+        return;
+    }
+    var points = Math.max(0, parseInt(user && user.evaluation, 10) || 0);
+    var rules = getAutoPromotionClientRules();
+    if (!user || !user.uid || !rules.length) {
+        box.addClass("hidden");
+        return;
+    }
+    var currentRule = null;
+    var nextRule = null;
+    for (var i = 0; i < rules.length; i++) {
+        if (points >= rules[i].points) {
+            currentRule = rules[i];
+        } else {
+            nextRule = rules[i];
+            break;
+        }
+    }
+    var startPoints = currentRule ? currentRule.points : 0;
+    var endPoints = nextRule ? nextRule.points : Math.max(startPoints, points);
+    var percent = 100;
+    if (nextRule) {
+        var span = Math.max(1, endPoints - startPoints);
+        percent = Math.max(0, Math.min(100, Math.round(((points - startPoints) / span) * 100)));
+    }
+    var currentName = currentRule && currentRule.power ? String(currentRule.power.name || "عضو") : "عضو";
+    var nextName = nextRule && nextRule.power ? String(nextRule.power.name || "") : "";
+    var remaining = nextRule ? Math.max(0, nextRule.points - points) : 0;
+    box.removeClass("hidden");
+    box.find(".upro-auto-progress-title").text(nextRule ? ("نحو رتبة " + nextName) : "وصل إلى أعلى ترقية آلية");
+    box.find(".upro-auto-progress-percent").text(percent + "%");
+    box.find(".upro-auto-progress-fill").css("width", percent + "%");
+    box.find(".upro-auto-progress-current").text("الحالي: " + currentName + " / " + points + " نقطة");
+    box.find(".upro-auto-progress-remaining").text(nextRule ? ("المتبقي: " + remaining + " نقطة") : "اكتملت الترقيات");
+}
+
 function upro(id) {
     console.log("upro(id) called with:", id);
     var rowner = power.roomowner;
@@ -245,6 +321,7 @@ function upro(id) {
     ht.find(".upro-quick-views").text(abbreviateNumber(u.rep || 0));
     ht.find(".upro-quick-message").text(plainStatus || "لا توجد رسالة حالة");
     ht.find('.pointtop').text(u.evaluation + ' : النقاط');
+    renderAutoPromotionProgress(ht, u);
     ht.find(".u-msg").html(u.msg);
     if (uf[(u.co || "").toLocaleLowerCase()] != null) {
         ht.find(".u-co").text(uf[u.co.toLocaleLowerCase()]).append('<img class="fl" src="flag/' + (u.co.toLowerCase().replace("il", "ps") || "tn") + '.png">');

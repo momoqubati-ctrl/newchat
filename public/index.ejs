@@ -77,7 +77,7 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <script data-cfasync="false">
 
-        window.APP_BUNDLE_VERSION = "20260501-profile-gifts-received-count-1";
+        window.APP_BUNDLE_VERSION = "20260501-auto-promotion-progress-1";
 
         window.DAILY_ROOM_URL = <%- JSON.stringify(typeof dailyRoomUrl !== "undefined" ? dailyRoomUrl : "") %>;
 
@@ -277,7 +277,7 @@
 
     <script type="text/javascript" src="/js/zuck-runtime.js?z1" defer data-cfasync="false"></script>
 
-    <script type="text/javascript" src="/js/app.js?v=20260501-profile-gifts-received-count-1" defer
+    <script type="text/javascript" src="/js/app.js?v=20260501-auto-promotion-progress-1" defer
         data-cfasync="false"></script>
     <script type="text/javascript" src="/js/app-mail.js?v=20260413-internal-mail-1" defer data-cfasync="false"></script>
     <link rel="stylesheet" href="/css/app-inline-extracted.css?z39-wall-external-stage-dynamic-1" />
@@ -5394,6 +5394,26 @@ position: relative;display:flex;text-align:center;color:#fff;">
                                                 class="rounded-lg border border-white/10 bg-white/10 py-3 backdrop-blur">
                                                 <div class="text-xs text-white/70">الهدايا المستلمة</div>
                                                 <div class="upro-gifts-received-count text-lg font-semibold">0</div>
+                                            </div>
+                                        </div>
+                                        <div
+                                            class="upro-auto-progress hidden mt-3 rounded-xl border border-white/10 bg-white/10 p-3 text-right text-white backdrop-blur">
+                                            <div class="mb-2 flex items-center justify-between gap-3">
+                                                <div>
+                                                    <div class="text-xs font-bold text-white/70">ط§ظ„طھط±ظ‚ظٹط© ط§ظ„ط¢ظ„ظٹط©</div>
+                                                    <div class="upro-auto-progress-title text-sm font-bold">ط§ظ„ط±طھط¨ط© ط§ظ„طھط§ظ„ظٹط©</div>
+                                                </div>
+                                                <div class="upro-auto-progress-percent rounded-full bg-white/15 px-2.5 py-1 text-xs font-bold"
+                                                    dir="ltr">0%</div>
+                                            </div>
+                                            <div class="h-2.5 overflow-hidden rounded-full bg-slate-950/40" dir="ltr">
+                                                <div
+                                                    class="upro-auto-progress-fill h-full rounded-full bg-gradient-to-r from-emerald-400 via-cyan-300 to-indigo-300 transition-all duration-500"
+                                                    style="width:0%"></div>
+                                            </div>
+                                            <div class="mt-2 flex items-center justify-between gap-3 text-[11px] font-semibold text-white/70">
+                                                <span class="upro-auto-progress-current">0</span>
+                                                <span class="upro-auto-progress-remaining">0</span>
                                             </div>
                                         </div>
                                         <button type="button"

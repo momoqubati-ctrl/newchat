@@ -132,7 +132,10 @@ var Config = {
     hostdomains: 0,
     grupes: 0,
     delmsg: 0,
-    delpic: 0
+    delpic: 0,
+    auto_enabled: 0,
+    auto_promote: 0,
+    auto_points: 0
 	},
 	CountryVPN : [
     "AS",

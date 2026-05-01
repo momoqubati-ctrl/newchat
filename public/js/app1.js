@@ -842,6 +842,8 @@ $('#btnSystem').click(function(){
 									['rank','الترتيب'],
 									['name','إسم المجموعه'],
 									['ico','الإيقونه'],
+									['auto_enabled','تمنح للترقية الآلية'],
+									['auto_points','نقاط الترقية الآلية'],
 									['kick','الطرد'],
 									['delbc','حذف الحائط'],
 									['alert','التنبيهات'],
@@ -898,6 +900,8 @@ $('#btnSystem').click(function(){
 				"rank":j.rank,
 				"name":j.name,
 				"ico":j.ico,
+				"auto_enabled":Boolean(j.auto_enabled || j.auto_promote),
+				"auto_points":parseInt(j.auto_points,10) || 0,
 				"kick":j.kick,
 				"publicmsg":j.publicmsg,
 				"rooms":j.rooms,
@@ -1538,7 +1542,7 @@ $('#btnSystem').click(function(){
 				if(data.err === true){
 					$('#powers').text('لا تملك صلاحيات');return;
 				}
-				var us = {rank: 999,name: "تلقائي",ico: "",kick: 9999,delbc: false,alert: false,mynick: false,unick: false,ban: false,publicmsg: 9999,forcepm: false,loveu: false,roomowner: false,createroom: false,rooms: 9999,edituser: false,meiut: false,ulike: false,flter: false,subs: false,shrt: false,msgs: false,bootedit: false,brbbot: false,micprovideredit: false,hostcleanup: false,hostcontrols: false,hostsettings: false,hostdomains: false,setpower: false,upgrades: 9999,history: false,cp: false,stealth: false,owner: false,grupes: false,delpic: false,delmsg: false}
+				var us = {rank: 999,name: "تلقائي",ico: "",auto_enabled: false,auto_promote: false,auto_points: 0,kick: 9999,delbc: false,alert: false,mynick: false,unick: false,ban: false,publicmsg: 9999,forcepm: false,loveu: false,roomowner: false,createroom: false,rooms: 9999,edituser: false,meiut: false,ulike: false,flter: false,subs: false,shrt: false,msgs: false,bootedit: false,brbbot: false,micprovideredit: false,hostcleanup: false,hostcontrols: false,hostsettings: false,hostdomains: false,setpower: false,upgrades: 9999,history: false,cp: false,stealth: false,owner: false,grupes: false,delpic: false,delmsg: false}
 				if(data.length<=0)
 				data.push(us)
 				powersarr = data;
@@ -1586,6 +1590,10 @@ $('#btnSystem').click(function(){
 		$("input[name='ico']").val(e);
 		};
 		function powers_save(p){
+			if (p && p.auto_enabled && (!p.auto_points || parseInt(p.auto_points, 10) <= 0)) {
+				alert('حدد نقاط الترقية الآلية أولاً أو أغلق خيار الترقية الآلية لهذه الصلاحية');
+				return;
+			}
 			$.get('cp.nd?cmd=powers_save&token='+token+'&power='+JSON.stringify(p),function(d){
 				var data=JSON.parse(d);
 				if(data.err==true){

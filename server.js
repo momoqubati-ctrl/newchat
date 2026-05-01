@@ -1016,71 +1016,93 @@ const EVALUATION_AWARD_CONFIG = {
 };
 
 const AUTO_PROMOTION_ENABLED = String(process.env.AUTO_PROMOTION_ENABLED || "1") !== "0";
-const AUTO_PROMOTION_MAX_RANK = Math.max(1, parseInt(process.env.AUTO_PROMOTION_MAX_RANK || "999", 10) || 999);
-const AUTO_PROMOTION_PROTECTED_POWERS = new Set(["ispower", "Hide", "chatmaster", "admin"]);
-const AUTO_PROMOTION_DANGEROUS_FLAGS = [
-    "owner",
-    "cp",
-    "setpower",
-    "edituser",
-    "ban",
-    "kick",
-    "delbc",
-    "delmsg",
-    "delpic",
-    "meiut",
-    "flter",
-    "subs",
-    "shrt",
-    "msgs",
-    "bootedit",
-    "brbbot",
-    "micprovideredit",
-    "grupes",
-    "rooms",
-    "roomowner",
-    "createroom",
-    "publicmsg",
-    "publicmsghide",
-    "forcepm",
-    "history",
-    "stealth",
-    "ulike",
-    "hostcleanup",
-    "hostcontrols",
-    "hostsettings",
-    "hostdomains"
-];
+const EVALUATION_SAVE_DEBOUNCE_MS = Math.max(1000, parseInt(process.env.EVALUATION_SAVE_DEBOUNCE_MS || "8000", 10) || 8000);
+const pendingEvaluationSaveTimers = new Map();
+
+function clearPendingEvaluationSave(uid) {
+    const key = String(uid || "");
+    if (!key || !pendingEvaluationSaveTimers.has(key)) {
+        return;
+    }
+    clearTimeout(pendingEvaluationSaveTimers.get(key));
+    pendingEvaluationSaveTimers.delete(key);
+}
+
+function saveUserEvaluation(user, reason) {
+    if (!user || !user.uid || user.islogin != "عضو") {
+        return Promise.resolve(false);
+    }
+    clearPendingEvaluationSave(user.uid);
+    return UsersRepo.updatelike({
+        evaluation: Math.max(0, parseInt(user.evaluation, 10) || 0),
+        rep: Math.max(0, parseInt(user.rep, 10) || 0),
+        uid: user.uid
+    }).catch((err) => {
+        console.log("[evaluation:" + (reason || "save") + "] save failed:", err && err.message ? err.message : err);
+    });
+}
+
+function emitAutoPromotionBySocketId(socketId, oldPower, newPower) {
+    const user = UserInfo[socketId];
+    if (!user || !user.idroom) {
+        return;
+    }
+    io.to(user.idroom).emit("msg", {
+        cmd: "lvel",
+        data: {
+            bg: "none",
+            class: "hmsg",
+            topic: "ترقية آلية",
+            msg: "تم ترقية رتبة العضو " + String(user.topic || "").split("<").join("&#x3C;") + " إلى " + String(newPower || "") + " لوصوله إلى " + user.evaluation + " نقطة وذلك لتفاعله الكبير في الموقع",
+            roomid: user.idroom,
+            pic: "/imgs/star.png",
+            uid: ""
+        },
+    });
+    try {
+        savestate({
+            state: "ترقية آلية",
+            topic: user.topic || user.username || "",
+            topic1: "[" + String(oldPower || "بدون") + "] -> [" + String(newPower || "") + "] نقاط: " + String(user.evaluation || 0),
+            room: user.idroom || "",
+            ip: user.ip || "",
+            time: new Date().getTime()
+        });
+    } catch (err) { }
+}
+
+function scheduleUserEvaluationSave(user, reason) {
+    if (!user || !user.uid || user.islogin != "عضو") {
+        return;
+    }
+    const key = String(user.uid || "");
+    clearPendingEvaluationSave(key);
+    pendingEvaluationSaveTimers.set(key, setTimeout(function () {
+        pendingEvaluationSaveTimers.delete(key);
+        saveUserEvaluation(user, reason || "debounced").catch(() => { });
+    }, EVALUATION_SAVE_DEBOUNCE_MS));
+}
 
 function getAutoPromotionRequiredPoints(power) {
     if (!power) {
         return 0;
     }
     const explicitPoints = parseInt(power.auto_points, 10) || 0;
-    if (explicitPoints > 0) {
-        return explicitPoints;
+    return explicitPoints > 0 ? explicitPoints : 0;
+}
+
+function isAutoPromotionEligiblePower(power) {
+    if (!power || !power.name) {
+        return false;
     }
-    return Math.max(0, parseInt(power.rank, 10) || 0);
+    if (!Number(power.auto_enabled || power.auto_promote || 0)) {
+        return false;
+    }
+    return getAutoPromotionRequiredPoints(power) > 0;
 }
 
 function isAutoPromotionPower(power) {
-    if (!AUTO_PROMOTION_ENABLED || !power || !power.name) {
-        return false;
-    }
-    const name = String(power.name || "");
-    if (AUTO_PROMOTION_PROTECTED_POWERS.has(name)) {
-        return false;
-    }
-    const rank = Math.max(0, parseInt(power.rank, 10) || 0);
-    if (rank <= 0 || rank > AUTO_PROMOTION_MAX_RANK) {
-        return false;
-    }
-    for (let i = 0; i < AUTO_PROMOTION_DANGEROUS_FLAGS.length; i += 1) {
-        if (Number(power[AUTO_PROMOTION_DANGEROUS_FLAGS[i]] || 0)) {
-            return false;
-        }
-    }
-    return getAutoPromotionRequiredPoints(power) > 0;
+    return AUTO_PROMOTION_ENABLED && isAutoPromotionEligiblePower(power);
 }
 
 function getAutoPromotionRules() {
@@ -1155,6 +1177,7 @@ function maybeApplyAutoPromotion(socketId) {
     }).catch((err) => {
         console.log("[auto-promotion] save failed:", err && err.message ? err.message : err);
     });
+    emitAutoPromotionBySocketId(socketId, currentPower, targetPower);
     return true;
 }
 
@@ -1202,28 +1225,8 @@ function awardUserEvaluation(socketId, actionKey, amount, options) {
     user.evaluation += delta;
     broadcastUserUpdateAllMembers(online[index]);
     patchDistributedUserSessionMeta(socketId, { evaluation: user.evaluation }).catch(() => { });
-    if (user.evaluation == 200) {
-        emitNewLevelBySocketId(socketId);
-    } else if (user.evaluation == 350) {
-        emitNewLevelBySocketId(socketId);
-    } else if (user.evaluation == 450) {
-        emitNewLevelBySocketId(socketId);
-    } else if (user.evaluation == 600) {
-        emitNewLevelBySocketId(socketId);
-    } else if (user.evaluation == 700) {
-        emitNewLevelBySocketId(socketId);
-    } else if (user.evaluation == 800) {
-        emitNewLevelBySocketId(socketId);
-    } else if (user.evaluation == 950) {
-        emitNewLevelBySocketId(socketId);
-    } else if (user.evaluation == 1100) {
-        emitNewLevelBySocketId(socketId);
-    } else if (user.evaluation == 1350) {
-        emitNewLevelBySocketId(socketId);
-    } else if (user.evaluation == 1450) {
-        emitNewLevelBySocketId(socketId);
-    } else if (user.evaluation == 2000) {
-        emitNewLevelBySocketId(socketId);
+    if (!(options && options.skipEvaluationSave === true)) {
+        scheduleUserEvaluationSave(user, actionKey);
     }
     maybeApplyAutoPromotion(socketId);
     return true;
@@ -1242,7 +1245,7 @@ function awardDailyLoginEvaluation(socketId) {
     if (String(user.last_eval_login_day || "") === today) {
         return;
     }
-    if (!awardUserEvaluation(socketId, "daily_login", EVALUATION_AWARD_CONFIG.daily_login.points, { bypassCooldown: true })) {
+    if (!awardUserEvaluation(socketId, "daily_login", EVALUATION_AWARD_CONFIG.daily_login.points, { bypassCooldown: true, skipEvaluationSave: true })) {
         return;
     }
     user.last_eval_login_day = today;
@@ -5976,6 +5979,7 @@ function ensureHostingSectionAccess(res, powerName, sectionKey) {
 function normalizePowerShape(powerEntry) {
     const base = Object.assign({}, Config.PowerNon);
     const source = powerEntry && typeof powerEntry === "object" ? powerEntry : {};
+    const autoEnabled = Number(source.auto_enabled != null ? source.auto_enabled : source.auto_promote || 0) ? 1 : 0;
     return Object.assign(base, source, {
         bootedit: Number(source.bootedit || 0) ? 1 : 0,
         brbbot: Number(source.brbbot || 0) ? 1 : 0,
@@ -6008,7 +6012,8 @@ function normalizePowerShape(powerEntry) {
         hostcontrols: Number(source.hostcontrols || 0) ? 1 : 0,
         hostsettings: Number(source.hostsettings || 0) ? 1 : 0,
         hostdomains: Number(source.hostdomains || 0) ? 1 : 0,
-        auto_promote: Number(source.auto_promote || 0) ? 1 : 0,
+        auto_enabled: autoEnabled,
+        auto_promote: autoEnabled,
         auto_points: Math.max(0, parseInt(source.auto_points, 10) || 0)
     });
 }
@@ -13935,7 +13940,7 @@ async function UserDisconnect(data) {
                 UsersRepo.updateSeenOnly({ lastssen: new Date().getTime(), ip: userData.ip, fp: userData.fp, uid: userData.uid });
             }
             if (userData.uid && userData.islogin == "عضو") {
-                UsersRepo.updatelike({ evaluation: userData.evaluation, rep: userData.rep, uid: userData.uid });
+                saveUserEvaluation(userData, "disconnect");
             };
             const isrooma = roomslists.findIndex((x) => x.id == userData.idroom);
             if (isrooma != -1) {
@@ -15190,7 +15195,17 @@ app.get("/cp/cp.nd", function (req, res) {
                                 res.end(JSON.stringify({ err: true, msg: "لا تملك صلاحية" }));
                                 return;
                             }
-
+                            let submittedPower = null;
+                            try {
+                                submittedPower = JSON.parse(req.query["power"]);
+                            } catch (err) {
+                                res.end(JSON.stringify({ err: true, msg: "الرجاء التاكد من الصلاحية" }));
+                                return;
+                            }
+                            if (Number(submittedPower.auto_enabled || submittedPower.auto_promote || 0) && !(parseInt(submittedPower.auto_points, 10) > 0)) {
+                                res.end(JSON.stringify({ err: true, msg: "حدد نقاط الترقية الآلية أولاً أو أغلق خيار الترقية الآلية" }));
+                                return;
+                            }
                             if (Config.maxPower <= ShowPowers.length) {
                                 socket.emit("msg", {
                                     cmd: "not",
