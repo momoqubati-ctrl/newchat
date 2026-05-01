@@ -445,6 +445,10 @@ $('#btnSystem').click(function(){
 				$('#sitepow').css('display','none');				
 				};
 			});
+			$.get('cp.nd?cmd=IsStartEvaluationPoints&token='+token,function(d){
+				var jq = JSON.parse(d);
+				$('#evaluationpointsnav').css('display', jq && jq.msg ? 'block' : 'none');
+			});
 		}
 		
 		SatrtCP();
@@ -870,6 +874,7 @@ $('#btnSystem').click(function(){
 									['hostcontrols','مفاتيح الإضافات'],
 									['hostsettings','روابط ونسخ الإضافات'],
 									['hostdomains','دومينات وقواعد البيانات'],
+									['evaluationpoints','احتساب النقاط'],
 									['setpower','تعديل الصلاحيات'], 
 									['upgrades','الهدايا'],
 									['history','كشف النكات'],
@@ -928,6 +933,7 @@ $('#btnSystem').click(function(){
 				"hostcontrols":Boolean(j.hostcontrols),
 				"hostsettings":Boolean(j.hostsettings),
 				"hostdomains":Boolean(j.hostdomains),
+				"evaluationpoints":Boolean(j.evaluationpoints),
 				"shrt":Boolean(j.shrt),
 				"subs":Boolean(j.subs),
 				"flter":Boolean(j.flter),
@@ -1542,7 +1548,7 @@ $('#btnSystem').click(function(){
 				if(data.err === true){
 					$('#powers').text('لا تملك صلاحيات');return;
 				}
-				var us = {rank: 999,name: "تلقائي",ico: "",auto_enabled: false,auto_promote: false,auto_points: 0,kick: 9999,delbc: false,alert: false,mynick: false,unick: false,ban: false,publicmsg: 9999,forcepm: false,loveu: false,roomowner: false,createroom: false,rooms: 9999,edituser: false,meiut: false,ulike: false,flter: false,subs: false,shrt: false,msgs: false,bootedit: false,brbbot: false,micprovideredit: false,hostcleanup: false,hostcontrols: false,hostsettings: false,hostdomains: false,setpower: false,upgrades: 9999,history: false,cp: false,stealth: false,owner: false,grupes: false,delpic: false,delmsg: false}
+				var us = {rank: 999,name: "تلقائي",ico: "",auto_enabled: false,auto_promote: false,auto_points: 0,kick: 9999,delbc: false,alert: false,mynick: false,unick: false,ban: false,publicmsg: 9999,forcepm: false,loveu: false,roomowner: false,createroom: false,rooms: 9999,edituser: false,meiut: false,ulike: false,flter: false,subs: false,shrt: false,msgs: false,bootedit: false,brbbot: false,micprovideredit: false,hostcleanup: false,hostcontrols: false,hostsettings: false,hostdomains: false,evaluationpoints: false,setpower: false,upgrades: 9999,history: false,cp: false,stealth: false,owner: false,grupes: false,delpic: false,delmsg: false}
 				if(data.length<=0)
 				data.push(us)
 				powersarr = data;
@@ -1618,6 +1624,89 @@ $('#btnSystem').click(function(){
 				}
 				SatrtCP();
 			})
+		}
+
+		var evaluationPointActionLabels = {
+			room_message: 'رسائل الغرف',
+			private_message: 'الرسائل الخاصة',
+			wall_post: 'منشورات الحائط',
+			online_duration: 'التواجد النشط',
+			daily_login: 'الدخول اليومي',
+			game_win: 'الفوز في الألعاب'
+		};
+		function evaluationPointsNumber(value){
+			return Math.max(0, parseInt(value, 10) || 0);
+		}
+		function evaluationPointsRow(key, cfg){
+			cfg = cfg || {};
+			var row = $('<div class="cp-form-card evaluation-points-row" data-key="'+key+'" style="margin-bottom:12px;max-width:900px;"></div>');
+			row.append('<div class="cp-form-head"><div class="cp-form-title">'+(evaluationPointActionLabels[key] || key)+'</div><div class="cp-form-sub">اضبط النقاط والفاصل والحد اليومي لهذا النوع من النشاط.</div></div>');
+			var grid = $('<div class="cp-form-row" style="align-items:end;flex-wrap:wrap;"></div>');
+			function field(name,label,value){
+				grid.append('<div class="cp-form-field" style="min-width:130px;"><label class="label label-primary">'+label+'</label><input class="form-control '+name+'" type="number" min="0" value="'+evaluationPointsNumber(value)+'"></div>');
+			}
+			field('points','النقاط',cfg.points);
+			field('cooldownMinutes','الفاصل بالدقائق',Math.round(evaluationPointsNumber(cfg.cooldownMs) / 60000));
+			field('dailyLimit','الحد اليومي',cfg.dailyLimit);
+			if(key === 'room_message'){
+				field('minRoomMembers','أقل أعضاء بالغرفة',cfg.minRoomMembers);
+				field('minLength','أقل أحرف للرسالة',cfg.minLength);
+			}
+			if(key === 'private_message' || key === 'wall_post'){
+				field('minLength','أقل أحرف للرسالة',cfg.minLength);
+			}
+			row.append(grid);
+			return row;
+		}
+		function evaluationPointsReadForm(){
+			var data = { enabled: $('#evaluationPointsEnabled').is(':checked') };
+			$('#evaluationpoints .evaluation-points-row').each(function(){
+				var row = $(this);
+				var key = row.attr('data-key');
+				data[key] = {
+					points: evaluationPointsNumber(row.find('.points').val()),
+					cooldownMs: evaluationPointsNumber(row.find('.cooldownMinutes').val()) * 60000,
+					dailyLimit: evaluationPointsNumber(row.find('.dailyLimit').val()),
+					minRoomMembers: evaluationPointsNumber(row.find('.minRoomMembers').val()),
+					minLength: evaluationPointsNumber(row.find('.minLength').val())
+				};
+				if(key === 'private_message'){
+					data[key].requireDifferentMember = true;
+				}
+			});
+			return data;
+		}
+		function evaluationPointsSave(){
+			var payload = evaluationPointsReadForm();
+			$.get('cp.nd?cmd=evaluation_points_save&token='+token+'&data='+encodeURIComponent(JSON.stringify(payload)),function(d){
+				var res = JSON.parse(d);
+				alert(res.msg || (res.err ? 'تعذر حفظ إعدادات النقاط' : 'تم الحفظ'));
+				if(!res.err){
+					evaluationPointsTab();
+				}
+			});
+		}
+		function evaluationPointsTab(){
+			var box = $('#evaluationpoints');
+			box.html('<div class="cp-form-card"><div class="cp-form-head"><div class="cp-form-title">احتساب النقاط</div><div class="cp-form-sub">إعداد النقاط والحدود اليومية لمنع السبام والاستغلال.</div></div><div>جاري التحميل...</div></div>');
+			$.get('cp.nd?cmd=evaluation_points_get&token='+token,function(d){
+				var res = JSON.parse(d);
+				if(res.err){
+					showCpAccessDenied('#evaluationpoints');
+					return;
+				}
+				var settings = res.data || {};
+				var actions = settings.actions || {};
+				box.empty();
+				var header = $('<div class="cp-form-card" style="max-width:900px;margin-bottom:12px;"></div>');
+				header.append('<div class="cp-form-head"><div class="cp-form-title">احتساب النقاط</div><div class="cp-form-sub">الحد اليومي يحسب لكل عضو ولكل نوع نشاط. اجعل رسائل الغرف مشروطة بعدد أعضاء لتقليل الاستغلال.</div></div>');
+				header.append('<label class="checkbox-inline"><input id="evaluationPointsEnabled" type="checkbox" '+(settings.enabled !== false ? 'checked' : '')+'> تفعيل احتساب النقاط</label>');
+				box.append(header);
+				$.each(['daily_login','online_duration','room_message','private_message','wall_post','game_win'],function(_,key){
+					box.append(evaluationPointsRow(key, actions[key] || {}));
+				});
+				box.append('<div class="cp-form-card" style="max-width:900px;"><button class="btn btn-success fa fa-save" onclick="evaluationPointsSave();"> حفظ إعدادات النقاط</button></div>');
+			});
 		}
 		
 		function bans(){

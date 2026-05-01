@@ -1027,17 +1027,68 @@ function emitNewLevelBySocketId(socketId) {
     });
 }
 
-const EVALUATION_AWARD_CONFIG = {
-    room_message: { points: 1, cooldownMs: 60 * 1000 },
-    wall_post: { points: 2, cooldownMs: 3 * 60 * 1000 },
-    private_message: { points: 1, cooldownMs: 2 * 60 * 1000 },
-    online_duration: { points: 1, cooldownMs: 10 * 60 * 1000 },
-    daily_login: { points: 10, cooldownMs: 0 }
+const DEFAULT_EVALUATION_AWARD_CONFIG = {
+    room_message: { points: 1, cooldownMs: 3 * 60 * 1000, dailyLimit: 40, minRoomMembers: 3, minLength: 3 },
+    wall_post: { points: 3, cooldownMs: 3 * 60 * 1000, dailyLimit: 15, minLength: 3 },
+    private_message: { points: 1, cooldownMs: 10 * 60 * 1000, dailyLimit: 10, minLength: 3, requireDifferentMember: true },
+    online_duration: { points: 1, cooldownMs: 15 * 60 * 1000, dailyLimit: 20 },
+    daily_login: { points: 5, cooldownMs: 0, dailyLimit: 5 },
+    game_win: { points: 4, cooldownMs: 0, dailyLimit: 40 }
 };
 
 const AUTO_PROMOTION_ENABLED = String(process.env.AUTO_PROMOTION_ENABLED || "1") !== "0";
 const EVALUATION_SAVE_DEBOUNCE_MS = Math.max(1000, parseInt(process.env.EVALUATION_SAVE_DEBOUNCE_MS || "8000", 10) || 8000);
 const pendingEvaluationSaveTimers = new Map();
+
+function parseEvaluationAwardsJson(value) {
+    if (!value) {
+        return {};
+    }
+    if (typeof value === "object") {
+        return value;
+    }
+    try {
+        const parsed = JSON.parse(String(value || "{}"));
+        return parsed && typeof parsed === "object" ? parsed : {};
+    } catch (err) {
+        return {};
+    }
+}
+
+function normalizeEvaluationAwardConfigEntry(key, entry) {
+    const fallback = DEFAULT_EVALUATION_AWARD_CONFIG[key] || {};
+    const source = entry && typeof entry === "object" ? entry : {};
+    const next = Object.assign({}, fallback, source);
+    next.points = Math.max(0, parseInt(next.points, 10) || 0);
+    next.cooldownMs = Math.max(0, parseInt(next.cooldownMs, 10) || 0);
+    next.dailyLimit = Math.max(0, parseInt(next.dailyLimit, 10) || 0);
+    next.minRoomMembers = Math.max(0, parseInt(next.minRoomMembers, 10) || 0);
+    next.minLength = Math.max(0, parseInt(next.minLength, 10) || 0);
+    next.requireDifferentMember = next.requireDifferentMember !== false;
+    return next;
+}
+
+function normalizeEvaluationAwardSettings(settings) {
+    const source = settings && typeof settings === "object" ? settings : {};
+    const actionSource = source.actions && typeof source.actions === "object" ? source.actions : source;
+    const actions = {};
+    Object.keys(DEFAULT_EVALUATION_AWARD_CONFIG).forEach(function (key) {
+        actions[key] = normalizeEvaluationAwardConfigEntry(key, actionSource[key]);
+    });
+    return {
+        enabled: source.enabled !== false,
+        actions: actions
+    };
+}
+
+function getEvaluationAwardSettings() {
+    return normalizeEvaluationAwardSettings(SiteSetting && SiteSetting.evaluation_awards);
+}
+
+function getEvaluationAwardConfig(actionKey) {
+    const settings = getEvaluationAwardSettings();
+    return Object.assign({ enabled: settings.enabled }, settings.actions[actionKey] || normalizeEvaluationAwardConfigEntry(actionKey, null));
+}
 
 function clearPendingEvaluationSave(uid) {
     const key = String(uid || "");
@@ -1053,9 +1104,10 @@ function saveUserEvaluation(user, reason) {
         return Promise.resolve(false);
     }
     clearPendingEvaluationSave(user.uid);
-    return UsersRepo.updatelike({
+    return UsersRepo.updateEvaluationState({
         evaluation: Math.max(0, parseInt(user.evaluation, 10) || 0),
         rep: Math.max(0, parseInt(user.rep, 10) || 0),
+        eval_awards_json: JSON.stringify(parseEvaluationAwardsJson(user.eval_awards)),
         uid: user.uid
     }).catch((err) => {
         console.log("[evaluation:" + (reason || "save") + "] save failed:", err && err.message ? err.message : err);
@@ -1235,16 +1287,80 @@ function updateEvaluationAwardMeta(user, actionKey, now) {
     user.eval_awards[actionKey] = now;
 }
 
+function getRoomRealMemberCount(roomId) {
+    const safeRoomId = String(roomId || "").trim();
+    const seen = {};
+    let count = 0;
+    if (!safeRoomId) {
+        return 0;
+    }
+    Object.keys(UserInfo || {}).forEach(function (socketId) {
+        const member = UserInfo[socketId];
+        const identity = String((member && (member.uid || member.idreg || member.lid || socketId)) || socketId);
+        if (!member || String(member.idroom || "").trim() !== safeRoomId || member.islogin !== "عضو" || seen[identity]) {
+            return;
+        }
+        seen[identity] = true;
+        count += 1;
+    });
+    return count;
+}
+
+function getEvaluationDailyState(user) {
+    const today = getEvaluationAwardDayKey();
+    if (!user.eval_awards || typeof user.eval_awards !== "object") {
+        user.eval_awards = {};
+    }
+    if (!user.eval_awards.__daily || user.eval_awards.__daily.day !== today || typeof user.eval_awards.__daily.amounts !== "object") {
+        user.eval_awards.__daily = { day: today, amounts: {} };
+    }
+    return user.eval_awards.__daily;
+}
+
+function canAwardEvaluationForAction(user, actionKey, config, options) {
+    if (!config || config.enabled === false) {
+        return false;
+    }
+    const messageText = options && options.message != null ? String(options.message || "").replace(/\s+/g, " ").trim() : "";
+    if (config.minLength > 0 && messageText && messageText.length < config.minLength) {
+        return false;
+    }
+    if (actionKey === "room_message" && config.minRoomMembers > 0 && getRoomRealMemberCount(user.idroom) < config.minRoomMembers) {
+        return false;
+    }
+    if (actionKey === "private_message" && config.requireDifferentMember !== false) {
+        const targetSocketId = String(options && options.targetSocketId || "").trim();
+        const targetUser = targetSocketId ? UserInfo[targetSocketId] : null;
+        if (!targetUser || targetUser.islogin !== "عضو" || String(targetUser.uid || "") === String(user.uid || "")) {
+            return false;
+        }
+    }
+    return true;
+}
+
 function awardUserEvaluation(socketId, actionKey, amount, options) {
     const user = UserInfo[socketId];
     const index = getOnlineIndexBySocketId(socketId);
     if (!isEvaluationEligibleMember(user) || index === -1) {
         return false;
     }
-    const config = EVALUATION_AWARD_CONFIG[actionKey] || {};
+    user.eval_awards = parseEvaluationAwardsJson(user.eval_awards);
+    const config = getEvaluationAwardConfig(actionKey);
+    if (!canAwardEvaluationForAction(user, actionKey, config, options || {})) {
+        return false;
+    }
     const now = Date.now();
     const delta = Math.max(0, parseInt(amount != null ? amount : config.points, 10) || 0);
     if (!delta) {
+        return false;
+    }
+    const dailyState = getEvaluationDailyState(user);
+    const alreadyAwardedToday = Math.max(0, parseInt(dailyState.amounts[actionKey], 10) || 0);
+    if (config.dailyLimit > 0 && alreadyAwardedToday >= config.dailyLimit) {
+        return false;
+    }
+    const effectiveDelta = config.dailyLimit > 0 ? Math.min(delta, Math.max(0, config.dailyLimit - alreadyAwardedToday)) : delta;
+    if (!effectiveDelta) {
         return false;
     }
     const cooldownMs = Math.max(0, parseInt(config.cooldownMs, 10) || 0);
@@ -1256,10 +1372,11 @@ function awardUserEvaluation(socketId, actionKey, amount, options) {
         }
     }
     updateEvaluationAwardMeta(user, actionKey, now);
-    online[index].evaluation += delta;
-    user.evaluation += delta;
+    dailyState.amounts[actionKey] = alreadyAwardedToday + effectiveDelta;
+    online[index].evaluation += effectiveDelta;
+    user.evaluation += effectiveDelta;
     broadcastUserUpdateAllMembers(online[index]);
-    patchDistributedUserSessionMeta(socketId, { evaluation: user.evaluation }).catch(() => { });
+    patchDistributedUserSessionMeta(socketId, { evaluation: user.evaluation, eval_awards: user.eval_awards }).catch(() => { });
     if (!(options && options.skipEvaluationSave === true)) {
         scheduleUserEvaluationSave(user, actionKey);
     }
@@ -1280,13 +1397,14 @@ function awardDailyLoginEvaluation(socketId) {
     if (String(user.last_eval_login_day || "") === today) {
         return;
     }
-    if (!awardUserEvaluation(socketId, "daily_login", EVALUATION_AWARD_CONFIG.daily_login.points, { bypassCooldown: true, skipEvaluationSave: true })) {
+    if (!awardUserEvaluation(socketId, "daily_login", getEvaluationAwardConfig("daily_login").points, { bypassCooldown: true, skipEvaluationSave: true })) {
         return;
     }
     user.last_eval_login_day = today;
     UsersRepo.updateEvaluationLoginDay({
         uid: user.uid,
         evaluation: user.evaluation,
+        eval_awards_json: JSON.stringify(parseEvaluationAwardsJson(user.eval_awards)),
         last_eval_login_day: today
     }).catch((err) => {
         console.log("[evaluation:daily_login] save failed:", err && err.message ? err.message : err);
@@ -1304,7 +1422,7 @@ function startEvaluationPresenceTimer(socketId) {
     updateEvaluationAwardMeta(user, "online_duration", Date.now());
     user.eval_presence_timer = setInterval(function () {
         awardUserEvaluation(socketId, "online_duration");
-    }, EVALUATION_AWARD_CONFIG.online_duration.cooldownMs);
+    }, getEvaluationAwardConfig("online_duration").cooldownMs);
     if (user.eval_presence_timer && typeof user.eval_presence_timer.unref === "function") {
         user.eval_presence_timer.unref();
     }
@@ -5611,6 +5729,7 @@ function normalizeSiteSettingShape(siteSetting) {
     const source = siteSetting && typeof siteSetting === "object" ? siteSetting : {};
     source.micprovider = normalizeMicProviderSetting(source.micprovider);
     source.roomMessageTheme = normalizeRoomMessageThemeSetting(source.roomMessageTheme);
+    source.evaluation_awards = normalizeEvaluationAwardSettings(source.evaluation_awards);
     return source;
 }
 
@@ -5955,6 +6074,14 @@ function canEditMicProvider(powerName) {
     return !!(powerDef && Number(powerDef.micprovideredit || 0));
 }
 
+function canManageEvaluationPoints(powerName) {
+    if (isLegacyHostingSuperPower(powerName)) {
+        return true;
+    }
+    const powerDef = getPowerDefinitionByName(powerName);
+    return !!(powerDef && (Number(powerDef.owner || 0) || Number(powerDef.evaluationpoints || 0)));
+}
+
 const HOSTING_SECTION_KEYS = ["hostcleanup", "hostcontrols", "hostsettings", "hostdomains"];
 
 function isLegacyHostingSuperPower(powerName) {
@@ -6047,6 +6174,7 @@ function normalizePowerShape(powerEntry) {
         hostcontrols: Number(source.hostcontrols || 0) ? 1 : 0,
         hostsettings: Number(source.hostsettings || 0) ? 1 : 0,
         hostdomains: Number(source.hostdomains || 0) ? 1 : 0,
+        evaluationpoints: Number(source.evaluationpoints || 0) ? 1 : 0,
         auto_enabled: autoEnabled,
         auto_promote: autoEnabled,
         auto_points: Math.max(0, parseInt(source.auto_points, 10) || 0)
@@ -15334,6 +15462,56 @@ app.get("/cp/cp.nd", function (req, res) {
                         msg: canAccessAnyHostingSection(data.power),
                         sections: getHostingSectionAccess(data.power)
                     }));
+                } else if (req.query.cmd == "IsStartEvaluationPoints") {
+                    res.end(JSON.stringify({ msg: canManageEvaluationPoints(data.power) }));
+                } else if (req.query.cmd == "evaluation_points_get") {
+                    if (!canManageEvaluationPoints(data.power)) {
+                        res.end(JSON.stringify({ err: true, msg: "لا تملك صلاحية" }));
+                        return;
+                    }
+                    res.end(JSON.stringify({
+                        err: false,
+                        data: getEvaluationAwardSettings()
+                    }));
+                } else if (req.query.cmd == "evaluation_points_save") {
+                    if (!canManageEvaluationPoints(data.power)) {
+                        res.end(JSON.stringify({ err: true, msg: "لا تملك صلاحية" }));
+                        return;
+                    }
+                    let nextSettings = null;
+                    try {
+                        nextSettings = normalizeEvaluationAwardSettings(JSON.parse(req.query.data || "{}"));
+                    } catch (error) {
+                        res.end(JSON.stringify({ err: true, msg: "بيانات احتساب النقاط غير صالحة" }));
+                        return;
+                    }
+                    SettingRepo.getById(1).then((row) => {
+                        let siteData = {};
+                        try {
+                            siteData = normalizeSiteSettingShape(JSON.parse((row && row.site) || "{}"));
+                        } catch (error) {
+                            siteData = normalizeSiteSettingShape({});
+                        }
+                        siteData.evaluation_awards = nextSettings;
+                        SettingRepo.updateSite({ site: JSON.stringify(siteData), id: 1 }).then((done) => {
+                            if (!done) {
+                                res.end(JSON.stringify({ err: true, msg: "تعذر حفظ إعدادات النقاط" }));
+                                return;
+                            }
+                            publishSiteRuntimeState({
+                                site: siteData,
+                                walllikes: parseWallLikesShape(siteData["walllikes"])
+                            }).catch(() => { });
+                            savestate({ state: "احتساب النقاط", topic: data.username, topic1: "حفظ", room: "", ip: data.ip, time: new Date().getTime() });
+                            res.end(JSON.stringify({ err: false, msg: "تم حفظ إعدادات احتساب النقاط", data: nextSettings }));
+                        }).catch((error) => {
+                            console.log(error);
+                            res.end(JSON.stringify({ err: true, msg: "تعذر حفظ إعدادات النقاط" }));
+                        });
+                    }).catch((error) => {
+                        console.log(error);
+                        res.end(JSON.stringify({ err: true, msg: "تعذر قراءة إعدادات الموقع" }));
+                    });
                 } else if (req.query.cmd == "socketIo") {
                     if (canAccessHostingSection(data.power, "hostcleanup")) {
                         savestate({ state: "إعادة تشغيل", topic: data.username, topic1: data.topic, room: "", ip: data.ip, time: new Date().getTime() });
@@ -18352,7 +18530,7 @@ io.on("connection", function (socket) {
                 ico: data.ico,
                 gift_ico: data.gift_ico || "",
                 evaluation: data.eva,
-                eval_awards: {},
+                eval_awards: parseEvaluationAwardsJson(data.eval_awards_json),
                 last_eval_login_day: String(data.last_eval_login_day || ""),
                 auto_power: String(data.auto_power || ""),
                 username: data.username,
@@ -20907,7 +21085,7 @@ io.on("connection", function (socket) {
                                 emitSocketMessage(io.to(senderRoomId), "msg", roomPayload);
                             }
                             queueRecentChatMessageCache("room", senderRoomId, roomPayload);
-                            awardUserEvaluation(socket.id, "room_message");
+                            awardUserEvaluation(socket.id, "room_message", null, { message: roomRawMsg });
                             const mentionTargetIdreg = incomingRoomMsg.includes("@")
                                 ? String((incomingRoomMsg.split("@")[1] || "").split(" ")[0] || "").trim()
                                 : "";
@@ -20979,6 +21157,7 @@ io.on("connection", function (socket) {
                                         emitBrbRoomMessage(brbRoundWinner.game.targetId, "فاز " + senderUser.topic + " بهذه الجولة. النقاط: " + brbRoundWinner.points + "/" + brbRoundWinner.game.targetPoints, "pmsgc");
                                         emitBrbTargetMessage(brbRoundWinner.game.targetType, brbRoundWinner.game.targetId, "الترتيب الحالي: " + buildBrbScoreboardText(brbRoundWinner.game), "hmsg");
                                         if (brbRoundWinner.points >= brbRoundWinner.game.targetPoints) {
+                                            awardUserEvaluation(socket.id, "game_win", null, { bypassCooldown: true });
                                             emitBrbWinnerMessage(brbRoundWinner.game.targetType, brbRoundWinner.game.targetId, senderUser, brbRoundWinner.game, true);
                                             await stopBrbGame(brbRoundWinner.game.key, "انتهت اللعبة. الفائز هو " + senderUser.topic + " بعدد " + brbRoundWinner.game.targetPoints + " نقاط.");
                                         } else {
@@ -20990,6 +21169,7 @@ io.on("connection", function (socket) {
                                         emitCapitalsWinnerMessage(capitalsRoundWinner.game.targetType, capitalsRoundWinner.game.targetId, senderUser, capitalsRoundWinner.game, false);
                                         emitCapitalsTargetMessage(capitalsRoundWinner.game.targetType, capitalsRoundWinner.game.targetId, "إجابة صحيحة من " + senderUser.topic + ". العاصمة هي " + capitalsRoundWinner.game.currentQuestion.capital + ". النقاط: " + capitalsRoundWinner.points + "/" + capitalsRoundWinner.game.targetPoints, "pmsgc");
                                         if (capitalsRoundWinner.points >= capitalsRoundWinner.game.targetPoints) {
+                                            awardUserEvaluation(socket.id, "game_win", null, { bypassCooldown: true });
                                             emitCapitalsWinnerMessage(capitalsRoundWinner.game.targetType, capitalsRoundWinner.game.targetId, senderUser, capitalsRoundWinner.game, true);
                                             await stopCapitalsGame(capitalsRoundWinner.game.key, "انتهت اللعبة. الفائز هو " + senderUser.topic + " بعدد " + capitalsRoundWinner.game.targetPoints + " نقاط.");
                                         } else {
@@ -21001,6 +21181,7 @@ io.on("connection", function (socket) {
                                         emitOddNumberWinnerMessage(oddNumberRoundWinner.game.targetType, oddNumberRoundWinner.game.targetId, senderUser, oddNumberRoundWinner.game, false);
                                         emitOddNumberTargetMessage(oddNumberRoundWinner.game.targetType, oddNumberRoundWinner.game.targetId, "إجابة صحيحة من " + senderUser.topic + ". الرقم المختلف هو " + oddNumberRoundWinner.game.currentQuestion.answer + ". النقاط: " + oddNumberRoundWinner.points + "/" + oddNumberRoundWinner.game.targetPoints, "pmsgc");
                                         if (oddNumberRoundWinner.points >= oddNumberRoundWinner.game.targetPoints) {
+                                            awardUserEvaluation(socket.id, "game_win", null, { bypassCooldown: true });
                                             emitOddNumberWinnerMessage(oddNumberRoundWinner.game.targetType, oddNumberRoundWinner.game.targetId, senderUser, oddNumberRoundWinner.game, true);
                                             await stopOddNumberGame(oddNumberRoundWinner.game.key, "انتهت اللعبة. الفائز هو " + senderUser.topic + " بعدد " + oddNumberRoundWinner.game.targetPoints + " نقاط.");
                                         } else {
@@ -21256,6 +21437,7 @@ io.on("connection", function (socket) {
                                     emitBrbTargetMessage("wall", "wall", "فاز " + wallUser.topic + " بهذه الجولة. النقاط: " + brbWinner.points + "/" + brbWinner.game.targetPoints, "pmsgc");
                                     emitBrbTargetMessage("wall", "wall", "الترتيب الحالي: " + buildBrbScoreboardText(brbWinner.game), "hmsg");
                                     if (brbWinner.points >= brbWinner.game.targetPoints) {
+                                        awardUserEvaluation(socket.id, "game_win", null, { bypassCooldown: true });
                                         emitBrbWinnerMessage("wall", "wall", wallUser, brbWinner.game, true);
                                         await stopBrbGame(brbWinner.game.key, "انتهت اللعبة. الفائز هو " + wallUser.topic + " بعدد " + brbWinner.game.targetPoints + " نقاط.");
                                     } else {
@@ -21268,6 +21450,7 @@ io.on("connection", function (socket) {
                                     emitCapitalsTargetMessage("wall", "wall", "إجابة صحيحة من " + wallUser.topic + ". العاصمة هي " + capWinner.game.currentQuestion.capital + ". النقاط: " + capWinner.points + "/" + capWinner.game.targetPoints, "pmsgc");
                                     emitCapitalsTargetMessage("wall", "wall", buildCapitalsScoreboardText(capWinner.game), "hmsg");
                                     if (capWinner.points >= capWinner.game.targetPoints) {
+                                        awardUserEvaluation(socket.id, "game_win", null, { bypassCooldown: true });
                                         emitCapitalsWinnerMessage("wall", "wall", wallUser, capWinner.game, true);
                                         await stopCapitalsGame(capWinner.game.key, "انتهت اللعبة. الفائز هو " + wallUser.topic + " بعدد " + capWinner.game.targetPoints + " نقاط.");
                                     } else {
@@ -21280,6 +21463,7 @@ io.on("connection", function (socket) {
                                     emitOddNumberTargetMessage("wall", "wall", "إجابة صحيحة من " + wallUser.topic + ". الرقم المختلف هو " + oddWinner.game.currentQuestion.answer + ". النقاط: " + oddWinner.points + "/" + oddWinner.game.targetPoints, "pmsgc");
                                     emitOddNumberTargetMessage("wall", "wall", "الترتيب الحالي: " + buildOddNumberScoreboardText(oddWinner.game), "hmsg");
                                     if (oddWinner.points >= oddWinner.game.targetPoints) {
+                                        awardUserEvaluation(socket.id, "game_win", null, { bypassCooldown: true });
                                         emitOddNumberWinnerMessage("wall", "wall", wallUser, oddWinner.game, true);
                                         await stopOddNumberGame(oddWinner.game.key, "انتهت اللعبة. الفائز هو " + wallUser.topic + " بعدد " + oddWinner.game.targetPoints + " نقاط.");
                                     } else {
@@ -21287,7 +21471,7 @@ io.on("connection", function (socket) {
                                     }
                                 }
 
-                                awardUserEvaluation(socket.id, "wall_post");
+                                awardUserEvaluation(socket.id, "wall_post", null, { message: wallMsg || "" });
                             } catch (e) {
                                 console.log("[WallMsg:BG] Error:", e);
                             }
@@ -21463,7 +21647,7 @@ io.on("connection", function (socket) {
                         queueRecentChatMessageCache("wall", "wall", wallCardPayload);
 
 
-                        awardUserEvaluation(socket.id, "wall_post");
+                        awardUserEvaluation(socket.id, "wall_post", null, { message: wallCardMsg || "" });
                     };
                 };
             };
@@ -22472,7 +22656,7 @@ io.on("connection", function (socket) {
                             pic: senderBase.pic,
                             uid: senderBase.uid
                         });
-                        awardUserEvaluation(socket.id, "private_message");
+                        awardUserEvaluation(socket.id, "private_message", null, { message: pmFinalMsg, targetSocketId: targetSocketId });
                     };
                 } else {
                     socket.emit("msg", {
@@ -25863,6 +26047,7 @@ io.on("connection", function (socket) {
                                             coin: Math.max(0, parseInt(sagin.coins, 10) || 0),
                                             ico: sagin.ico || "",
                                             gift_ico: sagin.gift_ico || "",
+                                            eval_awards_json: sagin.eval_awards_json || "{}",
                                             last_eval_login_day: sagin.last_eval_login_day || "",
                                             auto_power: sagin.auto_power || "",
                                             islike: [],

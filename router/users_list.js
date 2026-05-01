@@ -90,6 +90,8 @@ class GetUsers {
             }).then(() => {
                 return this.ensureColumnExists("last_eval_login_day", "VARCHAR(20) DEFAULT ''");
             }).then(() => {
+                return this.ensureColumnExists("eval_awards_json", "TEXT");
+            }).then(() => {
                 return this.ensureColumnExists("auto_power", "VARCHAR(255) DEFAULT ''");
             }).then(() => {
                 return this.dao.run("UPDATE users SET site_badge_id = '' WHERE site_badge_id IS NULL");
@@ -224,7 +226,17 @@ class GetUsers {
     }
     updateEvaluationLoginDay(data) {
         if (data) {
-            return this.dao.run(`UPDATE users SET evaluation = ? , last_eval_login_day = ? WHERE uid = ?`, [data.evaluation, data.last_eval_login_day, data.uid]);
+            return this.ensureColumnExists("eval_awards_json", "TEXT").then(() => {
+                return this.dao.run(`UPDATE users SET evaluation = ? , last_eval_login_day = ? , eval_awards_json = ? WHERE uid = ?`, [data.evaluation, data.last_eval_login_day, data.eval_awards_json || "{}", data.uid]);
+            });
+        }
+    }
+
+    updateEvaluationState(data) {
+        if (data) {
+            return this.ensureColumnExists("eval_awards_json", "TEXT").then(() => {
+                return this.dao.run(`UPDATE users SET rep = ? , evaluation = ? , eval_awards_json = ? WHERE uid = ?`, [data.rep, data.evaluation, data.eval_awards_json || "{}", data.uid]);
+            });
         }
     }
 	
