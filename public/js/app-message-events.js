@@ -1799,6 +1799,9 @@
                         if ($("#upro").attr("data-profile-user-id") === String(data.id) && typeof data.wall_post_likes !== "undefined") {
                             $("#upro").find(".upro-wall-likes-count").text(abbreviateNumber(data.wall_post_likes || 0));
                         }
+                        if ($("#upro").attr("data-profile-user-id") === String(data.id) && typeof data.gifts_received_count !== "undefined") {
+                            $("#upro").find(".upro-gifts-received-count").text(abbreviateNumber(data.gifts_received_count || 0));
+                        }
                         if (typeof window.__appRealRefreshStageAudience === "function") {
                             window.__appRealRefreshStageAudience();
                         }

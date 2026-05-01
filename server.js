@@ -3958,6 +3958,7 @@ const DISTRIBUTED_PRESENCE_PATCH_FIELDS = Object.freeze({
     power: true,
     rep: true,
     wall_post_likes: true,
+    gifts_received_count: true,
     coin: true,
     islogin: true,
     pic: true,
@@ -6367,6 +6368,7 @@ function buildPresenceMetaFromUserRow(userRow) {
         power: userRow.power,
         rep: userRow.rep,
         wall_post_likes: Math.max(0, parseInt(userRow.wall_post_likes, 10) || 0),
+        gifts_received_count: Math.max(0, parseInt(userRow.gifts_received_count, 10) || 0),
         coin: Math.max(0, parseInt(userRow.coin, 10) || 0),
         islogin: userRow.islogin,
         pic: userRow.pic,
@@ -6921,6 +6923,9 @@ function mergeResolvedPresenceRow(rawRow, sessionMeta) {
         wall_post_likes: mergedSessionMeta && mergedSessionMeta.wall_post_likes != null
             ? Math.max(0, parseInt(mergedSessionMeta.wall_post_likes, 10) || 0)
             : Math.max(0, parseInt(rawRow.wall_post_likes, 10) || 0),
+        gifts_received_count: mergedSessionMeta && mergedSessionMeta.gifts_received_count != null
+            ? Math.max(0, parseInt(mergedSessionMeta.gifts_received_count, 10) || 0)
+            : Math.max(0, parseInt(rawRow.gifts_received_count, 10) || 0),
         coin: mergedSessionMeta && mergedSessionMeta.coin != null
             ? Math.max(0, parseInt(mergedSessionMeta.coin, 10) || 0)
             : Math.max(0, parseInt(rawRow.coin, 10) || 0),
@@ -10611,7 +10616,7 @@ function transferGiftCoinsAtomic(senderInfo, receiverInfo, selectedGift, giftCoi
     const txid = makeCoinTxId("gift");
     return db.transaction(async (tx) => {
         const senderRow = await tx.get("SELECT idreg,uid,topic,username,coins FROM users WHERE idreg = ? FOR UPDATE", [senderIdreg]);
-        const receiverRow = await tx.get("SELECT idreg,uid,topic,username,coins FROM users WHERE idreg = ? FOR UPDATE", [receiverIdreg]);
+        const receiverRow = await tx.get("SELECT idreg,uid,topic,username,coins,gifts_received_count FROM users WHERE idreg = ? FOR UPDATE", [receiverIdreg]);
         if (!senderRow || !receiverRow) {
             throw new Error("USER_NOT_FOUND");
         }
@@ -10626,7 +10631,8 @@ function transferGiftCoinsAtomic(senderInfo, receiverInfo, selectedGift, giftCoi
         const receiverAfter = receiverBefore + receiverGiftCoin;
 
         await tx.run("UPDATE users SET coins = ? WHERE idreg = ?", [senderAfter, senderIdreg]);
-        await tx.run("UPDATE users SET coins = ? WHERE idreg = ?", [receiverAfter, receiverIdreg]);
+        const receiverGiftsAfter = Math.max(0, parseInt(receiverRow.gifts_received_count, 10) || 0) + safeQuantity;
+        await tx.run("UPDATE users SET coins = ?, gifts_received_count = ? WHERE idreg = ?", [receiverAfter, receiverGiftsAfter, receiverIdreg]);
 
         const now = new Date().getTime();
         const actorUid = String(senderRow.uid || senderInfo.uid || "");
@@ -10685,6 +10691,7 @@ function transferGiftCoinsAtomic(senderInfo, receiverInfo, selectedGift, giftCoi
             txid: txid,
             senderAfter: senderAfter,
             receiverAfter: receiverAfter,
+            receiverGiftsAfter: receiverGiftsAfter,
             quantity: safeQuantity,
             totalGiftCoin: totalGiftCoin,
             receiverGiftCoin: receiverGiftCoin,
@@ -17125,6 +17132,7 @@ function EnterBoot(data) {
             bg: data.bg,
             rep: data.rep,
             wall_post_likes: Math.max(0, parseInt(data.wall_post_likes, 10) || 0),
+            gifts_received_count: Math.max(0, parseInt(data.gifts_received_count, 10) || 0),
             coin: Math.max(0, parseInt(data.coin, 10) || 0),
             ico: data.ico,
             gift_ico: data.gift_ico || "",
@@ -17184,6 +17192,7 @@ function EnterBoot(data) {
                 power: data.power,
                 rep: data.rep,
                 wall_post_likes: Math.max(0, parseInt(data.wall_post_likes, 10) || 0),
+                gifts_received_count: Math.max(0, parseInt(data.gifts_received_count, 10) || 0),
                 coin: Math.max(0, parseInt(data.coin, 10) || 0),
                 islogin: data.islogin,
                 pic: data.pic,
@@ -17222,6 +17231,8 @@ function EnterBoot(data) {
                     msg: data.msg.split("<").join("&#x3C;"),
                     power: data.power,
                     rep: data.rep,
+                    wall_post_likes: Math.max(0, parseInt(data.wall_post_likes, 10) || 0),
+                    gifts_received_count: Math.max(0, parseInt(data.gifts_received_count, 10) || 0),
                     coin: Math.max(0, parseInt(data.coin, 10) || 0),
                     pic: data.pic,
                     time: null,
@@ -17502,7 +17513,7 @@ io.on("connection", function (socket) {
                                 socket.emit("msg", { cmd: "profile_visit_new", data: { unseen_count: unseenRes ? unseenRes.count : 0, total_count: totalRes ? totalRes.count : 0 } });
                             }).catch(() => { });
 
-                            socket.emit("msg", { cmd: "sagin", data: { uid: sagin.uid, point: sagin.evaluation, rep: Math.max(0, parseInt(sagin.rep, 10) || 0), wall_post_likes: Math.max(0, parseInt(sagin.wall_post_likes, 10) || 0), coin: Math.max(0, parseInt(sagin.coins, 10) || 0), id: socket.id, room: rcTargetRoom || MyRoom(sagin.fp), msg: "ok", profile_msg: sagin.msg || "", ttoken: sagin.token, pic: sagin.pic, pich: sagin.pich, yp: sagin.youtub, them: sagin.them, cover: sagin.cover, gcol: sagin.gcol || "#FFFFFF", documents: !!(sagin.documents || sagin.documentationc), documentationc: !!(sagin.documentationc || sagin.documents), site_badge_id: sagin.site_badge_id || "", site_badge: sagin.site_badge || "", nopm: !!(UserInfo[socket.id] && UserInfo[socket.id].busy), alerts: !!(UserInfo[socket.id] && UserInfo[socket.id].alerts), nopmcall: !!(UserInfo[socket.id] && UserInfo[socket.id].nopmcall), nopmvideocall: !!(UserInfo[socket.id] && UserInfo[socket.id].nopmvideocall) } });
+                            socket.emit("msg", { cmd: "sagin", data: { uid: sagin.uid, point: sagin.evaluation, rep: Math.max(0, parseInt(sagin.rep, 10) || 0), wall_post_likes: Math.max(0, parseInt(sagin.wall_post_likes, 10) || 0), gifts_received_count: Math.max(0, parseInt(sagin.gifts_received_count, 10) || 0), coin: Math.max(0, parseInt(sagin.coins, 10) || 0), id: socket.id, room: rcTargetRoom || MyRoom(sagin.fp), msg: "ok", profile_msg: sagin.msg || "", ttoken: sagin.token, pic: sagin.pic, pich: sagin.pich, yp: sagin.youtub, them: sagin.them, cover: sagin.cover, gcol: sagin.gcol || "#FFFFFF", documents: !!(sagin.documents || sagin.documentationc), documentationc: !!(sagin.documentationc || sagin.documents), site_badge_id: sagin.site_badge_id || "", site_badge: sagin.site_badge || "", nopm: !!(UserInfo[socket.id] && UserInfo[socket.id].busy), alerts: !!(UserInfo[socket.id] && UserInfo[socket.id].alerts), nopmcall: !!(UserInfo[socket.id] && UserInfo[socket.id].nopmcall), nopmvideocall: !!(UserInfo[socket.id] && UserInfo[socket.id].nopmvideocall) } });
                             emitUnreadGiftNotifications(socket, sagin);
                             emitInternalMailUnreadCountToSocket(socket, sagin.uid).catch(() => { });
                         }, 150);
@@ -18270,6 +18281,7 @@ io.on("connection", function (socket) {
                 bg: data.bg,
                 rep: data.rep,
                 wall_post_likes: Math.max(0, parseInt(data.wall_post_likes, 10) || 0),
+                gifts_received_count: Math.max(0, parseInt(data.gifts_received_count, 10) || 0),
                 coin: Math.max(0, parseInt(data.coin, 10) || 0),
                 ico: data.ico,
                 gift_ico: data.gift_ico || "",
@@ -18379,6 +18391,7 @@ io.on("connection", function (socket) {
                         power: data.power,
                         rep: data.rep,
                         wall_post_likes: Math.max(0, parseInt(data.wall_post_likes, 10) || 0),
+                        gifts_received_count: Math.max(0, parseInt(data.gifts_received_count, 10) || 0),
                         coin: Math.max(0, parseInt(data.coin, 10) || 0),
                         islogin: data.islogin,
                         pic: data.pic,
@@ -18421,6 +18434,7 @@ io.on("connection", function (socket) {
                             power: data.power,
                             rep: data.rep,
                             wall_post_likes: Math.max(0, parseInt(data.wall_post_likes, 10) || 0),
+                            gifts_received_count: Math.max(0, parseInt(data.gifts_received_count, 10) || 0),
                             coin: Math.max(0, parseInt(data.coin, 10) || 0),
                             pic: data.pic,
                             roomid: data.idroom,
@@ -18459,6 +18473,8 @@ io.on("connection", function (socket) {
                         meiut: data.ismuted,
                         power: data.power,
                         rep: data.rep,
+                        wall_post_likes: Math.max(0, parseInt(data.wall_post_likes, 10) || 0),
+                        gifts_received_count: Math.max(0, parseInt(data.gifts_received_count, 10) || 0),
                         coin: Math.max(0, parseInt(data.coin, 10) || 0),
                         pic: data.pic,
                         istolk: false,
@@ -18502,6 +18518,8 @@ io.on("connection", function (socket) {
                             msg: data.msg.split("<").join("&#x3C;"),
                             power: data.power,
                             rep: data.rep,
+                            wall_post_likes: Math.max(0, parseInt(data.wall_post_likes, 10) || 0),
+                            gifts_received_count: Math.max(0, parseInt(data.gifts_received_count, 10) || 0),
                             coin: Math.max(0, parseInt(data.coin, 10) || 0),
                             pic: data.pic,
                             meiut: data.ismuted,
@@ -18543,6 +18561,7 @@ io.on("connection", function (socket) {
                     power: data.power,
                     rep: data.rep,
                     wall_post_likes: Math.max(0, parseInt(data.wall_post_likes, 10) || 0),
+                    gifts_received_count: Math.max(0, parseInt(data.gifts_received_count, 10) || 0),
                     coin: Math.max(0, parseInt(data.coin, 10) || 0),
                     islogin: data.islogin,
                     pic: data.pic,
@@ -24991,6 +25010,7 @@ io.on("connection", function (socket) {
                             }).then((resultTx) => {
                                 const senderAfter = Math.max(0, parseInt(resultTx.senderAfter, 10) || 0);
                                 const receiverAfter = Math.max(0, parseInt(resultTx.receiverAfter, 10) || 0);
+                                const receiverGiftsAfter = Math.max(0, parseInt(resultTx.receiverGiftsAfter, 10) || 0);
                                 const quantityLabel = Math.max(1, parseInt(resultTx.quantity, 10) || 1);
                                 const totalCoinLabel = Math.max(1, parseInt(resultTx.totalGiftCoin, 10) || giftCoin);
                                 const receiverCoinLabel = Math.max(1, parseInt(resultTx.receiverGiftCoin, 10) || 1);
@@ -25009,18 +25029,22 @@ io.on("connection", function (socket) {
                                 }).catch(() => { });
 
                                 receiver.coin = receiverAfter;
+                                receiver.gifts_received_count = receiverGiftsAfter;
                                 const receiverOnlineIndex = getOnlineIndexBySocketIdCached(targetSocketId, true);
                                 if (receiverOnlineIndex != -1) {
                                     online[receiverOnlineIndex].coin = receiverAfter;
+                                    online[receiverOnlineIndex].gifts_received_count = receiverGiftsAfter;
                                     broadcastUserUpdateAllMembers(online[receiverOnlineIndex]);
                                 } else {
                                     broadcastUserUpdateAllMembers(Object.assign({}, receiver, {
                                         id: targetSocketId,
-                                        coin: receiverAfter
+                                        coin: receiverAfter,
+                                        gifts_received_count: receiverGiftsAfter
                                     }));
                                 }
                                 patchDistributedUserSessionMeta(targetSocketId, {
-                                    coin: receiverAfter
+                                    coin: receiverAfter,
+                                    gifts_received_count: receiverGiftsAfter
                                 }).catch(() => { });
 
                                 receiver.ico = "/gifts_git/" + selectedGift;
@@ -25031,12 +25055,14 @@ io.on("connection", function (socket) {
                                     broadcastUserUpdateAllMembers(Object.assign({}, receiver, {
                                         id: targetSocketId,
                                         ico: receiver.ico,
-                                        coin: receiverAfter
+                                        coin: receiverAfter,
+                                        gifts_received_count: receiverGiftsAfter
                                     }));
                                 }
                                 patchDistributedUserSessionMeta(targetSocketId, {
                                     ico: receiver.ico,
-                                    coin: receiverAfter
+                                    coin: receiverAfter,
+                                    gifts_received_count: receiverGiftsAfter
                                 }).catch(() => { });
                                 if (receiver.uid) {
                                     UsersRepo.updateIco({ ico: receiver.ico, uid: receiver.uid }).catch((err) => console.log(err));
@@ -25750,7 +25776,7 @@ io.on("connection", function (socket) {
                                                 return;				
                                             };*/
                                         });
-                                        socket.emit("msg", { cmd: "sagin", data: { uid: sagin.uid, point: sagin.evaluation, rep: Math.max(0, parseInt(sagin.rep, 10) || 0), wall_post_likes: Math.max(0, parseInt(sagin.wall_post_likes, 10) || 0), coin: Math.max(0, parseInt(sagin.coins, 10) || 0), id: socket.id, room: MyRoom(myserails), msg: "ok", profile_msg: sagin.msg || "", ttoken: sagin.token, pic: sagin.pic, pich: sagin.pich, yp: sagin.youtub, them: sagin.them, cover: sagin.cover, gcol: sagin.gcol || "#FFFFFF", documents: !!(sagin.documents || sagin.documentationc), documentationc: !!(sagin.documentationc || sagin.documents), site_badge_id: sagin.site_badge_id || "", site_badge: sagin.site_badge || "", nopm: !!sagin.busy, alerts: !!sagin.alerts, nopmcall: !!sagin.nopmcall, nopmvideocall: !!sagin.nopmvideocall } });
+                                        socket.emit("msg", { cmd: "sagin", data: { uid: sagin.uid, point: sagin.evaluation, rep: Math.max(0, parseInt(sagin.rep, 10) || 0), wall_post_likes: Math.max(0, parseInt(sagin.wall_post_likes, 10) || 0), gifts_received_count: Math.max(0, parseInt(sagin.gifts_received_count, 10) || 0), coin: Math.max(0, parseInt(sagin.coins, 10) || 0), id: socket.id, room: MyRoom(myserails), msg: "ok", profile_msg: sagin.msg || "", ttoken: sagin.token, pic: sagin.pic, pich: sagin.pich, yp: sagin.youtub, them: sagin.them, cover: sagin.cover, gcol: sagin.gcol || "#FFFFFF", documents: !!(sagin.documents || sagin.documentationc), documentationc: !!(sagin.documentationc || sagin.documents), site_badge_id: sagin.site_badge_id || "", site_badge: sagin.site_badge || "", nopm: !!sagin.busy, alerts: !!sagin.alerts, nopmcall: !!sagin.nopmcall, nopmvideocall: !!sagin.nopmvideocall } });
                                         emitUnreadGiftNotifications(socket, sagin);
                                         emitInternalMailUnreadCountToSocket(socket, sagin.uid).catch(() => { });
                                         save_names({ iduser: sagin.idreg, fp: myserails, ip: MyIp(), topic: sagin.topic, username: sagin.username });
@@ -25767,6 +25793,7 @@ io.on("connection", function (socket) {
                                             gcol: sagin.gcol || "#FFFFFF",
                                             rep: Math.max(0, parseInt(sagin.rep, 10) || 0),
                                             wall_post_likes: Math.max(0, parseInt(sagin.wall_post_likes, 10) || 0),
+                                            gifts_received_count: Math.max(0, parseInt(sagin.gifts_received_count, 10) || 0),
                                             coin: Math.max(0, parseInt(sagin.coins, 10) || 0),
                                             ico: sagin.ico || "",
                                             gift_ico: sagin.gift_ico || "",

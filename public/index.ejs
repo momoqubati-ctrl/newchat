@@ -77,7 +77,7 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <script data-cfasync="false">
 
-        window.APP_BUNDLE_VERSION = "20260501-wall-post-likes-user-count-1";
+        window.APP_BUNDLE_VERSION = "20260501-profile-gifts-received-count-1";
 
         window.DAILY_ROOM_URL = <%- JSON.stringify(typeof dailyRoomUrl !== "undefined" ? dailyRoomUrl : "") %>;
 
@@ -277,7 +277,7 @@
 
     <script type="text/javascript" src="/js/zuck-runtime.js?z1" defer data-cfasync="false"></script>
 
-    <script type="text/javascript" src="/js/app.js?v=20260501-wall-post-likes-user-count-1" defer
+    <script type="text/javascript" src="/js/app.js?v=20260501-profile-gifts-received-count-1" defer
         data-cfasync="false"></script>
     <script type="text/javascript" src="/js/app-mail.js?v=20260413-internal-mail-1" defer data-cfasync="false"></script>
     <link rel="stylesheet" href="/css/app-inline-extracted.css?z39-wall-external-stage-dynamic-1" />
@@ -5372,7 +5372,7 @@ position: relative;display:flex;text-align:center;color:#fff;">
                                                 <div class="upro-points-value text-lg font-semibold">0</div>
                                             </div>
                                         </div>
-                                        <div class="mt-3 grid grid-cols-3 gap-3 text-center">
+                                        <div class="mt-3 grid grid-cols-2 gap-3 text-center">
                                             <div
                                                 class="rounded-lg border border-white/10 bg-white/10 py-3 backdrop-blur">
                                                 <div class="text-xs text-white/70">المتابعون</div>
@@ -5380,13 +5380,20 @@ position: relative;display:flex;text-align:center;color:#fff;">
                                             </div>
                                             <div
                                                 class="rounded-lg border border-white/10 bg-white/10 py-3 backdrop-blur">
+                                                <div class="text-xs text-white/70">يتابع</div>
+                                                <div class="upro-following-count text-lg font-semibold">0</div>
+                                            </div>
+                                        </div>
+                                        <div class="mt-3 grid grid-cols-2 gap-3 text-center">
+                                            <div
+                                                class="rounded-lg border border-white/10 bg-white/10 py-3 backdrop-blur">
                                                 <div class="text-xs text-white/70">إعجاب المنشورات</div>
                                                 <div class="upro-wall-likes-count text-lg font-semibold">0</div>
                                             </div>
                                             <div
                                                 class="rounded-lg border border-white/10 bg-white/10 py-3 backdrop-blur">
-                                                <div class="text-xs text-white/70">يتابع</div>
-                                                <div class="upro-following-count text-lg font-semibold">0</div>
+                                                <div class="text-xs text-white/70">الهدايا المستلمة</div>
+                                                <div class="upro-gifts-received-count text-lg font-semibold">0</div>
                                             </div>
                                         </div>
                                         <button type="button"
