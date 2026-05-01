@@ -96,6 +96,74 @@
         playRoomMessageTone(ctx);
     }
 
+    var renderedLevelPromotionKeys = {};
+
+    function ensureLevelPromotionCardStyles() {
+        if (document.getElementById("levelPromotionCardStyles")) {
+            return;
+        }
+        var style = document.createElement("style");
+        style.id = "levelPromotionCardStyles";
+        style.textContent =
+            ".level-promotion-card{direction:rtl;display:flex;align-items:center;gap:12px;max-width:520px;margin:8px auto;padding:12px 14px;border-radius:16px;border:1px solid rgba(255,255,255,.18);background:linear-gradient(135deg,#203d69,#0a6e8c 52%,#203d69);box-shadow:0 14px 32px rgba(15,35,70,.22);color:#fff;position:relative;overflow:hidden}" +
+            ".level-promotion-card:before{content:'';position:absolute;inset:0;background:linear-gradient(90deg,rgba(255,255,255,.18),rgba(255,255,255,0));pointer-events:none}" +
+            ".level-promotion-card__avatar{width:54px;height:54px;min-width:54px;border-radius:50%;object-fit:cover;border:3px solid rgba(255,255,255,.78);box-shadow:0 8px 18px rgba(0,0,0,.24);background:#eef2f7}" +
+            ".level-promotion-card__body{position:relative;z-index:1;min-width:0;flex:1}" +
+            ".level-promotion-card__title{display:flex;align-items:center;gap:7px;font-weight:900;font-size:14px;margin-bottom:4px}" +
+            ".level-promotion-card__name{font-size:15px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}" +
+            ".level-promotion-card__text{font-size:12.5px;font-weight:700;line-height:1.65;color:rgba(255,255,255,.92)}" +
+            ".level-promotion-card__meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}" +
+            ".level-promotion-card__pill{display:inline-flex;align-items:center;gap:5px;border-radius:999px;padding:3px 9px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.16);font-size:11.5px;font-weight:800}" +
+            ".level-promotion-card__icon{width:34px;height:34px;min-width:34px;display:flex;align-items:center;justify-content:center;border-radius:50%;background:rgba(255,255,255,.18);box-shadow:inset 0 0 0 1px rgba(255,255,255,.18);font-size:17px;position:relative;z-index:1}" +
+            "@media (max-width:480px){.level-promotion-card{margin:7px 8px;padding:11px;gap:10px}.level-promotion-card__avatar{width:48px;height:48px;min-width:48px}.level-promotion-card__icon{display:none}.level-promotion-card__text{font-size:12px}}";
+        document.head.appendChild(style);
+    }
+
+    function getPlainLevelPromotionText(value) {
+        return $("<div>").html(String(value == null ? "" : value)).text().trim();
+    }
+
+    function renderLevelPromotionCard(data) {
+        ensureLevelPromotionCardStyles();
+        var payload = data && data.promotion && typeof data.promotion === "object" ? data.promotion : {};
+        var username = getPlainLevelPromotionText(payload.username || data.topic || "عضو");
+        var rankName = getPlainLevelPromotionText(payload.rankName || data.rankName || "رتبة جديدة");
+        var points = Math.max(0, parseInt(payload.points != null ? payload.points : data.points, 10) || 0);
+        var pic = String(payload.pic || data.pic || "pic.png").trim() || "pic.png";
+        if (typeof removegifpic === "function") {
+            pic = removegifpic(pic);
+        }
+        var key = String(payload.key || ((data.uid || username) + ":" + rankName + ":" + points));
+        if (renderedLevelPromotionKeys[key]) {
+            return;
+        }
+        renderedLevelPromotionKeys[key] = true;
+        var card = $('<div class="level-promotion-card mm" role="status"></div>');
+        var avatar = $('<img class="level-promotion-card__avatar" alt="">').attr("src", pic);
+        avatar.on("error", function () {
+            this.onerror = null;
+            this.src = "pic.png";
+        });
+        var body = $('<div class="level-promotion-card__body"></div>');
+        body.append($('<div class="level-promotion-card__title"></div>').append($("<span></span>").text("🎉 ترقية جديدة!")));
+        body.append($('<div class="level-promotion-card__name"></div>').text(username));
+        body.append($('<div class="level-promotion-card__text"></div>').text("تم رفع مستوى العضو " + username + " إلى رتبة " + rankName + " بعد وصوله إلى " + points + " نقطة."));
+        body.append($('<div class="level-promotion-card__text"></div>').text("⭐ شارة جديدة تعكس تقدمه داخل المنصة."));
+        body.append(
+            $('<div class="level-promotion-card__meta"></div>')
+                .append($('<span class="level-promotion-card__pill"></span>').text("الرتبة: " + rankName))
+                .append($('<span class="level-promotion-card__pill"></span>').text(points + " نقطة"))
+        );
+        card.append(avatar).append(body).append($('<div class="level-promotion-card__icon"><i class="fa fa-star"></i></div>'));
+        var container = $("#d2");
+        card.appendTo(container);
+        if (typeof keepMessageViewportStable === "function") {
+            keepMessageViewportStable(container, card, false, { newRoomMessagesCount: 1 });
+        } else if (container.length && container[0]) {
+            container.scrollTop(container[0].scrollHeight);
+        }
+    }
+
     function unlockRoomMessageSoundContext() {
         var ctx = getRoomMessageSoundAudioContext();
         if (ctx && ctx.state === "suspended" && typeof ctx.resume === "function") {
@@ -1282,6 +1350,9 @@
                     break;
                 case "lvel":
                     if (myid) {
+                        renderLevelPromotionCard(data);
+                        new Audio("/imgs/win.mp3").play();
+                        break;
                         data.class = "pmsgc";
                         queueMessageRender("#d2", data, function (e) {
                             if (!e || !e.length) {
@@ -1310,7 +1381,6 @@
                                 '<span>ترقية مستوى</span>' +
                                 '</div>'
                             ).show();
-                            e.find(".u-msg").append('<div style="margin-top:6px;color:#2b1600;font-size:12px;opacity:.88;">إنجاز جديد في الحائط مع نجمة مميزة للاعب</div>');
                         });
                     }
                     new Audio("/imgs/win.mp3").play();

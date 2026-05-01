@@ -11694,7 +11694,7 @@ function ensureAppMessageEventsLoaded() {
                 return;
             }
             var script = document.createElement("script");
-            script.src = buildVersionedBundleSrc("/js/app-message-events.js", "20260501-auto-promotion-progress-1");
+            script.src = buildVersionedBundleSrc("/js/app-message-events.js", "20260502-level-promotion-card-1");
             script.async = true;
             script.defer = true;
             script.setAttribute("data-app-message-events", "1");

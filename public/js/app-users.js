@@ -227,6 +227,7 @@ function renderAutoPromotionProgress(ht, user) {
     var nextName = nextRule && nextRule.power ? String(nextRule.power.name || "") : "";
     var remaining = nextRule ? Math.max(0, nextRule.points - points) : 0;
     box.removeClass("hidden");
+    box.find(".upro-auto-progress-heading").text("الترقية الآلية");
     box.find(".upro-auto-progress-title").text(nextRule ? ("نحو رتبة " + nextName) : "وصل إلى أعلى ترقية آلية");
     box.find(".upro-auto-progress-percent").text(percent + "%");
     box.find(".upro-auto-progress-fill").css("width", percent + "%");

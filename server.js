@@ -1047,16 +1047,27 @@ function emitAutoPromotionBySocketId(socketId, oldPower, newPower) {
     if (!user || !user.idroom) {
         return;
     }
+    const safeTopic = String(user.topic || user.username || "").split("<").join("&#x3C;");
+    const safePower = String(newPower || "");
+    const safePoints = Math.max(0, parseInt(user.evaluation, 10) || 0);
+    const profilePic = String(user.pic || "").trim() || "pic.png";
     io.to(user.idroom).emit("msg", {
         cmd: "lvel",
         data: {
             bg: "none",
             class: "hmsg",
-            topic: "ترقية آلية",
-            msg: "تم ترقية رتبة العضو " + String(user.topic || "").split("<").join("&#x3C;") + " إلى " + String(newPower || "") + " لوصوله إلى " + user.evaluation + " نقطة وذلك لتفاعله الكبير في الموقع",
+            topic: safeTopic,
+            msg: "ترقية جديدة! تم رفع مستوى العضو " + safeTopic + " إلى رتبة " + safePower + " بعد وصوله إلى " + safePoints + " نقطة. شارة جديدة تعكس تقدمه داخل المنصة.",
             roomid: user.idroom,
-            pic: "/imgs/star.png",
-            uid: ""
+            pic: profilePic,
+            uid: user.id || socketId,
+            promotion: {
+                key: String(user.uid || user.id || socketId) + ":" + safePower + ":" + safePoints,
+                username: safeTopic,
+                rankName: safePower,
+                points: safePoints,
+                pic: profilePic
+            }
         },
     });
     try {
@@ -18229,16 +18240,26 @@ io.on("connection", function (socket) {
 
     function Newlebvel() {
         if (UserInfo[socket.id]) {
+            const user = UserInfo[socket.id];
+            const safeTopic = String(user.topic || user.username || "").split("<").join("&#x3C;");
+            const safePoints = Math.max(0, parseInt(user.evaluation, 10) || 0);
             io.to(UserInfo[socket.id].idroom).emit("msg", {
                 cmd: "lvel",
                 data: {
                     bg: "none",
                     class: "hmsg",
-                    topic: 'ترقية مستوى',
-                    msg: UserInfo[socket.id].topic.split("<").join("&#x3C;") + ' تم ترقيت نجومه للوصول الى ' + UserInfo[socket.id].evaluation + '  رسالة في الحائط',
-                    roomid: UserInfo[socket.id].idroom,
-                    pic: '/imgs/star.png',
-                    uid: ''
+                    topic: safeTopic,
+                    msg: "ترقية جديدة! تم رفع مستوى العضو " + safeTopic + " بعد وصوله إلى " + safePoints + " نقطة. شارة جديدة تعكس تقدمه داخل المنصة.",
+                    roomid: user.idroom,
+                    pic: String(user.pic || "").trim() || "pic.png",
+                    uid: user.id || socket.id,
+                    promotion: {
+                        key: String(user.uid || user.id || socket.id) + ":level:" + safePoints,
+                        username: safeTopic,
+                        rankName: String(user.rank || user.power || "رتبة جديدة"),
+                        points: safePoints,
+                        pic: String(user.pic || "").trim() || "pic.png"
+                    }
                 },
             });
         };
