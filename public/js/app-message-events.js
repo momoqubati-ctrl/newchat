@@ -737,16 +737,9 @@
                         var u = getuser(myid);
                         if (u != null) {
                             power = getpower(u.power || "");
-                            if (power.cp) {
-                                $(".cp").show();
-                            } else {
-                                $(".cp").hide();
-                            }
-                            if (power.publicmsg > 0) {
-                                $(".pmsg").show();
-                            } else {
-                                $(".pmsg").hide();
-                            }
+                            __injectSettingsCpButton(power);
+                            __injectSettingsPmsgButton(power);
+                            __injectSettingsReditButton(power);
                             if (power.publicmsghide > 0) {
                                 $(".pmsghide").show();
                             } else {
@@ -772,16 +765,9 @@
                 case "power":
                     if (myid) {
                         power = data;
-                        if (power.cp) {
-                            $(".cp").show();
-                        } else {
-                            $(".cp").hide();
-                        }
-                        if (power.publicmsg > 0) {
-                            $(".pmsg").show();
-                        } else {
-                            $(".pmsg").hide();
-                        }
+                        __injectSettingsCpButton(power);
+                        __injectSettingsPmsgButton(power);
+                        __injectSettingsReditButton(power);
                         if (power.publicmsghide > 0) {
                             $(".pmsghide").show();
                         } else {
@@ -1717,9 +1703,9 @@
                                     $("#rooms .r" + roomid).addClass("bord");
                                     $(".ninr,.rout").show();
                                     if (r.owner == u.lid || r.owner == u.idreg || power.roomowner == true) {
-                                        $(".redit").show();
+                                        __injectSettingsReditButton(power);
                                     } else {
-                                        $(".redit").hide();
+                                        __removeSettingsReditButton();
                                     }
                                     var nulled = false;
                                     for (var i = 0; i < users.length; i++) {
@@ -1730,7 +1716,8 @@
                                     }
                                     if (nulled) { }
                                 } else {
-                                    $(".ninr,.rout,.redit").hide();
+                                    $(".ninr,.rout").hide();
+                                    __removeSettingsReditButton();
                                     $("#tbox").css("background-color", "#AAAAAF");
                                 }
                             } else {

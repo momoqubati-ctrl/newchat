@@ -5101,22 +5101,8 @@ position: relative;display:flex;text-align:center;color:#fff;">
                                 <span class="settings-action-card__icon fa fa-bell"></span>
                                 <span class="settings-action-card__text">الإشعارات</span>
                             </label>
-                            <label onclick=" pmsg();" class="settings-action-card settings-action-card--info">
-
-                                <span class="settings-action-card__icon fa fa-send"></span>
-
-                                <span class="settings-action-card__text">إرسال إعلان</span>
-
-                            </label>
-
-                            <label onclick=" if(myroom!=null){redit(myroom);}"
-                                class="settings-action-card settings-action-card--info redit">
-
-                                <span class="settings-action-card__icon fa fa-home"></span>
-
-                                <span class="settings-action-card__text">إداره الغرفه</span>
-
-                            </label>
+                            <span id="settings-inject-pmsg"></span>
+                            <span id="settings-inject-redit"></span>
 
                         </div>
 
@@ -5155,14 +5141,7 @@ position: relative;display:flex;text-align:center;color:#fff;">
 
                             </label>
 
-                            <label onclick=" window.open('cp/token='+token,'_blank');"
-                                class="settings-action-card settings-action-card--danger cp">
-
-                                <span class="settings-action-card__icon fa fa-star"></span>
-
-                                <span class="settings-action-card__text">لوحه التحكم</span>
-
-                            </label>
+                            <span id="settings-inject-cp"></span>
 
                             <label onclick=" logout();" class="settings-action-card settings-action-card--logout">
 

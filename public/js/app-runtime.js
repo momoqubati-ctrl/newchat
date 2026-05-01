@@ -685,7 +685,7 @@ function load() {
     });
     $("#tbox").css("background-color", "#AAAAAF");
     $(".rout").hide();
-    $(".redit").hide();
+    __removeSettingsReditButton();
     $("#u1").val(decode(getv("u1")));
     $("#u2").val(decode(getv("u2")));
     $("#pass1").val(decode(getv("p1")));

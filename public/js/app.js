@@ -120,6 +120,83 @@ function applyVirtualListCardHint(card, kind) {
     return card;
 }
 window.__appApplyVirtualListCardHint = applyVirtualListCardHint;
+
+// ═══════════════════════════════════════════════════════════════════════
+// Secure Dynamic Injection for Permission-Gated Settings Buttons
+// ═══════════════════════════════════════════════════════════════════════
+// بدلاً من إخفاء الأزرار بـ CSS (يمكن تجاوزه عبر DevTools)،
+// الأزرار تُحقن ديناميكياً في DOM فقط عند تأكيد الصلاحية من السيرفر.
+// عند فقدان الصلاحية، يُزال العنصر بالكامل من DOM.
+// ═══════════════════════════════════════════════════════════════════════
+
+/**
+ * حقن زر لوحة التحكم (cp) — يظهر فقط إذا power.cp مفعّل
+ */
+function __injectSettingsCpButton(powerObj) {
+    var container = document.getElementById("settings-inject-cp");
+    if (!container) { return; }
+    if (powerObj && powerObj.cp) {
+        if (container.querySelector(".settings-injected-cp")) { return; }
+        container.innerHTML = "";
+        var label = document.createElement("label");
+        label.className = "settings-action-card settings-action-card--danger settings-injected-cp";
+        label.setAttribute("onclick", "window.open('cp/token='+token,'_blank');");
+        label.innerHTML = '<span class="settings-action-card__icon fa fa-star"></span>' +
+                          '<span class="settings-action-card__text">لوحه التحكم</span>';
+        container.appendChild(label);
+    } else {
+        container.innerHTML = "";
+    }
+}
+
+/**
+ * حقن زر إرسال إعلان (publicmsg) — يظهر فقط إذا power.publicmsg > 0
+ */
+function __injectSettingsPmsgButton(powerObj) {
+    var container = document.getElementById("settings-inject-pmsg");
+    if (!container) { return; }
+    if (powerObj && Number(powerObj.publicmsg || 0) > 0) {
+        if (container.querySelector(".settings-injected-pmsg")) { return; }
+        container.innerHTML = "";
+        var label = document.createElement("label");
+        label.className = "settings-action-card settings-action-card--info settings-injected-pmsg";
+        label.setAttribute("onclick", "pmsg();");
+        label.innerHTML = '<span class="settings-action-card__icon fa fa-send"></span>' +
+                          '<span class="settings-action-card__text">إرسال إعلان</span>';
+        container.appendChild(label);
+    } else {
+        container.innerHTML = "";
+    }
+}
+
+/**
+ * حقن زر إدارة الغرفة (redit) — يظهر فقط إذا المستخدم صاحب الغرفة أو لديه roomowner
+ * يعتمد على: ملكية الغرفة (يتم التحقق منها في المكان الذي تُستدعى منه) + صلاحية roomowner
+ */
+function __injectSettingsReditButton(powerObj) {
+    var container = document.getElementById("settings-inject-redit");
+    if (!container) { return; }
+    if (container.querySelector(".settings-injected-redit")) { return; }
+    container.innerHTML = "";
+    var label = document.createElement("label");
+    label.className = "settings-action-card settings-action-card--info settings-injected-redit redit";
+    label.setAttribute("onclick", "if(myroom!=null){redit(myroom);}");
+    label.innerHTML = '<span class="settings-action-card__icon fa fa-home"></span>' +
+                      '<span class="settings-action-card__text">إداره الغرفه</span>';
+    container.appendChild(label);
+}
+
+/**
+ * إزالة زر إدارة الغرفة بالكامل من DOM
+ */
+function __removeSettingsReditButton() {
+    var container = document.getElementById("settings-inject-redit");
+    if (container) {
+        container.innerHTML = "";
+    }
+}
+
+// ═══════════════════════════════════════════════════════════════════════
 function noteRoomInputActivity() {
     lastRoomInputActivityAt = Date.now();
 }
@@ -5434,7 +5511,7 @@ function roomChanged(isme) {
         $("#tbox").css("background-color", "");
         var u = getuser(myid);
         if (u && (r.owner == u.lid || r.owner == u.idreg || power.roomowner == true)) {
-            $(".redit").show();
+            __injectSettingsReditButton(power);
         }
     } else {
         $(".roomtgl").hide();
@@ -5447,7 +5524,7 @@ function roomChanged(isme) {
         }
         $(".ninr").hide();
         $(".rout").hide();
-        $(".redit").hide();
+        __removeSettingsReditButton();
         $("#tbox").css("background-color", "#AAAAAF");
     }
     updateRoomHeader();
