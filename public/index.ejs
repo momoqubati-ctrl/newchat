@@ -5304,9 +5304,154 @@ position: relative;display:flex;text-align:center;color:#fff;">
                         <div class="modal-body upro-body-shell p-4 md:p-5 bg-slate-50">
                             <div class="upro-profile-legacy space-y-5">
                                 <div class="notadmin">
-<div class="relative overflow-hidden rounded-[28px] bg-[#fdfdff] text-slate-800 shadow-2xl border border-slate-100 font-sans" dir="rtl">
+<style id="upro-modern-styles">
+.upro-modern-wrap {
+    direction: rtl;
+    background-color: #fcfcff;
+    border-radius: 28px;
+    box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+    border: 1px solid #f1f5f9;
+    position: relative;
+    overflow: hidden;
+    text-align: right;
+}
+.upro-modern-cover {
+    position: relative;
+    height: 192px;
+    width: 100%;
+    background-color: #e2e8f0;
+    overflow: hidden;
+}
+.upro-modern-avatar-ring {
+    position: absolute;
+    inset: -5px;
+    background: linear-gradient(to top right, #6b46ff, #d946ef, #fbcfe8);
+    border-radius: 50%;
+    filter: blur(3px);
+    opacity: 0.8;
+}
+.upro-modern-avatar-ring-inner {
+    position: absolute;
+    inset: -2px;
+    background: linear-gradient(to top right, #6b46ff, #d946ef, #fbcfe8);
+    border-radius: 50%;
+}
+.upro-modern-avatar-container {
+    position: relative;
+    height: 115px;
+    width: 115px;
+    border-radius: 50%;
+    border: 4px solid #ffffff;
+    background-color: #ffffff;
+    box-shadow: 0 15px 25px -5px rgba(0, 0, 0, 0.1);
+    overflow: hidden;
+    z-index: 10;
+}
+.upro-modern-status-dot {
+    position: absolute;
+    bottom: 5px;
+    left: 2px;
+    width: 22px;
+    height: 22px;
+    background-color: #34d399;
+    border: 3px solid #ffffff;
+    border-radius: 50%;
+    z-index: 20;
+    box-shadow: 0 0 10px rgba(52,211,153,0.4);
+}
+.upro-modern-badge-bronze {
+    background: linear-gradient(to right, #8b5a2b, #cd853f, #f4a460);
+    box-shadow: 0 6px 15px rgba(139,90,43,0.3);
+    border: 1px solid rgba(205,133,63,0.5);
+    color: white;
+}
+.upro-modern-card {
+    border-radius: 20px;
+    border: 1px solid rgba(241, 245, 249, 0.8);
+    background-color: #ffffff;
+    padding: 14px;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.02);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    transition: transform 0.2s, box-shadow 0.2s;
+}
+.upro-modern-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 25px rgba(0,0,0,0.05);
+}
+.upro-modern-card-highlight {
+    background: linear-gradient(135deg, #7c3aed, #4f46e5);
+    box-shadow: 0 10px 25px rgba(99,102,241,0.35);
+    border: 1px solid rgba(129,140,248,0.4);
+    transform: scale(1.05);
+    z-index: 10;
+    color: white;
+}
+.upro-modern-card-highlight:hover {
+    transform: scale(1.08);
+}
+.upro-modern-small-card {
+    border-radius: 16px;
+    border: 1px solid #f1f5f9;
+    background-color: #f8fafc;
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+}
+.upro-modern-progress-fill {
+    background: linear-gradient(to left, #f59e0b, #d946ef, #6366f1);
+}
+.upro-modern-btn {
+    border-radius: 16px;
+    background-color: #ffffff;
+    box-shadow: 0 4px 12px rgba(15,23,42,0.04);
+    border: 1px solid #f1f5f9;
+    padding: 12px 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    transition: all 0.2s;
+    cursor: pointer;
+    color: #475569;
+}
+.upro-modern-btn:hover {
+    background-color: #f8fafc;
+    transform: translateY(-2px);
+}
+.upro-modern-btn-primary {
+    background: linear-gradient(to bottom, #6b46ff, #4f46e5);
+    color: #ffffff;
+    box-shadow: 0 6px 20px rgba(107,70,255,0.3);
+    border: none;
+}
+.upro-modern-btn-primary:hover {
+    background: linear-gradient(to bottom, #5b3ce0, #4338ca);
+    color: #ffffff;
+}
+.upro-modern-ach-card {
+    width: 120px;
+    flex-shrink: 0;
+    border-radius: 18px;
+    border: 1px solid #f1f5f9;
+    background-color: #ffffff;
+    padding: 14px;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.02);
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+}
+</style>
+
+<div class="upro-modern-wrap">
     <!-- Cover Image Section -->
-    <div class="relative h-48 w-full bg-slate-200 overflow-hidden">
+    <div class="upro-modern-cover">
         <div class="safarihost fitimg spic2 lazy pointer-events-none absolute inset-0 opacity-20"></div>
         <img class="upro-public-cover-image pointer-events-none absolute inset-0 h-full w-full object-cover opacity-90" src="pic.png" alt="">
         <div class="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/30 via-transparent to-black/60"></div>
@@ -5332,238 +5477,194 @@ position: relative;display:flex;text-align:center;color:#fff;">
         </div>
     </div>
     
-    <div class="px-5 pb-6 relative z-10 -mt-20">
+    <div class="px-5 pb-6 relative z-10 -mt-16">
         <!-- Avatar -->
-        <div class="flex justify-start mb-2 relative pr-2">
+        <div class="flex justify-start mb-2 relative pr-1">
             <div class="relative">
-                <!-- Glowing gradient border ring -->
-                <div class="absolute -inset-1.5 bg-gradient-to-tr from-[#6b46ff] via-[#d946ef] to-[#fbcfe8] rounded-full blur-[2px] opacity-70 animate-pulse"></div>
-                <div class="absolute -inset-[3px] bg-gradient-to-tr from-[#6b46ff] via-[#d946ef] to-[#fbcfe8] rounded-full"></div>
-                <!-- Avatar Container -->
-                <div class="relative h-[115px] w-[115px] rounded-full border-[4px] border-white bg-white shadow-xl overflow-hidden z-10">
+                <div class="upro-modern-avatar-ring"></div>
+                <div class="upro-modern-avatar-ring-inner"></div>
+                <div class="upro-modern-avatar-container">
                     <img class="fitimg u-pic lazy h-full w-full object-cover" alt="">
                 </div>
-                <!-- Avatar Status Dot -->
-                <div class="absolute bottom-2 left-1 w-[22px] h-[22px] bg-[#34d399] border-[3px] border-white rounded-full z-20 shadow-[0_0_10px_rgba(52,211,153,0.4)]"></div>
+                <div class="upro-modern-status-dot"></div>
             </div>
         </div>
 
         <!-- Name & Rank -->
-        <div class="text-right flex flex-col items-start pr-3">
+        <div class="text-right flex flex-col items-start pr-2">
             <div class="flex items-center gap-2 justify-start w-full">
-                <div class="user-name text-[26px] font-black text-slate-900 tracking-tight" style="color: #0f172a !important; text-shadow: none !important;">مستر سهم</div>
-                <i class="fa fa-certificate text-[#8b5cf6] text-[20px] mt-1 drop-shadow-sm"></i>
-            </div>
-            <div class="text-[13px] text-slate-500 font-bold mt-0.5 flex items-center gap-1.5 cursor-pointer hover:text-indigo-600 transition">
-                <i class="fa fa-clone opacity-60"></i>
-                <span>@mstershm</span>
+                <div class="user-name text-[24px] font-black tracking-tight" style="color: #0f172a !important; text-shadow: none !important;"></div>
+                <i class="fa fa-check-circle text-[#3b82f6] text-[18px] mt-1 drop-shadow-sm"></i>
             </div>
             
             <div class="mt-3.5 flex flex-wrap items-center justify-start gap-2.5">
-                <div class="user-pow upro-membership-badge flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-[#8b5a2b] via-[#cd853f] to-[#f4a460] px-3.5 py-1 text-sm font-black text-white shadow-[0_6px_15px_rgba(139,90,43,0.3)] border border-[#cd853f]/50">
-                    <i class="fa fa-star text-white/90 drop-shadow-sm text-sm"></i>
-                    برونزي
+                <div class="user-pow upro-membership-badge upro-modern-badge-bronze flex items-center gap-1.5 rounded-lg px-3.5 py-1 text-sm font-black">
                 </div>
-                <span class="rounded-lg bg-[#5b4cf0] px-2.5 py-1 text-[11px] font-bold text-white shadow-md shadow-indigo-500/20 uppercase tracking-wide">chatmaster</span>
+                <div class="rating-box star flex gap-0.5 text-amber-400 text-sm bg-slate-50 px-2 py-1 rounded-lg border border-slate-100"></div>
             </div>
         </div>
 
-        <!-- Stats Section -->
+        <!-- Primary Stats (Mockup 3 cards) -->
         <div class="mt-6 grid grid-cols-3 gap-3">
             <!-- Likes -->
-            <div class="rounded-[20px] border border-slate-100/60 bg-white p-3.5 shadow-[0_4px_20px_rgba(0,0,0,0.03)] flex flex-col items-center justify-center relative overflow-hidden group hover:shadow-md transition cursor-pointer">
-                <div class="w-11 h-11 rounded-full bg-rose-50 text-rose-400 flex items-center justify-center mb-1.5 group-hover:scale-110 transition-transform">
-                    <i class="fa fa-heart text-xl drop-shadow-sm"></i>
+            <div class="upro-modern-card">
+                <div class="w-10 h-10 rounded-full bg-rose-50 text-rose-400 flex items-center justify-center mb-1.5">
+                    <i class="fa fa-heart text-lg"></i>
                 </div>
-                <div class="ulike text-[20px] font-black text-slate-800 leading-none mb-1">10.0M</div>
-                <div class="upro-likes-value hidden">10000000</div>
+                <div class="ulike text-[18px] font-black text-slate-800 leading-none mb-1">0</div>
+                <div class="upro-likes-value hidden">0</div>
                 <div class="text-[11px] font-bold text-slate-400">إعجابات</div>
             </div>
-            <!-- Points (Highlighted center) -->
-            <div class="rounded-[20px] bg-gradient-to-br from-[#7c3aed] to-[#4f46e5] p-3.5 shadow-[0_10px_25px_rgba(99,102,241,0.35)] flex flex-col items-center justify-center relative overflow-hidden transform scale-105 z-10 border border-indigo-400/40 cursor-pointer">
+            <!-- Points (Highlighted) -->
+            <div class="upro-modern-card upro-modern-card-highlight">
                 <div class="absolute -top-4 -right-4 w-20 h-20 bg-white/10 rounded-full blur-xl"></div>
-                <div class="absolute -bottom-4 -left-4 w-16 h-16 bg-black/10 rounded-full blur-lg"></div>
                 <div class="w-10 h-10 rounded-full bg-amber-400/20 text-amber-300 border border-amber-300/40 flex items-center justify-center mb-1.5 shadow-inner z-10">
                     <i class="fa fa-star text-lg drop-shadow-[0_0_8px_rgba(252,211,77,0.6)]"></i>
                 </div>
-                <div class="upro-points-value text-[24px] font-black text-white drop-shadow-md leading-none mb-1 z-10">237</div>
+                <div class="upro-points-value text-[20px] font-black drop-shadow-md leading-none mb-1 z-10">0</div>
                 <div class="text-[11px] font-bold text-indigo-100 z-10">نقاط</div>
             </div>
             <!-- Followers -->
-            <div class="rounded-[20px] border border-slate-100/60 bg-white p-3.5 shadow-[0_4px_20px_rgba(0,0,0,0.03)] flex flex-col items-center justify-center relative overflow-hidden group hover:shadow-md transition cursor-pointer">
-                <div class="w-11 h-11 rounded-full bg-blue-50 text-blue-400 flex items-center justify-center mb-1.5 group-hover:scale-110 transition-transform">
-                    <i class="fa fa-users text-xl drop-shadow-sm"></i>
+            <div class="upro-modern-card">
+                <div class="w-10 h-10 rounded-full bg-blue-50 text-blue-400 flex items-center justify-center mb-1.5">
+                    <i class="fa fa-users text-lg"></i>
                 </div>
-                <div class="upro-followers-count text-[20px] font-black text-slate-800 leading-none mb-1">2</div>
+                <div class="upro-followers-count text-[18px] font-black text-slate-800 leading-none mb-1">0</div>
                 <div class="text-[11px] font-bold text-slate-400">متابعون</div>
             </div>
         </div>
 
-        <!-- Progress Section -->
-        <div class="upro-auto-progress mt-6 rounded-[20px] border border-slate-100/60 bg-white p-4 shadow-[0_4px_20px_rgba(0,0,0,0.03)] relative overflow-hidden">
-            <div class="flex justify-between items-center mb-3.5">
-                <span class="upro-auto-progress-heading text-[15px] font-black text-slate-800">الرتبة التالية</span>
-                <div class="flex items-center gap-2">
-                    <span class="upro-auto-progress-title text-[11px] font-bold text-slate-500">وصل إلى أعلى رتبة آتية</span>
-                    <span class="upro-auto-progress-percent text-[11px] font-black text-white bg-[#a855f7] px-2.5 py-0.5 rounded-full shadow-sm">100%</span>
-                </div>
+        <!-- Secondary Stats (Restored from old profile) -->
+        <div class="mt-3 grid grid-cols-4 gap-2">
+            <div class="upro-modern-small-card">
+                <div class="text-[10px] font-bold text-slate-500 mb-1">الذهب</div>
+                <div class="upro-coins-value text-[13px] font-black text-amber-500">0</div>
             </div>
-            
-            <div class="h-3 w-full bg-slate-100 rounded-full overflow-hidden shadow-inner">
-                <div class="upro-auto-progress-fill h-full bg-gradient-to-l from-[#f59e0b] via-[#d946ef] to-[#6366f1] rounded-full w-full relative transition-all duration-500" style="width:100%">
-                    <div class="absolute inset-0 bg-white/20 animate-[pulse_2s_ease-in-out_infinite]"></div>
-                </div>
+            <div class="upro-modern-small-card">
+                <div class="text-[10px] font-bold text-slate-500 mb-1">يتابع</div>
+                <div class="upro-following-count text-[13px] font-black text-blue-500">0</div>
             </div>
-            
-            <div class="mt-4 flex justify-center items-center gap-1.5 text-[11px] font-bold text-slate-600">
-                <i class="fa fa-star text-slate-400 drop-shadow-sm ml-0.5"></i>
-                <span>باقي <span class="upro-auto-progress-remaining text-slate-800 font-black px-0.5">0</span> نقطة للوصول إلى رتبة <span class="text-slate-800 bg-slate-100 px-1.5 py-0.5 rounded shadow-sm border border-slate-200">فضي</span></span>
+            <div class="upro-modern-small-card">
+                <div class="text-[10px] font-bold text-slate-500 mb-1">إعجاب الحائط</div>
+                <div class="upro-wall-likes-count text-[13px] font-black text-rose-500">0</div>
             </div>
-            
-            <div class="absolute left-[-20px] bottom-[-20px] opacity-[0.03] transform -rotate-12 pointer-events-none">
-                <i class="fa fa-shield text-[100px] text-[#4f46e5]"></i>
+            <div class="upro-modern-small-card">
+                <div class="text-[10px] font-bold text-slate-500 mb-1">الهدايا</div>
+                <div class="upro-gifts-received-count text-[13px] font-black text-purple-500">0</div>
             </div>
         </div>
 
-        <!-- Achievements -->
-        <div class="mt-7">
-            <div class="flex items-center justify-start gap-2 mb-3.5 px-1">
-                <i class="fa fa-trophy text-[#7c3aed] text-lg drop-shadow-sm"></i>
-                <h3 class="text-[16px] font-black text-slate-800">الإنجازات</h3>
+        <!-- Progress Section -->
+        <div class="upro-auto-progress mt-5 rounded-[20px] border border-slate-100 bg-white p-4 shadow-sm relative overflow-hidden hidden">
+            <div class="flex justify-between items-center mb-3.5">
+                <span class="upro-auto-progress-heading text-[14px] font-black text-slate-800"></span>
+                <div class="flex items-center gap-2">
+                    <span class="upro-auto-progress-title text-[11px] font-bold text-slate-500"></span>
+                    <span class="upro-auto-progress-percent text-[11px] font-black text-white bg-[#a855f7] px-2.5 py-0.5 rounded-full shadow-sm" dir="ltr">0%</span>
+                </div>
             </div>
-            <!-- scrollable container -->
-            <div class="flex overflow-x-auto gap-3.5 pb-2 snap-x -mx-5 px-5" style="scrollbar-width: none;">
+            
+            <div class="h-2.5 w-full bg-slate-100 rounded-full overflow-hidden shadow-inner">
+                <div class="upro-auto-progress-fill upro-modern-progress-fill h-full rounded-full w-full relative transition-all duration-500" style="width:0%">
+                </div>
+            </div>
+            
+            <div class="mt-3 flex justify-between items-center gap-3 text-[11px] font-bold text-slate-600">
+                <span class="upro-auto-progress-current">0</span>
+                <span class="upro-auto-progress-remaining text-indigo-600 font-black">0</span>
+            </div>
+        </div>
+
+        <!-- Visitors Button -->
+        <button type="button"
+            class="upro-visitors-container hidden relative mt-4 w-full rounded-xl border border-indigo-100 bg-indigo-50/50 px-4 py-3 text-sm font-bold text-indigo-700 shadow-sm transition hover:bg-indigo-50 flex items-center justify-center gap-2"
+            onclick="openProfileVisitors(); return false;">
+            <i class="fa fa-eye text-indigo-400"></i>
+            <span>مشاهدات البروفايل</span>
+            <span class="upro-visitors-total rounded-full bg-indigo-100 px-2 py-0.5 text-xs text-indigo-800" dir="ltr">0</span>
+            <span class="upro-visitors-badge hidden absolute -top-2 -right-2 min-w-[22px] rounded-full bg-rose-500 px-2 py-0.5 text-xs font-bold text-white shadow">0</span>
+        </button>
+
+        <!-- Achievements UI Mockup -->
+        <div class="mt-6">
+            <div class="flex items-center justify-start gap-2 mb-3.5 px-1">
+                <i class="fa fa-trophy text-[#7c3aed] text-lg"></i>
+                <h3 class="text-[15px] font-black text-slate-800">الإنجازات</h3>
+            </div>
+            <div class="flex overflow-x-auto gap-3 pb-2 snap-x -mx-5 px-5" style="scrollbar-width: none;">
                 <!-- Activity -->
-                <div class="w-[125px] snap-center rounded-[18px] border border-slate-100/80 bg-white p-4 shadow-[0_4px_15px_rgba(0,0,0,0.03)] text-center flex-shrink-0 relative overflow-hidden group hover:shadow-md transition cursor-pointer">
+                <div class="upro-modern-ach-card snap-center">
                     <div class="absolute top-0 inset-x-0 h-[3px] bg-[#34d399]"></div>
-                    <div class="w-[50px] h-[50px] mx-auto rounded-full bg-emerald-50 text-emerald-500 flex items-center justify-center mb-3 relative shadow-[inset_0_2px_4px_rgba(0,0,0,0.05)] group-hover:scale-110 transition-transform">
-                        <i class="fa fa-fire text-[22px] drop-shadow-sm"></i>
-                        <span class="absolute -top-1 -right-1 bg-white text-emerald-600 border border-emerald-100 text-[9px] font-black w-[18px] h-[18px] flex items-center justify-center rounded-full shadow-sm">7</span>
+                    <div class="w-[46px] h-[46px] mx-auto rounded-full bg-emerald-50 text-emerald-500 flex items-center justify-center mb-2 shadow-inner">
+                        <i class="fa fa-fire text-[20px]"></i>
                     </div>
                     <div class="text-[12px] font-black text-slate-800 mb-0.5">أسبوع نشط</div>
-                    <div class="text-[9px] font-bold text-slate-400">نشط لمدة 7 أيام</div>
-                </div>
-                <!-- Maker -->
-                <div class="w-[125px] snap-center rounded-[18px] border border-slate-100/80 bg-white p-4 shadow-[0_4px_15px_rgba(0,0,0,0.03)] text-center flex-shrink-0 relative overflow-hidden group hover:shadow-md transition cursor-pointer">
-                    <div class="absolute top-0 inset-x-0 h-[3px] bg-[#fbbf24]"></div>
-                    <div class="w-[50px] h-[50px] mx-auto rounded-full bg-amber-50 text-amber-500 flex items-center justify-center mb-3 relative shadow-[inset_0_2px_4px_rgba(0,0,0,0.05)] group-hover:scale-110 transition-transform">
-                        <i class="fa fa-thumbs-up text-xl drop-shadow-sm"></i>
-                        <span class="absolute -top-1 -right-1 bg-white text-amber-600 border border-amber-100 text-[9px] font-black w-auto min-w-[18px] px-1 h-[18px] flex items-center justify-center rounded-full shadow-sm">500</span>
-                    </div>
-                    <div class="text-[12px] font-black text-slate-800 mb-0.5">مثير للإعجاب</div>
-                    <div class="text-[9px] font-bold text-slate-400">حصلت على 500 إعجاب</div>
                 </div>
                 <!-- Likes -->
-                <div class="w-[125px] snap-center rounded-[18px] border border-slate-100/80 bg-white p-4 shadow-[0_4px_15px_rgba(0,0,0,0.03)] text-center flex-shrink-0 relative overflow-hidden group hover:shadow-md transition cursor-pointer">
+                <div class="upro-modern-ach-card snap-center">
                     <div class="absolute top-0 inset-x-0 h-[3px] bg-[#fbbf24]"></div>
-                    <div class="w-[50px] h-[50px] mx-auto rounded-full bg-amber-50 text-amber-500 flex items-center justify-center mb-3 relative shadow-[inset_0_2px_4px_rgba(0,0,0,0.05)] group-hover:scale-110 transition-transform">
-                        <i class="fa fa-user-plus text-xl drop-shadow-sm"></i>
-                        <span class="absolute -top-1 -right-1 bg-white text-amber-600 border border-amber-100 text-[9px] font-black w-[18px] h-[18px] flex items-center justify-center rounded-full shadow-sm">10</span>
+                    <div class="w-[46px] h-[46px] mx-auto rounded-full bg-amber-50 text-amber-500 flex items-center justify-center mb-2 shadow-inner">
+                        <i class="fa fa-thumbs-up text-lg"></i>
                     </div>
-                    <div class="text-[12px] font-black text-slate-800 mb-0.5">صانع مجتمع</div>
-                    <div class="text-[9px] font-bold text-slate-400">10 متابعين</div>
+                    <div class="text-[12px] font-black text-slate-800 mb-0.5">مثير للإعجاب</div>
                 </div>
                 <!-- Chat -->
-                <div class="w-[125px] snap-center rounded-[18px] border border-slate-100/80 bg-white p-4 shadow-[0_4px_15px_rgba(0,0,0,0.03)] text-center flex-shrink-0 relative overflow-hidden group hover:shadow-md transition cursor-pointer">
+                <div class="upro-modern-ach-card snap-center">
                     <div class="absolute top-0 inset-x-0 h-[3px] bg-[#a855f7]"></div>
-                    <div class="w-[50px] h-[50px] mx-auto rounded-full bg-purple-50 text-purple-500 flex items-center justify-center mb-3 relative shadow-[inset_0_2px_4px_rgba(0,0,0,0.05)] group-hover:scale-110 transition-transform">
-                        <i class="fa fa-comments text-xl drop-shadow-sm"></i>
-                        <span class="absolute -top-1 -right-1 bg-white text-purple-600 border border-purple-100 text-[9px] font-black w-[22px] h-[18px] flex items-center justify-center rounded-full shadow-sm">100</span>
+                    <div class="w-[46px] h-[46px] mx-auto rounded-full bg-purple-50 text-purple-500 flex items-center justify-center mb-2 shadow-inner">
+                        <i class="fa fa-comments text-lg"></i>
                     </div>
                     <div class="text-[12px] font-black text-slate-800 mb-0.5">محادث نشط</div>
-                    <div class="text-[9px] font-bold text-slate-400">أرسلت 100 رسالة</div>
                 </div>
             </div>
-            
-            <button class="w-full mt-1.5 py-2.5 rounded-xl border border-slate-100/80 text-[#6b46ff] text-[12px] font-black flex items-center justify-center gap-1.5 hover:bg-slate-50 transition bg-white shadow-[0_2px_10px_rgba(0,0,0,0.02)]">
-                عرض كل الإنجازات
-                <i class="fa fa-chevron-left text-[10px] opacity-70 mt-px"></i>
-            </button>
         </div>
 
-        <!-- Badges -->
-        <div class="mt-7">
+        <!-- Badges UI Mockup -->
+        <div class="mt-6">
             <div class="flex items-center justify-start gap-2 mb-3.5 px-1">
-                <i class="fa fa-medal text-[#7c3aed] text-lg drop-shadow-sm"></i>
-                <h3 class="text-[16px] font-black text-slate-800">الشارات</h3>
+                <i class="fa fa-certificate text-[#7c3aed] text-lg"></i>
+                <h3 class="text-[15px] font-black text-slate-800">الشارات</h3>
             </div>
-            <div class="flex flex-wrap gap-4 justify-start bg-slate-50/80 rounded-[20px] p-4 border border-slate-100 shadow-inner">
-                <!-- Hexagon badges mockups -->
-                <!-- Hex 1 -->
-                <div class="relative w-12 h-12 bg-gradient-to-br from-[#6b46ff] to-[#4c1d95] rounded-xl shadow-[0_4px_12px_rgba(109,40,217,0.3)] flex items-center justify-center hover:scale-110 transition border-[2px] border-white cursor-pointer group transform rotate-45">
-                    <i class="fa fa-crown text-white text-lg transform -rotate-45 drop-shadow-md"></i>
+            <div class="flex flex-wrap gap-4 justify-start bg-slate-50 rounded-[20px] p-4 border border-slate-100">
+                <div class="relative w-10 h-10 bg-gradient-to-br from-[#6b46ff] to-[#4c1d95] rounded-xl shadow-md flex items-center justify-center border-2 border-white transform rotate-45">
+                    <i class="fa fa-star text-white text-md transform -rotate-45"></i>
                 </div>
-                <!-- Hex 2 -->
-                <div class="relative w-12 h-12 bg-gradient-to-br from-[#3b82f6] to-[#1e3a8a] rounded-xl shadow-[0_4px_12px_rgba(59,130,246,0.3)] flex items-center justify-center hover:scale-110 transition border-[2px] border-white cursor-pointer group transform rotate-45">
-                    <i class="fa fa-gem text-white text-lg transform -rotate-45 drop-shadow-md"></i>
+                <div class="relative w-10 h-10 bg-gradient-to-br from-[#3b82f6] to-[#1e3a8a] rounded-xl shadow-md flex items-center justify-center border-2 border-white transform rotate-45">
+                    <i class="fa fa-diamond text-white text-md transform -rotate-45"></i>
                 </div>
-                <!-- Hex 3 -->
-                <div class="relative w-12 h-12 bg-gradient-to-br from-[#b47837] to-[#603913] rounded-xl shadow-[0_4px_12px_rgba(180,120,55,0.3)] flex items-center justify-center hover:scale-110 transition border-[2px] border-white cursor-pointer group transform rotate-45">
-                    <i class="fa fa-comment-dots text-white text-lg transform -rotate-45 drop-shadow-md"></i>
+                <div class="relative w-10 h-10 bg-gradient-to-br from-[#b47837] to-[#603913] rounded-xl shadow-md flex items-center justify-center border-2 border-white transform rotate-45">
+                    <i class="fa fa-star text-white text-md transform -rotate-45"></i>
                 </div>
-                <!-- Hex 4 -->
-                <div class="relative w-12 h-12 bg-gradient-to-br from-[#64748b] to-[#334155] rounded-xl shadow-[0_4px_12px_rgba(100,116,139,0.3)] flex items-center justify-center hover:scale-110 transition border-[2px] border-white cursor-pointer group transform rotate-45">
-                    <i class="fa fa-star text-white text-lg transform -rotate-45 drop-shadow-md"></i>
-                </div>
-                <!-- Hex 5 -->
-                <div class="relative w-12 h-12 bg-gradient-to-br from-[#ec4899] to-[#831843] rounded-xl shadow-[0_4px_12px_rgba(236,72,153,0.3)] flex items-center justify-center hover:scale-110 transition border-[2px] border-white cursor-pointer group transform rotate-45">
-                    <i class="fa fa-users text-white text-lg transform -rotate-45 drop-shadow-md"></i>
-                </div>
-                <!-- Hex 6 -->
-                <div class="relative w-12 h-12 bg-gradient-to-br from-[#f59e0b] to-[#b45309] rounded-xl shadow-[0_4px_12px_rgba(245,158,11,0.3)] flex items-center justify-center hover:scale-110 transition border-[2px] border-white cursor-pointer group transform rotate-45">
-                    <i class="fa fa-heart text-white text-lg transform -rotate-45 drop-shadow-md"></i>
-                </div>
-                <!-- Hex 7 -->
-                <div class="relative w-12 h-12 bg-gradient-to-br from-[#10b981] to-[#047857] rounded-xl shadow-[0_4px_12px_rgba(16,185,129,0.3)] flex items-center justify-center hover:scale-110 transition border-[2px] border-white cursor-pointer group transform rotate-45">
-                    <i class="fa fa-certificate text-white text-lg transform -rotate-45 drop-shadow-md"></i>
-                </div>
-                <!-- Add -->
-                <div class="relative w-12 h-12 bg-white rounded-xl shadow-sm border border-slate-200 flex items-center justify-center hover:bg-slate-50 transition text-slate-300 cursor-pointer transform rotate-45">
-                    <i class="fa fa-plus text-lg transform -rotate-45"></i>
+                <div class="relative w-10 h-10 bg-white rounded-xl shadow-sm border border-slate-200 flex items-center justify-center text-slate-300 transform rotate-45">
+                    <i class="fa fa-plus text-md transform -rotate-45"></i>
                 </div>
             </div>
         </div>
 
-        <!-- Highest Rank -->
-        <div class="mt-7 rounded-[20px] border border-slate-100/60 bg-gradient-to-r from-white to-slate-50/50 p-4 shadow-[0_4px_20px_rgba(0,0,0,0.03)] flex items-center justify-between overflow-hidden relative">
-            <div class="text-right flex-1 relative z-10">
-                <div class="flex items-center justify-start gap-2 mb-1.5">
-                    <i class="fa fa-arrow-trend-up text-[#6b46ff] text-sm drop-shadow-sm"></i>
-                    <h4 class="text-[14px] font-black text-slate-800">أعلى رتبة تم الوصول إليها</h4>
-                </div>
-                <div class="text-[10px] font-bold text-slate-400">تم الوصول إليها في 20 مايو 2024</div>
-            </div>
-            
-            <div class="flex items-center gap-3 relative z-10 pl-2">
-                <div class="text-left">
-                    <div class="text-[15px] font-black text-slate-800 drop-shadow-sm">برونزي</div>
-                </div>
-                <!-- Bronze Shield Graphic -->
-                <div class="w-[52px] h-[52px] rounded-full bg-gradient-to-br from-[#f4c878] via-[#d4994f] to-[#b47837] shadow-[0_4px_12px_rgba(180,120,55,0.4)] border-[3px] border-white flex items-center justify-center relative">
-                    <div class="absolute inset-[1px] rounded-full border border-white/40"></div>
-                    <i class="fa fa-star text-[20px] text-white drop-shadow-md"></i>
-                </div>
-            </div>
-        </div>
-
-        <!-- Bottom Actions -->
+        <!-- Bottom Actions (Original mapped buttons) -->
         <div class="mt-8 grid grid-cols-4 gap-2.5 pb-2">
-            <button class="prf upm flex flex-col items-center justify-center gap-2 py-3 rounded-[16px] bg-white text-indigo-600 hover:bg-indigo-50 transition shadow-[0_2px_12px_rgba(79,70,229,0.08)] border border-indigo-100 group">
-                <i class="fa fa-comment-dots text-lg group-hover:scale-110 transition-transform"></i>
-                <span class="text-[11px] font-black tracking-wide">رسالة</span>
+            <!-- Message -->
+            <button class="prf upm upro-modern-btn" style="color: #4f46e5; border-color: #e0e7ff;">
+                <i class="fa fa-comments text-xl"></i>
+                <span class="text-[11px] font-black">رسالة</span>
             </button>
-            <button class="upro-follow-btn flex flex-col items-center justify-center gap-2 py-3 rounded-[16px] bg-[#6b46ff] text-white hover:bg-[#5b3ce0] transition shadow-[0_6px_20px_rgba(107,70,255,0.3)] relative overflow-hidden group">
-                <div class="absolute inset-0 bg-white/10 transform translate-y-full group-hover:translate-y-0 transition-transform"></div>
-                <i class="fa fa-user-plus text-lg relative z-10 drop-shadow-sm"></i>
-                <span class="follow-text text-[11px] font-black relative z-10 tracking-wide drop-shadow-sm">متابعة</span>
+            
+            <!-- Follow -->
+            <button class="upro-follow-btn upro-modern-btn upro-modern-btn-primary" data-following="false">
+                <i class="fa fa-user-plus text-xl drop-shadow-sm"></i>
+                <span class="follow-text text-[11px] font-black drop-shadow-sm">متابعة</span>
             </button>
-            <button class="prf unot flex flex-col items-center justify-center gap-2 py-3 rounded-[16px] bg-white text-slate-700 hover:bg-slate-50 transition shadow-[0_2px_12px_rgba(15,23,42,0.05)] border border-slate-200 group">
-                <i class="fa fa-user-friends text-lg group-hover:scale-110 transition-transform text-slate-500"></i>
-                <span class="text-[11px] font-black tracking-wide">إضافة صديق</span>
+            
+            <!-- Alert / Notification -->
+            <button class="prf unot upro-modern-btn" style="color: #64748b; border-color: #f1f5f9;">
+                <i class="fa fa-bell text-xl"></i>
+                <span class="text-[11px] font-black">تنبيه</span>
             </button>
-            <button class="prf ffff flex flex-col items-center justify-center gap-2 py-3 rounded-[16px] bg-white text-rose-500 hover:bg-rose-50 transition shadow-[0_2px_12px_rgba(244,63,94,0.08)] border border-rose-100 group">
-                <i class="fa fa-gift text-lg group-hover:scale-110 transition-transform text-rose-400"></i>
-                <span class="text-[11px] font-black tracking-wide">إهداء</span>
+            
+            <!-- Like / Gift -->
+            <button class="prf ffff upro-modern-btn" style="color: #f43f5e; border-color: #ffe4e6;">
+                <i class="fa fa-heart text-xl"></i>
+                <span class="text-[11px] font-black">إعجاب</span>
             </button>
         </div>
         

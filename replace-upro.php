@@ -1,6 +1,6 @@
 <?php
 $content = file_get_contents('public/index.ejs');
-$newHTML = file_get_contents('new-upro.html');
+$newHTML = file_get_contents('new-upro-v2.html');
 
 $startStr = '<div class="notadmin">';
 $endStr = '<div class="overflow-hidden rounded-2xl bg-white shadow-sm">'; // the next tab container
