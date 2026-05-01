@@ -135,7 +135,7 @@
         }
         var key = String(payload.key || ((data.uid || username) + ":" + rankName + ":" + points));
         if (renderedLevelPromotionKeys[key]) {
-            return;
+            return false;
         }
         renderedLevelPromotionKeys[key] = true;
         var card = $('<div class="level-promotion-card mm" role="status"></div>');
@@ -162,6 +162,7 @@
         } else if (container.length && container[0]) {
             container.scrollTop(container[0].scrollHeight);
         }
+        return true;
     }
 
     function unlockRoomMessageSoundContext() {
@@ -1350,8 +1351,9 @@
                     break;
                 case "lvel":
                     if (myid) {
-                        renderLevelPromotionCard(data);
-                        new Audio("/imgs/win.mp3").play();
+                        if (renderLevelPromotionCard(data)) {
+                            new Audio("/imgs/win.mp3").play();
+                        }
                         break;
                         data.class = "pmsgc";
                         queueMessageRender("#d2", data, function (e) {

@@ -745,6 +745,26 @@ function emitDirectMsg(socketId, cmd, data) {
         data: data
     });
 }
+
+function emitDirectMsgToRoomMembers(roomId, cmd, data) {
+    const safeRoomId = String(roomId || "").trim();
+    const sent = {};
+    if (!safeRoomId) {
+        return;
+    }
+    io.to(safeRoomId).emit("msg", {
+        cmd: cmd,
+        data: data
+    });
+    Object.keys(UserInfo || {}).forEach(function (socketId) {
+        const member = UserInfo[socketId];
+        if (!member || String(member.idroom || "").trim() !== safeRoomId || sent[socketId]) {
+            return;
+        }
+        sent[socketId] = true;
+        emitDirectMsg(socketId, cmd, data);
+    });
+}
 async function fetchClusterSocketsById(socketId) {
     const targetId = String(socketId || "").trim();
     if (!targetId || !io || typeof io.in !== "function") {
@@ -1051,24 +1071,28 @@ function emitAutoPromotionBySocketId(socketId, oldPower, newPower) {
     const safePower = String(newPower || "");
     const safePoints = Math.max(0, parseInt(user.evaluation, 10) || 0);
     const profilePic = String(user.pic || "").trim() || "pic.png";
-    io.to(user.idroom).emit("msg", {
-        cmd: "lvel",
-        data: {
-            bg: "none",
-            class: "hmsg",
-            topic: safeTopic,
-            msg: "ترقية جديدة! تم رفع مستوى العضو " + safeTopic + " إلى رتبة " + safePower + " بعد وصوله إلى " + safePoints + " نقطة. شارة جديدة تعكس تقدمه داخل المنصة.",
-            roomid: user.idroom,
-            pic: profilePic,
-            uid: user.id || socketId,
-            promotion: {
-                key: String(user.uid || user.id || socketId) + ":" + safePower + ":" + safePoints,
-                username: safeTopic,
-                rankName: safePower,
-                points: safePoints,
-                pic: profilePic
-            }
-        },
+    const promotionData = {
+        bg: "none",
+        class: "hmsg",
+        topic: safeTopic,
+        msg: "ترقية جديدة! تم رفع مستوى العضو " + safeTopic + " إلى رتبة " + safePower + " بعد وصوله إلى " + safePoints + " نقطة. شارة جديدة تعكس تقدمه داخل المنصة.",
+        roomid: user.idroom,
+        pic: profilePic,
+        uid: user.id || socketId,
+        promotion: {
+            key: String(user.uid || user.id || socketId) + ":" + safePower + ":" + safePoints,
+            username: safeTopic,
+            rankName: safePower,
+            points: safePoints,
+            pic: profilePic
+        }
+    };
+    emitDirectMsgToRoomMembers(user.idroom, "lvel", promotionData);
+    emitDirectMsg(socketId, "not", {
+        topic: "ترقية جديدة",
+        msg: "تمت ترقيتك إلى رتبة " + safePower + " بعد وصولك إلى " + safePoints + " نقطة.",
+        user: socketId,
+        force: 1
     });
     try {
         savestate({
@@ -18243,24 +18267,30 @@ io.on("connection", function (socket) {
             const user = UserInfo[socket.id];
             const safeTopic = String(user.topic || user.username || "").split("<").join("&#x3C;");
             const safePoints = Math.max(0, parseInt(user.evaluation, 10) || 0);
-            io.to(UserInfo[socket.id].idroom).emit("msg", {
-                cmd: "lvel",
-                data: {
-                    bg: "none",
-                    class: "hmsg",
-                    topic: safeTopic,
-                    msg: "ترقية جديدة! تم رفع مستوى العضو " + safeTopic + " بعد وصوله إلى " + safePoints + " نقطة. شارة جديدة تعكس تقدمه داخل المنصة.",
-                    roomid: user.idroom,
-                    pic: String(user.pic || "").trim() || "pic.png",
-                    uid: user.id || socket.id,
-                    promotion: {
-                        key: String(user.uid || user.id || socket.id) + ":level:" + safePoints,
-                        username: safeTopic,
-                        rankName: String(user.rank || user.power || "رتبة جديدة"),
-                        points: safePoints,
-                        pic: String(user.pic || "").trim() || "pic.png"
-                    }
-                },
+            const safePower = String(user.rank || user.power || "رتبة جديدة");
+            const profilePic = String(user.pic || "").trim() || "pic.png";
+            const promotionData = {
+                bg: "none",
+                class: "hmsg",
+                topic: safeTopic,
+                msg: "ترقية جديدة! تم رفع مستوى العضو " + safeTopic + " إلى رتبة " + safePower + " بعد وصوله إلى " + safePoints + " نقطة. شارة جديدة تعكس تقدمه داخل المنصة.",
+                roomid: user.idroom,
+                pic: profilePic,
+                uid: user.id || socket.id,
+                promotion: {
+                    key: String(user.uid || user.id || socket.id) + ":level:" + safePoints,
+                    username: safeTopic,
+                    rankName: safePower,
+                    points: safePoints,
+                    pic: profilePic
+                }
+            };
+            emitDirectMsgToRoomMembers(user.idroom, "lvel", promotionData);
+            emitDirectMsg(socket.id, "not", {
+                topic: "ترقية جديدة",
+                msg: "تمت ترقيتك إلى رتبة " + safePower + " بعد وصولك إلى " + safePoints + " نقطة.",
+                user: socket.id,
+                force: 1
             });
         };
     };
