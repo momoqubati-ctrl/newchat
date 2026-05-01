@@ -300,8 +300,13 @@ function upro(id) {
         ht.find(".timetoday").text(new Date(new Date().getTime() - u.time).getTime().time() + " : متصل منذ");
     }
     ht.find(".user-name").text(u.topic);
-    ht.find(".user-pow").text(u.power);
-    ht.find(".upro-membership-badge").text(u.power || "عضو");
+    var userPowerObj = getpower(u.power || "");
+    var powerIconHtml = "";
+    if (userPowerObj && userPowerObj.ico) {
+        powerIconHtml = '<img src="sico/' + userPowerObj.ico + '" style="max-height:18px;max-width:18px;" class="inline-block object-contain" alt=""> ';
+    }
+    ht.find(".user-pow").html(powerIconHtml + (u.power || "عضو"));
+    ht.find(".upro-membership-badge").html(powerIconHtml + (u.power || "عضو"));
     if(u.offline === true || parseInt(u.stat, 10) === 3){
         ht.find(".user-st").text("غير متصل");
         ht.find(".stat-s").css("color","gray");
@@ -313,7 +318,7 @@ function upro(id) {
         ht.find(".user-st").text("بعيد عن الجهاز");
         ht.find(".stat-s").css("color","#f0ad4e");
     }
-    ht.find(".user-pow").text(u.power);
+    ht.find(".user-pow").html(powerIconHtml + (u.power || "عضو"));
     var plainStatus = $("<div>" + (u.msg || "") + "</div>").text().trim();
     ht.find(".upro-points-value").text(abbreviateNumber(u.evaluation || 0));
     ht.find(".upro-coins-value").text(formatCoinNumber(u.coin || 0));
