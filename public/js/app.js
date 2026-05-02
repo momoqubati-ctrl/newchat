@@ -3396,6 +3396,7 @@ var reconnecting = false;
 var reconnectDelayStartMs = 1500;
 var reconnectDelayMs = reconnectDelayStartMs;
 var reconnectDelayMaxMs = 30000;
+var reconnectMaxAttempts = 8;
 var pendingReconnectRoomSync = false;
 var ReconnectState = { IDLE: 0, WAITING: 1, CONNECTING: 2, SYNCING: 3 };
 var currentReconnectState = ReconnectState.IDLE;
@@ -3413,9 +3414,35 @@ function resetReconnectState() {
         cancelSocketHealthProbe();
     }
 }
+function handleReconnectFailed() {
+    if (typeof appTrace === "function") {
+        appTrace("reconnect:failed", "Max attempts (" + reconnectMaxAttempts + ") exhausted", "error");
+    }
+    resetReconnectState();
+    cpend = false;
+    $(".ovr").remove();
+    $(document.body).append(
+        '<div class="ovr" style="width:100%;height:100%;z-index:999999;position:fixed;left:0;top:0;background-color:rgba(0,0,0,0.75);display:flex;align-items:center;justify-content:center;">' +
+        '<div style="border-radius:12px;padding:24px 28px;max-width:300px;text-align:center;background:linear-gradient(135deg,#1e1e2e,#2a2a3e);box-shadow:0 8px 32px rgba(0,0,0,0.5);color:#fff;font-family:inherit;">' +
+        '<div style="font-size:40px;margin-bottom:12px;">⚡</div>' +
+        '<div style="font-size:15px;font-weight:600;margin-bottom:8px;color:#f8d7da;">تم قطع الاتصال</div>' +
+        '<div style="font-size:13px;color:#ccc;margin-bottom:18px;line-height:1.6;">تعذر إعادة الاتصال بالخادم بعد عدة محاولات.</div>' +
+        '<button onclick="location.reload()" style="background:linear-gradient(135deg,#6366f1,#8b5cf6);color:#fff;border:none;border-radius:8px;padding:10px 28px;font-size:14px;font-weight:600;cursor:pointer;transition:transform 0.15s ease;">إعادة المحاولة</button>' +
+        '</div></div>'
+    );
+    try {
+        if (socket && typeof socket.disconnect === "function") {
+            socket.disconnect();
+        }
+    } catch (e) {}
+}
 function retry() {
     fixSize(1);
     if (myid == null || window.__skipSocketReconnectOnce === true) {
+        return;
+    }
+    if (tried >= reconnectMaxAttempts) {
+        handleReconnectFailed();
         return;
     }
     if (reconnecting || reconnectTimer != null || currentReconnectState === ReconnectState.CONNECTING) {

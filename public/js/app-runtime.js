@@ -158,6 +158,12 @@ function notePageLeaving(reason) {
             socket.emit("__visibility", { state: "unloading", at: Date.now(), reason: reason || "" });
         }
     } catch (e) {}
+    // Explicitly disconnect socket to ensure server removes user immediately
+    try {
+        if (socket && typeof socket.disconnect === "function") {
+            socket.disconnect();
+        }
+    } catch (e2) {}
     clearPageHiddenMarker();
 }
 function forceSocketRecoveryNow(reason) {
@@ -963,7 +969,7 @@ function newsock() {
     }
     socket = io("", {
         reconnection: true,
-        reconnectionAttempts: Infinity,
+        reconnectionAttempts: 3,
         reconnectionDelay: 500,
         reconnectionDelayMax: 5000,
         transports: trans,

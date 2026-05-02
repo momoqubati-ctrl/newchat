@@ -1,4 +1,4 @@
-﻿const express = require("express");
+const express = require("express");
 const path = require("path");
 const multer = require("multer");
 const fs = require("fs");
@@ -405,7 +405,7 @@ var isrc = true;
 var isrcs = false;
 var room1 = null;
 var room2 = null;
-const MOBILE_BACKGROUND_DISCONNECT_GRACE_MS = Math.max(30000, parseInt(process.env.MOBILE_BACKGROUND_DISCONNECT_GRACE_MS || "10800000", 10) || 10800000);
+const MOBILE_BACKGROUND_DISCONNECT_GRACE_MS = Math.max(30000, parseInt(process.env.MOBILE_BACKGROUND_DISCONNECT_GRACE_MS || "60000", 10) || 60000);
 const MobileBackgroundDisconnectTimers = new Map();
 const OWNER_RUNTIME_SHARED_ID = "global";
 const OWNER_RUNTIME_SYNC_INTERVAL_MS = 2000;
@@ -6332,6 +6332,14 @@ function markSocketVisibility(socket, payload) {
         };
         delete socket.data.mobileBackground;
         cancelMobileBackgroundDisconnect(socket.id);
+        // Immediately remove guests/visitors on tab close signal
+        var exitUserData = UserInfo[socket.id];
+        if (exitUserData && exitUserData.islogin !== "\u0639\u0636\u0648") {
+            clearSocketTransientState(socket.id);
+            removeUserFromCarromGames(socket.id, exitUserData.idroom || "");
+            clearSocketUserSessionMeta(socket.id).catch(function(){});
+            UserDisconnect({ id: socket.id, state: 2 });
+        }
         return;
     }
     if (state === "hidden") {
@@ -18314,6 +18322,15 @@ io.on("connection", function (socket) {
             clearPmCallPresence(socket.id);
         }
         if (scheduleMobileBackgroundDisconnect(socket, e)) {
+            return;
+        }
+        // Guests and non-members: disconnect immediately without grace period
+        var dcUserData = UserInfo[socket.id];
+        if (dcUserData && dcUserData.islogin !== "\u0639\u0636\u0648") {
+            clearSocketTransientState(socket.id);
+            removeUserFromCarromGames(socket.id, dcUserData.idroom || "");
+            clearSocketUserSessionMeta(socket.id).catch(function(){});
+            UserDisconnect({ id: socket.id, state: 2 });
             return;
         }
         clearSocketTransientState(socket.id);

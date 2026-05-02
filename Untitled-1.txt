@@ -39,3 +39,6 @@ Fast-forward
  public/js/app.js                |  862 ++++++-------
  server.js                       | 1864 ++++++++++++++-------------
  6 files changed, 3965 insertions(+), 3985 deletions(-)
+-------------------------
+
+ec2-13-62-119-73.eu-north-1.compute.amazonaws.com
