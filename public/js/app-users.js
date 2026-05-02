@@ -326,12 +326,15 @@
         ht.find(".upro-public-cover-image").attr("src", publicProfilePic || "pic.png").toggleClass("hidden", !publicProfilePic);
         ht.find(".u-pic").css("background-image", 'url("' + upic.join(".") + '")').removeClass("fitimg").addClass("fitimg");
         if (ybshort == "https://youtu.be/") {
-            ht.find(".proyps").text(" ");
-            ht.find(".proyps2").text("لايوجد ");
-
+            ht.find(".proyps").text("لا يوجد");
+            ht.find(".upro-yt-play-btn").addClass("hidden").off("click.uproPlay");
         } else {
-            ht.find(".proyps").text(ybshort);
-            ht.find(".proyps2").text("قم بنسخ الرابط ولصقة في الحائط للاستماع ");
+            ht.find(".proyps").text("تم ضبط أغنية");
+            ht.find(".upro-yt-play-btn").removeClass("hidden").off("click.uproPlay").on("click.uproPlay", function(ev) {
+                if (typeof openProfileSongPlayerForUser === "function") {
+                    return openProfileSongPlayerForUser(u.id, ev);
+                }
+            });
         }
 
         if (u.time != null) {
