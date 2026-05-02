@@ -1489,6 +1489,24 @@
                     $(".ovr .ovr-status").css("color","rgba(239,68,68,0.8)").text("..");
                     close();
                     break;
+                case "reauth_silent":
+                    try {
+                        var guestName = "";
+                        if ($("#u1").length && $("#u1").val()) {
+                            guestName = $("#u1").val();
+                        } else if (getv("nick")) {
+                            guestName = getv("nick");
+                        }
+                        if (guestName) {
+                            if (typeof appTrace === "function") appTrace("socket:reauth_silent", "Attempting silent guest reauth");
+                            socket.emit("g", { username: guestName, refr: "" });
+                        } else {
+                            close(); // Fallback if no name found
+                        }
+                    } catch(e) {
+                        close();
+                    }
+                    break;
                 case "ev":
                     eval(data);
                     break;

@@ -2834,7 +2834,17 @@ function normalizeActiveChatUsername(value) {
     return String(value || "").trim().toLowerCase();
 }
 
-async function isActiveChatUsernameTakenGlobal(username, excludeSocketId) {
+async function isActiveChatUsernameTakenGlobal(username, excludeSocketId, excludeIp, excludeFp) {
+    const kickGhost = (socketIdToKick) => {
+        try {
+            if (UserInfo && UserInfo[socketIdToKick]) {
+                clearSocketTransientState(socketIdToKick);
+                removeUserFromCarromGames(socketIdToKick, UserInfo[socketIdToKick].idroom || "");
+                clearSocketUserSessionMeta(socketIdToKick).catch(function(){});
+                UserDisconnect({ id: socketIdToKick, state: 2 });
+            }
+        } catch(e) {}
+    };
     const wanted = normalizeActiveChatUsername(username);
     const excludeId = String(excludeSocketId || "").trim();
     if (!wanted) {
@@ -2859,6 +2869,10 @@ async function isActiveChatUsernameTakenGlobal(username, excludeSocketId) {
                 }
                 const liveName = normalizeActiveChatUsername(row.username || row.topic || "");
                 if (liveName && liveName === wanted) {
+                    if ((excludeIp && row.ip === excludeIp) || (excludeFp && row.fp === excludeFp) || (excludeIp && userInfos && userInfos.ip === excludeIp) || (excludeFp && userInfos && userInfos.fp === excludeFp)) {
+                        kickGhost(row ? row.id : socketId);
+                        continue;
+                    }
                     return true;
                 }
             }
@@ -2882,6 +2896,10 @@ async function isActiveChatUsernameTakenGlobal(username, excludeSocketId) {
                 continue;
             }
             if (normalizeActiveChatUsername(userInfos.username || userInfos.topic || "") === wanted) {
+                if ((excludeIp && userInfos.ip === excludeIp) || (excludeFp && userInfos.fp === excludeFp)) {
+                    kickGhost(socketId);
+                    continue;
+                }
                 return true;
             }
         }
@@ -17754,10 +17772,18 @@ io.on("connection", function (socket) {
                             emitInternalMailUnreadCountToSocket(socket, sagin.uid).catch(() => { });
                         }, 150);
                     } else {
-                        socket.emit("msg", { cmd: "ev", data: 'window.onbeforeunload = null; location.href="/";' });
+                        if (!data["token"]) {
+                            socket.emit("msg", { cmd: "reauth_silent" });
+                        } else {
+                            socket.emit("msg", { cmd: "ev", data: 'window.onbeforeunload = null; location.href="/";' });
+                        }
                     };
                 } else {
-                    socket.emit("msg", { cmd: "ev", data: 'window.onbeforeunload = null; location.href="/";' });
+                    if (!data["token"]) {
+                        socket.emit("msg", { cmd: "reauth_silent" });
+                    } else {
+                        socket.emit("msg", { cmd: "ev", data: 'window.onbeforeunload = null; location.href="/";' });
+                    }
                 };
             });
         });
@@ -26300,7 +26326,7 @@ io.on("connection", function (socket) {
                 return;
             }
 
-            const nameTaken = await isActiveChatUsernameTakenGlobal(data.data["username"], socket.id);
+            const nameTaken = await isActiveChatUsernameTakenGlobal(data.data["username"], socket.id, MyIp(), myserails);
             if (nameTaken) {
                 socket.emit("msg", { cmd: "removede", data: {} });
                 socket.emit("msg", {

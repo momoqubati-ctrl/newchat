@@ -10513,7 +10513,22 @@ function close(i) {
     isclose = true;
     window.onbeforeunload = null;
     prs();
-    setTimeout('prs();location.href="/";', i || 3000);
+    setTimeout(function() {
+        if (!socket || !socket.connected) {
+            isclose = false;
+            if (typeof handleReconnectFailed === "function") {
+                handleReconnectFailed();
+            } else {
+                if (typeof retry === "function") {
+                    retry();
+                } else {
+                    location.href = "/";
+                }
+            }
+        } else {
+            isclose = false;
+        }
+    }, i || 3000);
     lstat("info", "يتم إعاده الإتصال");
 }
 function loadblocked() {
