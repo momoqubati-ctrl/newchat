@@ -991,7 +991,9 @@ function newsock() {
         socket.emit("gh", {
             gh: gh
         });
-        $(".ovr div").attr("class", "label-info").find("div").text("متصل .. يتم تسجيل الدخول");
+        $(".ovr .ovr-card").css({"border-color":"rgba(34,197,94,0.15)"});
+        $(".ovr .ovr-status").text("\u0645\u062a\u0635\u0644 .. \u064a\u062a\u0645 \u062a\u0633\u062c\u064a\u0644 \u0627\u0644\u062f\u062e\u0648\u0644");
+        setTimeout(function(){ $(".ovr").fadeOut(350, function(){ $(this).remove(); }); }, 1200);
         if (wasReconnecting) {
             lstat("success", "تم اعادة الاتصال بنجاح");
         } else {
@@ -1143,7 +1145,7 @@ function newsock() {
             }
             appTrace("socket:event:connect_error", errorDetails, "error");
         }
-        $(".ovr div").attr("class", "label-danger").find("div").text("فشل الاتصال ..");
+        $(".ovr .ovr-status").css("color","rgba(239,68,68,0.8)").text("\u0641\u0634\u0644 \u0627\u0644\u0627\u062a\u0635\u0627\u0644 .. \u062c\u0627\u0631\u064a \u0625\u0639\u0627\u062f\u0629 \u0627\u0644\u0645\u062d\u0627\u0648\u0644\u0629");
         lstat("danger", "غير متصل");
         reconnecting = false;
         retry();
@@ -1152,8 +1154,7 @@ function newsock() {
         if (typeof appTrace === "function") {
             appTrace("socket:event:connect_timeout", data == null ? "" : String(data), "error");
         }
-        $(".ovr div").attr("class", "label-danger").find("div").text("فشل الاتصال ..");
-        lstat("danger", "غير متصل");
+        $(".ovr .ovr-status").css("color","rgba(239,68,68,0.8)").text("\u0627\u0646\u062a\u0647\u0649 \u0648\u0642\u062a \u0627\u0644\u0627\u062a\u0635\u0627\u0644 .. \u062c\u0627\u0631\u064a \u0625\u0639\u0627\u062f\u0629 \u0627\u0644\u0645\u062d\u0627\u0648\u0644\u0629");
         reconnecting = false;
         retry();
     });
@@ -1165,8 +1166,7 @@ function newsock() {
             }
             appTrace("socket:event:error", genericError, "error");
         }
-        $(".ovr div").attr("class", "label-danger").find("div").text("فشل الاتصال ..");
-        lstat("danger", "غير متصل");
+        $(".ovr .ovr-status").css("color","rgba(239,68,68,0.8)").text("\u062d\u062f\u062b \u062e\u0637\u0623 .. \u062c\u0627\u0631\u064a \u0625\u0639\u0627\u062f\u0629 \u0627\u0644\u0645\u062d\u0627\u0648\u0644\u0629");
         reconnecting = false;
         retry();
     });

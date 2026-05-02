@@ -3422,12 +3422,16 @@ function handleReconnectFailed() {
     cpend = false;
     $(".ovr").remove();
     $(document.body).append(
-        '<div class="ovr" style="width:100%;height:100%;z-index:999999;position:fixed;left:0;top:0;background-color:rgba(0,0,0,0.75);display:flex;align-items:center;justify-content:center;">' +
-        '<div style="border-radius:12px;padding:24px 28px;max-width:300px;text-align:center;background:linear-gradient(135deg,#1e1e2e,#2a2a3e);box-shadow:0 8px 32px rgba(0,0,0,0.5);color:#fff;font-family:inherit;">' +
-        '<div style="font-size:40px;margin-bottom:12px;">⚡</div>' +
-        '<div style="font-size:15px;font-weight:600;margin-bottom:8px;color:#f8d7da;">تم قطع الاتصال</div>' +
-        '<div style="font-size:13px;color:#ccc;margin-bottom:18px;line-height:1.6;">تعذر إعادة الاتصال بالخادم بعد عدة محاولات.</div>' +
-        '<button onclick="location.reload()" style="background:linear-gradient(135deg,#6366f1,#8b5cf6);color:#fff;border:none;border-radius:8px;padding:10px 28px;font-size:14px;font-weight:600;cursor:pointer;transition:transform 0.15s ease;">إعادة المحاولة</button>' +
+        '<div class="ovr" style="width:100%;height:100%;z-index:999999;position:fixed;left:0;top:0;background:rgba(10,10,20,0.82);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);display:flex;align-items:center;justify-content:center;direction:rtl;font-family:inherit;">' +
+        '<div style="border-radius:20px;padding:32px 28px 28px;max-width:320px;width:88%;text-align:center;background:linear-gradient(145deg,rgba(30,30,50,0.95),rgba(20,20,35,0.98));box-shadow:0 20px 60px rgba(0,0,0,0.6),0 0 0 1px rgba(255,255,255,0.06),inset 0 1px 0 rgba(255,255,255,0.08);color:#fff;">' +
+        '<div style="width:64px;height:64px;margin:0 auto 18px;border-radius:50%;background:linear-gradient(135deg,rgba(239,68,68,0.15),rgba(239,68,68,0.05));display:flex;align-items:center;justify-content:center;border:2px solid rgba(239,68,68,0.2);">' +
+        '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>' +
+        '</div>' +
+        '<div style="font-size:17px;font-weight:700;margin-bottom:8px;color:#fff;">\u062a\u0645 \u0642\u0637\u0639 \u0627\u0644\u0627\u062a\u0635\u0627\u0644</div>' +
+        '<div style="font-size:13px;color:rgba(255,255,255,0.5);margin-bottom:24px;line-height:1.7;">\u062a\u0639\u0630\u0631 \u0627\u0644\u0627\u062a\u0635\u0627\u0644 \u0628\u0627\u0644\u062e\u0627\u062f\u0645 \u0628\u0639\u062f \u0639\u062f\u0629 \u0645\u062d\u0627\u0648\u0644\u0627\u062a.<br>\u062a\u062d\u0642\u0642 \u0645\u0646 \u0627\u062a\u0635\u0627\u0644\u0643 \u0628\u0627\u0644\u0625\u0646\u062a\u0631\u0646\u062a.</div>' +
+        '<button onclick="location.reload()" style="background:linear-gradient(135deg,#6366f1,#8b5cf6);color:#fff;border:none;border-radius:12px;padding:12px 36px;font-size:14px;font-weight:700;cursor:pointer;transition:all 0.2s ease;box-shadow:0 4px 15px rgba(99,102,241,0.4);width:100%;letter-spacing:0.3px;" onmouseover="this.style.transform=\'scale(1.03)\';this.style.boxShadow=\'0 6px 20px rgba(99,102,241,0.5)\';" onmouseout="this.style.transform=\'scale(1)\';this.style.boxShadow=\'0 4px 15px rgba(99,102,241,0.4)\';">' +
+        '<span style="display:inline-flex;align-items:center;gap:6px;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"></polyline><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path></svg> \u0625\u0639\u0627\u062f\u0629 \u0627\u0644\u0645\u062d\u0627\u0648\u0644\u0629</span>' +
+        '</button>' +
         '</div></div>'
     );
     try {
@@ -3459,7 +3463,24 @@ function retry() {
     if (!suppressReconnectOverlay) {
         $(".ovr").remove();
         if ($(".ovr").length == 0) {
-            $(document.body).append('<div class="ovr" style="width:100%;height:100%;z-index:999999;position: fixed;left: 0px;top: 0px;background-color: rgba(0, 0, 0, 0.6);"><div style="margin: 25%;margin-top:5%;border-radius: 4px;padding: 8px;width: 220px;" class="label-warning"><button class="btn btn-danger fr" style="margin-top: -6px;margin-right: -6px;" onclick="$(this).hide();window.close(100);">[ x ]</button><div><i class="fa fa-spinner fa-spin"></i> جاري إعادة الاتصال (' + delaySecs + 'ث)...</div></div></div>');
+            $(document.body).append(
+                '<div class="ovr" style="width:100%;height:100%;z-index:999999;position:fixed;left:0;top:0;background:rgba(10,10,20,0.78);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);display:flex;align-items:center;justify-content:center;direction:rtl;font-family:inherit;">' +
+                '<div class="ovr-card" style="border-radius:20px;padding:32px 24px 24px;max-width:300px;width:85%;text-align:center;background:linear-gradient(145deg,rgba(30,30,50,0.95),rgba(20,20,35,0.98));box-shadow:0 20px 60px rgba(0,0,0,0.5),0 0 0 1px rgba(255,255,255,0.06),inset 0 1px 0 rgba(255,255,255,0.08);color:#fff;">' +
+                '<div style="width:56px;height:56px;margin:0 auto 16px;position:relative;">' +
+                '<div style="width:56px;height:56px;border-radius:50%;border:3px solid rgba(255,255,255,0.08);border-top-color:#6366f1;animation:ovr-spin 0.8s linear infinite;"></div>' +
+                '<div style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);">' +
+                '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.7)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 1l22 22"></path><path d="M16.72 11.06A10.94 10.94 0 0 1 19 12.55"></path><path d="M5 12.55a10.94 10.94 0 0 1 5.17-2.39"></path><path d="M10.71 5.05A16 16 0 0 1 22.56 9"></path><path d="M1.42 9a15.91 15.91 0 0 1 4.7-2.88"></path><path d="M8.53 16.11a6 6 0 0 1 6.95 0"></path><line x1="12" y1="20" x2="12.01" y2="20"></line></svg>' +
+                '</div></div>' +
+                '<div style="font-size:15px;font-weight:700;margin-bottom:6px;color:#fff;">\u062c\u0627\u0631\u064a \u0625\u0639\u0627\u062f\u0629 \u0627\u0644\u0627\u062a\u0635\u0627\u0644</div>' +
+                '<div class="ovr-status" style="font-size:12px;color:rgba(255,255,255,0.45);margin-bottom:16px;">\u0627\u0644\u0645\u062d\u0627\u0648\u0644\u0629 ' + tried + ' \u0645\u0646 ' + reconnectMaxAttempts + ' \u00b7 ' + delaySecs + ' \u062b\u0627\u0646\u064a\u0629</div>' +
+                '<div style="display:flex;justify-content:center;gap:5px;margin-bottom:18px;">' +
+                (function(){ var dots=""; for(var di=0;di<reconnectMaxAttempts;di++){ dots+="<div style=\"width:8px;height:8px;border-radius:50%;transition:all 0.3s ease;" + (di<tried ? "background:#6366f1;box-shadow:0 0 6px rgba(99,102,241,0.5);" : "background:rgba(255,255,255,0.12);") + "\"></div>"; } return dots; })() +
+                '</div>' +
+                '<button class="btn" onclick="$(this).hide();window.close(100);" style="background:rgba(255,255,255,0.06);color:rgba(255,255,255,0.5);border:1px solid rgba(255,255,255,0.08);border-radius:10px;padding:8px 20px;font-size:12px;cursor:pointer;transition:all 0.2s ease;" onmouseover="this.style.background=\'rgba(255,255,255,0.1)\';this.style.color=\'rgba(255,255,255,0.8)\';" onmouseout="this.style.background=\'rgba(255,255,255,0.06)\';this.style.color=\'rgba(255,255,255,0.5)\';">' +
+                '\u0625\u063a\u0644\u0627\u0642</button>' +
+                '</div></div>' +
+                '<style>.ovr{animation:ovr-fadein 0.25s ease}@keyframes ovr-fadein{from{opacity:0}to{opacity:1}}@keyframes ovr-spin{to{transform:rotate(360deg)}}</style>'
+            );
         }
     } else {
         setTimeout(function () {
@@ -3467,7 +3488,19 @@ function retry() {
                 return;
             }
             $(".ovr").remove();
-            $(document.body).append('<div class="ovr" style="width:100%;height:100%;z-index:999999;position:fixed;left:0;top:0;background-color:rgba(0,0,0,0.6);"><div style="margin:25%;margin-top:5%;border-radius:4px;padding:8px;width:220px;" class="label-warning"><button class="btn btn-danger fr" style="margin-top:-6px;margin-right:-6px;" onclick="$(this).hide();window.close(100);">[ x ]</button><div><i class="fa fa-spinner fa-spin"></i> جاري إعادة الاتصال...</div></div></div>');
+            $(document.body).append(
+                '<div class="ovr" style="width:100%;height:100%;z-index:999999;position:fixed;left:0;top:0;background:rgba(10,10,20,0.78);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);display:flex;align-items:center;justify-content:center;direction:rtl;font-family:inherit;">' +
+                '<div class="ovr-card" style="border-radius:20px;padding:32px 24px 24px;max-width:300px;width:85%;text-align:center;background:linear-gradient(145deg,rgba(30,30,50,0.95),rgba(20,20,35,0.98));box-shadow:0 20px 60px rgba(0,0,0,0.5),0 0 0 1px rgba(255,255,255,0.06),inset 0 1px 0 rgba(255,255,255,0.08);color:#fff;">' +
+                '<div style="width:56px;height:56px;margin:0 auto 16px;position:relative;">' +
+                '<div style="width:56px;height:56px;border-radius:50%;border:3px solid rgba(255,255,255,0.08);border-top-color:#6366f1;animation:ovr-spin 0.8s linear infinite;"></div>' +
+                '<div style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);">' +
+                '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.7)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 1l22 22"></path><path d="M16.72 11.06A10.94 10.94 0 0 1 19 12.55"></path><path d="M5 12.55a10.94 10.94 0 0 1 5.17-2.39"></path><path d="M10.71 5.05A16 16 0 0 1 22.56 9"></path><path d="M1.42 9a15.91 15.91 0 0 1 4.7-2.88"></path><path d="M8.53 16.11a6 6 0 0 1 6.95 0"></path><line x1="12" y1="20" x2="12.01" y2="20"></line></svg>' +
+                '</div></div>' +
+                '<div style="font-size:15px;font-weight:700;margin-bottom:6px;color:#fff;">\u062c\u0627\u0631\u064a \u0625\u0639\u0627\u062f\u0629 \u0627\u0644\u0627\u062a\u0635\u0627\u0644</div>' +
+                '<div class="ovr-status" style="font-size:12px;color:rgba(255,255,255,0.45);margin-bottom:16px;">\u064a\u062a\u0645 \u0627\u0644\u0627\u062a\u0635\u0627\u0644...</div>' +
+                '</div></div>' +
+                '<style>.ovr{animation:ovr-fadein 0.25s ease}@keyframes ovr-fadein{from{opacity:0}to{opacity:1}}@keyframes ovr-spin{to{transform:rotate(360deg)}}</style>'
+            );
         }, Math.max(0, window.__suppressReconnectOverlayUntil - Date.now()));
     }
 
