@@ -1155,6 +1155,7 @@ function newsock() {
             appTrace("socket:event:connect_timeout", data == null ? "" : String(data), "error");
         }
         $(".ovr .ovr-status").css("color","rgba(239,68,68,0.8)").text("\u0627\u0646\u062a\u0647\u0649 \u0648\u0642\u062a \u0627\u0644\u0627\u062a\u0635\u0627\u0644 .. \u062c\u0627\u0631\u064a \u0625\u0639\u0627\u062f\u0629 \u0627\u0644\u0645\u062d\u0627\u0648\u0644\u0629");
+        lstat("danger", "\u063a\u064a\u0631 \u0645\u062a\u0635\u0644");
         reconnecting = false;
         retry();
     });
@@ -1167,6 +1168,7 @@ function newsock() {
             appTrace("socket:event:error", genericError, "error");
         }
         $(".ovr .ovr-status").css("color","rgba(239,68,68,0.8)").text("\u062d\u062f\u062b \u062e\u0637\u0623 .. \u062c\u0627\u0631\u064a \u0625\u0639\u0627\u062f\u0629 \u0627\u0644\u0645\u062d\u0627\u0648\u0644\u0629");
+        lstat("danger", "\u063a\u064a\u0631 \u0645\u062a\u0635\u0644");
         reconnecting = false;
         retry();
     });

@@ -1486,7 +1486,7 @@
                     };
                     break;
                 case "close":
-                    $(".ovr div").attr("class", "label-danger").find("div").text("..");
+                    $(".ovr .ovr-status").css("color","rgba(239,68,68,0.8)").text("..");
                     close();
                     break;
                 case "ev":
