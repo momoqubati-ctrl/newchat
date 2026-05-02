@@ -198,14 +198,29 @@ function getAutoPromotionClientRules() {
 function renderAutoPromotionProgress(ht, user) {
     var box = ht.find(".upro-auto-progress");
     if (!box.length) {
+        console.error("Progress Bar: Box element .upro-auto-progress not found in DOM!");
         return;
     }
+    
     var points = Math.max(0, parseInt(user && user.evaluation, 10) || 0);
-    var rules = getAutoPromotionClientRules();
-    if (!user || !user.uid || !rules.length) {
+    var rules = typeof getAutoPromotionClientRules === "function" ? getAutoPromotionClientRules() : [];
+    
+    console.log("Progress Bar Debug:", {
+        userId: user ? user.id : "null",
+        userPoints: points,
+        userPower: user ? user.power : "null",
+        rulesCount: rules.length
+    });
+
+    if (!user || !rules.length) {
+        console.warn("Progress Bar: No user or no rules found. Hiding box.");
         box.addClass("hidden");
         return;
     }
+
+    // Force show if we have rules, even if user is admin
+    box.removeClass("hidden");
+    
     var currentRule = null;
     var nextRule = null;
     for (var i = 0; i < rules.length; i++) {
@@ -216,26 +231,49 @@ function renderAutoPromotionProgress(ht, user) {
             break;
         }
     }
+
     var startPoints = currentRule ? currentRule.points : 0;
     var endPoints = nextRule ? nextRule.points : Math.max(startPoints, points);
     var percent = 100;
+    
     if (nextRule) {
         var span = Math.max(1, endPoints - startPoints);
         percent = Math.max(0, Math.min(100, Math.round(((points - startPoints) / span) * 100)));
     }
+
     var currentName = currentRule && currentRule.power ? String(currentRule.power.name || "عضو") : "عضو";
     var nextName = nextRule && nextRule.power ? String(nextRule.power.name || "") : "";
     var remaining = nextRule ? Math.max(0, nextRule.points - points) : 0;
-    box.removeClass("hidden");
+
+    
+    // Render Rank Icon
+    var targetPower = nextRule ? nextRule.power : (currentRule ? currentRule.power : null);
+    var medalBox = box.find(".upro-auto-progress-medal");
+    var rankLabel = box.find(".rank-visual span");
+    
+    if (targetPower) {
+        rankLabel.text(targetPower.name || "عضو");
+        if (targetPower.ico) {
+            if (targetPower.ico.indexOf("/") !== -1 || targetPower.ico.indexOf(".") !== -1) {
+                medalBox.html('<img src="' + targetPower.ico + '" style="width:64px;height:64px;object-fit:contain;">');
+            } else {
+                medalBox.html('<i class="' + targetPower.ico + '" style="font-size:50px;"></i>');
+            }
+        } else {
+            medalBox.html("🏅");
+        }
+    }
     box.find(".upro-auto-progress-heading").text("الترقية الآلية");
     box.find(".upro-auto-progress-title").text(nextRule ? ("نحو رتبة " + nextName) : "وصل إلى أعلى ترقية آلية");
     box.find(".upro-auto-progress-percent").text(percent + "%");
     box.find(".upro-auto-progress-fill").css("width", percent + "%");
     box.find(".upro-auto-progress-current").text("الحالي: " + currentName + " / " + points + " نقطة");
     box.find(".upro-auto-progress-remaining").text(nextRule ? ("المتبقي: " + remaining + " نقطة") : "اكتملت الترقيات");
+    
+    console.log("Progress Bar: Rendered successfully with " + percent + "%");
 }
 
-function upro(id) {
+function upro(id) { switchUproView("profile"); 
     console.log("upro(id) called with:", id);
     var rowner = power.roomowner;
     var u = getuser(id);
@@ -299,7 +337,46 @@ function upro(id) {
     if (u.time != null) {
         ht.find(".timetoday").text(new Date(new Date().getTime() - u.time).getTime().time() + " : متصل منذ");
     }
+    ht.find(".user-name").text(u.topic).css("color", u.ucol || "#121a2c");
+    var isVerified = false;
+    // Strict check for verification fields
+    if (u.verified == "1" || u.verified === "true" || u.verified === true || 
+        u.is_verified == "1" || u.is_verified === true || 
+        u.documents == "1" || u.documents === true) { 
+        isVerified = true; 
+    }
+    // Only call helper if still false
+    if (typeof isPresenceUserVerified === "function" && !isVerified) { 
+        isVerified = isPresenceUserVerified(u); 
+    }
+    
+    var badge = ht.find(".upro-verified-badge");
+    if (isVerified) {
+        badge.removeClass("hidden").css("display", "grid");
+    } else {
+        badge.addClass("hidden").css("display", "none");
+    }
+    
+    // Set color via CSS variable to override !important rules in customize.css
+    var nameColor = u.ucol || "#121a2c";
+    ht[0].style.setProperty("--upro-name-color", nameColor);
     ht.find(".user-name").text(u.topic);
+    // Handle Follow button visibility (hide on own profile)
+    if (u.id == myid) {
+        ht.find(".upro-follow-btn").hide();
+    } else {
+        ht.find(".upro-follow-btn").show();
+        // Check if already following (if logic exists in ucach or similar)
+        var isFollowing = false;
+        if (typeof isUserFollowing === "function") { isFollowing = isUserFollowing(u.id); }
+        ht.find(".upro-follow-btn").attr("data-following", isFollowing);
+        if (isFollowing) {
+            ht.find(".upro-follow-btn").text("✓ متابع").css("background", "#f1f5f9").css("color", "#64748b").css("box-shadow", "none");
+        } else {
+            ht.find(".upro-follow-btn").text("👥 متابعة").css("background", "#7c3aed").css("color", "#fff");
+        }
+    }
+
     var userPowerObj = getpower(u.power || "");
     var powerIconHtml = "";
     if (userPowerObj && userPowerObj.ico) {
@@ -1129,18 +1206,42 @@ function updateFollowUI(targetId, isFollowing, stats) {
 
     var btn = ht.find('.upro-follow-btn');
     btn.removeAttr('data-follow-pending').prop('disabled', false);
-    var text = btn.find('.follow-text');
-    var icon = btn.find('i');
-    if (isFollowing) {
-        btn.attr('data-following', 'true');
-        btn.removeClass('bg-indigo-600 hover:bg-indigo-500').addClass('bg-rose-500 hover:bg-rose-400');
-        text.text("\u0625\u0644\u063a\u0627\u0621 \u0627\u0644\u0645\u062a\u0627\u0628\u0639\u0629");
-        icon.removeClass('fa-user-plus').addClass('fa-user-times');
-    } else {
-        btn.attr('data-following', 'false');
-        btn.removeClass('bg-rose-500 hover:bg-rose-400').addClass('bg-indigo-600 hover:bg-indigo-500');
-        text.text("\u0645\u062a\u0627\u0628\u0639\u0629");
-        icon.removeClass('fa-user-times').addClass('fa-user-plus');
+    
+    if (typeof updateFollowButtonState === "function") {
+        updateFollowButtonState(btn, isFollowing);
     }
 }
 window.updateFollowUI = updateFollowUI;
+
+
+function updateFollowButtonState(btn, isFollowing) {
+    if (isFollowing) {
+        btn.addClass("following").removeClass("not-following");
+        btn.html("👥 إلغاء");
+        btn.attr("data-following", "true");
+    } else {
+        btn.addClass("not-following").removeClass("following");
+        btn.html("👥 متابعة");
+        btn.attr("data-following", "false");
+    }
+}
+
+
+function switchUproView(viewName) {
+    $("#upro-dropdown").hide();
+    if (viewName === "more") {
+        $("#upro-profile-view").addClass("hidden");
+        $("#upro-more-view").removeClass("hidden");
+        $(".upro-header-title").text("الإبلاغ عن مستخدم");
+    } else {
+        $("#upro-profile-view").removeClass("hidden");
+        $("#upro-more-view").addClass("hidden");
+        $(".upro-header-title").text("ملف المستخدم");
+    }
+}
+
+$(document).on("click", function(e) {
+    if (!$(e.target).closest(".top-btn.more").length) {
+        $("#upro-dropdown").hide();
+    }
+});

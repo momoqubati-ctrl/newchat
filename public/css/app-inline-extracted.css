@@ -8644,8 +8644,12 @@ div.safarihost {
     overflow: hidden
 }
 
+.stat-card {
+    padding: 7px;
+}
+
 .points {
-    max-width: 18% !important
+    max-width: 100% !important
 }
 
 .topWall10>div.top>img {

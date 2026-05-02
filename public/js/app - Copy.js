@@ -3420,6 +3420,29 @@ function upro(id) {
     if (u.time != null) {
         ht.find(".timetoday").text(new Date(new Date().getTime() - u.time).getTime().time() + " : متصل منذ");
     }
+    ht.find(".user-name").text(u.topic).css("color", u.ucol || "#121a2c");
+    var isVerified = false;
+    // Strict check for verification fields
+    if (u.verified == "1" || u.verified === "true" || u.verified === true || 
+        u.is_verified == "1" || u.is_verified === true || 
+        u.documents == "1" || u.documents === true) { 
+        isVerified = true; 
+    }
+    // Only call helper if still false
+    if (typeof isPresenceUserVerified === "function" && !isVerified) { 
+        isVerified = isPresenceUserVerified(u); 
+    }
+    
+    var badge = ht.find(".upro-verified-badge");
+    if (isVerified) {
+        badge.removeClass("hidden").css("display", "grid");
+    } else {
+        badge.addClass("hidden").css("display", "none");
+    }
+    
+    // Set color via CSS variable to override !important rules in customize.css
+    var nameColor = u.ucol || "#121a2c";
+    ht[0].style.setProperty("--upro-name-color", nameColor);
     ht.find(".user-name").text(u.topic);
     ht.find(".user-pow").text(u.power);
     if(u.stat==0){
