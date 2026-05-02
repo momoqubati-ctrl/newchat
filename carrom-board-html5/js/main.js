@@ -574,6 +574,13 @@ $(document).ready(function () {
             playAgain(false);
         });
 
+        socket.on('request_sync_from_peer', function () {
+            // If we have control of the turn, we have the most authoritative state
+            if (canControlTurn()) {
+                emitStateSnapshot();
+            }
+        });
+
         socket.on('chat_message', function (payload) {
             var msgClass = (payload.senderName === playerName) ? 'own-msg' : 'other-msg';
             var senderName = payload.senderName || 'Player';
@@ -660,6 +667,21 @@ $(document).ready(function () {
             return;
         }
         socket.emit('request_waiting_rooms');
+    });
+
+    $("#refreshSyncBtn").on('click', function () {
+        if (!socket || !socket.connected || !roomJoined) {
+            showMsg('·« Ì„ﬂ‰ «· ÕœÌÀ° √‰  ·”  „ ’·« »«·€—›….');
+            return;
+        }
+        
+        // Visual feedback
+        var btn = $(this);
+        btn.css("opacity", "0.5");
+        setTimeout(function() { btn.css("opacity", "1"); }, 500);
+        
+        showMsg('Ã«—Ì  ÕœÌÀ Ê “«„‰ «··ÊÕ…...');
+        socket.emit('request_sync');
     });
 
     $("#playerNameInput").on('change blur', function () {

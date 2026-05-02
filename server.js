@@ -26697,6 +26697,18 @@ carromIo.on("connection", function (socket) {
         room.latestState = payload.snapshot;
     });
 
+    socket.on("request_sync", function () {
+        const roomId = socket.data.roomId;
+        const room = roomId ? carromRooms.get(roomId) : null;
+        if (room && room.latestState) {
+            socket.emit("room_resume_state", {
+                roomId: room.roomId,
+                snapshot: room.latestState
+            });
+            socket.to(room.roomId).emit("request_sync_from_peer");
+        }
+    });
+
     socket.on("striker_place", function (payload) {
         if (!socket.data.roomId) {
             return;

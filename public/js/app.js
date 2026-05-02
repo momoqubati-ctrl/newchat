@@ -12218,6 +12218,7 @@ window.openCarromModal = function () {
 };
 
 window.closeCarromModal = function () {
+    $("#actualCarromIframe").attr("src", "about:blank");
     $("#actualCarromProjectOverlay").hide();
     $("body").removeClass("carrom-overlay-open");
 };
