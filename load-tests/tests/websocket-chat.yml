@@ -1,5 +1,8 @@
 config:
-  target: "{{ $processEnvironment.WS_URL || 'http://localhost:3002/socket.io' }}"
+  target: "https://ch.alhawia.store"
+  variables:
+    room_id:
+      - "1"
   phases:
     - duration: 60
       arrivalRate: 5
@@ -15,8 +18,8 @@ scenarios:
       - think: 1
       - emit:
           channel: "typing"
-          data: "{{ $processEnvironment.ROOM_ID || '1' }}"
+          data: "{{ room_id }}"
       - think: 1
       - emit:
           channel: "stopTyping"
-          data: "{{ $processEnvironment.ROOM_ID || '1' }}"
+          data: "{{ room_id }}"

@@ -1,5 +1,10 @@
 config:
-  target: "{{ $processEnvironment.BASE_URL || 'http://localhost:3002' }}"
+  target: "https://ch.alhawia.store"
+  variables:
+    test_username:
+      - "load_test_user"
+    test_password:
+      - "change_me"
   phases:
     - duration: 120
       arrivalRate: 20
@@ -22,6 +27,6 @@ scenarios:
           data:
             cmd: "sagin"
             data:
-              username: "{{ $processEnvironment.TEST_USERNAME || 'load_test_user' }}"
-              password: "{{ $processEnvironment.TEST_PASSWORD || 'change_me' }}"
+              username: "{{ test_username }}"
+              password: "{{ test_password }}"
               refr: "artillery-cloud"

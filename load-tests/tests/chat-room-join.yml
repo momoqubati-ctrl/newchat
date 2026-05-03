@@ -1,5 +1,12 @@
 config:
-  target: "{{ $processEnvironment.WS_URL || 'http://localhost:3002/socket.io' }}"
+  target: "https://ch.alhawia.store"
+  variables:
+    test_username:
+      - "load_test_user"
+    test_password:
+      - "change_me"
+    room_id:
+      - "1"
   phases:
     - duration: 60
       arrivalRate: 5
@@ -14,8 +21,8 @@ scenarios:
           data:
             cmd: "sagin"
             data:
-              username: "{{ $processEnvironment.TEST_USERNAME || 'load_test_user' }}"
-              password: "{{ $processEnvironment.TEST_PASSWORD || 'change_me' }}"
+              username: "{{ test_username }}"
+              password: "{{ test_password }}"
               refr: "artillery"
       - think: 1
       - emit:
@@ -23,5 +30,5 @@ scenarios:
           data:
             cmd: "rjoin"
             data:
-              room: "{{ $processEnvironment.ROOM_ID || '1' }}"
+              room: "{{ room_id }}"
       - think: 1
