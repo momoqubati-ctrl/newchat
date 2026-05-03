@@ -23,7 +23,22 @@ module.exports = {
         NODE_ENV: "production",
         PORT: 3002,
         SOCKET_REDIS_ENABLED: "1",
-        REDIS_URL: "redis://127.0.0.1:6379"
+        REDIS_URL: "redis://127.0.0.1:6379",
+        DDOS_GUARD_ENABLED: "1"
+      },
+      env_production: {
+        NODE_ENV: "production",
+        PORT: 3002,
+        SOCKET_REDIS_ENABLED: "1",
+        REDIS_URL: "redis://127.0.0.1:6379",
+        DDOS_GUARD_ENABLED: "1"
+      },
+      env_loadtest: {
+        NODE_ENV: "production",
+        PORT: 3002,
+        SOCKET_REDIS_ENABLED: "1",
+        REDIS_URL: "redis://127.0.0.1:6379",
+        DDOS_GUARD_ENABLED: "0"
       }
     }
   ]

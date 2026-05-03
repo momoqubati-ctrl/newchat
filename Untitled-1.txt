@@ -43,3 +43,5 @@ Fast-forward
 
 ec2-13-62-119-73.eu-north-1.compute.amazonaws.com
 https://app.artillery.io/oqbvkr1ya6hhy
+
+artillery run test.yml --record --key a9_uilflnfl7aj9e8imr4hsho1jqyd057m9
