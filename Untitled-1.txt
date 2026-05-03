@@ -42,3 +42,4 @@ Fast-forward
 -------------------------
 
 ec2-13-62-119-73.eu-north-1.compute.amazonaws.com
+https://app.artillery.io/oqbvkr1ya6hhy

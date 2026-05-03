@@ -18,7 +18,7 @@
     "test:load:medium": "npx artillery run load-tests/profiles/medium.yml --output load-tests/reports/medium.json",
     "test:load:stress": "node -e \"console.log('تحذير: اختبار الضغط العالي يجب تشغيله فقط على بيئة تملكها أو مصرح لك بها.');\" && npx artillery run load-tests/profiles/stress.yml --output load-tests/reports/stress.json",
     "test:load:report": "npx artillery report --output load-tests/reports/report.html load-tests/reports/stress.json",
-    "test:load:cloud": "npx artillery run --record --key %ARTILLERY_CLOUD_KEY% load-tests/profiles/cloud.yml --output load-tests/reports/cloud.json"
+    "test:load:cloud": "npx artillery run --record --key $ARTILLERY_CLOUD_KEY load-tests/profiles/cloud.yml --output load-tests/reports/cloud.json"
   },
   "dependencies": {
     "@citoyasha/yt-search": "^1.0.1",
