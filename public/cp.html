@@ -2110,6 +2110,7 @@
 			<li id='siteweb' style="display:none"><a data-toggle="tab" onclick="sett(1);" href="#sett">إداره الموقع</a></li>
 			
 			<li><a data-toggle="tab" onclick="micprovidersett(1);" href="#micprovidercp">تحديد مزود المايكات</a></li>
+			<li><a data-toggle="tab" onclick="cpDdosRefresh();" href="#ddosguardcp">حماية الدوز</a></li>
 			<li id='host' style="display:none"><a data-toggle="tab" onclick="hostin();" href="#hostin">الاضافات</a></li>
 			<li id='hostcleanupnav' style="display:none"><a data-toggle="tab" onclick="hostCleanupTab();" href="#hostcleanup">صيانة الاضافات</a></li>
 			<li id='hostcontrolsnav' style="display:none"><a data-toggle="tab" onclick="hostControlsTab();" href="#hostcontrols">مفاتيح الاضافات</a></li>
@@ -3097,6 +3098,33 @@
 				<button class="btn btn-success fa fa-save" onclick="saveMicProviderSetting()">حفظ</button>
 			</div>
 		</div>
+		<div id="ddosguardcp" class="tab-pane fade">
+			<div class="border corner" style="padding:10px;max-width:900px;">
+				<label class="label label-info fa fa-shield">مراقبة الحماية ضد الضغط</label>
+				<div style="margin-top:8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+					<div id="ddosModeBadge" style="font-size:12px;padding:2px 8px;border-radius:999px;background:#e2e8f0;color:#334155;">NORMAL</div>
+					<button class="btn btn-xs btn-default" onclick="cpDdosRefresh()">تحديث</button>
+					<button class="btn btn-xs btn-warning" onclick="cpDdosSetMode('strict')">Strict</button>
+					<button class="btn btn-xs btn-info" onclick="cpDdosSetMode('normal')">Normal</button>
+					<button class="btn btn-xs btn-danger" onclick="cpDdosBlockIpPrompt()">حظر IP</button>
+					<button class="btn btn-xs btn-success" onclick="cpDdosUnblockIpPrompt()">فك حظر IP</button>
+				</div>
+				<div id="ddosMetrics" style="margin-top:8px;font-size:12px;color:#334155;line-height:1.8;">جاري التحميل...</div>
+				<div style="margin-top:8px;">
+					<table class="table table-condensed table-bordered" style="background:#fff;">
+						<thead>
+							<tr>
+								<th>IP</th>
+								<th>الدولة</th>
+								<th>السبب</th>
+								<th>المدة المتبقية</th>
+							</tr>
+						</thead>
+						<tbody id="ddosBlockedList"></tbody>
+					</table>
+				</div>
+			</div>
+		</div>
 		</div>
 	</div>
     </div>
@@ -3168,6 +3196,96 @@
 						};
 						};
 					});</script>
+    <script>
+        (function () {
+            function esc(v) {
+                return String(v == null ? "" : v)
+                    .replace(/&/g, "&amp;")
+                    .replace(/</g, "&lt;")
+                    .replace(/>/g, "&gt;")
+                    .replace(/"/g, "&quot;")
+                    .replace(/'/g, "&#39;");
+            }
+            function cpCall(cmd, extra, done) {
+                var params = $.extend({ cmd: cmd, token: token, rnd: Date.now() }, extra || {});
+                $.get("/cp/cp.nd", params, function (raw) {
+                    var payload = {};
+                    try { payload = typeof raw === "string" ? JSON.parse(raw) : raw; } catch (e) { payload = { err: true, msg: "bad json" }; }
+                    done(payload || {});
+                }).fail(function () {
+                    done({ err: true, msg: "network error" });
+                });
+            }
+            function renderStatus(data) {
+                var badge = $("#ddosModeBadge");
+                var metricsEl = $("#ddosMetrics");
+                var blockedEl = $("#ddosBlockedList");
+                if (!data) {
+                    metricsEl.text("تعذر تحميل البيانات");
+                    blockedEl.empty();
+                    return;
+                }
+                badge.text(data.strictMode ? "STRICT" : "NORMAL");
+                badge.css({
+                    background: data.strictMode ? "#fee2e2" : "#e2e8f0",
+                    color: data.strictMode ? "#991b1b" : "#334155"
+                });
+                var m = data.metrics || {};
+                metricsEl.html(
+                    "HTTP: " + esc(m.httpAccepted || 0) + " | محدود: " + esc(m.httpLimited || 0) + " | محظور: " + esc(m.httpBlocked || 0) +
+                    "<br>Socket: " + esc(m.socketAccepted || 0) + " | محدود: " + esc(m.socketLimited || 0) + " | محظور: " + esc(m.socketBlocked || 0)
+                );
+                var blocked = Array.isArray(data.blockedIps) ? data.blockedIps : [];
+                if (!blocked.length) {
+                    blockedEl.html('<tr><td colspan="4" style="color:#64748b;">لا يوجد IP محظور حالياً</td></tr>');
+                    return;
+                }
+                var html = blocked.slice(0, 10).map(function (row) {
+                    var sec = Math.max(0, Math.floor((parseInt(row.remainingMs, 10) || 0) / 1000));
+                    return '<tr>' +
+                        '<td><b>' + esc(row.ip) + '</b></td>' +
+                        '<td>' + esc(row.country || "--") + '</td>' +
+                        '<td>' + esc(row.reason || "auto") + '</td>' +
+                        '<td>' + sec + 's</td>' +
+                        '</tr>';
+                }).join("");
+                blockedEl.html(html);
+            }
+            window.cpDdosRefresh = function () {
+                cpCall("ddos_status", {}, function (res) {
+                    if (res.err) { return; }
+                    renderStatus(res.data || null);
+                });
+            };
+            window.cpDdosSetMode = function (mode) {
+                cpCall("ddos_mode", { mode: mode }, function (res) {
+                    if (res && res.data) {
+                        renderStatus(res.data);
+                    }
+                });
+            };
+            window.cpDdosBlockIpPrompt = function () {
+                var ip = prompt("ادخل IP للحظر:");
+                if (!ip) { return; }
+                cpCall("ddos_block_ip", { ip: ip }, function (res) {
+                    if (res && res.data) {
+                        renderStatus(res.data);
+                    }
+                });
+            };
+            window.cpDdosUnblockIpPrompt = function () {
+                var ip = prompt("ادخل IP لفك الحظر:");
+                if (!ip) { return; }
+                cpCall("ddos_unblock_ip", { ip: ip }, function (res) {
+                    if (res && res.data) {
+                        renderStatus(res.data);
+                    }
+                });
+            };
+            setTimeout(window.cpDdosRefresh, 1200);
+            setInterval(window.cpDdosRefresh, 15000);
+        })();
+    </script>
 </body>
 
 

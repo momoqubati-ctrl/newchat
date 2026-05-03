@@ -1,1 +1,0 @@
-{"name":"شات توك مي","title":"","settdescription":"","settscr":"","setthead":"","settkeywords":""}

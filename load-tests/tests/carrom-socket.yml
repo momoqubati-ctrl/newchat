@@ -1,0 +1,28 @@
+config:
+  target: "{{ $processEnvironment.BASE_URL || 'http://localhost:3002' }}"
+  phases:
+    - duration: 60
+      arrivalRate: 5
+  engines:
+    socketio:
+      path: "/socket.io"
+      namespace: "/carrom"
+scenarios:
+  - name: لعبة الكيرم (غرف وانتظار/انضمام/ضربة)
+    engine: socketio
+    flow:
+      - emit:
+          channel: "request_waiting_rooms"
+          data: {}
+      - think: 1
+      - emit:
+          channel: "join_waiting_room"
+          data:
+            roomId: "carrom-room-load-test"
+      - think: 1
+      - emit:
+          channel: "striker_hit"
+          data:
+            roomId: "carrom-room-load-test"
+            power: 0.3
+            angle: 1.2

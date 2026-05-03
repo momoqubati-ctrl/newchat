@@ -1,0 +1,22 @@
+config:
+  target: "{{ $processEnvironment.WS_URL || 'http://localhost:3002/socket.io' }}"
+  phases:
+    - duration: 60
+      arrivalRate: 5
+  engines:
+    socketio: {}
+scenarios:
+  - name: WebSocket أساسي + ping/typing
+    engine: socketio
+    flow:
+      - emit:
+          channel: "__ping"
+          data: "{{ $timestamp }}"
+      - think: 1
+      - emit:
+          channel: "typing"
+          data: "{{ $processEnvironment.ROOM_ID || '1' }}"
+      - think: 1
+      - emit:
+          channel: "stopTyping"
+          data: "{{ $processEnvironment.ROOM_ID || '1' }}"

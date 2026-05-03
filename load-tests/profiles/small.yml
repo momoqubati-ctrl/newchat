@@ -1,0 +1,48 @@
+config:
+  target: "{{ $processEnvironment.BASE_URL || 'http://localhost:3002' }}"
+  phases:
+    - duration: 60
+      arrivalRate: 5
+  engines:
+    socketio:
+      path: "/socket.io"
+  defaults:
+    headers:
+      Accept: "*/*"
+scenarios:
+  - name: HTTP الصفحة الرئيسية
+    flow:
+      - get:
+          url: "/"
+  - name: Socket تسجيل دخول + غرف + رسالة
+    engine: socketio
+    flow:
+      - emit:
+          channel: "msg"
+          data:
+            cmd: "sagin"
+            data:
+              username: "{{ $processEnvironment.TEST_USERNAME || 'load_test_user' }}"
+              password: "{{ $processEnvironment.TEST_PASSWORD || 'change_me' }}"
+              refr: "artillery-small"
+      - think: 1
+      - emit:
+          channel: "msg"
+          data:
+            cmd: "rjoin"
+            data:
+              room: "{{ $processEnvironment.ROOM_ID || '1' }}"
+      - think: 1
+      - emit:
+          channel: "msg"
+          data:
+            cmd: "msg"
+            data:
+              msg: "اختبار Small من Artillery"
+  - name: Socket كيرم
+    engine: socketio
+    flow:
+      - emit:
+          channel: "request_waiting_rooms"
+          data: {}
+      - think: 1

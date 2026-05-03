@@ -1,0 +1,27 @@
+config:
+  target: "{{ $processEnvironment.WS_URL || 'http://localhost:3002/socket.io' }}"
+  phases:
+    - duration: 60
+      arrivalRate: 5
+  engines:
+    socketio: {}
+scenarios:
+  - name: دخول غرفة دردشة
+    engine: socketio
+    flow:
+      - emit:
+          channel: "msg"
+          data:
+            cmd: "sagin"
+            data:
+              username: "{{ $processEnvironment.TEST_USERNAME || 'load_test_user' }}"
+              password: "{{ $processEnvironment.TEST_PASSWORD || 'change_me' }}"
+              refr: "artillery"
+      - think: 1
+      - emit:
+          channel: "msg"
+          data:
+            cmd: "rjoin"
+            data:
+              room: "{{ $processEnvironment.ROOM_ID || '1' }}"
+      - think: 1

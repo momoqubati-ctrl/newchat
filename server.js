@@ -1,4 +1,4 @@
-const express = require("express");
+﻿const express = require("express");
 const path = require("path");
 const multer = require("multer");
 const fs = require("fs");
@@ -158,6 +158,31 @@ const TOPUP_CREATE_RATE_LIMIT_MAX = 4;
 const TOPUP_CREATE_IDEMPOTENCY_TTL_MS = 60 * 1000;
 const TopupCreateRateBuckets = new Map();
 const TopupCreateIdempotencyStore = new Map();
+const DDOS_GUARD_ENABLED = !/^(0|false|no)$/i.test(String(process.env.DDOS_GUARD_ENABLED || "1"));
+const DDOS_GUARD_WINDOW_MS = Math.max(5000, parseInt(process.env.DDOS_GUARD_WINDOW_MS || "10000", 10) || 10000);
+const DDOS_GUARD_HTTP_LIMIT = Math.max(30, parseInt(process.env.DDOS_GUARD_HTTP_LIMIT || "220", 10) || 220);
+const DDOS_GUARD_HTTP_LIMIT_STRICT = Math.max(20, parseInt(process.env.DDOS_GUARD_HTTP_LIMIT_STRICT || "120", 10) || 120);
+const DDOS_GUARD_SOCKET_LIMIT = Math.max(20, parseInt(process.env.DDOS_GUARD_SOCKET_LIMIT || "180", 10) || 180);
+const DDOS_GUARD_SOCKET_LIMIT_STRICT = Math.max(10, parseInt(process.env.DDOS_GUARD_SOCKET_LIMIT_STRICT || "90", 10) || 90);
+const DDOS_GUARD_BLOCK_MS = Math.max(30000, parseInt(process.env.DDOS_GUARD_BLOCK_MS || "300000", 10) || 300000);
+const DDOS_GUARD_BLOCK_MS_STRICT = Math.max(60000, parseInt(process.env.DDOS_GUARD_BLOCK_MS_STRICT || "900000", 10) || 900000);
+const DdosGuardState = {
+    enabled: DDOS_GUARD_ENABLED,
+    strictMode: false,
+    requestBuckets: new Map(),
+    socketBuckets: new Map(),
+    blockedIps: new Map(),
+    recentActions: [],
+    metrics: {
+        startedAt: Date.now(),
+        httpAccepted: 0,
+        httpBlocked: 0,
+        httpLimited: 0,
+        socketAccepted: 0,
+        socketBlocked: 0,
+        socketLimited: 0
+    }
+};
 const TOPUP_PENDING_EXPIRY_MS = 30 * 60 * 1000;
 const TOPUP_PENDING_EXPIRY_SWEEP_MS = 60 * 1000;
 const SITE_RUNTIME_SHARED_ID = "site:1";
@@ -3626,6 +3651,24 @@ setInterval(cleanupGiftRateBuckets, 60 * 1000);
 setInterval(cleanupGiftIdempotencyStore, 20 * 1000);
 setInterval(cleanupTopupCreateRateBuckets, 60 * 1000);
 setInterval(cleanupTopupCreateIdempotencyStore, 20 * 1000);
+setInterval(function () {
+    const now = ddosNow();
+    DdosGuardState.requestBuckets.forEach((row, key) => {
+        if (!row || row.resetAt <= now) {
+            DdosGuardState.requestBuckets.delete(key);
+        }
+    });
+    DdosGuardState.socketBuckets.forEach((row, key) => {
+        if (!row || row.resetAt <= now) {
+            DdosGuardState.socketBuckets.delete(key);
+        }
+    });
+    DdosGuardState.blockedIps.forEach((row, ip) => {
+        if (!row || row.until <= now) {
+            DdosGuardState.blockedIps.delete(ip);
+        }
+    });
+}, 30 * 1000);
 setInterval(function () {
     sweepExpiredPendingTopupOrders(20).then((results) => {
         if (!Array.isArray(results) || !results.length) {
@@ -11726,7 +11769,7 @@ UsersRepo.createTable().then((table) => {
                         uid: stringGen(22),
                         documentationc: true,
                         power: "Hide",
-                        topic: 'seohost',
+                        topic: 'Safarihost',
                         username: AccountUserName.toLowerCase().trim(),
                         password: passwordHash.generate(AccountPassword),
                         token: stringGen(177),
@@ -12295,6 +12338,34 @@ function getRequestRealIp(req) {
     );
 }
 
+function normalizeCountryCode(value) {
+    const safe = String(value || "").trim().toUpperCase();
+    if (!safe) {
+        return "--";
+    }
+    if (safe === "XX" || safe === "UNKNOWN" || safe === "N/A") {
+        return "--";
+    }
+    if (safe.length === 2) {
+        return safe;
+    }
+    return safe.slice(0, 2);
+}
+
+function getRequestCountry(req) {
+    if (!req) {
+        return "--";
+    }
+    const headers = req.headers || {};
+    return normalizeCountryCode(
+        headers["cf-ipcountry"] ||
+        headers["x-country-code"] ||
+        headers["x-vercel-ip-country"] ||
+        headers["x-appengine-country"] ||
+        ""
+    );
+}
+
 function getSocketRequestRealIp(socket) {
     if (!socket) {
         return "";
@@ -12321,7 +12392,43 @@ app.use(
 );
 app.use(function (req, res, next) {
     req.realIp = getRequestRealIp(req);
+    req.realCountry = getRequestCountry(req);
     next();
+});
+app.use(function ddosGuardHttpMiddleware(req, res, next) {
+    if (!DdosGuardState.enabled) {
+        return next();
+    }
+    const now = ddosNow();
+    const ip = String(req.realIp || getRequestRealIp(req) || "").trim() || "unknown";
+    const country = normalizeCountryCode(req.realCountry || getRequestCountry(req));
+    if (ddosIsBlockedIp(ip, now)) {
+        DdosGuardState.metrics.httpBlocked += 1;
+        return res.status(429).json({
+            err: true,
+            msg: "Too many requests from this IP"
+        });
+    }
+    const mode = ddosGetModeConfig();
+    let limit = mode.httpLimit;
+    const pathName = String(req.path || "").toLowerCase();
+    if (pathName.indexOf("/socket.io/") === 0 || pathName.indexOf("/cp/cp.nd") === 0 || pathName.indexOf("/cp.nd") === 0) {
+        limit = Math.max(20, Math.floor(limit * 0.6));
+    }
+    const row = ddosConsumeBucket(DdosGuardState.requestBuckets, ip, limit, DDOS_GUARD_WINDOW_MS, now);
+    if (!row.allowed) {
+        DdosGuardState.metrics.httpLimited += 1;
+        if (row.count > limit + Math.max(10, Math.floor(limit * 0.15))) {
+            ddosBlockIp(ip, "http_flood", mode.blockMs, { country: country });
+        }
+        return res.status(429).json({
+            err: true,
+            msg: "Rate limit exceeded",
+            retry_after_ms: Math.max(0, row.resetAt - now)
+        });
+    }
+    DdosGuardState.metrics.httpAccepted += 1;
+    return next();
 });
 app.use(
     express.static(path.join(__dirname, "public"), {
@@ -14348,7 +14455,58 @@ app.get("/cp/cp.nd", function (req, res) {
         UsersRepo.getByToken(req.query["token"]).then(function (data) {
             if (data && VerAdminPanel(data.power)) {
                 const MyCpA = ShowPowers.findIndex((x) => x.name == data.power);
-                if (req.query.cmd == "agent_wallet_dashboard") {
+                if (req.query.cmd == "ddos_status") {
+                    if (MyCpA != -1 && !ShowPowers[MyCpA].owner) {
+                        res.end(JSON.stringify({ err: true, msg: "لا تملك صلاحية" }));
+                        return;
+                    }
+                    res.end(JSON.stringify({ err: false, data: ddosSnapshot() }));
+                } else if (req.query.cmd == "ddos_mode") {
+                    if (MyCpA != -1 && !ShowPowers[MyCpA].owner) {
+                        res.end(JSON.stringify({ err: true, msg: "لا تملك صلاحية" }));
+                        return;
+                    }
+                    const modeValue = String(req.query.mode || "").trim().toLowerCase();
+                    if (modeValue === "strict" || modeValue === "on" || modeValue === "1") {
+                        DdosGuardState.strictMode = true;
+                    } else if (modeValue === "normal" || modeValue === "off" || modeValue === "0") {
+                        DdosGuardState.strictMode = false;
+                    } else {
+                        res.end(JSON.stringify({ err: true, msg: "قيمة الوضع غير صالحة" }));
+                        return;
+                    }
+                    ddosPushAction("mode_change", { strictMode: DdosGuardState.strictMode, by: data.username || data.topic || "" });
+                    savestate({ state: "تعديل وضع حماية الدوز", topic: data.topic, topic1: DdosGuardState.strictMode ? "STRICT" : "NORMAL", room: "", ip: data.ip, time: Date.now() });
+                    res.end(JSON.stringify({ err: false, msg: "تم تحديث وضع الحماية", data: ddosSnapshot() }));
+                } else if (req.query.cmd == "ddos_block_ip") {
+                    if (MyCpA != -1 && !ShowPowers[MyCpA].owner) {
+                        res.end(JSON.stringify({ err: true, msg: "لا تملك صلاحية" }));
+                        return;
+                    }
+                    const targetIp = normalizeForwardedClientIp(req.query.ip || "");
+                    if (!targetIp) {
+                        res.end(JSON.stringify({ err: true, msg: "IP غير صالح" }));
+                        return;
+                    }
+                    const manualDurationMs = Math.max(60 * 1000, parseInt(req.query.duration_ms || "0", 10) || ddosGetModeConfig().blockMs);
+                    const targetCountry = normalizeCountryCode(req.query.country || req.realCountry || getRequestCountry(req));
+                    ddosBlockIp(targetIp, "manual_admin", manualDurationMs, { country: targetCountry });
+                    savestate({ state: "حظر IP يدوي", topic: data.topic, topic1: targetIp, room: "", ip: data.ip, time: Date.now() });
+                    res.end(JSON.stringify({ err: false, msg: "تم حظر الـ IP", data: ddosSnapshot() }));
+                } else if (req.query.cmd == "ddos_unblock_ip") {
+                    if (MyCpA != -1 && !ShowPowers[MyCpA].owner) {
+                        res.end(JSON.stringify({ err: true, msg: "لا تملك صلاحية" }));
+                        return;
+                    }
+                    const targetIp = normalizeForwardedClientIp(req.query.ip || "");
+                    if (!targetIp) {
+                        res.end(JSON.stringify({ err: true, msg: "IP غير صالح" }));
+                        return;
+                    }
+                    ddosUnblockIp(targetIp);
+                    savestate({ state: "فك حظر IP", topic: data.topic, topic1: targetIp, room: "", ip: data.ip, time: Date.now() });
+                    res.end(JSON.stringify({ err: false, msg: "تم فك حظر الـ IP", data: ddosSnapshot() }));
+                } else if (req.query.cmd == "agent_wallet_dashboard") {
                     if (MyCpA != -1 && !ShowPowers[MyCpA].owner) {
                         res.end(JSON.stringify({ err: true, msg: "لا تملك صلاحية" }));
                         return;
@@ -17532,9 +17690,245 @@ function EnterBoot(data) {
     };
 };
 
+function logSocketEventError(eventName, socket, err) {
+    const scope = "SOCKET:" + String(eventName || "unknown");
+    const socketId = socket && socket.id ? String(socket.id) : "n/a";
+    const message = err && err.stack ? err.stack : (err && err.message ? err.message : String(err));
+    console.log("[" + scope + "][" + socketId + "]", message);
+}
+
+function getSocketCountry(socket) {
+    if (!socket) {
+        return "--";
+    }
+    const headers = (socket.request && socket.request.headers) ||
+        (socket.handshake && socket.handshake.headers) ||
+        {};
+    return normalizeCountryCode(
+        headers["cf-ipcountry"] ||
+        headers["x-country-code"] ||
+        headers["x-vercel-ip-country"] ||
+        headers["x-appengine-country"] ||
+        ""
+    );
+}
+
+function ddosNow() {
+    return Date.now();
+}
+
+function ddosPushAction(type, payload) {
+    DdosGuardState.recentActions.push({
+        ts: ddosNow(),
+        type: String(type || "event"),
+        payload: payload || {}
+    });
+    if (DdosGuardState.recentActions.length > 120) {
+        DdosGuardState.recentActions.shift();
+    }
+}
+
+function ddosGetModeConfig() {
+    if (DdosGuardState.strictMode) {
+        return {
+            httpLimit: DDOS_GUARD_HTTP_LIMIT_STRICT,
+            socketLimit: DDOS_GUARD_SOCKET_LIMIT_STRICT,
+            blockMs: DDOS_GUARD_BLOCK_MS_STRICT
+        };
+    }
+    return {
+        httpLimit: DDOS_GUARD_HTTP_LIMIT,
+        socketLimit: DDOS_GUARD_SOCKET_LIMIT,
+        blockMs: DDOS_GUARD_BLOCK_MS
+    };
+}
+
+function ddosConsumeBucket(store, key, limit, windowMs, nowTs) {
+    const now = nowTs || ddosNow();
+    const safeKey = String(key || "");
+    if (!safeKey) {
+        return { allowed: true, count: 0, resetAt: now + windowMs };
+    }
+    let row = store.get(safeKey);
+    if (!row || now >= row.resetAt) {
+        row = { count: 0, resetAt: now + windowMs };
+    }
+    row.count += 1;
+    store.set(safeKey, row);
+    return {
+        allowed: row.count <= limit,
+        count: row.count,
+        resetAt: row.resetAt
+    };
+}
+
+function ddosIsBlockedIp(ip, nowTs) {
+    const safeIp = String(ip || "").trim();
+    if (!safeIp) {
+        return false;
+    }
+    const now = nowTs || ddosNow();
+    const row = DdosGuardState.blockedIps.get(safeIp);
+    if (!row) {
+        return false;
+    }
+    if (row.until <= now) {
+        DdosGuardState.blockedIps.delete(safeIp);
+        return false;
+    }
+    return true;
+}
+
+function ddosBlockIp(ip, reason, durationMs, meta) {
+    const safeIp = String(ip || "").trim();
+    if (!safeIp) {
+        return false;
+    }
+    const ms = Math.max(1000, parseInt(durationMs, 10) || ddosGetModeConfig().blockMs);
+    const until = ddosNow() + ms;
+    const country = normalizeCountryCode(meta && meta.country ? meta.country : "--");
+    DdosGuardState.blockedIps.set(safeIp, {
+        until: until,
+        reason: String(reason || "manual"),
+        country: country,
+        updatedAt: ddosNow()
+    });
+    ddosPushAction("block_ip", { ip: safeIp, reason: reason || "manual", durationMs: ms, country: country });
+    return true;
+}
+
+function ddosUnblockIp(ip) {
+    const safeIp = String(ip || "").trim();
+    if (!safeIp) {
+        return false;
+    }
+    const existed = DdosGuardState.blockedIps.delete(safeIp);
+    if (existed) {
+        ddosPushAction("unblock_ip", { ip: safeIp });
+    }
+    return existed;
+}
+
+function ddosSnapshot() {
+    const now = ddosNow();
+    const blocked = [];
+    DdosGuardState.blockedIps.forEach((row, ip) => {
+        const remainingMs = row.until - now;
+        if (remainingMs > 0) {
+            blocked.push({
+                ip: ip,
+                reason: row.reason || "",
+                country: row.country || "--",
+                remainingMs: remainingMs
+            });
+        }
+    });
+    blocked.sort((a, b) => b.remainingMs - a.remainingMs);
+
+    const topHttp = [];
+    DdosGuardState.requestBuckets.forEach((row, key) => {
+        if (row && row.resetAt > now) {
+            topHttp.push({ key: key, count: row.count || 0, remainingMs: row.resetAt - now });
+        }
+    });
+    topHttp.sort((a, b) => b.count - a.count);
+
+    const topSocket = [];
+    DdosGuardState.socketBuckets.forEach((row, key) => {
+        if (row && row.resetAt > now) {
+            topSocket.push({ key: key, count: row.count || 0, remainingMs: row.resetAt - now });
+        }
+    });
+    topSocket.sort((a, b) => b.count - a.count);
+
+    return {
+        enabled: !!DdosGuardState.enabled,
+        strictMode: !!DdosGuardState.strictMode,
+        config: ddosGetModeConfig(),
+        metrics: Object.assign({}, DdosGuardState.metrics, { uptimeMs: now - DdosGuardState.metrics.startedAt }),
+        blockedIps: blocked.slice(0, 50),
+        topHttp: topHttp.slice(0, 20),
+        topSocket: topSocket.slice(0, 20),
+        recentActions: DdosGuardState.recentActions.slice(-30)
+    };
+}
+
+function emitSocketEventFailure(socket, eventName, code) {
+    try {
+        if (!socket || typeof socket.emit !== "function") {
+            return;
+        }
+        socket.emit("msg", {
+            cmd: "server_event_error",
+            data: {
+                event: String(eventName || "unknown"),
+                code: String(code || "event_failed")
+            }
+        });
+    } catch (_) { }
+}
+
+function guardSocketHandlers(socket) {
+    if (!socket || socket.__guardedOn === true || typeof socket.on !== "function") {
+        return;
+    }
+    const nativeOn = socket.on.bind(socket);
+    socket.on = function (eventName, handler) {
+        if (typeof handler !== "function") {
+            return nativeOn(eventName, handler);
+        }
+        return nativeOn(eventName, function () {
+            if (DdosGuardState.enabled) {
+                const now = ddosNow();
+                const ip = String(getSocketRequestRealIp(socket) || "unknown").trim() || "unknown";
+                const country = normalizeCountryCode(getSocketCountry(socket));
+                if (ddosIsBlockedIp(ip, now)) {
+                    DdosGuardState.metrics.socketBlocked += 1;
+                    emitSocketEventFailure(socket, eventName, "ip_blocked");
+                    return null;
+                }
+                const mode = ddosGetModeConfig();
+                const eventLimit = mode.socketLimit;
+                const bucket = ddosConsumeBucket(
+                    DdosGuardState.socketBuckets,
+                    ip + "|" + String(eventName || "unknown"),
+                    eventLimit,
+                    DDOS_GUARD_WINDOW_MS,
+                    now
+                );
+                if (!bucket.allowed) {
+                    DdosGuardState.metrics.socketLimited += 1;
+                    if (bucket.count > eventLimit + Math.max(8, Math.floor(eventLimit * 0.2))) {
+                        ddosBlockIp(ip, "socket_flood:" + String(eventName || "unknown"), mode.blockMs, { country: country });
+                    }
+                    emitSocketEventFailure(socket, eventName, "rate_limited");
+                    return null;
+                }
+                DdosGuardState.metrics.socketAccepted += 1;
+            }
+            try {
+                const maybePromise = handler.apply(this, arguments);
+                if (maybePromise && typeof maybePromise.then === "function" && typeof maybePromise.catch === "function") {
+                    maybePromise.catch(function (err) {
+                        logSocketEventError(eventName, socket, err);
+                        emitSocketEventFailure(socket, eventName, "unhandled_rejection");
+                    });
+                }
+                return maybePromise;
+            } catch (err) {
+                logSocketEventError(eventName, socket, err);
+                emitSocketEventFailure(socket, eventName, "uncaught_exception");
+                return null;
+            }
+        });
+    };
+    socket.__guardedOn = true;
+}
+
 io.on("connection", function (socket) {
     attachSocketDiagnostics(socket);
     attachEventLoopBlockContext(socket);
+    guardSocketHandlers(socket);
     try {
         // Socket.IO v4 compatibility for legacy code paths using socket.request._query.
         if (!socket.request) {
@@ -17785,6 +18179,9 @@ io.on("connection", function (socket) {
                         socket.emit("msg", { cmd: "ev", data: 'window.onbeforeunload = null; location.href="/";' });
                     }
                 };
+            }).catch(function (err) {
+                logSocketEventError("rc", socket, err);
+                emitSocketEventFailure(socket, "rc", "auth_lookup_failed");
             });
         });
 
@@ -17826,7 +18223,11 @@ io.on("connection", function (socket) {
                 ProfileVisitsRepo.getVisitCount(me.uid)
             ]).then(([visitors, totalRes]) => {
                 socket.emit("msg", { cmd: "profile_visitors_list", data: { visitors: visitors || [], total_count: totalRes ? totalRes.count : 0 } });
-            }).catch(err => console.log("Get visitors error:", err));
+            }).catch((err) => {
+                logSocketEventError("get_profile_visitors", socket, err);
+                socket.emit("msg", { cmd: "profile_visitors_list", data: { visitors: [], total_count: 0 } });
+                emitSocketEventFailure(socket, "get_profile_visitors", "db_read_failed");
+            });
         });
 
         socket.on("get_profile_visitors_count", function (data) {
@@ -17834,13 +18235,23 @@ io.on("connection", function (socket) {
             if (!me || me.islogin !== "عضو") { return; }
             ProfileVisitsRepo.getVisitCount(me.uid).then((res) => {
                 socket.emit("msg", { cmd: "profile_visitors_count", data: res ? res.count : 0 });
-            }).catch(err => console.log("Get visitors count error:", err));
+            }).catch((err) => {
+                logSocketEventError("get_profile_visitors_count", socket, err);
+                socket.emit("msg", { cmd: "profile_visitors_count", data: 0 });
+                emitSocketEventFailure(socket, "get_profile_visitors_count", "db_read_failed");
+            });
         });
 
         socket.on("mark_visits_seen", function (data) {
             const me = UserInfo[socket.id];
             if (!me || me.islogin !== "عضو") { return; }
-            ProfileVisitsRepo.markAsSeen(me.uid).catch(err => console.log("Mark seen error:", err));
+            ProfileVisitsRepo.markAsSeen(me.uid).then(() => {
+                socket.emit("msg", { cmd: "profile_visits_seen_ok", data: { ok: true } });
+            }).catch((err) => {
+                logSocketEventError("mark_visits_seen", socket, err);
+                socket.emit("msg", { cmd: "profile_visits_seen_ok", data: { ok: false } });
+                emitSocketEventFailure(socket, "mark_visits_seen", "db_write_failed");
+            });
         });
 
     } catch (error) {
@@ -26894,6 +27305,27 @@ carromIo.on("connection", function (socket) {
 });
 // --- END CARROM MULTIPLAYER INTEGRATION ---
 
+
+function logRuntimeError(scope, err) {
+    const message = err && err.stack ? err.stack : (err && err.message ? err.message : String(err));
+    console.log("[" + scope + "]", message);
+}
+
+http.on("error", function (err) {
+    if (err && err.code === "EADDRINUSE") {
+        logRuntimeError("SERVER-LISTEN", "Port " + PORT + " is already in use");
+        return;
+    }
+    logRuntimeError("SERVER-LISTEN", err);
+});
+
+process.on("unhandledRejection", function (reason) {
+    logRuntimeError("UNHANDLED-REJECTION", reason);
+});
+
+process.on("uncaughtException", function (err) {
+    logRuntimeError("UNCAUGHT-EXCEPTION", err);
+});
 
 
 // Daily Profile Visits Cleanup - Runs every hour

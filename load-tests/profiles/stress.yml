@@ -1,0 +1,44 @@
+config:
+  target: "{{ $processEnvironment.BASE_URL || 'http://localhost:3002' }}"
+  phases:
+    - duration: 60
+      arrivalRate: 10
+      rampTo: 40
+      name: ramp-1
+    - duration: 60
+      arrivalRate: 40
+      rampTo: 70
+      name: ramp-2
+    - duration: 60
+      arrivalRate: 70
+      rampTo: 100
+      name: ramp-3
+  engines:
+    socketio:
+      path: "/socket.io"
+  defaults:
+    headers:
+      Accept: "*/*"
+scenarios:
+  - name: HTTP الصفحة الرئيسية
+    flow:
+      - get:
+          url: "/"
+  - name: Socket تسجيل دخول + رسالة
+    engine: socketio
+    flow:
+      - emit:
+          channel: "msg"
+          data:
+            cmd: "sagin"
+            data:
+              username: "{{ $processEnvironment.TEST_USERNAME || 'load_test_user' }}"
+              password: "{{ $processEnvironment.TEST_PASSWORD || 'change_me' }}"
+              refr: "artillery-stress"
+      - think: 1
+      - emit:
+          channel: "msg"
+          data:
+            cmd: "msg"
+            data:
+              msg: "اختبار Stress من Artillery"

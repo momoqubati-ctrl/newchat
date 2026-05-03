@@ -1,4 +1,52 @@
 
+# Local secrets and machine-specific runtime config
+.env
+.env.*
+!.env.example
+key.pem
+cert.pem
+*.pem
+
+# Dependencies and local tooling
+node_modules/
+.local-node/
+
+# Runtime logs/cache
+tmp/
+*.log
+
+# Database dumps/backups should never ship with production code
 database/*.sql
-tmp/event-loop-blocks.log
-tmp/room-message-latency.log
+*.sql
+*.dump
+*.bak
+
+# Local scratch and one-off repair artifacts
+scratch/
+debug-*.php
+fix-*.php
+inject-*.php
+repair-*.php
+final-*.php
+finalize-*.php
+replace-*.php
+move-follow*.php
+refine-*.php
+relocate-*.php
+total-rebuild-*.php
+new-upro*.html
+profile-body*.html
+profile-style.css
+
+# Uploaded runtime content should not contain deployable code
+uploads/**/*.js
+uploads/**/*.json
+uploads/**/*.php
+uploads/**/*.phtml
+uploads/**/*.html
+uploads/**/*.htm
+uploads/**/*.txt
+uploads/**/*.sql
+uploads/**/*.undefined
+uploads/router/
+uploads/sendfile/

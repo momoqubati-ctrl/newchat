@@ -3,8 +3,20 @@ class ProfileVisitsRepo {
         this.dao = dao;
     }
 
-    addColumnIfMissing(columnName, columnDefinition) {
-        return this.dao.run("ALTER TABLE profile_visits ADD COLUMN " + columnName + " " + columnDefinition).catch(() => true);
+    ensureColumnExists(columnName, columnDefinition) {
+        const checkSql = "SELECT COUNT(*) AS c FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'profile_visits' AND COLUMN_NAME = ?";
+        return this.dao.get(checkSql, [columnName]).then((row) => {
+            const exists = row && Number(row.c) > 0;
+            if (exists) {
+                return true;
+            }
+            return this.dao.run("ALTER TABLE profile_visits ADD COLUMN " + columnName + " " + columnDefinition).catch((err) => {
+                if (err && (err.code === "ER_DUP_FIELDNAME" || Number(err.errno) === 1060)) {
+                    return true;
+                }
+                throw err;
+            });
+        });
     }
 
     createTable() {
@@ -20,7 +32,7 @@ class ProfileVisitsRepo {
             time BIGINT
         )`;
         return this.dao.run(sql).then(() => {
-            return this.addColumnIfMissing("visitor_type", "VARCHAR(20) DEFAULT 'عضو'");
+            return this.ensureColumnExists("visitor_type", "VARCHAR(20) DEFAULT 'عضو'");
         });
     }
 

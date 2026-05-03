@@ -13,7 +13,12 @@
     "perf:clinic:flame": "clinic flame -- node server.js",
     "loadtest:create-users": "node scripts/create-load-users.js",
     "loadtest:chat": "node scripts/load-chat-users.js",
-    "bots:create-talking": "node scripts/create-talking-bots.js"
+    "bots:create-talking": "node scripts/create-talking-bots.js",
+    "test:load:small": "npx artillery run load-tests/profiles/small.yml --output load-tests/reports/small.json",
+    "test:load:medium": "npx artillery run load-tests/profiles/medium.yml --output load-tests/reports/medium.json",
+    "test:load:stress": "node -e \"console.log('تحذير: اختبار الضغط العالي يجب تشغيله فقط على بيئة تملكها أو مصرح لك بها.');\" && npx artillery run load-tests/profiles/stress.yml --output load-tests/reports/stress.json",
+    "test:load:report": "npx artillery report --output load-tests/reports/report.html load-tests/reports/stress.json",
+    "test:load:cloud": "npx artillery run --record --key %ARTILLERY_CLOUD_KEY% load-tests/profiles/cloud.yml --output load-tests/reports/cloud.json"
   },
   "dependencies": {
     "@citoyasha/yt-search": "^1.0.1",
@@ -42,6 +47,7 @@
     "minimatch": "^10.2.2"
   },
   "devDependencies": {
+    "artillery": "^2.0.22",
     "autocannon": "^8.0.0",
     "clinic": "^13.0.0",
     "gulp": "^5.0.1",
