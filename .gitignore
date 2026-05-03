@@ -1,10 +1,7 @@
 
 # Local secrets and machine-specific runtime config
 
-!.env.example
-key.pem
-cert.pem
-*.pem
+
 
 # Dependencies and local tooling
 node_modules/
