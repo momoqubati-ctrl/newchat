@@ -53,6 +53,11 @@ const GetSetting = require("./router/settings");
 const GetPowers = require("./router/powers_list");
 const GetSub = require("./router/subscribe_list");
 const GetCuts = require("./router/cut_list");
+
+// BullMQ Background Jobs Integration
+const { setupRepeatableJobs } = require('./jobs/queues');
+require('./jobs/worker'); 
+setupRepeatableJobs().catch(err => console.error('[BullMQ] Setup Error:', err));
 const GetHosts = require("./router/host_list");
 const GetHistLetter = require("./router/histletter_list");
 const GetNoText = require("./router/notext_list");
@@ -8265,6 +8270,7 @@ setInterval(async function () {
 
 }, 1000 * 60);
 
+/*
 setInterval(function () {
     try {
         if (!isPrimaryPm2Instance()) {
@@ -8276,6 +8282,7 @@ setInterval(function () {
     }
 
 }, 60000 * 60 * 10);
+*/
 
 
 function PermissionPower(data) {
