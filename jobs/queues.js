@@ -22,6 +22,13 @@ async function setupRepeatableJobs() {
         }
     });
 
+    // مهمة فحص طلبات الشحن المنتهية كل دقيقة
+    await mainQueue.add('sweep-topup-orders', {}, {
+        repeat: {
+            every: 60 * 1000 // كل دقيقة
+        }
+    });
+
     console.log('[BullMQ] Repeatable jobs scheduled successfully.');
 }
 

@@ -56,8 +56,41 @@ const GetCuts = require("./router/cut_list");
 
 // BullMQ Background Jobs Integration
 const { setupRepeatableJobs } = require('./jobs/queues');
+const { Worker: BullWorker } = require('bullmq');
+const bullConnection = require('./jobs/connection');
+
 require('./jobs/worker'); 
 setupRepeatableJobs().catch(err => console.error('[BullMQ] Setup Error:', err));
+
+// Server-side Workers (For tasks that need direct access to server state/io)
+new BullWorker('mainQueue', async job => {
+    if (job.name === 'sweep-topup-orders') {
+        try {
+            const results = await sweepExpiredPendingTopupOrders(20);
+            if (!Array.isArray(results) || !results.length) return;
+            results.forEach((result) => {
+                if (!result || !result.userRow || !result.order) return;
+                emitTopupUserNotification(
+                    result.userRow,
+                    "تم إلغاء طلب الشحن رقم " + String(result.order.order_no || "") + " تلقائيًا لانتهاء المهلة",
+                    null
+                );
+                emitTopupAdminNotification(Object.assign({}, result.order, {
+                    event_type: "expired",
+                    old_status: "pending",
+                    new_status: "cancelled",
+                    actor_type: "system",
+                    actor_id: "system",
+                    note: result.order.reject_reason || result.order.processed_note || "",
+                    created_at: result.order.processed_at || Date.now(),
+                    order_status: result.order.status
+                }));
+            });
+        } catch (error) {
+            console.error('[BullMQ] Sweep Topup Error:', error);
+        }
+    }
+}, { connection: bullConnection });
 const GetHosts = require("./router/host_list");
 const GetHistLetter = require("./router/histletter_list");
 const GetNoText = require("./router/notext_list");
@@ -3683,6 +3716,7 @@ setInterval(function () {
         }
     });
 }, 30 * 1000);
+/*
 setInterval(function () {
     sweepExpiredPendingTopupOrders(20).then((results) => {
         if (!Array.isArray(results) || !results.length) {
@@ -3712,6 +3746,7 @@ setInterval(function () {
         console.log(error);
     });
 }, TOPUP_PENDING_EXPIRY_SWEEP_MS);
+*/
 
 async function initSocketRedisAdapter() {
     const redisUrl = REDIS_URL || "redis://127.0.0.1:6379";
