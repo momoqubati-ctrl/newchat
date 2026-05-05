@@ -34,6 +34,7 @@
     "jimp": "^1.6.0",
     "multer": "^2.0.2",
     "mysql": "^2.18.1",
+    "mysql2": "^3.22.3",
     "password-hash": "^1.2.2",
     "readline": "^1.3.0",
     "redis": "^4.7.1",
