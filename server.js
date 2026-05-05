@@ -89,6 +89,32 @@ new BullWorker('mainQueue', async job => {
         } catch (error) {
             console.error('[BullMQ] Sweep Topup Error:', error);
         }
+    } else if (job.name === 'database-backup') {
+        try {
+            BackUpDataBase();
+        } catch (error) {
+            console.error('[BullMQ] DB Backup Error:', error);
+        }
+    } else if (job.name === 'cleanup-rate-limiters') {
+        try {
+            cleanupGiftRateBuckets();
+            cleanupGiftIdempotencyStore();
+            cleanupTopupCreateRateBuckets();
+            cleanupTopupCreateIdempotencyStore();
+        } catch (error) {
+            console.error('[BullMQ] Rate Limiters Cleanup Error:', error);
+        }
+    } else if (job.name === 'system-maintenance') {
+        try {
+            cleanupGiftRateBuckets();
+            cleanupGiftIdempotencyStore();
+            cleanupTopupCreateRateBuckets();
+            cleanupTopupCreateIdempotencyStore();
+            cleanupSecretCoinsSessions();
+            cleanupDdosGuard();
+        } catch (error) {
+            console.error('[BullMQ] System Maintenance Error:', error);
+        }
     }
 }, { connection: bullConnection });
 const GetHosts = require("./router/host_list");
@@ -3694,11 +3720,13 @@ function clearTopupCreateIdempotent(key) {
     TopupCreateIdempotencyStore.delete(String(key || ""));
 }
 
+/*
 setInterval(cleanupGiftRateBuckets, 60 * 1000);
 setInterval(cleanupGiftIdempotencyStore, 20 * 1000);
 setInterval(cleanupTopupCreateRateBuckets, 60 * 1000);
 setInterval(cleanupTopupCreateIdempotencyStore, 20 * 1000);
-setInterval(function () {
+*/
+function cleanupDdosGuard() {
     const now = ddosNow();
     DdosGuardState.requestBuckets.forEach((row, key) => {
         if (!row || row.resetAt <= now) {
@@ -3715,7 +3743,13 @@ setInterval(function () {
             DdosGuardState.blockedIps.delete(ip);
         }
     });
+}
+
+/*
+setInterval(function () {
+    cleanupDdosGuard();
 }, 30 * 1000);
+*/
 /*
 setInterval(function () {
     sweepExpiredPendingTopupOrders(20).then((results) => {
@@ -8592,7 +8626,9 @@ function cleanupSecretCoinsSessions() {
         }
     });
 }
+/*
 setInterval(cleanupSecretCoinsSessions, 60 * 1000);
+*/
 
 function resolveUserByCoinsTarget(targetRaw) {
     const target = String(targetRaw || "").trim();
@@ -12036,12 +12072,14 @@ function BackUpDataBase() {
 
 };
 
+/*
 setInterval(function () {
     if (!isPrimaryPm2Instance()) {
         return;
     }
     BackUpDataBase();
 }, 60000 * 60 * 5);
+*/
 
 function isPrimaryPm2Instance() {
     const instanceId = String(process.env.NODE_APP_INSTANCE || process.env.pm_id || "0");

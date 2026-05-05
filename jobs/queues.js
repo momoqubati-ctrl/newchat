@@ -15,8 +15,8 @@ async function setupRepeatableJobs() {
         }
     });
 
-    // مهمة تنظيف GiftRateBuckets كل دقيقة
-    await mainQueue.add('cleanup-gift-rate', {}, {
+    // مهمة الصيانة الدورية (DDOS + العملات السرية) كل دقيقة
+    await mainQueue.add('system-maintenance', {}, {
         repeat: {
             every: 60 * 1000 // كل دقيقة
         }
@@ -26,6 +26,13 @@ async function setupRepeatableJobs() {
     await mainQueue.add('sweep-topup-orders', {}, {
         repeat: {
             every: 60 * 1000 // كل دقيقة
+        }
+    });
+
+    // مهمة النسخ الاحتياطي لقاعدة البيانات كل 5 ساعات
+    await mainQueue.add('database-backup', {}, {
+        repeat: {
+            every: 5 * 60 * 60 * 1000 // كل 5 ساعات
         }
     });
 
