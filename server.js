@@ -1,8 +1,8 @@
-﻿const express = require("express");
+const express = require("express");
 const path = require("path");
 const multer = require("multer");
 const fs = require("fs");
-const { Jimp } = require("jimp");
+const sharp = require("sharp");
 const passwordHash = require("password-hash");
 const cp = require("child_process");
 const crypto = require("crypto");
@@ -5326,24 +5326,25 @@ function fetchCountryMeta(url, ip) {
 
 async function readImageSafe(filePath) {
     try {
-        return await Jimp.read(filePath);
+        const buffer = await sharp(filePath).toBuffer();
+        return buffer;
     } catch (error) {
         return null;
     }
 }
 
-async function writeImageSafe(image, outPath) {
+async function writeImageSafe(imageBuffer, outPath) {
     try {
-        await image.write(outPath);
+        await sharp(imageBuffer).toFile(outPath);
     } catch (error) {
     }
 }
 
-async function resizeWriteImageSafe(image, width, height, outPath) {
+async function resizeWriteImageSafe(imageBuffer, width, height, outPath) {
     try {
-        const cloned = image.clone();
-        cloned.resize({ w: width, h: height });
-        await cloned.write(outPath);
+        await sharp(imageBuffer)
+            .resize({ width: width, height: height, fit: 'cover' })
+            .toFile(outPath);
     } catch (error) {
     }
 }
