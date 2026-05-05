@@ -25,7 +25,12 @@ const io = require("socket.io")(http, {
     allowUpgrades: true,
     pingInterval: 25000,
     pingTimeout: 30000,
-    maxHttpBufferSize: 1e6
+    maxHttpBufferSize: 1e6,
+    perMessageDeflate: {
+        threshold: 1024,
+        zlibDeflateOptions: { chunkSize: 1024 * 16, level: 3 },
+        zlibInflateOptions: { chunkSize: 1024 * 16 }
+    }
 });
 const isPowers = require("./powers");
 const NoNames = require("./names");
