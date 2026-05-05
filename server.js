@@ -13,6 +13,7 @@ const crypto = require("crypto");
 const { monitorEventLoopDelay } = require("perf_hooks");
 const compression = require("compression");
 const app = express();
+app.set("view cache", true);
 app.use(compression());
 app.set("trust proxy", true);
 const options = {
@@ -21,6 +22,7 @@ const options = {
 };
 const http = require("http").createServer(app);
 const io = require("socket.io")(http, {
+    parser: require("socket.io-msgpack-parser"),
     transports: ["websocket", "polling"],
     allowUpgrades: true,
     pingInterval: 25000,
