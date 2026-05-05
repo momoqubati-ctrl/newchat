@@ -1,6 +1,6 @@
 
 # Local secrets and machine-specific runtime config
-
+.env
 
 
 # Dependencies and local tooling
