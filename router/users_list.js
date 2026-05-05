@@ -1,3 +1,5 @@
+const CacheService = require("../database/cache");
+
 class GetUsers {
     constructor(dao) {
         this.dao = dao;
@@ -321,33 +323,57 @@ class GetUsers {
         }
     }
 
-    getById(id) {
-        return this.dao.get(`SELECT * FROM users WHERE idreg = ?`, [id]);
+    async getById(id) {
+        const cacheKey = `user:idreg:${id}`;
+        let user = await CacheService.get(cacheKey);
+        if (user) return user;
+        user = await this.dao.get(`SELECT * FROM users WHERE idreg = ?`, [id]);
+        if (user) await CacheService.set(cacheKey, user, 3);
+        return user;
     }
 	
-	    getByLid(lid) {
-        return this.dao.get(`SELECT * FROM users WHERE lid = ?`, [lid]);
+    async getByLid(lid) {
+        const cacheKey = `user:lid:${lid}`;
+        let user = await CacheService.get(cacheKey);
+        if (user) return user;
+        user = await this.dao.get(`SELECT * FROM users WHERE lid = ?`, [lid]);
+        if (user) await CacheService.set(cacheKey, user, 3);
+        return user;
     }
 	
-	
-    getByToken(token) {
-        return this.dao.get(`SELECT * FROM users WHERE token = ?`, [token]);
+    async getByToken(token) {
+        const cacheKey = `user:token:${token}`;
+        let user = await CacheService.get(cacheKey);
+        if (user) return user;
+        user = await this.dao.get(`SELECT * FROM users WHERE token = ?`, [token]);
+        if (user) await CacheService.set(cacheKey, user, 3);
+        return user;
     }
 
     getAccount(username, password) {
         return this.dao.get(`SELECT * FROM users WHERE username = ? AND password = ?`, [username, password]);
     }
 
-    getByUserName(username) {
-        return this.dao.get(`SELECT * FROM users WHERE username = ?`, [username]);
+    async getByUserName(username) {
+        const cacheKey = `user:username:${username}`;
+        let user = await CacheService.get(cacheKey);
+        if (user) return user;
+        user = await this.dao.get(`SELECT * FROM users WHERE username = ?`, [username]);
+        if (user) await CacheService.set(cacheKey, user, 3);
+        return user;
     }
 	
     getByTopic(topic) {
         return this.dao.get(`SELECT * FROM users WHERE topic = ?`, [topic]);
     }
 
-    getByUid(uid) {
-        return this.dao.get(`SELECT * FROM users WHERE uid = ?`, [uid]);
+    async getByUid(uid) {
+        const cacheKey = `user:uid:${uid}`;
+        let user = await CacheService.get(cacheKey);
+        if (user) return user;
+        user = await this.dao.get(`SELECT * FROM users WHERE uid = ?`, [uid]);
+        if (user) await CacheService.set(cacheKey, user, 3);
+        return user;
     }
 
     searchMailTargets(keyword, excludeUid, limit) {
