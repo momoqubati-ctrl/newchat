@@ -24,6 +24,7 @@ const http = require("http").createServer(app);
 let msgpackParser;
 try {
     msgpackParser = require("socket.io-msgpack-parser");
+    console.log("[Socket.io] MsgPack parser is LOADED successfully.");
 } catch (e) {
     console.error("[Socket.io] MsgPack parser not found. Falling back to JSON. Run: npm install socket.io-msgpack-parser");
 }
