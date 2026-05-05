@@ -3,7 +3,11 @@ const path = require("path");
 const multer = require("multer");
 const fs = require("fs");
 const sharp = require("sharp");
-const passwordHash = require("password-hash");
+const Pass = require("./utils/password");
+const passwordHash = {
+    generate: Pass.generateSync,
+    verify: Pass.verifyAsync
+};
 const cp = require("child_process");
 const crypto = require("crypto");
 const { monitorEventLoopDelay } = require("perf_hooks");
@@ -13415,8 +13419,8 @@ app.get("/agent/topup.nd", function (req, res) {
                 res.json({ err: true, msg: "اسم المستخدم وكلمة المرور مطلوبان" });
                 return;
             }
-            AgentsRepo.getByUsername(username).then((agentRow) => {
-                if (!agentRow || !agentRow.id || !agentRow.password_hash || !passwordHash.verify(password, agentRow.password_hash)) {
+            AgentsRepo.getByUsername(username).then(async (agentRow) => {
+                if (!agentRow || !agentRow.id || !agentRow.password_hash || !(await passwordHash.verify(password, agentRow.password_hash))) {
                     res.json({ err: true, msg: "بيانات الدخول غير صحيحة" });
                     return;
                 }
@@ -26319,9 +26323,9 @@ io.on("connection", function (socket) {
                 if (sagin) {
                     // socket.emit("msg", { cmd: "sagin", data: { uid: sagin.uid, point: sagin.evaluation, id: socket.id, room: MyRoom(myserails), msg: "ok", ttoken: sagin.token, pic: sagin.pic,pich: sagin.pich,yp:sagin.youtub,them:sagin.them,cover:sagin.cover} });
 
-                    getCountryMetaForLogin("https://api.geoapify.com/v1/ipinfo?&ip=" + MyIp() + "&apiKey=54e6aec5208745c0970ce93a0a736660").then(function (mycountry) {
+                    getCountryMetaForLogin("https://api.geoapify.com/v1/ipinfo?&ip=" + MyIp() + "&apiKey=54e6aec5208745c0970ce93a0a736660").then(async function (mycountry) {
                         if (mycountry) {
-                            if (passwordHash.verify(data.data["password"], sagin.password)) {
+                            if (await passwordHash.verify(data.data["password"], sagin.password)) {
                                 if (StopVPN(mycountry.country.iso_code) && !sagin.documentationc && isVPN) {
                                     savelogin({
                                         state: "عضو|محظور|VPN",
