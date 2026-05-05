@@ -968,7 +968,6 @@ function newsock() {
         return;
     }
     socket = io("", {
-        parser: typeof socketIOMsgpackParser !== "undefined" ? socketIOMsgpackParser : undefined,
         reconnection: true,
         reconnectionAttempts: 3,
         reconnectionDelay: 500,
