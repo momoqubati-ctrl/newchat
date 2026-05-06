@@ -6,7 +6,17 @@
 	<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
 	<meta name="description" content="A browser-based Carrom board game built with HTML5 canvas and JavaScript." />
 	<title>Carrom - Online Board Game</title>
-	<link rel="stylesheet" type="text/css" href="css/main.css">
+	<link rel="stylesheet" type="text/css" href="css/main.css?v=4">
+	<style>
+		/* Force hide profile inputs if auto-filled */
+		.lobby-profile-bar { display: none !important; }
+		/* Ensure dialog is centered and responsive */
+		.roomPopup {
+			max-width: 440px !important;
+			width: 92vw !important;
+			margin: 0 auto !important;
+		}
+	</style>
 	<link rel="preconnect" href="https://fonts.googleapis.com">
 	<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;800&display=swap" rel="stylesheet">
 	<script type="text/javascript" src="js/jquery.js"></script>
@@ -276,7 +286,7 @@
 	<script type="text/javascript" src="js/shapeFunc.js"></script>
 	<script type="text/javascript" src="js/boardSetup.js"></script>
 	<script type="text/javascript" src="js/coinFunc.js?v=2"></script>
-	<script type="text/javascript" src="js/main.js?v=3"></script>
+	<script type="text/javascript" src="js/main.js?v=4"></script>
 	<script type="text/javascript" src="js/rain.js"></script>
 	<script type="text/javascript">
 		var c = document.getElementById("Carrom");
