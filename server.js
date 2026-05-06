@@ -126,6 +126,32 @@ const serverWorker = new BullWorker('mainQueue', async job => {
 
 // استدعاء تهيئة المهام الدورية
 setupRepeatableJobs().catch(err => console.error('[BullMQ] Setup Error:', err));
+
+// --- BullBoard UI Setup ---
+try {
+    const { createBullBoard } = require('@bull-board/api');
+    const { BullMQAdapter } = require('@bull-board/api/bullMQAdapter');
+    const { ExpressAdapter } = require('@bull-board/express');
+    const { mainQueue } = require('./jobs/queues');
+
+    const serverAdapter = new ExpressAdapter();
+    serverAdapter.setBasePath('/admin/queues');
+
+    createBullBoard({
+        queues: [new BullMQAdapter(mainQueue)],
+        serverAdapter: serverAdapter,
+    });
+
+    app.use('/admin/queues', (req, res, next) => {
+        // يمكن إضافة حماية هنا مستقبلاً لضمان دخول الإدمن فقط
+        next();
+    }, serverAdapter.getRouter());
+    
+    console.log('[BullMQ] Dashboard available at: /admin/queues');
+} catch (error) {
+    console.error('[BullMQ] Dashboard Setup Error:', error);
+}
+// --------------------------
 const GetHosts = require("./router/host_list");
 const GetHistLetter = require("./router/histletter_list");
 const GetNoText = require("./router/notext_list");

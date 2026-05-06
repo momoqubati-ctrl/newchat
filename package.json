@@ -41,7 +41,10 @@
     "bullmq": "^5.8.1",
     "ioredis": "^5.4.1",
     "socket.io": "^4.8.3",
-    "socket.io-client": "^4.8.3"
+    "socket.io-client": "^4.8.3",
+    "@bull-board/api": "^5.15.2",
+    "@bull-board/express": "^5.15.2",
+    "@bull-board/node-js": "^5.15.2"
   },
   "engines": {
     "node": ">=20"
