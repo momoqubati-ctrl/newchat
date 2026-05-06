@@ -125,8 +125,17 @@ $(document).ready(function () {
     function refreshBoardLabels() {
         var bottomProfile = isPlayerTwoView() ? currentMatchProfiles[1] : currentMatchProfiles[0];
         var topProfile = isPlayerTwoView() ? currentMatchProfiles[0] : currentMatchProfiles[1];
+        
         $('#player1Label').text(bottomProfile && bottomProfile.playerName ? bottomProfile.playerName : 'You');
         $('#player2Label').text(topProfile && topProfile.playerName ? topProfile.playerName : 'Opponent');
+
+        // Update real avatars
+        if (bottomProfile) {
+            $('#player1Avatar').attr('src', getAvatarSrc(bottomProfile.playerAvatar, bottomProfile.playerName));
+        }
+        if (topProfile) {
+            $('#player2Avatar').attr('src', getAvatarSrc(topProfile.playerAvatar, topProfile.playerName));
+        }
     }
 
     function applyPlayerView() {

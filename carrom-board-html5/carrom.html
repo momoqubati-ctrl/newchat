@@ -6,7 +6,7 @@
 	<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
 	<meta name="description" content="A browser-based Carrom board game built with HTML5 canvas and JavaScript." />
 	<title>Carrom - Online Board Game</title>
-	<link rel="stylesheet" type="text/css" href="css/main.css?v=6">
+	<link rel="stylesheet" type="text/css" href="css/main.css?v=7">
 	<style>
 		/* Force hide profile inputs if auto-filled */
 		.lobby-profile-bar { display: none !important; }
@@ -76,7 +76,7 @@
 		<!-- Score Bar (Moved Above Board) -->
 		<div class="score-bar">
 			<div class="player-side player-left">
-				<div class="player-avatar-small"><img src="./assets/images/game-icon.jpg" alt="P1" /></div>
+				<div class="player-avatar-small"><img id="player1Avatar" src="./assets/images/game-icon.jpg" alt="P1" /></div>
 				<div class="jumbotron one">
 					<h3><b><span id="player1Label">اللاعب 1</span></b></h3>
 					<p><b><span id="0">0</span> <img src="./assets/images/black.png" class="coin-mini" /></b></p>
@@ -90,7 +90,7 @@
 					<h3><b><span id="player2Label">اللاعب 2</span></b></h3>
 					<p><b><img src="./assets/images/white.png" class="coin-mini" /> <span id="1">0</span></b></p>
 				</div>
-				<div class="player-avatar-small"><img src="./assets/images/game-icon.jpg" alt="P2" /></div>
+				<div class="player-avatar-small"><img id="player2Avatar" src="./assets/images/game-icon.jpg" alt="P2" /></div>
 			</div>
 		</div>
 
@@ -236,7 +236,7 @@
 			<!-- Rooms List -->
 			<div id="roomsList" class="roomsList"></div>
 
-			<p id="roomStatus" class="roomStatus">جاري الاتصال بخادم الألعاب...</p>
+			<p id="roomStatus" class="roomStatus">متصل. قم بإنشاء غرفة كيرم أو انضم من قائمة الانتظار.</p>
 		</div>
 
 		<!-- Loading Overlay -->
@@ -286,7 +286,7 @@
 	<script type="text/javascript" src="js/shapeFunc.js"></script>
 	<script type="text/javascript" src="js/boardSetup.js"></script>
 	<script type="text/javascript" src="js/coinFunc.js?v=2"></script>
-	<script type="text/javascript" src="js/main.js?v=6"></script>
+	<script type="text/javascript" src="js/main.js?v=7"></script>
 	<script type="text/javascript" src="js/rain.js"></script>
 	<script type="text/javascript">
 		var c = document.getElementById("Carrom");
