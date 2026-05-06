@@ -11791,6 +11791,7 @@ MsgCommands["unick"] = async function (socket, data) {
             }
         }
     }
+};
 
 MsgCommands["uthem"] = async function (socket, data) {
     if (typeof data.data != "object") return;
@@ -12059,6 +12060,273 @@ MsgCommands["ucover-"] = async function (socket, data) {
             UsersRepo.updatecover({ cover: '', uid: targetUser.uid }).catch(() => { });
         }
     }
+};
+
+MsgCommands["setLikes"] = async function (socket, data) {
+    if (typeof data.data != "object") return;
+    if (!data.data["likes"] && !data.data["id"]) return;
+
+    const targetSocketId = String(data.data["id"] || "");
+    let targetUser = getSocketUserSnapshot(targetSocketId);
+    if (!targetUser) {
+        targetUser = await getDistributedUserSessionMeta(targetSocketId);
+    }
+    if (targetUser && UserInfo[socket.id]) {
+        if (!VerPower({ to: UserInfo[socket.id].rank, me: targetUser.rank })) {
+            socket.emit("msg", {
+                cmd: "not",
+                data: { topic: "", force: 1, msg: "اعلى منك رتبة", user: "" },
+            });
+            return;
+        }
+        if (targetUser.offline == true || isSocketUserOffline(targetSocketId)) {
+            socket.emit("msg", {
+                cmd: "not",
+                data: { topic: "", force: 1, msg: "المستخدم غير متصل بالانترنت في الوقت الحالي", user: "" },
+            });
+            return;
+        }
+        const myPowerDef = getPowerDefinitionByName(UserInfo[socket.id].rank);
+        if (myPowerDef) {
+            if (!myPowerDef.ulike) {
+                socket.emit("msg", {
+                    cmd: "not",
+                    data: { topic: "", msg: "ليس لديك صلاحية", user: socket.id, force: 0 },
+                });
+                return;
+            }
+            const likesValue = Math.max(0, parseInt(data.data["likes"], 10) || 0);
+            if (likesValue > 9223372036854775807) {
+                socket.emit("msg", {
+                    cmd: "not",
+                    data: { topic: "", force: 1, msg: "الحد الاقصى للايكات 9223372036854775807", user: socket.id },
+                });
+                return;
+            }
+
+            if (NoTikrar() == false) return;
+
+            emitDirectMsg(targetSocketId, "not", {
+                topic: "",
+                force: 1,
+                msg: " تم تغير إعجاباتك الى ↵ " + likesValue,
+                user: socket.id,
+            });
+            const roomData = roomslists.find((x) => x.id == UserInfo[socket.id].idroom);
+            savestate({
+                state: "تعديل اعجابات",
+                topic: UserInfo[socket.id].topic,
+                ip: UserInfo[socket.id].ip,
+                topic1: targetUser.topic,
+                room: roomData ? roomData.topic : "",
+                time: new Date().getTime()
+            });
+
+            const indexa = getOnlineIndexBySocketId(targetSocketId);
+            if (indexa != -1) {
+                online[indexa].rep = likesValue;
+                if (UserInfo[targetSocketId]) {
+                    UserInfo[targetSocketId].rep = likesValue;
+                    UserInfo[targetSocketId].meta_ts = Date.now();
+                    online[indexa].meta_ts = UserInfo[targetSocketId].meta_ts;
+                }
+                broadcastUserUpdateAllMembers(online[indexa]);
+            }
+            patchDistributedUserSessionMeta(targetSocketId, { rep: likesValue }).catch(() => { });
+            if (targetUser.uid) {
+                UsersRepo.updatelike({ uid: targetUser.uid, rep: likesValue }).catch(() => { });
+            }
+        }
+    }
+};
+
+MsgCommands["setMsg"] = async function (socket, data) {
+    if (typeof data.data != "object") return;
+    if (!data.data["msg"] || !data.data["id"]) return;
+
+    const targetSocketId = String(data.data["id"] || "");
+    let targetUser = getSocketUserSnapshot(targetSocketId);
+    if (!targetUser) {
+        targetUser = await getDistributedUserSessionMeta(targetSocketId);
+    }
+    if (targetUser && UserInfo[socket.id]) {
+        if (!VerPower({ to: UserInfo[socket.id].rank, me: targetUser.rank })) {
+            socket.emit("msg", {
+                cmd: "not",
+                data: { topic: "", force: 1, msg: "اعلى منك رتبة", user: "" },
+            });
+            return;
+        }
+        const myPowerDef = getPowerDefinitionByName(UserInfo[socket.id].rank);
+        if (myPowerDef) {
+            if (!myPowerDef.edituser) {
+                socket.emit("msg", {
+                    cmd: "not",
+                    data: { topic: "", msg: "ليس لديك صلاحية", user: socket.id, force: 0 },
+                });
+                return;
+            }
+            if (targetUser.offline == true || isSocketUserOffline(targetSocketId)) {
+                socket.emit("msg", {
+                    cmd: "not",
+                    data: { topic: "", force: 1, msg: "المستخدم غير متصل بالانترنت في الوقت الحالي", user: "" },
+                });
+                return;
+            }
+
+            if (NoTikrar() == false) return;
+
+            socket.emit("msg", {
+                cmd: "not",
+                data: { topic: "", force: 1, msg: "تم تغيير حالتك", user: socket.id },
+            });
+            if (targetSocketId !== socket.id) {
+                emitDirectMsg(targetSocketId, "not", {
+                    topic: "",
+                    force: 1,
+                    msg: "تم تغيير حالتك",
+                    user: socket.id,
+                });
+            }
+
+            savestate({
+                state: "تعديل حاله",
+                topic: UserInfo[socket.id].topic,
+                ip: UserInfo[socket.id].ip,
+                topic1: targetUser.topic,
+                room: "",
+                time: new Date().getTime()
+            });
+
+            const cleanMsg = data.data["msg"].split("<").join("&#x3C;");
+            const indexa = getOnlineIndexBySocketId(targetSocketId);
+            if (indexa != -1) {
+                online[indexa].msg = cleanMsg;
+                if (UserInfo[targetSocketId]) {
+                    UserInfo[targetSocketId].msg = cleanMsg;
+                    UserInfo[targetSocketId].meta_ts = Date.now();
+                    online[indexa].meta_ts = UserInfo[targetSocketId].meta_ts;
+                }
+                broadcastUserUpdateAllMembers(online[indexa]);
+            }
+            patchDistributedUserSessionMeta(targetSocketId, { msg: cleanMsg }).catch(() => { });
+            if (targetUser.uid) {
+                UsersRepo.updateMsg({ uid: targetUser.uid, msg: cleanMsg }).catch(() => { });
+            }
+        }
+    }
+};
+
+MsgCommands["setpoweron"] = async function (socket, data) {
+    if (typeof data.data != "object") return;
+    if (!data.data["id"]) return;
+    if (NoTikrar() == false) return;
+
+    const myPowerDef = getPowerDefinitionByName(UserInfo[socket.id].rank);
+    if (myPowerDef) {
+        if (!myPowerDef.setpower) {
+            socket.emit("msg", {
+                cmd: "not",
+                data: { topic: "", msg: "ليس لديك صلاحية", user: socket.id, force: 0 },
+            });
+            return;
+        }
+        const targetSocketId = String(data.data["id"] || "");
+        let targetUser = getSocketUserSnapshot(targetSocketId);
+        if (!targetUser) {
+            targetUser = await getDistributedUserSessionMeta(targetSocketId);
+        }
+        if (!targetUser) return;
+
+        const requestedPower = String(data.data["power"] || "").trim();
+        const targetPower = String(targetUser.rank || targetUser.power || "").trim();
+        if (requestedPower && !getPowerDefinitionByName(requestedPower)) {
+            socket.emit("msg", {
+                cmd: "not",
+                data: { topic: "", msg: "Invalid power", user: socket.id, force: 0 },
+            });
+            return;
+        }
+        if (!VerPower({ to: UserInfo[socket.id].rank, me: targetPower }) || !VerPower({ to: UserInfo[socket.id].rank, me: requestedPower })) {
+            socket.emit("msg", {
+                cmd: "not",
+                data: { topic: "", msg: "ليس لديك صلاحية لهذه الترقية", user: socket.id, force: 0 },
+            });
+            return;
+        }
+        UploadUser({ id: targetSocketId, power: requestedPower });
+    }
+};
+
+MsgCommands["setSiteBadge"] = async function (socket, data) {
+    if (typeof data.data != "object") return;
+    if (!data.data["id"]) return;
+    if (!UserInfo[socket.id]) return;
+
+    const targetSocketId = String(data.data["id"] || "");
+    let targetUser = getSocketUserSnapshot(targetSocketId);
+    if (!targetUser) {
+        targetUser = await getDistributedUserSessionMeta(targetSocketId);
+    }
+    if (!targetUser) return;
+
+    if (!VerPower({ to: UserInfo[socket.id].rank, me: targetUser.rank })) {
+        socket.emit("msg", {
+            cmd: "not",
+            data: { topic: "", force: 1, msg: "اعلى منك رتبة", user: "" },
+        });
+        return;
+    }
+    const myPowerDef = getPowerDefinitionByName(UserInfo[socket.id].rank);
+    if (!myPowerDef || !myPowerDef.edituser) {
+        socket.emit("msg", {
+            cmd: "not",
+            data: { topic: "", msg: "ليس لديك صلاحية", user: socket.id, force: 0 },
+        });
+        return;
+    }
+    const badgeId = String(data.data["badgeId"] || "").trim();
+    const badgeObj = badgeId ? getSiteBadgeById(badgeId) : null;
+    if (badgeId && !badgeObj) {
+        socket.emit("msg", {
+            cmd: "not",
+            data: { topic: "", force: 1, msg: "الشارة غير موجودة", user: socket.id },
+        });
+        return;
+    }
+    const safeBadge = badgeObj ? {
+        id: String(badgeObj.id || "").trim(),
+        name: String(badgeObj.name || "").trim(),
+        bg: String(badgeObj.bg || "").trim(),
+        icon: String(badgeObj.icon || "").trim(),
+        bg_type: String(badgeObj.bg_type || "static").trim().toLowerCase() === "animated" ? "animated" : "static"
+    } : {};
+
+    const indexa = getOnlineIndexBySocketId(targetSocketId);
+    if (indexa != -1) {
+        online[indexa].site_badge_id = badgeId;
+        online[indexa].site_badge = safeBadge;
+        broadcastUserUpdateAllMembers(online[indexa]);
+    } else {
+        io.to(targetSocketId).emit("msg", { cmd: "u^", data: { id: targetSocketId, site_badge_id: badgeId, site_badge: safeBadge } });
+    }
+    patchDistributedUserSessionMeta(targetSocketId, { site_badge_id: badgeId, site_badge: safeBadge }).catch(() => { });
+    if (targetUser.uid) {
+        UsersRepo.updateSiteBadge({
+            uid: targetUser.uid,
+            site_badge_id: badgeId,
+            site_badge: JSON.stringify(safeBadge)
+        }).catch(() => { });
+    }
+    const badgeNotifyMsg = (safeBadge && safeBadge.name) ? "تم منحك شارة الموقع: " + safeBadge.name : "تمت إزالة شارة الموقع";
+    io.to(targetSocketId).emit("msg", {
+        cmd: "not",
+        data: { topic: "", force: 1, msg: badgeNotifyMsg, user: socket.id },
+    });
+    socket.emit("msg", {
+        cmd: "not",
+        data: { topic: "", force: 1, msg: "تم حفظ شارة الموقع", user: socket.id },
+    });
 };
 
 function normalizeShowPowers(data) {

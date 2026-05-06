@@ -27,7 +27,7 @@ function loadEnvFile() {
 	}
 }
 
-function envStr(name, fallback) {
+function envStr(name, fallback) {   
 	const value = process.env[name];
 	if (value === undefined || value === null || value === "") {
 		return fallback;
