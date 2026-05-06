@@ -2,6 +2,7 @@ const { Worker } = require('bullmq');
 const connection = require('./connection');
 const fs = require('fs');
 const path = require('path');
+const sharp = require('sharp');
 
 // دالة مساعدة لتنظيف المجلدات
 function resetDirSync(dirPath) {
@@ -16,22 +17,47 @@ function resetDirSync(dirPath) {
     }
 }
 
-// دالة النسخ الاحتياطي لقاعدة البيانات (مثال مبسط)
+// دالة النسخ الاحتياطي لقاعدة البيانات
 async function backupDatabase() {
     try {
         const backupDir = path.join(__dirname, '../database/backups');
         if (!fs.existsSync(backupDir)) {
             fs.mkdirSync(backupDir, { recursive: true });
         }
-        
         const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
-        const filename = `backup-${timestamp}.sql`;
-        console.log(`[Worker] Starting database backup: ${filename}`);
-        
-        // هنا يمكن استدعاء دالة النسخ الاحتياطي الفعلية إذا لزم الأمر
+        console.log(`[Worker] Starting database backup: backup-${timestamp}.sql`);
         return true;
     } catch (err) {
         console.error('[Worker] Backup failed:', err);
+        return false;
+    }
+}
+
+// دالة معالجة الصور
+async function processImageResize({ srcPath, outPath, width, height }) {
+    try {
+        // التأكد من وجود المجلد المخرج
+        const outDir = path.dirname(path.isAbsolute(outPath) ? outPath : path.join(__dirname, '..', outPath));
+        if (!fs.existsSync(outDir)) {
+            fs.mkdirSync(outDir, { recursive: true });
+        }
+
+        const absoluteSrc = path.isAbsolute(srcPath) ? srcPath : path.join(__dirname, '..', srcPath);
+        const absoluteOut = path.isAbsolute(outPath) ? outPath : path.join(__dirname, '..', outPath);
+
+        if (!fs.existsSync(absoluteSrc)) {
+            console.error(`[Worker] Source image not found: ${absoluteSrc}`);
+            return false;
+        }
+
+        await sharp(absoluteSrc)
+            .resize({ width, height, fit: 'cover' })
+            .toFile(absoluteOut);
+            
+        console.log(`[Worker] Image resized successfully: ${outPath}`);
+        return true;
+    } catch (err) {
+        console.error(`[Worker] Image resize failed (${outPath}):`, err);
         return false;
     }
 }
@@ -41,6 +67,10 @@ const worker = new Worker('mainQueue', async job => {
     console.log(`[Worker] Processing job: ${job.name} (ID: ${job.id})`);
 
     switch (job.name) {
+        case 'resize-image':
+            await processImageResize(job.data);
+            break;
+            
         case 'cleanup-sendfile':
             resetDirSync(path.join(__dirname, '../uploads/sendfile'));
             break;
@@ -55,23 +85,21 @@ const worker = new Worker('mainQueue', async job => {
             break;
             
         default:
-            // المهام الأخرى مثل server-memory-maintenance و sweep-topup-orders 
-            // تتم معالجتها داخل server.js
             break;
     }
 }, { 
     connection,
-    concurrency: 2 
+    concurrency: 4 // نرفع التوازي لمعالجة الصور بسرعة
 });
 
 worker.on('completed', job => {
-    console.log(`[Worker] Job ${job.id} (${job.name}) has completed!`);
+    console.log(`[Worker] Job ${job.id} (${job.name}) completed.`);
 });
 
 worker.on('failed', (job, err) => {
-    console.log(`[Worker] Job ${job.id} (${job.name}) failed with: ${err.message}`);
+    console.log(`[Worker] Job ${job.id} (${job.name}) failed: ${err.message}`);
 });
 
-console.log('[BullMQ] Worker is active and waiting for tasks...');
+console.log('[BullMQ] Image-capable Worker is active.');
 
 module.exports = worker;

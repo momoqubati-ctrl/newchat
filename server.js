@@ -5468,12 +5468,40 @@ async function writeImageSafe(imageBuffer, outPath) {
     }
 }
 
-async function resizeWriteImageSafe(imageBuffer, width, height, outPath) {
+async function resizeWriteImageSafe(srcPathOrBuffer, width, height, outPath) {
     try {
-        await sharp(imageBuffer)
-            .resize({ width: width, height: height, fit: 'cover' })
-            .toFile(outPath);
+        const { mainQueue } = require('./jobs/queues');
+        
+        // إذا كان المدخل مسار ملف، نمرره مباشرة
+        if (typeof srcPathOrBuffer === 'string') {
+            await mainQueue.add('resize-image', {
+                srcPath: srcPathOrBuffer,
+                outPath: outPath,
+                width: width,
+                height: height
+            });
+        } else if (Buffer.isBuffer(srcPathOrBuffer)) {
+            // إذا كان المدخل Buffer، نحتاج لحفظه مؤقتاً أو تمريره كبيانات (المسار أفضل للأداء)
+            // في مشروعنا، أغلب الاستدعاءات يمكن تحويلها لاستخدام المسار مباشرة
+            // لكن للتوافق، سنعالجها هنا عبر الحفظ المؤقت إذا لزم الأمر
+            const tempSrc = outPath + '.tmp';
+            await fs.promises.writeFile(tempSrc, srcPathOrBuffer);
+            await mainQueue.add('resize-image', {
+                srcPath: tempSrc,
+                outPath: outPath,
+                width: width,
+                height: height
+            });
+        }
     } catch (error) {
+        console.error('[BullMQ] Failed to enqueue resize job:', error);
+        
+        // Fallback to local sharp if queue fails (optional)
+        try {
+            if (Buffer.isBuffer(srcPathOrBuffer)) {
+                await sharp(srcPathOrBuffer).resize({ width, height, fit: 'cover' }).toFile(outPath);
+            }
+        } catch (e) {}
     }
 }
 
@@ -8162,15 +8190,11 @@ app.post("/pic", function (req, res) {
                     return;
                 };
                 void (async () => {
-                    const image = await readImageSafe("uploads/pic/" + req.file["filename"]);
-                    if (!image) {
-                        return;
-                    }
+                    const filePath = "uploads/pic/" + req.file["filename"];
                     if (req.file["filename"].includes("gif")) {
-                        await resizeWriteImageSafe(image, 100, 100, "uploads/pic/" + req.file["filename"].replace("gif", "jpg.jpg"));
+                        await resizeWriteImageSafe(filePath, 100, 100, filePath.replace("gif", "jpg.jpg"));
                     } else {
-                        await writeImageSafe(image, "uploads/pic/" + req.file["filename"]);
-                        await resizeWriteImageSafe(image, 100, 100, "uploads/pic/" + req.file["filename"] + ".jpg");
+                        await resizeWriteImageSafe(filePath, 100, 100, filePath + ".jpg");
                     }
                 })();
 
@@ -8208,13 +8232,11 @@ app.post("/bot-pic", function (req, res) {
                 if (!req.file.filename) return;
 
                 void (async () => {
-                    const image = await readImageSafe("uploads/bot-pic/" + req.file["filename"]);
-                    if (!image) return;
+                    const filePath = "uploads/bot-pic/" + req.file["filename"];
                     if (req.file["filename"].includes("gif")) {
-                        await resizeWriteImageSafe(image, 100, 100, "uploads/bot-pic/" + req.file["filename"].replace("gif", "jpg.jpg"));
+                        await resizeWriteImageSafe(filePath, 100, 100, filePath.replace("gif", "jpg.jpg"));
                     } else {
-                        await writeImageSafe(image, "uploads/bot-pic/" + req.file["filename"]);
-                        await resizeWriteImageSafe(image, 100, 100, "uploads/bot-pic/" + req.file["filename"] + ".jpg");
+                        await resizeWriteImageSafe(filePath, 100, 100, filePath + ".jpg");
                     }
                 })();
 
@@ -8260,15 +8282,11 @@ app.post("/pic2", function (req, res) {
                     return;
                 };
                 void (async () => {
-                    const image = await readImageSafe("uploads/pic2/" + req.file["filename"]);
-                    if (!image) {
-                        return;
-                    }
+                    const filePath = "uploads/pic2/" + req.file["filename"];
                     if (req.file["filename"].includes("gif")) {
-                        await resizeWriteImageSafe(image, 100, 100, "uploads/pic2/" + req.file["filename"].replace("gif", "jpg.jpg"));
+                        await resizeWriteImageSafe(filePath, 100, 100, filePath.replace("gif", "jpg.jpg"));
                     } else {
-                        await writeImageSafe(image, "uploads/pic2/" + req.file["filename"]);
-                        await resizeWriteImageSafe(image, 100, 100, "uploads/pic2/" + req.file["filename"] + ".jpg");
+                        await resizeWriteImageSafe(filePath, 100, 100, filePath + ".jpg");
                     }
                 })();
 
@@ -11617,14 +11635,10 @@ app.post("/upload", function (req, res) {
                                 void (async () => {
                                     try {
                                         const filePath = path.join(uploadPath, req.file["filename"]);
-                                        const image = await readImageSafe(filePath);
-                                        if (image) {
-                                            if (req.file["filename"].includes("gif")) {
-                                                await resizeWriteImageSafe(image, 100, 100, path.join(uploadPath, req.file["filename"].replace("gif", "jpg.jpg")));
-                                            } else {
-                                                await writeImageSafe(image, filePath);
-                                                await resizeWriteImageSafe(image, 100, 100, path.join(uploadPath, req.file["filename"] + ".jpg"));
-                                            }
+                                        if (req.file["filename"].includes("gif")) {
+                                            await resizeWriteImageSafe(filePath, 100, 100, path.join(uploadPath, req.file["filename"].replace("gif", "jpg.jpg")));
+                                        } else {
+                                            await resizeWriteImageSafe(filePath, 100, 100, path.join(uploadPath, req.file["filename"] + ".jpg"));
                                         }
                                     } catch (error) {
                                         console.log(error);
