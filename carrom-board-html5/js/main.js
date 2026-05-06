@@ -353,12 +353,18 @@ $(document).ready(function () {
 
         socket = io('/carrom', { transports: ['websocket'] });
 
+        // Safety timeout to ensure overlay is hidden even if connect event is delayed
+        setTimeout(function() {
+            $('#loadingOverlay').fadeOut(500);
+        }, 5000);
+
         socket.on('connect_error', function (err) {
             setRoomStatus('خطأ في الاتصال: ' + err.message);
             $('#loadingOverlay').show();
         });
 
         socket.on('connect', function () {
+            console.log("Game socket connected!");
             $('#loadingOverlay').hide();
             var urlParams = new URLSearchParams(window.location.search);
             var qName = urlParams.get('name');
