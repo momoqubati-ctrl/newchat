@@ -69,63 +69,64 @@ const { setupRepeatableJobs } = require('./jobs/queues');
 const { Worker: BullWorker } = require('bullmq');
 const bullConnection = require('./jobs/connection');
 
-// تشغيل العامل الخاص بالسيرفر للمهام التي تحتاج وصولاً للذاكرة أو الـ IO المباشر
-const serverWorker = new BullWorker('mainQueue', async job => {
-    switch (job.name) {
-        case 'server-memory-maintenance':
-            try {
-                if (typeof cleanupGiftRateBuckets === 'function') cleanupGiftRateBuckets();
-                if (typeof cleanupGiftIdempotencyStore === 'function') cleanupGiftIdempotencyStore();
-                if (typeof cleanupTopupCreateRateBuckets === 'function') cleanupTopupCreateRateBuckets();
-                if (typeof cleanupTopupCreateIdempotencyStore === 'function') cleanupTopupCreateIdempotencyStore();
-                if (typeof cleanupSecretCoinsSessions === 'function') cleanupSecretCoinsSessions();
-                if (typeof cleanupDdosGuard === 'function') cleanupDdosGuard();
-                
-                if (typeof ProfileVisitsRepo !== 'undefined' && ProfileVisitsRepo && typeof ProfileVisitsRepo.clearDailyVisits === "function") {
-                    ProfileVisitsRepo.clearDailyVisits().catch(() => {});
-                }
-            } catch (error) {
-                console.error('[BullMQ:Server] Memory Maintenance Error:', error);
-            }
-            break;
+require('./jobs/worker');
+setupRepeatableJobs().catch(err => console.error('[BullMQ] Setup Error:', err));
 
-        case 'sweep-topup-orders':
-            try {
-                if (typeof sweepExpiredPendingTopupOrders === 'function') {
-                    const results = await sweepExpiredPendingTopupOrders(20);
-                    if (!Array.isArray(results) || !results.length) return;
-                    results.forEach((result) => {
-                        if (!result || !result.userRow || !result.order) return;
-                        if (typeof emitTopupUserNotification === 'function') {
-                            emitTopupUserNotification(
-                                result.userRow,
-                                "تم إلغاء طلب الشحن رقم " + String(result.order.order_no || "") + " تلقائيًا لانتهاء المهلة",
-                                null
-                            );
-                        }
-                        if (typeof emitTopupAdminNotification === 'function') {
-                            emitTopupAdminNotification(Object.assign({}, result.order, {
-                                event_type: "expired",
-                                old_status: "pending",
-                                new_status: "cancelled",
-                                actor_type: "system",
-                                actor_id: "system",
-                                note: result.order.reject_reason || result.order.processed_note || "",
-                                created_at: result.order.processed_at || Date.now(),
-                                order_status: result.order.status
-                            }));
-                        }
-                    });
-                }
-            } catch (error) {
-                console.error('[BullMQ:Server] Sweep Topup Error:', error);
-            }
-            break;
+// Server-side Workers (For tasks that need direct access to server state/io)
+new BullWorker('mainQueue', async job => {
+    if (job.name === 'sweep-topup-orders') {
+        try {
+            const results = await sweepExpiredPendingTopupOrders(20);
+            if (!Array.isArray(results) || !results.length) return;
+            results.forEach((result) => {
+                if (!result || !result.userRow || !result.order) return;
+                emitTopupUserNotification(
+                    result.userRow,
+                    "تم إلغاء طلب الشحن رقم " + String(result.order.order_no || "") + " تلقائيًا لانتهاء المهلة",
+                    null
+                );
+                emitTopupAdminNotification(Object.assign({}, result.order, {
+                    event_type: "expired",
+                    old_status: "pending",
+                    new_status: "cancelled",
+                    actor_type: "system",
+                    actor_id: "system",
+                    note: result.order.reject_reason || result.order.processed_note || "",
+                    created_at: result.order.processed_at || Date.now(),
+                    order_status: result.order.status
+                }));
+            });
+        } catch (error) {
+            console.error('[BullMQ] Sweep Topup Error:', error);
+        }
+    } else if (job.name === 'database-backup') {
+        try {
+            BackUpDataBase();
+        } catch (error) {
+            console.error('[BullMQ] DB Backup Error:', error);
+        }
+    } else if (job.name === 'cleanup-rate-limiters') {
+        try {
+            cleanupGiftRateBuckets();
+            cleanupGiftIdempotencyStore();
+            cleanupTopupCreateRateBuckets();
+            cleanupTopupCreateIdempotencyStore();
+        } catch (error) {
+            console.error('[BullMQ] Rate Limiters Cleanup Error:', error);
+        }
+    } else if (job.name === 'system-maintenance') {
+        try {
+            cleanupGiftRateBuckets();
+            cleanupGiftIdempotencyStore();
+            cleanupTopupCreateRateBuckets();
+            cleanupTopupCreateIdempotencyStore();
+            cleanupSecretCoinsSessions();
+            cleanupDdosGuard();
+        } catch (error) {
+            console.error('[BullMQ] System Maintenance Error:', error);
+        }
     }
 }, { connection: bullConnection });
-
-// استدعاء تهيئة المهام الدورية
-setupRepeatableJobs().catch(err => console.error('[BullMQ] Setup Error:', err));
 const GetHosts = require("./router/host_list");
 const GetHistLetter = require("./router/histletter_list");
 const GetNoText = require("./router/notext_list");
@@ -2947,10 +2948,10 @@ async function isActiveChatUsernameTakenGlobal(username, excludeSocketId, exclud
             if (UserInfo && UserInfo[socketIdToKick]) {
                 clearSocketTransientState(socketIdToKick);
                 removeUserFromCarromGames(socketIdToKick, UserInfo[socketIdToKick].idroom || "");
-                clearSocketUserSessionMeta(socketIdToKick).catch(function(){});
+                clearSocketUserSessionMeta(socketIdToKick).catch(function () { });
                 UserDisconnect({ id: socketIdToKick, state: 2 });
             }
-        } catch(e) {}
+        } catch (e) { }
     };
     const wanted = normalizeActiveChatUsername(username);
     const excludeId = String(excludeSocketId || "").trim();
@@ -6491,7 +6492,7 @@ function markSocketVisibility(socket, payload) {
         if (exitUserData && exitUserData.islogin !== "\u0639\u0636\u0648") {
             clearSocketTransientState(socket.id);
             removeUserFromCarromGames(socket.id, exitUserData.idroom || "");
-            clearSocketUserSessionMeta(socket.id).catch(function(){});
+            clearSocketUserSessionMeta(socket.id).catch(function () { });
             UserDisconnect({ id: socket.id, state: 2 });
         }
         return;
@@ -18865,7 +18866,7 @@ io.on("connection", function (socket) {
         if (dcUserData && dcUserData.islogin !== "\u0639\u0636\u0648") {
             clearSocketTransientState(socket.id);
             removeUserFromCarromGames(socket.id, dcUserData.idroom || "");
-            clearSocketUserSessionMeta(socket.id).catch(function(){});
+            clearSocketUserSessionMeta(socket.id).catch(function () { });
             UserDisconnect({ id: socket.id, state: 2 });
             return;
         }
@@ -26571,12 +26572,12 @@ io.on("connection", function (socket) {
                                             // Aggressively purge from shared state if it's a ghost from a previous boot
                                             deleteDistributedPresenceRow(previousSocketId).catch(() => { });
                                             deleteDistributedPinnedPresence(previousSocketId).catch(() => { });
-                                            
+
                                             if (previousUser && (previousUser.offline === true || (parseInt(previousUser.stat, 10) || 0) === 3)) {
                                                 removeOnlineEntryImmediately(previousSocketId);
                                                 return;
                                             }
-                                            
+
                                             UserDisconnect({ id: previousSocketId, state: 3 });
                                             removeOnlineEntryImmediately(previousSocketId);
                                             forceRefreshClusterSocketSession(previousSocketId);
@@ -27443,14 +27444,12 @@ process.on("uncaughtException", function (err) {
 });
 
 
-/*
 // Daily Profile Visits Cleanup - Runs every hour
 setInterval(function () {
     if (ProfileVisitsRepo && typeof ProfileVisitsRepo.clearDailyVisits === "function") {
         ProfileVisitsRepo.clearDailyVisits().catch(err => console.log("Daily cleanup error:", err));
     }
 }, 60 * 60 * 1000);
-*/
 
 http.listen(PORT, function () {
     console.log("Server started on port " + PORT);
