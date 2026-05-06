@@ -4,6 +4,7 @@ git pull --rebase origin main
 git stash pop
 pm2 restart all
 pm2 status
+pm2 logs
 -----------------------------
 git add .
 git commit -m "Add all files"
