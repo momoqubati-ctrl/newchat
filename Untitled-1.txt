@@ -57,3 +57,6 @@ pm2 save
 https://ch.alhawia.store/admin/queue
 اسم المستخدم (Username): admin
 كلمة المرور (Password): alhawia@2026
+---------------------------------------------------
+npm install bcryptjs socket.io-msgpack-parser sharp bullmq ioredis @bull-board/api @bull-board/express --save
+

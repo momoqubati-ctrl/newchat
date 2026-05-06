@@ -3,6 +3,8 @@ const connection = require('./connection');
 const fs = require('fs');
 const path = require('path');
 const sharp = require('sharp');
+const AppDataBase = require('../database/database');
+const DB = new AppDataBase();
 
 // دالة مساعدة لتنظيف المجلدات
 function resetDirSync(dirPath) {
@@ -62,6 +64,32 @@ async function processImageResize({ srcPath, outPath, width, height }) {
     }
 }
 
+// دالة تحسين قاعدة البيانات
+async function optimizeDatabase() {
+    try {
+        const tables = [
+            'users', 'rooms', 'logs', 'names', 'stats', 
+            'coin_ledger', 'gift_notifications', 'sub', 'bots'
+        ];
+        console.log(`[Worker] Starting database optimization for ${tables.length} tables...`);
+        
+        for (const table of tables) {
+            try {
+                await DB.run(`OPTIMIZE TABLE ${table}`);
+                console.log(`[Worker] Optimized table: ${table}`);
+            } catch (e) {
+                console.error(`[Worker] Failed to optimize table ${table}:`, e.message);
+            }
+        }
+        
+        console.log('[Worker] Database optimization completed successfully.');
+        return true;
+    } catch (err) {
+        console.error('[Worker] Global database optimization failed:', err);
+        return false;
+    }
+}
+
 // تعريف العامل (Worker)
 const worker = new Worker('mainQueue', async job => {
     console.log(`[Worker] Processing job: ${job.name} (ID: ${job.id})`);
@@ -77,6 +105,10 @@ const worker = new Worker('mainQueue', async job => {
             
         case 'database-backup':
             await backupDatabase();
+            break;
+            
+        case 'optimize-database':
+            await optimizeDatabase();
             break;
             
         case 'system-maintenance':
