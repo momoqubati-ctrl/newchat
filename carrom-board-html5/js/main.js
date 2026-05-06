@@ -113,8 +113,9 @@ $(document).ready(function () {
 
     function getFallbackAvatar(name) {
         var initials = getInitials(name);
-        var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120"><defs><linearGradient id="g" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#ff8f5c"/><stop offset="1" stop-color="#6f7bff"/></linearGradient></defs><rect width="120" height="120" rx="60" fill="url(#g)"/><text x="50%" y="55%" dominant-baseline="middle" text-anchor="middle" font-family="Arial" font-size="42" fill="#fff">' + initials + '</text></svg>';
-        return 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(svg);
+        // Use a more compatible SVG with better font handling
+        var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120"><rect width="120" height="120" rx="60" fill="#4caf50"/><text x="50%" y="55%" dominant-baseline="middle" text-anchor="middle" font-family="sans-serif" font-size="50" fill="#fff">' + initials + '</text></svg>';
+        return 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(svg)));
     }
 
     function getAvatarSrc(url, name) {
@@ -184,8 +185,7 @@ $(document).ready(function () {
             var card = $('<div class="roomCard"></div>');
 
             // Game icon
-            var gameIcon = $('<div class="rc-game-icon"></div>');
-            gameIcon.append('<img src="./assets/images/game-icon.png" alt="' + (room.game || 'Carrom') + '" />');
+            var gameIcon = $('<div class="rc-game-icon"><img src="./assets/images/game-icon.png?v=2" alt="' + (room.game || 'Carrom') + '" /></div>');
             card.append(gameIcon);
 
             // Player info (right side)
