@@ -25,6 +25,7 @@
     "@citoyasha/yt-search": "^1.0.1",
     "@socket.io/redis-adapter": "^8.3.0",
     "babel-plugin-transform-remove-console": "^6.9.4",
+    "bcryptjs": "^2.4.3",
     "bluebird": "^3.7.2",
     "child_process": "^1.0.2",
     "cors": "^2.8.6",
@@ -43,6 +44,7 @@
     "ioredis": "^5.4.1",
     "socket.io": "^4.8.3",
     "socket.io-client": "^4.8.3",
+    "socket.io-msgpack-parser": "^3.0.2",
     "sharp": "^0.33.2",
     "@bull-board/api": "^5.15.2",
     "@bull-board/express": "^5.15.2"
