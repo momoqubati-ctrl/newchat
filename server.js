@@ -18946,9 +18946,7 @@ io.on("connection", function (socket) {
 
                                         // Send mic/broadcasting state if applicable
                                         if (rcRoomInfo && rcRoomInfo.broadcast) {
-                                            try {
-                                                await emitRoomMicStateToSocket(socket, rcTargetRoom);
-                                            } catch (micErr) { }
+                                            queueStageListenerBootstrap(socket, rcTargetRoom, 2500);
                                         }
                                         try {
                                             await emitRoomListenerCountToRoom(rcTargetRoom);
@@ -20191,9 +20189,7 @@ io.on("connection", function (socket) {
                                 },
                             });
                             if (roomslists[index].broadcast) {
-                                io.to(data.idroom).emit("broadcasting", { cmd: "rjoin", user: socket.id, roomid: data.idroom });
-                                await emitRoomMicStateToSocket(socket, data.idroom);
-                                queueStageListenerBootstrap(socket, data.idroom, 100);
+                                queueStageListenerBootstrap(socket, data.idroom, 2500);
                             }
                         }
                     }
@@ -23155,9 +23151,7 @@ io.on("connection", function (socket) {
                                 emitUserRoomUpdate(socket.id, data.data["id"]);
                                 queueRoomCountsBroadcast();
                                 if (roomslists[isroom].broadcast) {
-                                    io.to(data.data["id"]).emit("broadcasting", { cmd: "rjoin", user: socket.id, roomid: data.data["id"] });
-                                    await emitRoomMicStateToSocket(socket, data.data["id"]);
-                                    queueStageListenerBootstrap(socket, data.data["id"], 100);
+                                    queueStageListenerBootstrap(socket, data.data["id"], 2500);
                                 }
                                 await emitRoomListenerCountToRoom(data.data["id"]);
                                 await emitRoomListenerCountToRoom(oldRoomIdForCarrom);
