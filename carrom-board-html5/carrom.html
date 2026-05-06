@@ -28,8 +28,8 @@
 				</button>
 			</div>
 			<div class="top-bar-center">
-				<div class="room-name-text">Game Room</div>
-				<div class="room-id-text" id="roomBadge">Room: -</div>
+				<div class="room-name-text">غرفة اللعبة</div>
+				<div class="room-id-text" id="roomBadge">الغرفة: -</div>
 			</div>
 			<div class="top-bar-right">
 				<div class="avatar-ring gold">
@@ -68,16 +68,16 @@
 			<div class="player-side player-left">
 				<div class="player-avatar-small"><img src="./assets/images/game-icon.jpg" alt="P1" /></div>
 				<div class="jumbotron one">
-					<h3><b><span id="player1Label">Player 1</span></b></h3>
+					<h3><b><span id="player1Label">اللاعب 1</span></b></h3>
 					<p><b><span id="0">0</span> <img src="./assets/images/black.png" class="coin-mini" /></b></p>
 				</div>
 			</div>
 			<div class="turn-badge-area">
-				<span id="turnBadge" class="networkHint turn-pill">Waiting</span>
+				<span id="turnBadge" class="networkHint turn-pill">في الانتظار</span>
 			</div>
 			<div class="player-side player-right">
 				<div class="jumbotron two">
-					<h3><b><span id="player2Label">Player 2</span></b></h3>
+					<h3><b><span id="player2Label">اللاعب 2</span></b></h3>
 					<p><b><img src="./assets/images/white.png" class="coin-mini" /> <span id="1">0</span></b></p>
 				</div>
 				<div class="player-avatar-small"><img src="./assets/images/game-icon.jpg" alt="P2" /></div>
@@ -108,7 +108,7 @@
 					<img src="./assets/images/gift_premium.png" alt="Gift"
 						onerror="this.parentElement.innerHTML='🎁'" />
 				</div>
-				<input id="inlineChatInput" type="text" placeholder="Type a message..." maxlength="200"
+				<input id="inlineChatInput" type="text" placeholder="اكتب رسالة..." maxlength="200"
 					autocomplete="off" />
 				<button id="inlineSendChatBtn" class="chat-send-btn-small">
 					<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
@@ -160,26 +160,26 @@
 		<!-- Popups (ALL IDs and classes preserved exactly) -->
 		<div id="popup" class="popup win-popup">
 			<div class="win-trophy">🏆</div>
-			<h2 class="win-title">Game Over</h2>
+			<h2 class="win-title">انتهت اللعبة</h2>
 			<div class="win-avatar-wrap">
 				<img id="winnerAvatar" class="win-avatar-img" src="" alt="Winner" />
 			</div>
-			<h3 class="win-name" id="winnerName">Player 1</h3>
-			<div class="win-score-label">wins the match!</div>
+			<h3 class="win-name" id="winnerName">اللاعب 1</h3>
+			<div class="win-score-label">فاز في المباراة!</div>
 			<div class="win-scores">
 				<div class="win-score-card">
-					<span class="win-score-player" id="winScoreP1Name">Player 1</span>
+					<span class="win-score-player" id="winScoreP1Name">اللاعب 1</span>
 					<span class="win-score-value" id="winScoreP1">0</span>
 				</div>
 				<div class="win-score-divider">—</div>
 				<div class="win-score-card">
-					<span class="win-score-player" id="winScoreP2Name">Player 2</span>
+					<span class="win-score-player" id="winScoreP2Name">اللاعب 2</span>
 					<span class="win-score-value" id="winScoreP2">0</span>
 				</div>
 			</div>
 			<div class="win-buttons">
-				<a href="javascript:void(0)" id="playAgain" class="win-btn win-btn-play">🔄 Play Again</a>
-				<a href="javascript:void(0)" id="exitGame" class="win-btn win-btn-exit">🚪 Exit</a>
+				<a href="javascript:void(0)" id="playAgain" class="win-btn win-btn-play">🔄 العب مجدداً</a>
+				<a href="javascript:void(0)" id="exitGame" class="win-btn win-btn-exit">🚪 خروج</a>
 			</div>
 			<span id="w1" style="display:none">1</span>
 		</div>
@@ -191,8 +191,8 @@
 					<img id="lobbyAvatarPreview" src="./assets/images/game-icon.jpg" alt="You" />
 				</div>
 				<div class="lobby-profile-inputs">
-					<input id="playerNameInput" type="text" maxlength="24" placeholder="Your name" autocomplete="off" />
-					<input id="playerAvatarInput" type="text" maxlength="300" placeholder="Profile image URL (optional)"
+					<input id="playerNameInput" type="text" maxlength="24" placeholder="اسمك" autocomplete="off" />
+					<input id="playerAvatarInput" type="text" maxlength="300" placeholder="رابط صورة الملف الشخصي (اختياري)"
 						autocomplete="off" />
 				</div>
 			</div>
@@ -201,13 +201,13 @@
 			<div class="lobby-games-grid">
 				<div class="game-card game-card-carrom" id="createRoomBtn">
 					<img src="./assets/images/game-icon.png" alt="Carrom" class="game-card-icon" />
-					<div class="game-card-name">Carrom</div>
+					<div class="game-card-name">كيرم</div>
 					<div class="game-card-players">
 						<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor">
 							<path
 								d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5z" />
 						</svg>
-						<span>Play</span>
+						<span>العب</span>
 					</div>
 				</div>
 			</div>
@@ -226,7 +226,14 @@
 			<!-- Rooms List -->
 			<div id="roomsList" class="roomsList"></div>
 
-			<p id="roomStatus" class="roomStatus">Connecting to multiplayer server...</p>
+			<p id="roomStatus" class="roomStatus">جاري الاتصال بخادم الألعاب...</p>
+		</div>
+
+		<!-- Loading Overlay -->
+		<div id="loadingOverlay" style="position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.9);z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;color:white;font-family:'Outfit',sans-serif;backdrop-filter:blur(5px);">
+			<div class="spinner" style="width:60px;height:60px;border:6px solid rgba(255,255,255,0.1);border-top:6px solid #d9a55a;border-radius:50%;animation:spin 1s linear infinite;margin-bottom:25px;box-shadow: 0 0 15px rgba(217, 165, 90, 0.3);"></div>
+			<div style="font-size:22px;font-weight:700;letter-spacing:0.5px;text-shadow: 0 2px 4px rgba(0,0,0,0.5);">جاري التحميل... يرجى الانتظار</div>
+			<style>@keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }</style>
 		</div>
 
 		<div id="vsOverlay" class="popup vsOverlay">
@@ -247,20 +254,20 @@
 		</div>
 
 		<div id="popup1" class="popup">
-			<h2>Game Guide</h2>
+			<h2>دليل اللعبة</h2>
 			<div id="msgs1">
-				<ul>
-					<li><img src="./assets/images/black.png" />10 <img src="./assets/images/white.png" />20 <img
-							src="./assets/images/red.png" />50</li>
-					<li>Move striker with mouse.</li>
-					<li>Click to place.</li>
-					<li>Press escape to reposition.</li>
-					<li>After placing move mouse towards player side.</li>
-					<li>Click to hit.</li>
-					<li>Hitting blue highlighted coins attract penalty.</li>
+				<ul style="text-align: right; direction: rtl;">
+					<li><img src="./assets/images/black.png" /> 10 <img src="./assets/images/white.png" /> 20 <img
+							src="./assets/images/red.png" /> 50</li>
+					<li>حرك المضرب بالفأرة أو اللمس.</li>
+					<li>اضغط للتثبيت.</li>
+					<li>اضغط Escape لإعادة التموضع.</li>
+					<li>بعد التثبيت، اسحب للخلف للتسديد.</li>
+					<li>اضغط للتسديد.</li>
+					<li>إصابة الأقراص المحددة بالأزرق تسبب جزاء.</li>
 				</ul>
 			</div>
-			<a href="javascript:void(0)" id="start" class="myButton2">Start</a>
+			<a href="javascript:void(0)" id="start" class="myButton2">ابدأ</a>
 		</div>
 	</div>
 

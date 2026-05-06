@@ -176,7 +176,7 @@ $(document).ready(function () {
         list.empty();
 
         if (!waitingRooms.length) {
-            list.append('<div class="roomsEmpty"><div class="roomsEmpty-icon">🎮</div><div>No players waiting. Create a room!</div></div>');
+            list.append('<div class="roomsEmpty"><div class="roomsEmpty-icon">ًںژ®</div><div>No players waiting. Create a room!</div></div>');
             return;
         }
 
@@ -206,7 +206,7 @@ $(document).ready(function () {
             // Join or Watch button
             var isFull = room.playerCount >= 2;
             var btnClass = isFull ? 'rc-btn rc-btn-watch' : 'rc-btn rc-btn-join';
-            var btnText = isFull ? '👁 Watch' : '🎮 Join';
+            var btnText = isFull ? 'ًں‘پ Watch' : 'ًںژ® Join';
             var button = $('<button class="' + btnClass + '">' + btnText + '</button>');
 
             if (!isFull) {
@@ -328,8 +328,8 @@ $(document).ready(function () {
     function beginMatch() {
         matchStarted = true;
         updateTurnBadge();
-        setRoomStatus('Match ready. Good luck.');
-        showMsg(currPlayer === myPlayerIndex ? 'Your turn.' : 'Opponent is playing.');
+        setRoomStatus('المباراة جاهزة. بالتوفيق.');
+        showMsg(currPlayer === myPlayerIndex ? 'دورك الآن' : 'الخصم يلعب الآن...');
         setTimeout(function () {
             $('#vsOverlay').hide();
             strikerPlace();
@@ -354,10 +354,12 @@ $(document).ready(function () {
         socket = io('/carrom', { transports: ['websocket'] });
 
         socket.on('connect_error', function (err) {
-            setRoomStatus('Connect error: ' + err.message);
+            setRoomStatus('خطأ في الاتصال: ' + err.message);
+            $('#loadingOverlay').show();
         });
 
         socket.on('connect', function () {
+            $('#loadingOverlay').hide();
             var urlParams = new URLSearchParams(window.location.search);
             var qName = urlParams.get('name');
             var qAvatar = urlParams.get('avatar');
@@ -410,8 +412,8 @@ $(document).ready(function () {
             syncRoomBadge();
             updateTurnBadge();
             $('#roomPopup').hide();
-            setRoomStatus('Joined ' + payload.roomId + '.');
-            showMsg(payload.playerIndex === 0 ? 'Room created. Waiting for opponent from game rooms.' : 'Joining match...');
+            setRoomStatus('انضممت إلى ' + payload.roomId + '.');
+            showMsg(payload.playerIndex === 0 ? 'تم إنشاء الغرفة. في انتظار انضمام الخصم...' : 'جاري الانضمام للمباراة...');
         });
 
         socket.on('room_waiting', function (payload) {
@@ -419,8 +421,8 @@ $(document).ready(function () {
             roomReady = false;
             matchStarted = false;
             syncRoomBadge();
-            setRoomStatus('Room created. Waiting for another player to join from game rooms.');
-            showMsg('Waiting room is live. Opponent can join now.');
+            setRoomStatus('تم إنشاء الغرفة. في انتظار انضمام لاعب آخر...');
+            showMsg('الغرفة جاهزة. يمكن للخصم الانضمام الآن.');
         });
 
         socket.on('game_ready', function (payload) {
@@ -453,7 +455,7 @@ $(document).ready(function () {
 
         socket.on('room_resume_state', function (payload) {
             applySnapshot(payload.snapshot);
-            showMsg('Match resumed from the latest saved state.');
+            showMsg('تم استئناف المباراة من آخر حالة محفوظة.');
         });
 
         socket.on('player_reassigned', function (payload) {
@@ -490,7 +492,7 @@ $(document).ready(function () {
             $(document).off('.carrom');
             $('#vsOverlay').hide();
             setRoomStatus(payload.message || 'The other player left the room.');
-            showMsg('Opponent left the room.');
+            showMsg('غادر الخصم الغرفة.');
             updateTurnBadge();
         });
 
@@ -502,7 +504,7 @@ $(document).ready(function () {
                 currPlayer = myPlayerIndex !== null ? myPlayerIndex : 0;
             }
             setRoomStatus(payload.message || 'Match paused.');
-            showMsg(payload.message || 'Match paused.');
+            showMsg(payload.message || 'توقفت المباراة مؤقتاً.');
             emitStateSnapshot();
             updateTurnBadge();
         });
@@ -641,8 +643,8 @@ $(document).ready(function () {
         if (socket && socket.connected) {
             socket.emit('request_waiting_rooms');
         }
-        showMsg('Left the game.');
-        setRoomStatus('You left the game. Create or join a room to play again.');
+        showMsg('غادرت اللعبة.');
+        setRoomStatus('لقد غادرت اللعبة. قم بإنشاء أو الانضمام لغرفة للعب مجدداً.');
     });
 
     $("#createRoomBtn").on('click', function () {
@@ -671,7 +673,7 @@ $(document).ready(function () {
 
     $("#refreshSyncBtn").on('click', function () {
         if (!socket || !socket.connected || !roomJoined) {
-            showMsg('�� ���� ������ˡ ��� ��� ������ �������.');
+            showMsg('لا يمكن التحديث، أنت لست متصلاً بالغرفة.');
             return;
         }
         
@@ -680,7 +682,7 @@ $(document).ready(function () {
         btn.css("opacity", "0.5");
         setTimeout(function() { btn.css("opacity", "1"); }, 500);
         
-        showMsg('���� ����� ������ ������...');
+        showMsg('جاري تحديث وتزامن اللوحة...');
         socket.emit('request_sync');
     });
 
@@ -745,12 +747,12 @@ $(document).ready(function () {
         updateTurnBadge();
 
         if (!roomReady) {
-            showMsg('Waiting for both players to join.');
+            showMsg('في انتظار انضمام كلا اللاعبين.');
             return;
         }
 
         if (!canControlTurn()) {
-            showMsg('Opponent is playing.');
+            showMsg('الخصم يلعب الآن...');
             return;
         }
 
@@ -899,12 +901,12 @@ $(document).ready(function () {
         for (var i = 1; i < hittingObjs.length; i++) {
             var d = dist(striker.x, striker.y, hittingObjs[i].x, hittingObjs[i].y);
             if (d < 23) {
-                showMsg('There is a coin.');
+                showMsg('يوجد قرص هنا.');
                 overlap = true;
                 return;
             }
         }
-        showMsg('You can place.');
+        showMsg('يمكنك وضع المضرب الآن.');
         overlap = false;
     }
 
@@ -1092,7 +1094,7 @@ $(document).ready(function () {
                     var oldX = co.x;
                     var oldY = co.y;
 
-                    // Rebound (wall bounce) — rebound() internally skips if near pocket
+                    // Rebound (wall bounce) â€” rebound() internally skips if near pocket
                     co.rebound(dt);
 
                     // Move the coin
@@ -1135,7 +1137,7 @@ $(document).ready(function () {
                         var pCoin = co;
                         if (pCoin.name === "white") {
                             if (hittingObjs.length === 3 && checkRedPresent()) {
-                                showMsg('Foul');
+                                showMsg('خطأ (Foul)');
                                 if (players[currPlayer].coins.black > 0) {
                                     players[currPlayer].score -= 10;
                                     hittingObjs.push(new coin(260, 260, '#333333', 0, 0, 'black'));
@@ -1153,14 +1155,14 @@ $(document).ready(function () {
                                 if (redPut == 2 || redPut == 1) {
                                     players[currPlayer].score += 50;
                                     redPut = 0;
-                                    showMsg('Good shot! Red Confirmed.');
+                                    showMsg('تسديدة رائعة! تم تأكيد الأحمر.');
                                 } else {
-                                    showMsg('Go on');
+                                    showMsg('استمر في اللعب');
                                 }
                             }
                         } else if (pCoin.name === "black") {
                             if (hittingObjs.length === 3 && checkRedPresent()) {
-                                showMsg('Foul');
+                                showMsg('خطأ (Foul)');
                                 if (players[currPlayer].coins.black > 0) {
                                     players[currPlayer].score -= 10;
                                     hittingObjs.push(new coin(260, 260, '#333333', 0, 0, 'black'));
@@ -1178,13 +1180,13 @@ $(document).ready(function () {
                                 if (redPut == 2 || redPut == 1) {
                                     players[currPlayer].score += 50;
                                     redPut = 0;
-                                    showMsg('Nice play! Red Confirmed.');
+                                    showMsg('لعب نظيف! تم تأكيد الأحمر.');
                                 } else {
-                                    showMsg('Good going');
+                                    showMsg('أحسنت! استمر');
                                 }
                             }
                         } else if (pCoin.name === "red" && redPut == 0) {
-                            showMsg('Please put one more coin.');
+                            showMsg('يرجى إدخال قرص آخر لتأكيد الأحمر.');
                             redPut = 1;
                         }
 
@@ -1271,7 +1273,7 @@ $(document).ready(function () {
                     // Striker pot always switches turn
                     currPlayer = (currPlayer + 1) % TotalplayerNo;
                 } else if (!coinPoted) {
-                    // No coin potted — switch turn
+                    // No coin potted â€” switch turn
                     currPlayer = (currPlayer + 1) % TotalplayerNo;
                 }
                 // If coinPoted && !strikerPot: player keeps turn (correct)
@@ -1280,7 +1282,7 @@ $(document).ready(function () {
                 if (redPut == 2) {
                     redPut = 0;
                     hittingObjs.push(new coin(260, 260, '#ff002b', 0, 0, 'red'));
-                    showMsg('Thats a miss.');
+                    showMsg('للأسف.. لم تصب الهدف.');
                 }
                 if (redPut == 1) {
                     redPut = 2;
