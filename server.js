@@ -143,8 +143,18 @@ try {
     });
 
     app.use('/admin/queues', (req, res, next) => {
-        // يمكن إضافة حماية هنا مستقبلاً لضمان دخول الإدمن فقط
-        next();
+        // حماية لوحة التحكم بكلمة مرور بسيطة (Basic Auth)
+        const auth = { login: 'admin', password: 'alhawia@2026' }; 
+        
+        const b64auth = (req.headers.authorization || '').split(' ')[1] || '';
+        const [login, password] = Buffer.from(b64auth, 'base64').toString().split(':');
+
+        if (login && password && login === auth.login && password === auth.password) {
+            return next();
+        }
+
+        res.set('WWW-Authenticate', 'Basic realm="401"');
+        res.status(401).send('Authentication required.');
     }, serverAdapter.getRouter());
     
     console.log('[BullMQ] Dashboard available at: /admin/queues');
@@ -6758,19 +6768,31 @@ function buildUserSessionMeta(userRow) {
         return null;
     }
     const metaTs = Math.max(0, parseInt(userRow.meta_ts, 10) || 0) || Date.now();
-    // نقوم بنسخ الحقول الأساسية فقط لتجنب الأخطاء الدائرية (Circular Structure) مثل التايمر أو السوكت
-    const payload = {
-        id: userRow.id,
-        topic: userRow.topic,
-        islogin: userRow.islogin,
-        roomid: userRow.roomid,
-        idroom: userRow.idroom,
-        ip: userRow.ip,
-        power: userRow.power,
-        gender: userRow.gender,
-        img: userRow.img,
-        meta_ts: metaTs
-    };
+    
+    const payload = { meta_ts: metaTs };
+    
+    // نسخ كافة الحقول التي ليست كائنات معقدة (مثل المؤقتات أو السوكت)
+    for (const key in userRow) {
+        const value = userRow[key];
+        const type = typeof value;
+        
+        // استبعاد الدوال والكائنات المعقدة التي تسبب Circular Structure
+        if (type !== 'function' && type !== 'undefined' && key !== 'meta_ts') {
+            if (type !== 'object' || value === null || Array.isArray(value)) {
+                payload[key] = value;
+            } else {
+                // إذا كان كائناً، نتأكد أنه ليس Timeout أو EventEmitter
+                if (value.constructor && (value.constructor.name === 'Timeout' || value.constructor.name === 'Socket')) {
+                    continue;
+                }
+                // نسخ الكائنات البسيطة فقط
+                try {
+                    payload[key] = value;
+                } catch(e) {}
+            }
+        }
+    }
+    
     return payload;
 }
 
