@@ -600,8 +600,9 @@ var ListIPAll = [];
 const COUNTRY_META_CACHE = new Map();
 const COUNTRY_META_CACHE_TTL = 1000 * 60 * 60 * 24; // 24 hours
 var hostname = "";
+var MsgCommands = {};
 var ListIP = [];
-var isUserEntred = []
+var isUserEntred = [];
 const HOME_PAGE_CACHE_TTL_MS = Math.max(5000, parseInt(process.env.HOME_PAGE_CACHE_TTL_MS || "60000", 10) || 60000);
 const HOME_HTML_CACHE_TTL_MS = Math.max(5000, parseInt(process.env.HOME_HTML_CACHE_TTL_MS || "30000", 10) || 30000);
 const HOME_PAGE_STALE_TTL_MS = Math.max(HOME_PAGE_CACHE_TTL_MS, parseInt(process.env.HOME_PAGE_STALE_TTL_MS || "180000", 10) || 180000);
@@ -645,12 +646,22 @@ function normalizeBrbText(text) {
 function getOnlineIndexBySocketId(socketId) {
     if (!socketId) return -1;
     const safeId = String(socketId);
+    
+    // الأولوية دائماً للـ Map لأنها O(1)
     if (typeof onlineMap !== 'undefined' && onlineMap.has(safeId)) {
         const user = onlineMap.get(safeId);
+        // ملاحظة: indexOf لا تزال O(N) لكن البحث عن الكائن أسرع من البحث بالـ ID داخل findIndex
         const idx = online.indexOf(user);
         if (idx !== -1) return idx;
     }
-    return online.findIndex((x) => x && x.id == socketId);
+    
+    // إذا لم نجد في الخريطة (حالة نادرة) نعود للبحث التقليدي
+    for (let i = 0; i < online.length; i++) {
+        if (online[i] && online[i].id == safeId) {
+            return i;
+        }
+    }
+    return -1;
 }
 
 function buildSenderMessageBase(user, socketId) {
@@ -3996,12 +4007,29 @@ async function sharedStateGet(scope, id) {
     }
 }
 
+function safeJsonStringify(obj) {
+    try {
+        return JSON.stringify(obj);
+    } catch (e) {
+        // إذا فشل بسبب Circular Reference أو غيره، نحاول تنظيفه
+        const cache = new Set();
+        return JSON.stringify(obj, (key, value) => {
+            if (typeof value === 'object' && value !== null) {
+                if (cache.has(value)) return;
+                cache.add(value);
+            }
+            return value;
+        });
+    }
+}
+
 async function sharedStateSet(scope, id, value) {
     if (!SharedStateRedisClient) {
         return false;
     }
     try {
-        await SharedStateRedisClient.set(getSharedStateKey(scope, id), JSON.stringify(value || null));
+        const payload = safeJsonStringify(value || null);
+        await SharedStateRedisClient.set(getSharedStateKey(scope, id), payload);
         return true;
     } catch (error) {
         console.log("[STATE-REDIS] set failed:", error && error.message ? error.message : error);
@@ -6795,31 +6823,40 @@ function buildUserSessionMeta(userRow) {
     if (!userRow || !userRow.id) {
         return null;
     }
+    
+    // استخدام الكاش إذا كان موجوداً ولم يتغير التوقيت
     const metaTs = Math.max(0, parseInt(userRow.meta_ts, 10) || 0) || Date.now();
+    if (userRow._cachedMeta && userRow._cachedMetaTs === metaTs) {
+        return userRow._cachedMeta;
+    }
     
     const payload = { meta_ts: metaTs };
     
-    // نسخ كافة الحقول التي ليست كائنات معقدة (مثل المؤقتات أو السوكت)
+    // نسخ الحقول الأساسية فقط (تجنب الحلقات التكرارية المعقدة قدر الإمكان)
     for (const key in userRow) {
+        // نتجاهل الحقول الخاصة بالكاش والحقول التقنية
+        if (key === '_cachedMeta' || key === '_cachedMetaTs' || key === 'meta_ts') continue;
+        
         const value = userRow[key];
         const type = typeof value;
         
-        // استبعاد الدوال والكائنات المعقدة التي تسبب Circular Structure
-        if (type !== 'function' && type !== 'undefined' && key !== 'meta_ts') {
+        if (type !== 'function' && type !== 'undefined') {
             if (type !== 'object' || value === null || Array.isArray(value)) {
                 payload[key] = value;
             } else {
-                // إذا كان كائناً، نتأكد أنه ليس Timeout أو EventEmitter
-                if (value.constructor && (value.constructor.name === 'Timeout' || value.constructor.name === 'Socket')) {
+                // استبعاد السوكت والمؤقتات لتجنب Circular JSON
+                const constructorName = value.constructor ? value.constructor.name : '';
+                if (constructorName === 'Timeout' || constructorName === 'Socket' || constructorName === 'EventEmitter') {
                     continue;
                 }
-                // نسخ الكائنات البسيطة فقط
-                try {
-                    payload[key] = value;
-                } catch(e) {}
+                payload[key] = value;
             }
         }
     }
+    
+    // تخزين في الكاش
+    userRow._cachedMeta = payload;
+    userRow._cachedMetaTs = metaTs;
     
     return payload;
 }
@@ -8390,28 +8427,14 @@ function RoomGroupByID(data) {
 };
 
 function VerPower(data) {
-    try {
-        if (data) {
-            if (data.me == "") {
-                return true;
-            }
-            const ismyid = ShowPowers.findIndex((x) => x.name == data.me);
-            const ismytoken = ShowPowers.findIndex((x) => x.name == data.to);
-            if (ismyid != -1 && ismytoken != -1) {
-                if (ShowPowers[ismytoken].rank >= ShowPowers[ismyid].rank) {
-                    return true;
-                } else {
-                    return false;
-                }
-            } else {
-                return true;
-            };
-        };
-    } catch (error) {
-        console.log(error);
+    if (!data || data.me === "") return true;
+    const myPower = getPowerDefinitionByName(data.me);
+    const toPower = getPowerDefinitionByName(data.to);
+    if (myPower && toPower) {
+        return parseInt(toPower.rank, 10) >= parseInt(myPower.rank, 10);
     }
-
-};
+    return true;
+}
 
 setInterval(async function () {
     try {
@@ -8504,18 +8527,9 @@ function MyOptionpm(data) {
 
 
 function MyOptionDone(data) {
-    try {
-        const isrnk = ShowPowers.findIndex((x) => x.name == data);
-        if (isrnk != -1) {
-            return ShowPowers[isrnk].rank;
-        } else {
-            return 0;
-        };
-    } catch (error) {
-        console.log(error);
-    }
-
-};
+    const p = getPowerDefinitionByName(data);
+    return p ? p.rank : 0;
+}
 
 setInterval(function () {
     try {
@@ -8563,27 +8577,9 @@ setInterval(function () {
 
 
 function VerAdminPanel(data) {
-    try {
-        if (data) {
-            if (!Array.isArray(ShowPowers)) {
-                return false;
-            }
-            const ismytoken = ShowPowers.findIndex((x) => x.name == data);
-            if (ismytoken != -1) {
-                if (ShowPowers[ismytoken].cp) {
-                    return true;
-                } else {
-                    return false;
-                }
-            } else {
-                return false;
-            };
-        };
-    } catch (error) {
-        console.log(error);
-    }
-
-};
+    const p = getPowerDefinitionByName(data);
+    return p ? !!p.cp : false;
+}
 
 function VerRoomsOwner(data) {
     try {
@@ -11698,6 +11694,388 @@ NotextRepo.createTable().then((table) => {
 
 });
 
+var ShowPowers = [];
+var PowersByName = new Map();
+
+function syncPowersMap() {
+    PowersByName.clear();
+    if (Array.isArray(ShowPowers)) {
+        ShowPowers.forEach(p => {
+            if (p && p.name) {
+                PowersByName.set(String(p.name), p);
+            }
+        });
+    }
+}
+
+function getPowerDefinitionByName(name) {
+    return PowersByName.get(String(name || ""));
+}
+
+// --- Message Command Registry ---
+MsgCommands["unick"] = async function (socket, data) {
+    console.log("[CMD] unick called for", data.cmd);
+    if (typeof data.data != "object") return;
+    if (!data.data["nick"] || !data.data["id"]) return;
+    if (typeof data.data.nick != "string") return;
+
+    const targetSocketId = String(data.data["id"] || "");
+    let targetUser = getSocketUserSnapshot(targetSocketId);
+    if (!targetUser) {
+        targetUser = await getDistributedUserSessionMeta(targetSocketId);
+    }
+
+    if (UserInfo[socket.id] && targetUser) {
+        const myPowerDef = getPowerDefinitionByName(UserInfo[socket.id].rank);
+        if (myPowerDef) {
+            if (!myPowerDef.unick) {
+                socket.emit("msg", {
+                    cmd: "not",
+                    data: { topic: "", msg: "ليس لديك صلاحية", user: socket.id, force: 0 },
+                });
+                return;
+            }
+
+            if (!VerPower({ to: UserInfo[socket.id].rank, me: targetUser.rank })) {
+                socket.emit("msg", {
+                    cmd: "not",
+                    data: { topic: "", force: 1, msg: "اعلى منك رتبة", user: "" },
+                });
+                return;
+            }
+
+            const newNickRaw = data.data["nick"];
+            if (newNickRaw.length >= 100) {
+                socket.emit("msg", { cmd: "not", data: { topic: "", force: 1, msg: "الاسم طويل جدا", user: "" } });
+                return;
+            }
+            if (newNickRaw.length <= 1) {
+                socket.emit("msg", { cmd: "not", data: { topic: "", force: 1, msg: "الاسم قصير جدا", user: "" } });
+                return;
+            }
+
+            const icis = await UsersRepo.getByTopic(newNickRaw).catch(() => null);
+            if (icis && icis.topic != targetUser.topic && targetUser.topic != newNickRaw) {
+                socket.emit("msg", { cmd: "not", data: { topic: "", force: 1, msg: "الاسم مستخدم من قبل شخص اخر", user: "" } });
+                return;
+            }
+
+            if (NoTikrar() == false) return;
+
+            const newNick = newNickRaw.split("<").join("&#x3C;");
+            emitDirectMsg(targetSocketId, "not", {
+                topic: "",
+                msg: "تم تغيير اسمك من قبل الادارة الى " + newNick,
+                user: socket.id,
+                force: 0,
+            });
+
+            const metaTs = Date.now();
+            if (UserInfo[targetSocketId]) {
+                UserInfo[targetSocketId].topic = newNick;
+                UserInfo[targetSocketId].meta_ts = metaTs;
+            }
+            const isd = getOnlineIndexBySocketId(targetSocketId);
+            if (isd != -1) {
+                online[isd].topic = newNick;
+                online[isd].meta_ts = metaTs;
+                broadcastUserUpdateAllMembers(online[isd]);
+            } else {
+                broadcastUserUpdateAllMembers(Object.assign({}, targetUser, { id: targetSocketId, topic: newNick, meta_ts: metaTs }));
+            }
+            patchDistributedUserSessionMeta(targetSocketId, { topic: newNick }).catch(() => { });
+
+            if (targetUser.uid) {
+                UsersRepo.updatenick({ topic: newNick, uid: targetUser.uid }).catch(() => { });
+                Top10wallRepo.updateTop10wall({ topic: newNick, pic: targetUser.pic, lid: targetUser.lid }).catch(() => { });
+            }
+        }
+    }
+
+MsgCommands["uthem"] = async function (socket, data) {
+    if (typeof data.data != "object") return;
+    if (!data.data["uthem"] || !data.data["u2"]) return;
+
+    const targetSocketId = String(data.data["u2"] || "");
+    let targetUser = getSocketUserSnapshot(targetSocketId);
+    if (!targetUser) {
+        targetUser = await getDistributedUserSessionMeta(targetSocketId);
+    }
+    if (targetUser && UserInfo[socket.id]) {
+        if (targetUser.offline === true || isSocketUserOffline(targetSocketId)) {
+            socket.emit("msg", {
+                cmd: "not",
+                data: { topic: "", force: 1, msg: "المستخدم غير متصل بالانترنت في الوقت الحالي", user: "" },
+            });
+            return;
+        }
+
+        if (targetUser.rank == "") {
+            socket.emit("msg", {
+                cmd: "not",
+                data: { topic: "", msg: "فقط السوبر يمكنك إعطاهم ثيم ", user: "", force: 0 },
+            });
+            return;
+        }
+
+        const myPowerDef = getPowerDefinitionByName(UserInfo[socket.id].rank);
+        if (myPowerDef) {
+            if (!myPowerDef.setpower) {
+                socket.emit("msg", {
+                    cmd: "not",
+                    data: { topic: "", msg: "ليس لديك صلاحية", user: socket.id, force: 0 },
+                });
+                return;
+            }
+            if (!VerPower({ to: UserInfo[socket.id].rank, me: targetUser.rank })) {
+                socket.emit("msg", {
+                    cmd: "not",
+                    data: { topic: "", force: 1, msg: "هذا الشخص أعلى منك رتبة", user: "" },
+                });
+                return;
+            }
+
+            emitDirectMsg(targetSocketId, "not", {
+                topic: "",
+                msg: "تم منحك ثيم جديد",
+                user: socket.id,
+                force: 0,
+            });
+
+            const themPath = '/them/' + data.data["uthem"];
+            const themMetaTs = Date.now();
+            if (UserInfo[targetSocketId]) {
+                UserInfo[targetSocketId].them = themPath;
+                UserInfo[targetSocketId].meta_ts = themMetaTs;
+            }
+            const isd = getOnlineIndexBySocketId(targetSocketId);
+            if (isd != -1) {
+                online[isd].them = themPath;
+                online[isd].meta_ts = themMetaTs;
+                broadcastUserUpdateAllMembers(online[isd]);
+            } else {
+                broadcastUserUpdateAllMembers(Object.assign({}, targetUser, { id: targetSocketId, them: themPath, meta_ts: themMetaTs }));
+            }
+            patchDistributedUserSessionMeta(targetSocketId, { them: themPath }).catch(() => { });
+
+            if (targetUser.uid) {
+                UsersRepo.updatethem({ them: themPath, uid: targetUser.uid }).catch(() => { });
+            }
+        }
+    }
+};
+
+MsgCommands["ucover"] = async function (socket, data) {
+    if (typeof data.data != "object") return;
+    if (!data.data["ucover"] || !data.data["u2"]) return;
+
+    const targetSocketId = String(data.data["u2"] || "");
+    let targetUser = getSocketUserSnapshot(targetSocketId);
+    if (!targetUser) {
+        targetUser = await getDistributedUserSessionMeta(targetSocketId);
+    }
+    if (targetUser && UserInfo[socket.id]) {
+        if (targetUser.offline === true || isSocketUserOffline(targetSocketId)) {
+            socket.emit("msg", {
+                cmd: "not",
+                data: { topic: "", force: 1, msg: "المستخدم غير متصل بالانترنت في الوقت الحالي", user: "" },
+            });
+            return;
+        }
+
+        const myPowerDef = getPowerDefinitionByName(UserInfo[socket.id].rank);
+        if (myPowerDef) {
+            if (!myPowerDef.setpower) {
+                socket.emit("msg", {
+                    cmd: "not",
+                    data: { topic: "", msg: "ليس لديك صلاحية", user: socket.id, force: 0 },
+                });
+                return;
+            }
+            if (!VerPower({ to: UserInfo[socket.id].rank, me: targetUser.rank })) {
+                socket.emit("msg", {
+                    cmd: "not",
+                    data: { topic: "", force: 1, msg: "هذا الشخص أعلى منك رتبة", user: "" },
+                });
+                return;
+            }
+
+            emitDirectMsg(targetSocketId, "not", {
+                topic: "",
+                msg: "تم منحك غلاف جديد",
+                user: socket.id,
+                force: 0,
+            });
+
+            const coverPath = '/cover/' + data.data["ucover"];
+            const coverMetaTs = Date.now();
+            if (UserInfo[targetSocketId]) {
+                UserInfo[targetSocketId].cover = coverPath;
+                UserInfo[targetSocketId].meta_ts = coverMetaTs;
+            }
+            const isd = getOnlineIndexBySocketId(targetSocketId);
+            if (isd != -1) {
+                online[isd].cover = coverPath;
+                online[isd].meta_ts = coverMetaTs;
+                broadcastUserUpdateAllMembers(online[isd]);
+            } else {
+                broadcastUserUpdateAllMembers(Object.assign({}, targetUser, { id: targetSocketId, cover: coverPath, meta_ts: coverMetaTs }));
+            }
+            patchDistributedUserSessionMeta(targetSocketId, { cover: coverPath }).catch(() => { });
+
+            if (targetUser.uid) {
+                UsersRepo.updatecover({ cover: coverPath, uid: targetUser.uid }).catch(() => { });
+            }
+        }
+    }
+};
+
+
+MsgCommands["uthem-"] = async function (socket, data) {
+    if (typeof data.data != "object") return;
+    if (!data.data["u2"]) return;
+
+    const targetSocketId = String(data.data["u2"] || "");
+    let targetUser = getSocketUserSnapshot(targetSocketId);
+    if (!targetUser) {
+        targetUser = await getDistributedUserSessionMeta(targetSocketId);
+    }
+    if (UserInfo[socket.id] && targetUser) {
+        if (targetUser.offline === true || isSocketUserOffline(targetSocketId)) {
+            socket.emit("msg", {
+                cmd: "not",
+                data: { topic: "", force: 1, msg: "المستخدم غير متصل بالانترنت في الوقت الحالي", user: "" },
+            });
+            return;
+        }
+
+        const myPowerDef = getPowerDefinitionByName(UserInfo[socket.id].rank);
+        if (myPowerDef) {
+            if (!myPowerDef.setpower) {
+                socket.emit("msg", {
+                    cmd: "not",
+                    data: { topic: "", msg: "ليس لديك صلاحية", user: socket.id, force: 0 },
+                });
+                return;
+            }
+            if (!VerPower({ to: UserInfo[socket.id].rank, me: targetUser.rank })) {
+                socket.emit("msg", {
+                    cmd: "not",
+                    data: { topic: "", force: 1, msg: "هذا الشخص أعلى منك رتبة", user: "" },
+                });
+                return;
+            }
+        }
+
+        emitDirectMsg(targetSocketId, "not", {
+            topic: "",
+            msg: "تم حذف الثيم الخاص بك",
+            user: '',
+            force: 0,
+        });
+
+        const themPath = '';
+        const themMetaTs = Date.now();
+        if (UserInfo[targetSocketId]) {
+            UserInfo[targetSocketId].them = themPath;
+            UserInfo[targetSocketId].meta_ts = themMetaTs;
+        }
+        const isd = getOnlineIndexBySocketId(targetSocketId);
+        if (isd != -1) {
+            online[isd].them = themPath;
+            online[isd].meta_ts = themMetaTs;
+            broadcastUserUpdateAllMembers(online[isd]);
+        } else {
+            broadcastUserUpdateAllMembers(Object.assign({}, targetUser, { id: targetSocketId, them: themPath, meta_ts: themMetaTs }));
+        }
+        patchDistributedUserSessionMeta(targetSocketId, { them: themPath }).catch(() => { });
+
+        if (targetUser.uid) {
+            UsersRepo.updatethem({ them: '', uid: targetUser.uid }).catch(() => { });
+        }
+    }
+};
+
+MsgCommands["ucover-"] = async function (socket, data) {
+    if (typeof data.data != "object") return;
+    if (!data.data["u2"]) return;
+
+    const targetSocketId = String(data.data["u2"] || "");
+    let targetUser = getSocketUserSnapshot(targetSocketId);
+    if (!targetUser) {
+        targetUser = await getDistributedUserSessionMeta(targetSocketId);
+    }
+    if (UserInfo[socket.id] && targetUser) {
+        if (targetUser.offline === true || isSocketUserOffline(targetSocketId)) {
+            socket.emit("msg", {
+                cmd: "not",
+                data: { topic: "", force: 1, msg: "المستخدم غير متصل بالانترنت في الوقت الحالي", user: "" },
+            });
+            return;
+        }
+
+        const myPowerDef = getPowerDefinitionByName(UserInfo[socket.id].rank);
+        if (myPowerDef) {
+            if (!myPowerDef.setpower) {
+                socket.emit("msg", {
+                    cmd: "not",
+                    data: { topic: "", msg: "ليس لديك صلاحية", user: socket.id, force: 0 },
+                });
+                return;
+            }
+            if (!VerPower({ to: UserInfo[socket.id].rank, me: targetUser.rank })) {
+                socket.emit("msg", {
+                    cmd: "not",
+                    data: { topic: "", force: 1, msg: "هذا الشخص أعلى منك رتبة", user: "" },
+                });
+                return;
+            }
+        }
+
+        emitDirectMsg(targetSocketId, "not", {
+            topic: "",
+            msg: "تم حذف الغلاف الخاص بك",
+            user: '',
+            force: 0,
+        });
+
+        const coverPath = '';
+        const coverMetaTs = Date.now();
+        if (UserInfo[targetSocketId]) {
+            UserInfo[targetSocketId].cover = coverPath;
+            UserInfo[targetSocketId].meta_ts = coverMetaTs;
+        }
+        const isd = getOnlineIndexBySocketId(targetSocketId);
+        if (isd != -1) {
+            online[isd].cover = coverPath;
+            online[isd].meta_ts = coverMetaTs;
+            broadcastUserUpdateAllMembers(online[isd]);
+        } else {
+            broadcastUserUpdateAllMembers(Object.assign({}, targetUser, { id: targetSocketId, cover: coverPath, meta_ts: coverMetaTs }));
+        }
+        patchDistributedUserSessionMeta(targetSocketId, { cover: coverPath }).catch(() => { });
+
+        if (targetUser.uid) {
+            UsersRepo.updatecover({ cover: '', uid: targetUser.uid }).catch(() => { });
+        }
+    }
+};
+
+function normalizeShowPowers(data) {
+    const list = Array.isArray(data) ? data : [];
+    // ضمان وجود الحقول الأساسية لكل رتبة لتجنب undefined
+    return list.map(p => Object.assign({
+        name: "",
+        rank: 0,
+        owner: false,
+        cp: false,
+        setpower: false,
+        unick: false,
+        createroom: false,
+        roomowner: false
+    }, p));
+}
+
 PowersRepo.createTable().then((table) => {
     try {
         if (table) {
@@ -11712,13 +12090,13 @@ PowersRepo.createTable().then((table) => {
                 } else {
                     ShowPowers = normalizeShowPowers(Array.isArray(isPowers) ? isPowers : []);
                     PowersRepo.create(JSON.stringify(ShowPowers));
-                };
+                }
+                syncPowersMap();
             });
-        };
+        }
     } catch (error) {
-        console.log(error);
+        console.log("[POWERS-INIT] Error:", error);
     }
-
 });
 
 function findWithAttr(array, attr, value) {
@@ -20159,6 +20537,10 @@ io.on("connection", function (socket) {
 
         };
 
+        if (MsgCommands[data.cmd]) {
+            return MsgCommands[data.cmd](socket, data);
+        }
+
 
         if (data.cmd == "unick") {
             if (typeof data.data != "object") {
@@ -20179,9 +20561,9 @@ io.on("connection", function (socket) {
             }
             if (UserInfo[socket.id] && targetUser) {
 
-                const MyCp = ShowPowers.findIndex((x) => x.name == UserInfo[socket.id].rank);
-                if (MyCp != -1) {
-                    if (!ShowPowers[MyCp].unick) {
+                const myPowerDef = getPowerDefinitionByName(UserInfo[socket.id].rank);
+                if (myPowerDef) {
+                    if (!myPowerDef.unick) {
                         socket.emit("msg", {
                             cmd: "not",
                             data: {
@@ -20817,9 +21199,9 @@ io.on("connection", function (socket) {
                     return;
                 }
 
-                const MyCp = ShowPowers.findIndex((x) => x.name == UserInfo[socket.id].rank);
-                if (MyCp != -1) {
-                    if (!ShowPowers[MyCp].setpower) {
+                const myPowerDef = getPowerDefinitionByName(UserInfo[socket.id].rank);
+                if (myPowerDef) {
+                    if (!myPowerDef.setpower) {
                         socket.emit("msg", {
                             cmd: "not",
                             data: {
@@ -20916,9 +21298,9 @@ io.on("connection", function (socket) {
                     return;
                 }
 
-                const MyCp = ShowPowers.findIndex((x) => x.name == UserInfo[socket.id].rank);
-                if (MyCp != -1) {
-                    if (!ShowPowers[MyCp].setpower) {
+                const myPowerDef = getPowerDefinitionByName(UserInfo[socket.id].rank);
+                if (myPowerDef) {
+                    if (!myPowerDef.setpower) {
                         socket.emit("msg", {
                             cmd: "not",
                             data: {
@@ -21012,9 +21394,9 @@ io.on("connection", function (socket) {
                     });
                     return;
                 };
-                const MyCp = ShowPowers.findIndex((x) => x.name == UserInfo[socket.id].rank);
-                if (MyCp != -1) {
-                    if (!ShowPowers[MyCp].ulike) {
+                const myPowerDef = getPowerDefinitionByName(UserInfo[socket.id].rank);
+                if (myPowerDef) {
+                    if (!myPowerDef.ulike) {
                         socket.emit("msg", {
                             cmd: "not",
                             data: {
@@ -21102,9 +21484,9 @@ io.on("connection", function (socket) {
                     });
                     return;
                 };
-                const MyCp = ShowPowers.findIndex((x) => x.name == UserInfo[socket.id].rank);
-                if (MyCp != -1) {
-                    if (!ShowPowers[MyCp].edituser) {
+                const myPowerDef = getPowerDefinitionByName(UserInfo[socket.id].rank);
+                if (myPowerDef) {
+                    if (!myPowerDef.edituser) {
                         socket.emit("msg", {
                             cmd: "not",
                             data: {
@@ -21199,8 +21581,8 @@ io.on("connection", function (socket) {
                 });
                 return;
             }
-            const MyCp = ShowPowers.findIndex((x) => x.name == UserInfo[socket.id].rank);
-            if (MyCp == -1 || !ShowPowers[MyCp].edituser) {
+            const myPowerDef = getPowerDefinitionByName(UserInfo[socket.id].rank);
+            if (!myPowerDef || !myPowerDef.edituser) {
                 socket.emit("msg", {
                     cmd: "not",
                     data: { topic: "", msg: "ليس لديك صلاحية", user: socket.id, force: 0 },
