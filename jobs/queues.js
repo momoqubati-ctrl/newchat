@@ -15,8 +15,15 @@ async function setupRepeatableJobs() {
         }
     });
 
-    // مهمة الصيانة الدورية (DDOS + العملات السرية) كل دقيقة
+    // مهمة الصيانة العامة (ملفات مؤقتة) كل ساعة
     await mainQueue.add('system-maintenance', {}, {
+        repeat: {
+            every: 60 * 60 * 1000 // كل ساعة
+        }
+    });
+
+    // مهمة تنظيف الذاكرة في السيرفر كل دقيقة
+    await mainQueue.add('server-memory-maintenance', {}, {
         repeat: {
             every: 60 * 1000 // كل دقيقة
         }
