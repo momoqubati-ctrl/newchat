@@ -6758,8 +6758,19 @@ function buildUserSessionMeta(userRow) {
         return null;
     }
     const metaTs = Math.max(0, parseInt(userRow.meta_ts, 10) || 0) || Date.now();
-    const payload = Object.assign({}, userRow);
-    payload.meta_ts = metaTs;
+    // نقوم بنسخ الحقول الأساسية فقط لتجنب الأخطاء الدائرية (Circular Structure) مثل التايمر أو السوكت
+    const payload = {
+        id: userRow.id,
+        topic: userRow.topic,
+        islogin: userRow.islogin,
+        roomid: userRow.roomid,
+        idroom: userRow.idroom,
+        ip: userRow.ip,
+        power: userRow.power,
+        gender: userRow.gender,
+        img: userRow.img,
+        meta_ts: metaTs
+    };
     return payload;
 }
 

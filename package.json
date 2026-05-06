@@ -13,6 +13,7 @@
     "perf:clinic:flame": "clinic flame -- node server.js",
     "loadtest:create-users": "node scripts/create-load-users.js",
     "loadtest:chat": "node scripts/load-chat-users.js",
+    "loadtest:chat-perf": "node scripts/load-chat-perf.js",
     "bots:create-talking": "node scripts/create-talking-bots.js",
     "test:load:small": "npx artillery run load-tests/profiles/small.yml --output load-tests/reports/small.json",
     "test:load:medium": "npx artillery run load-tests/profiles/medium.yml --output load-tests/reports/medium.json",
@@ -43,8 +44,7 @@
     "socket.io": "^4.8.3",
     "socket.io-client": "^4.8.3",
     "@bull-board/api": "^5.15.2",
-    "@bull-board/express": "^5.15.2",
-    "@bull-board/node-js": "^5.15.2"
+    "@bull-board/express": "^5.15.2"
   },
   "engines": {
     "node": ">=20"
