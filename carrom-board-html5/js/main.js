@@ -176,7 +176,7 @@ $(document).ready(function () {
         list.empty();
 
         if (!waitingRooms.length) {
-            list.append('<div class="roomsEmpty"><div class="roomsEmpty-icon">ًںژ®</div><div>No players waiting. Create a room!</div></div>');
+            list.append('<div class="roomsEmpty"><div class="roomsEmpty-icon">🎮</div><div>لا يوجد لاعبون بانتظار الخصم حالياً. قم بإنشاء غرفة!</div></div>');
             return;
         }
 
@@ -198,21 +198,16 @@ $(document).ready(function () {
             info.append(gameLabel);
             card.append(info);
 
-            // Avatar
-            var avatarWrap = $('<div class="rc-avatar"></div>');
-            avatarWrap.append($('<img alt="avatar" />').attr('src', getAvatarSrc(room.hostAvatar, room.hostName)));
-            card.append(avatarWrap);
-
             // Join or Watch button
             var isFull = room.playerCount >= 2;
             var btnClass = isFull ? 'rc-btn rc-btn-watch' : 'rc-btn rc-btn-join';
-            var btnText = isFull ? 'ًں‘پ Watch' : 'ًںژ® Join';
+            var btnText = isFull ? '👁 مشاهدة' : '🎮 انضمام';
             var button = $('<button class="' + btnClass + '">' + btnText + '</button>');
 
             if (!isFull) {
                 button.on('click', function () {
                     if (!socket || !socket.connected) {
-                        setRoomStatus('Connection is not ready yet.');
+                        setRoomStatus('الاتصال غير جاهز بعد.');
                         return;
                     }
                     socket.emit('register_profile', {
@@ -225,6 +220,11 @@ $(document).ready(function () {
                 });
             }
 
+            // Avatar (Placed next to button)
+            var avatarWrap = $('<div class="rc-avatar"></div>');
+            avatarWrap.append($('<img alt="avatar" />').attr('src', getAvatarSrc(room.hostAvatar, room.hostName)));
+            
+            card.append(avatarWrap);
             card.append(button);
             list.append(card);
         });
@@ -375,7 +375,7 @@ $(document).ready(function () {
                     playerAvatar: qAvatar || ''
                 });
             }
-            setRoomStatus('Connected. Create a Carrom room or join from the waiting list.');
+            setRoomStatus('متصل. قم بإنشاء غرفة كيرم أو انضم من قائمة الانتظار.');
             socket.emit('request_waiting_rooms');
         });
 

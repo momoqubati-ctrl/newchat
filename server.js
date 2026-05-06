@@ -19036,6 +19036,17 @@ io.on("connection", function (socket) {
                 uid: data.uid,
                 idreg: data.idreg
             }, socket.id).catch(() => { });
+            const duplicateSessionIds = await findDuplicatePresenceSocketIds({
+                lid: data.lid,
+                uid: data.uid,
+                idreg: data.idreg
+            }, socket.id);
+            duplicateSessionIds.forEach(function (previousSocketId) {
+                deleteDistributedPresenceRow(previousSocketId).catch(() => { });
+                deleteDistributedPinnedPresence(previousSocketId).catch(() => { });
+                UserDisconnect({ id: previousSocketId, state: 3 });
+                removeOnlineEntryImmediately(previousSocketId);
+            });
             purgeDuplicateOnlinePresence({
                 lid: data.lid,
                 uid: data.uid,
@@ -26558,12 +26569,17 @@ io.on("connection", function (socket) {
                                                 uid: sagin.uid,
                                                 idreg: "#" + sagin.idreg
                                             }, { previousSocketId: previousSocketId, socketId: socket.id });
+                                            // Aggressively purge from shared state if it's a ghost from a previous boot
+                                            deleteDistributedPresenceRow(previousSocketId).catch(() => { });
+                                            deleteDistributedPinnedPresence(previousSocketId).catch(() => { });
+                                            
                                             if (previousUser && (previousUser.offline === true || (parseInt(previousUser.stat, 10) || 0) === 3)) {
                                                 removeOnlineEntryImmediately(previousSocketId);
                                                 return;
                                             }
-                                            deleteDistributedPinnedPresence(previousSocketId).catch(() => { });
+                                            
                                             UserDisconnect({ id: previousSocketId, state: 3 });
+                                            removeOnlineEntryImmediately(previousSocketId);
                                             forceRefreshClusterSocketSession(previousSocketId);
                                             /*}else{
                                                 
