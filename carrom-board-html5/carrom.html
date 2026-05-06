@@ -9,7 +9,10 @@
 	<link rel="stylesheet" type="text/css" href="css/main.css?v=7">
 	<style>
 		/* Force hide profile inputs if auto-filled */
-		.lobby-profile-bar { display: none !important; }
+		.lobby-profile-bar {
+			display: none !important;
+		}
+
 		/* Ensure dialog is centered and responsive */
 		.roomPopup {
 			max-width: 440px !important;
@@ -61,8 +64,10 @@
 				<span class="carrom-logo-fallback" style="display:none">CARROM</span>
 			</div>
 			<div class="header-side" style="display: flex; gap: 8px;">
-				<div class="circle-btn blue" id="refreshSyncBtn" title="تحديث وتزامن اللوحة" style="background-color: #2196F3; cursor: pointer;">
-					<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+				<div class="circle-btn blue" id="refreshSyncBtn" title="تحديث وتزامن اللوحة"
+					style="background-color: #2196F3; cursor: pointer;">
+					<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+						stroke-linecap="round" stroke-linejoin="round">
 						<path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"></path>
 						<path d="M21 3v5h-5"></path>
 					</svg>
@@ -76,10 +81,11 @@
 		<!-- Score Bar (Moved Above Board) -->
 		<div class="score-bar">
 			<div class="player-side player-left">
-				<div class="player-avatar-small"><img id="player1Avatar" src="./assets/images/game-icon.jpg" alt="P1" /></div>
+				<div class="player-avatar-small"><img id="player1Avatar" src="./assets/images/game-icon.jpg" alt="P1" />
+				</div>
 				<div class="jumbotron one">
 					<h3><b><span id="player1Label">اللاعب 1</span></b></h3>
-					<p><b><span id="0">0</span> <img src="./assets/images/black.png" class="coin-mini" /></b></p>
+					<p><b><span id="0">0</span> </b></p>
 				</div>
 			</div>
 			<div class="turn-badge-area">
@@ -88,9 +94,10 @@
 			<div class="player-side player-right">
 				<div class="jumbotron two">
 					<h3><b><span id="player2Label">اللاعب 2</span></b></h3>
-					<p><b><img src="./assets/images/white.png" class="coin-mini" /> <span id="1">0</span></b></p>
+					<p><b> <span id="1">0</span></b></p>
 				</div>
-				<div class="player-avatar-small"><img id="player2Avatar" src="./assets/images/game-icon.jpg" alt="P2" /></div>
+				<div class="player-avatar-small"><img id="player2Avatar" src="./assets/images/game-icon.jpg" alt="P2" />
+				</div>
 			</div>
 		</div>
 
@@ -202,8 +209,8 @@
 				</div>
 				<div class="lobby-profile-inputs">
 					<input id="playerNameInput" type="text" maxlength="24" placeholder="اسمك" autocomplete="off" />
-					<input id="playerAvatarInput" type="text" maxlength="300" placeholder="رابط صورة الملف الشخصي (اختياري)"
-						autocomplete="off" />
+					<input id="playerAvatarInput" type="text" maxlength="300"
+						placeholder="رابط صورة الملف الشخصي (اختياري)" autocomplete="off" />
 				</div>
 			</div>
 
@@ -240,10 +247,24 @@
 		</div>
 
 		<!-- Loading Overlay -->
-		<div id="loadingOverlay" style="position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.9);z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;color:white;font-family:'Outfit',sans-serif;backdrop-filter:blur(5px);">
-			<div class="spinner" style="width:60px;height:60px;border:6px solid rgba(255,255,255,0.1);border-top:6px solid #d9a55a;border-radius:50%;animation:spin 1s linear infinite;margin-bottom:25px;box-shadow: 0 0 15px rgba(217, 165, 90, 0.3);"></div>
-			<div style="font-size:22px;font-weight:700;letter-spacing:0.5px;text-shadow: 0 2px 4px rgba(0,0,0,0.5);">جاري التحميل... يرجى الانتظار</div>
-			<style>@keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }</style>
+		<div id="loadingOverlay"
+			style="position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.9);z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;color:white;font-family:'Outfit',sans-serif;backdrop-filter:blur(5px);">
+			<div class="spinner"
+				style="width:60px;height:60px;border:6px solid rgba(255,255,255,0.1);border-top:6px solid #d9a55a;border-radius:50%;animation:spin 1s linear infinite;margin-bottom:25px;box-shadow: 0 0 15px rgba(217, 165, 90, 0.3);">
+			</div>
+			<div style="font-size:22px;font-weight:700;letter-spacing:0.5px;text-shadow: 0 2px 4px rgba(0,0,0,0.5);">
+				جاري التحميل... يرجى الانتظار</div>
+			<style>
+				@keyframes spin {
+					0% {
+						transform: rotate(0deg);
+					}
+
+					100% {
+						transform: rotate(360deg);
+					}
+				}
+			</style>
 		</div>
 
 		<div id="vsOverlay" class="popup vsOverlay">
