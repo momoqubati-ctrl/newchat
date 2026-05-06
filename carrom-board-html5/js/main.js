@@ -184,11 +184,12 @@ $(document).ready(function () {
         waitingRooms.forEach(function (room) {
             var card = $('<div class="roomCard"></div>');
 
-            // Game icon
-            var gameIcon = $('<div class="rc-game-icon"><img src="./assets/images/game-icon.png?v=2" alt="' + (room.game || 'Carrom') + '" /></div>');
-            card.append(gameIcon);
+            // 1. Avatar (Next to name)
+            var avatarWrap = $('<div class="rc-avatar"></div>');
+            avatarWrap.append($('<img alt="avatar" />').attr('src', getAvatarSrc(room.hostAvatar, room.hostName)));
+            card.append(avatarWrap);
 
-            // Player info (right side)
+            // 2. Player info
             var info = $('<div class="rc-info"></div>');
             var nameRow = $('<div class="rc-name-row"></div>');
             nameRow.append('<span class="rc-host-name">' + room.hostName + '</span>');
@@ -198,7 +199,11 @@ $(document).ready(function () {
             info.append(gameLabel);
             card.append(info);
 
-            // Join or Watch button
+            // 3. Game icon (Next to button)
+            var gameIcon = $('<div class="rc-game-icon"><img src="./assets/images/game-icon.png?v=2" alt="' + (room.game || 'Carrom') + '" /></div>');
+            card.append(gameIcon);
+
+            // 4. Join or Watch button
             var isFull = room.playerCount >= 2;
             var btnClass = isFull ? 'rc-btn rc-btn-watch' : 'rc-btn rc-btn-join';
             var btnText = isFull ? '👁 مشاهدة' : '🎮 انضمام';
@@ -220,11 +225,6 @@ $(document).ready(function () {
                 });
             }
 
-            // Avatar (Placed next to button)
-            var avatarWrap = $('<div class="rc-avatar"></div>');
-            avatarWrap.append($('<img alt="avatar" />').attr('src', getAvatarSrc(room.hostAvatar, room.hostName)));
-            
-            card.append(avatarWrap);
             card.append(button);
             list.append(card);
         });
