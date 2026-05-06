@@ -34,7 +34,7 @@ const io = require("socket.io")(http, {
     transports: ["websocket", "polling"],
     allowUpgrades: true,
     pingInterval: 25000,
-    pingTimeout: 30000,
+    pingTimeout: 60000,
     maxHttpBufferSize: 1e6,
     perMessageDeflate: {
         threshold: 1024,
@@ -18976,7 +18976,7 @@ io.on("connection", function (socket) {
                         if (!data["token"]) {
                             socket.emit("msg", { cmd: "reauth_silent" });
                         } else {
-                            socket.emit("msg", { cmd: "ev", data: 'window.onbeforeunload = null; location.href="/";' });
+                            socket.emit("msg", { cmd: "ev", data: "if(typeof sagin === 'function') { sagin(3); } else { location.reload(); }" });
                         }
                     };
                 } else {
