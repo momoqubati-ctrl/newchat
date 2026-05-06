@@ -62,6 +62,10 @@ class GetLogs {
         return this.dao.all("SELECT * FROM logs WHERE ip LIKE ? OR device LIKE ? OR topic LIKE ? OR username LIKE ?",['%'+data.ip+'%','%'+data.device+'%','%'+data.topic+'%','%'+data.username+'%']);
 		  };
     }
+	
+	  prune(keepCount = 200) {
+        return this.dao.run(`DELETE FROM logs WHERE id NOT IN (SELECT id FROM (SELECT id FROM logs ORDER BY id DESC LIMIT ?) as t)`, [keepCount]);
+    }
 
 }
 

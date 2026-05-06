@@ -90,6 +90,30 @@ async function optimizeDatabase() {
     }
 }
 
+// دالة تنظيف البيانات القديمة
+async function pruneOldData() {
+    try {
+        console.log('[Worker] Starting data pruning maintenance...');
+        
+        // تنظيف السجلات (إبقاء آخر 1000 سجل بدلاً من 150 لزيادة المرونة)
+        await DB.run(`DELETE FROM logs WHERE id NOT IN (SELECT id FROM (SELECT id FROM logs ORDER BY id DESC LIMIT 1000) as t)`);
+        console.log('[Worker] Pruned logs table (kept last 1000)');
+
+        // تنظيف سجل الأسماء (إبقاء آخر 2000 سجل)
+        await DB.run(`DELETE FROM names WHERE id NOT IN (SELECT id FROM (SELECT id FROM names ORDER BY id DESC LIMIT 2000) as t)`);
+        console.log('[Worker] Pruned names table (kept last 2000)');
+
+        // تنظيف الإحصائيات (إبقاء آخر 30 يوم إذا كان هناك حقل وقت، أو آخر 5000 سجل)
+        await DB.run(`DELETE FROM stats WHERE id NOT IN (SELECT id FROM (SELECT id FROM stats ORDER BY id DESC LIMIT 5000) as t)`);
+        console.log('[Worker] Pruned stats table (kept last 5000)');
+
+        return true;
+    } catch (err) {
+        console.error('[Worker] Data pruning failed:', err);
+        return false;
+    }
+}
+
 // تعريف العامل (Worker)
 const worker = new Worker('mainQueue', async job => {
     console.log(`[Worker] Processing job: ${job.name} (ID: ${job.id})`);
@@ -114,6 +138,7 @@ const worker = new Worker('mainQueue', async job => {
         case 'system-maintenance':
             console.log('[Worker] Running general system maintenance...');
             resetDirSync(path.join(__dirname, '../tmp'));
+            await pruneOldData();
             break;
             
         default:

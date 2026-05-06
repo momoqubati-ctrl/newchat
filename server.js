@@ -17506,15 +17506,6 @@ function savelogin(data) {
                         } else {
                             // if (data.topic1.toLowerCase().trim() != AccountUserName.toLowerCase().trim() || data.topic1.toLowerCase().trim() != AccountUserName.toLowerCase().trim()) {
                             LogsRepo.create({ state: data.state, topic: data.topic, username: data.topic1, ip: data.ip, code: data.code, device: data.device, isin: data.isin, time: data.time });
-                            LogsRepo.getAll().then((datavb) => {
-                                if (datavb) {
-                                    for (var i = 0; i < datavb.length; i++) {
-                                        if (i > 150) {
-                                            LogsRepo.delete(datavb[i].id);
-                                        };
-                                    };
-                                };
-                            });
                             // }
                         };
                     });
