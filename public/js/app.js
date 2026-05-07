@@ -3288,19 +3288,74 @@ $(function () {
     //     }
     // });
     
-    // Fast Reconnect on App Resume
+    
+    // =========================================================================
+    // Anti-Suspension System: Prevents ping timeout when browser goes to background
+    // Uses 3 layers: Web Worker heartbeat + Web Lock API + Visibility Resume
+    // =========================================================================
+
+    // Layer 1: Web Worker Heartbeat
+    // Web Workers are NOT throttled by mobile browsers when the tab goes to background.
+    // The worker sends periodic ticks that wake the main thread to keep Socket.IO alive.
+    (function initKeepAliveWorker() {
+        try {
+            var workerCode = 'var _t=null;self.onmessage=function(e){if(e.data==="start"){if(_t)clearInterval(_t);_t=setInterval(function(){self.postMessage("tick")},20000)}else if(e.data==="stop"){if(_t){clearInterval(_t);_t=null}}};';
+            var blob = new Blob([workerCode], { type: "application/javascript" });
+            var worker = new Worker(URL.createObjectURL(blob));
+            worker.onmessage = function(e) {
+                if (e.data === "tick") {
+                    if (typeof socket !== "undefined" && socket !== null && socket.connected) {
+                        // Send a lightweight custom heartbeat to generate WebSocket traffic.
+                        // This resets idle timers at proxy level (Nginx/Cloudflare)
+                        // and proves the connection is still alive.
+                        socket.emit("hb");
+                    }
+                }
+            };
+            worker.postMessage("start");
+            window.__keepAliveWorker = worker;
+        } catch (e) {
+            // Web Worker not supported or blocked, gracefully degrade
+        }
+    })();
+
+    // Layer 2: Web Lock API
+    // Requesting a lock tells the browser "this page is doing critical work".
+    // Chromium-based browsers will avoid fully freezing the page while a lock is held.
+    (function initWebLock() {
+        if (typeof navigator !== "undefined" && navigator.locks && navigator.locks.request) {
+            try {
+                navigator.locks.request("chetos_socket_keepalive", { mode: "shared" }, function() {
+                    // Return a promise that never resolves - keeps the lock held forever
+                    return new Promise(function() {});
+                });
+            } catch (e) {}
+        }
+    })();
+
+    // Layer 3: Enhanced Visibility Resume (Fast Reconnect on App Resume)
     document.addEventListener("visibilitychange", function() {
         if (document.visibilityState === "visible") {
             if (typeof appTrace === "function") {
                 appTrace("app:resume", "App returned to foreground");
             }
             if (typeof socket !== "undefined" && socket !== null) {
-                if (socket.disconnected) {
+                if (socket.connected) {
+                    // Socket is still alive! Send heartbeat + notify server we're back
+                    socket.emit("hb");
+                    socket.emit("page_visibility", { state: "visible" });
+                } else if (socket.disconnected) {
                     if (typeof appTrace === "function") {
                         appTrace("app:resume:reconnect", "Socket was disconnected, forcing immediate reconnect");
                     }
+                    // Bypass any delay - reconnect immediately
                     socket.connect();
                 }
+            }
+        } else if (document.visibilityState === "hidden") {
+            // Notify server that page is going to background
+            if (typeof socket !== "undefined" && socket !== null && socket.connected) {
+                socket.emit("page_visibility", { state: "hidden" });
             }
         }
     });

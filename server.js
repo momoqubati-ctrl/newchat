@@ -34,7 +34,7 @@ const io = require("socket.io")(http, {
     transports: ["websocket", "polling"],
     allowUpgrades: true,
     pingInterval: 25000,
-    pingTimeout: 60000,
+    pingTimeout: 120000,
     maxHttpBufferSize: 1e6,
     perMessageDeflate: {
         threshold: 1024,
@@ -18092,6 +18092,20 @@ io.on("connection", function (socket) {
         } catch (e) { }
     });
 
+    // Client-side Web Worker heartbeat: keeps WebSocket traffic alive
+    // so Nginx/Cloudflare proxy idle timers do not close the connection.
+    socket.on("hb", function () { /* no-op - the act of receiving data resets proxy idle timers */ });
+
+    // Page visibility state from enhanced client-side handler
+    socket.on("page_visibility", function (payload) {
+        try {
+            if (!payload || typeof payload !== "object") {
+                return;
+            }
+            markSocketVisibility(socket, payload);
+        } catch (e) { }
+    });
+
     const preloadedCountryMetaPromise = (function () {
         const ip = MyIp();
         if (!ip) {
@@ -18912,10 +18926,12 @@ io.on("connection", function (socket) {
         try {
             const dcUser = UserInfo[socket.id] || {};
             const username = dcUser.topic || dcUser.username || "Unknown";
-            const userType = dcUser.islogin === "عضو" ? "Member" : "Guest";
+            const userType = dcUser.islogin === "\u0639\u0636\u0648" ? "Member" : "Guest";
             const roomId = dcUser.idroom || "None";
-            const ip = dcUser.ip || (socket.request.connection && socket.request.connection.remoteAddress) || "Unknown";
-            const logLine = `[${new Date().toISOString()}] Socket: ${socket.id} | User: ${username} (${userType}) | Room: ${roomId} | IP: ${ip} | Reason: ${e}\n`;
+            const ip = dcUser.ip || (socket.request && socket.request.connection && socket.request.connection.remoteAddress) || "Unknown";
+            const bgState = (socket.data && socket.data.mobileBackground) ? "Background(" + Math.round((Date.now() - (socket.data.mobileBackground.hiddenAt || 0)) / 1000) + "s)" : "Foreground";
+            const willGrace = (dcUser.islogin === "\u0639\u0636\u0648" || dcUser.uid) ? "Grace:60s" : "Grace:15s";
+            const logLine = `[${new Date().toISOString()}] Socket: ${socket.id} | User: ${username} (${userType}) | Room: ${roomId} | IP: ${ip} | State: ${bgState} | ${willGrace} | Reason: ${e}\n`;
             require("fs").appendFile(__dirname + "/disconnects.log", logLine, "utf8", function() {});
         } catch (logErr) {}
 

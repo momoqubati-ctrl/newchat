@@ -60,3 +60,6 @@ https://ch.alhawia.store/admin/queue
 ---------------------------------------------------
 npm install bcryptjs socket.io-msgpack-parser sharp bullmq ioredis @bull-board/api @bull-board/express --save
 
+
+tail -f /var/www/alhawia/disconnects.log
+
