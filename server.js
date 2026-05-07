@@ -6521,13 +6521,21 @@ function scheduleMobileBackgroundDisconnect(socket, reason) {
         return false;
     }
     const hiddenAt = socket.data && socket.data.mobileBackground ? parseInt(socket.data.mobileBackground.hiddenAt, 10) || 0 : 0;
-    if (!userData || !hiddenAt || (Date.now() - hiddenAt) > MOBILE_BACKGROUND_DISCONNECT_GRACE_MS) {
+    if (!userData) {
+        return false;
+    }
+    
+    // Determine grace period: members get 60s, guests get 15s to reconnect silently
+    const gracePeriodMs = userData.islogin === "عضو" ? MOBILE_BACKGROUND_DISCONNECT_GRACE_MS : 15000;
+    
+    // Only deny grace if they were backgrounded longer than the grace period
+    if (hiddenAt && (Date.now() - hiddenAt) > gracePeriodMs) {
         return false;
     }
     if (MobileBackgroundDisconnectTimers.has(safeId)) {
         return true;
     }
-    tracePresence("mobile-background:grace:start", userData, { socketId: safeId, reason: reason || "", graceMs: MOBILE_BACKGROUND_DISCONNECT_GRACE_MS });
+    tracePresence("mobile-background:grace:start", userData, { socketId: safeId, reason: reason || "", graceMs: gracePeriodMs });
     const timer = setTimeout(function () {
         MobileBackgroundDisconnectTimers.delete(safeId);
         if (!UserInfo[safeId]) {
@@ -6538,7 +6546,7 @@ function scheduleMobileBackgroundDisconnect(socket, reason) {
         removeUserFromCarromGames(safeId, UserInfo[safeId] && UserInfo[safeId].idroom ? UserInfo[safeId].idroom : "");
         clearSocketUserSessionMeta(safeId).catch(() => { });
         UserDisconnect({ id: safeId, state: 1 });
-    }, MOBILE_BACKGROUND_DISCONNECT_GRACE_MS);
+    }, gracePeriodMs);
     MobileBackgroundDisconnectTimers.set(safeId, { timer, startedAt: Date.now() });
     return true;
 }
@@ -14315,7 +14323,8 @@ async function UserDisconnect(data) {
             if (userData.username.toLowerCase().trim() != AccountUserName.toLowerCase().trim()) {
                 if (VerStealthPanel(userData.rank) && userData.stealth) {
                 } else {
-                    if (userData.logout == false && userData.ismsg == false && userData.idroom) {
+                    // Suppress "User left" message if it's a silent reconnect replacement (state === 3)
+                    if (userData.logout == false && userData.ismsg == false && userData.idroom && data.state !== 3) {
                         io.to(userData.idroom).emit("msg", {
                             cmd: "msg",
                             data: {
@@ -18286,6 +18295,7 @@ io.on("connection", function (socket) {
                         // Clone data and update socket id to match new connection
                         var guestDataToRestore = Object.assign({}, existingGuestData);
                         guestDataToRestore.id = socket.id;
+                        guestDataToRestore.isReconnect = true; // Flag for silent re-entry
 
                         socket.emit("msg", { cmd: "ok", data: { rc: true, roomId: guestDataToRestore.idroom || "" } });
                         reconnectmuc();
@@ -18912,7 +18922,8 @@ io.on("connection", function (socket) {
         if (scheduleMobileBackgroundDisconnect(socket, e)) {
             return;
         }
-        // Guests and non-members: disconnect immediately without grace period
+        // Guests and non-members: disconnect immediately without grace period if explicitly requested
+        // Note: scheduleMobileBackgroundDisconnect now provides a 15s grace for guests. If it returned false, we drop them.
         var dcUserData = UserInfo[socket.id];
         if (dcUserData && dcUserData.islogin !== "\u0639\u0636\u0648") {
             clearSocketTransientState(socket.id);
@@ -19511,6 +19522,8 @@ io.on("connection", function (socket) {
                 }
                 if (UserInfo[socket.id] && data.username != AccountUserName.toLowerCase().trim()) {
                     if (VerStealthPanel(data.rank) && data.stealth) {
+                    } else if (data.isReconnect) {
+                        // Silent reconnect, do not emit the join message
                     } else {
                         const index = roomslists.findIndex((x) => x.id == data.idroom);
                         if (index != -1) {
