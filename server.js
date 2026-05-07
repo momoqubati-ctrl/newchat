@@ -18497,7 +18497,7 @@ io.on("connection", function (socket) {
                                 loginG: sagin.loginG,
                                 islogin: "\u0639\u0636\u0648",
                                 refr: "",
-                                username: sagin.username.split("<").join("&#x3C;"),
+                                username: String(sagin.username || "").split("<").join("&#x3C;"),
                                 ucol: sagin.ucol,
                                 mcol: sagin.mcol,
                                 bg: sagin.bg,
@@ -18513,7 +18513,7 @@ io.on("connection", function (socket) {
                                 auto_power: sagin.auto_power || "",
                                 islike: [],
                                 idreg: "#" + sagin.idreg,
-                                topic: sagin.topic.split("<").join("&#x3C;"),
+                                topic: String(sagin.topic || sagin.username || "").split("<").join("&#x3C;"),
                                 code: (socket.request && socket.request.connection && socket.request.connection.remoteAddress) ? "ZZ" : "",
                                 ip: MyIp(),
                                 lid: sagin.lid,
@@ -18524,10 +18524,20 @@ io.on("connection", function (socket) {
                                 alerts: !!sagin.alerts,
                                 nopmcall: !!sagin.nopmcall,
                                 nopmvideocall: !!sagin.nopmvideocall,
+                                ismuted: sagin.muted,
+                                power: sagin.power,
                                 documents: !!(sagin.documents || sagin.documentationc),
                                 documentationc: !!(sagin.documentationc || sagin.documents),
                                 site_badge_id: sagin.site_badge_id || "",
                                 site_badge: sagin.site_badge || "",
+                                fp: sagin.fp,
+                                pic: sagin.pic,
+                                yp: sagin.youtub,
+                                them: sagin.them,
+                                cover: sagin.cover,
+                                pich: sagin.pich,
+                                joinuser: sagin.joinuser,
+                                msg: String(sagin.msg || "").split("<").join("&#x3C;"),
                                 isReconnect: true,
                                 idroom: rcTargetRoom
                             });
@@ -19356,6 +19366,8 @@ io.on("connection", function (socket) {
         if (data) {
             tracePresence("EnterUserGust:start", data, { socketId: socket.id, islogin: data.islogin });
             deleteDistributedPinnedPresence(socket.id).catch(() => { });
+            const safeProfileMsg = String(data.msg || "").split("<").join("&#x3C;");
+            const safeTopic = String(data.topic || data.username || "").split("<").join("&#x3C;");
             deleteDistributedPinnedPresenceByIdentity({
                 lid: data.lid,
                 uid: data.uid,
@@ -19520,7 +19532,7 @@ io.on("connection", function (socket) {
                         // username: data.username.split("<").join("&#x3C;"),
                         meiut: data.ismuted,
                         mcol: data.mcol,
-                        msg: data.msg.split("<").join("&#x3C;"),
+                        msg: safeProfileMsg,
                         istolk: false,
                         power: data.power,
                         rep: data.rep,
@@ -19543,7 +19555,7 @@ io.on("connection", function (socket) {
                         site_badge_id: String(data.site_badge_id || "").trim(),
                         site_badge: data.site_badge || "",
                         pich: data.pich,
-                        topic: data.topic.split("<").join("&#x3C;"),
+                        topic: safeTopic,
                         ucol: data.ucol,
                     });
                     setUserInMaps(online[online.length - 1]);
@@ -19563,7 +19575,7 @@ io.on("connection", function (socket) {
                             time: socket.request['_query']['dtoday'] ? socket.request['_query']['dtoday'] : null,
                             istolk: false,
                             mcol: data.mcol,
-                            msg: data.msg.split("<").join("&#x3C;"),
+                            msg: safeProfileMsg,
                             meiut: data.ismuted,
                             power: data.power,
                             rep: data.rep,
@@ -19584,7 +19596,7 @@ io.on("connection", function (socket) {
                             site_badge: data.site_badge || "",
                             pich: data.pich,
                             s: true,
-                            topic: data.topic.split("<").join("&#x3C;"),
+                            topic: safeTopic,
                             ucol: data.ucol,
                         },
                     });
@@ -19603,7 +19615,7 @@ io.on("connection", function (socket) {
                         idreg: data.idreg,
                         lid: data.lid,
                         mcol: data.mcol,
-                        msg: data.msg.split("<").join("&#x3C;"),
+                        msg: safeProfileMsg,
                         meiut: data.ismuted,
                         power: data.power,
                         rep: data.rep,
@@ -19627,7 +19639,7 @@ io.on("connection", function (socket) {
                         site_badge_id: String(data.site_badge_id || "").trim(),
                         site_badge: data.site_badge || "",
                         pich: data.pich,
-                        topic: data.topic.split("<").join("&#x3C;"),
+                        topic: safeTopic,
                         ucol: data.ucol,
                     });
                     setUserInMaps(online[online.length - 1]);
@@ -19649,7 +19661,7 @@ io.on("connection", function (socket) {
                             lid: data.lid,
                             mcol: data.mcol,
                             time: socket.request['_query']['dtoday'] ? socket.request['_query']['dtoday'] : null,
-                            msg: data.msg.split("<").join("&#x3C;"),
+                            msg: safeProfileMsg,
                             power: data.power,
                             rep: data.rep,
                             wall_post_likes: Math.max(0, parseInt(data.wall_post_likes, 10) || 0),
@@ -19670,7 +19682,7 @@ io.on("connection", function (socket) {
                             site_badge_id: String(data.site_badge_id || "").trim(),
                             site_badge: data.site_badge || "",
                             pich: data.pich,
-                            topic: data.topic.split("<").join("&#x3C;"),
+                            topic: safeTopic,
                             ucol: data.ucol,
                         },
                     });
@@ -19690,7 +19702,7 @@ io.on("connection", function (socket) {
                     lid: data.lid,
                     meiut: data.ismuted,
                     mcol: data.mcol,
-                    msg: data.msg.split("<").join("&#x3C;"),
+                    msg: safeProfileMsg,
                     istolk: false,
                     power: data.power,
                     rep: data.rep,
@@ -19713,7 +19725,7 @@ io.on("connection", function (socket) {
                     site_badge_id: String(data.site_badge_id || "").trim(),
                     site_badge: data.site_badge || "",
                     pich: data.pich,
-                    topic: data.topic.split("<").join("&#x3C;"),
+                    topic: safeTopic,
                     ucol: data.ucol,
                     meta_ts: Date.now()
                 });
