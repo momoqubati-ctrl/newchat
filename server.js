@@ -1007,8 +1007,42 @@ function emitSocketMessage(target, cmd, data) {
         return null;
     }
     const payload = compactMessageData(data);
-    target.emit("msg", { cmd: cmd, data: payload });
+    emitSocketIoMessage(target, { cmd: cmd, data: payload });
     return payload;
+}
+
+function estimateSocketPayloadSize(payload) {
+    try {
+        return Buffer.byteLength(JSON.stringify(payload || null), "utf8");
+    } catch (error) {
+        return 1024;
+    }
+}
+
+function prepareSocketTarget(target, payload, options) {
+    if (!target || typeof target.emit !== "function") {
+        return null;
+    }
+    const opts = options && typeof options === "object" ? options : {};
+    let nextTarget = target;
+    if (opts.volatile === true && nextTarget.volatile && typeof nextTarget.volatile.emit === "function") {
+        nextTarget = nextTarget.volatile;
+    }
+    if (opts.compress === false || estimateSocketPayloadSize(payload) < 1024) {
+        if (nextTarget && typeof nextTarget.compress === "function") {
+            nextTarget = nextTarget.compress(false);
+        }
+    }
+    return nextTarget;
+}
+
+function emitSocketIoMessage(target, message, options) {
+    const nextTarget = prepareSocketTarget(target, message, options);
+    if (!nextTarget || typeof nextTarget.emit !== "function") {
+        return false;
+    }
+    nextTarget.emit("msg", message);
+    return true;
 }
 
 function emitToSocketId(socketId, eventName, payload) {
@@ -1016,7 +1050,9 @@ function emitToSocketId(socketId, eventName, payload) {
     if (!targetId) {
         return;
     }
-    io.to(targetId).emit(eventName, payload);
+    const target = io.to(targetId);
+    const nextTarget = eventName === "msg" ? prepareSocketTarget(target, payload) : target;
+    nextTarget.emit(eventName, payload);
 }
 
 function emitDirectMsg(socketId, cmd, data) {
@@ -1032,7 +1068,7 @@ function emitDirectMsgToRoomMembers(roomId, cmd, data) {
     if (!safeRoomId) {
         return;
     }
-    io.to(safeRoomId).emit("msg", {
+    emitSocketIoMessage(io.to(safeRoomId), {
         cmd: cmd,
         data: data
     });
@@ -6582,9 +6618,15 @@ function getOnlineIndexByIdregCached(idregValue, forceRefresh) {
 
 function flushPendingGlobalUserUpdates() {
     try {
+        const messages = [];
         PendingGlobalUserUpdates.forEach((payload) => {
-            io.emit("msg", { cmd: "u^", data: payload });
+            messages.push({ cmd: "u^", data: payload });
         });
+        if (messages.length === 1) {
+            emitSocketIoMessage(io, messages[0], { volatile: true });
+        } else if (messages.length > 1) {
+            emitSocketIoMessage(io, { cmd: "msg_batch", data: messages }, { volatile: true });
+        }
     } catch (error) {
         console.log(error);
     } finally {
@@ -7241,7 +7283,7 @@ async function flushPendingRoomCounts() {
     }
     try {
         const bundle = await buildPresenceBroadcastBundle();
-        io.emit("msg", { cmd: "rooms_counts", data: buildRoomCountsBroadcastPayload(bundle) });
+        emitSocketIoMessage(io, { cmd: "rooms_counts", data: buildRoomCountsBroadcastPayload(bundle) }, { volatile: true });
     } catch (error) {
         console.log(error);
     }
@@ -7295,7 +7337,7 @@ function syncOnlineUserVerification(targetSocketId, isVerified, loginGValue) {
             online[onlineIndex].loginG = !!loginGValue;
         }
         online[onlineIndex].meta_ts = Date.now();
-        io.emit("msg", { cmd: "u^", data: buildOnlineUserSnapshot(online[onlineIndex]) || online[onlineIndex] });
+        broadcastUserUpdateAllMembers(buildOnlineUserSnapshot(online[onlineIndex]) || online[onlineIndex]);
         markPresenceDirty();
     }
     const verificationPatch = {
@@ -18831,7 +18873,7 @@ io.on("connection", function (socket) {
         if (shouldThrottleTyping(socket.id, data, "typing", TYPING_THROTTLE_MS)) {
             return;
         }
-        io.to(data).volatile.emit("msg", { cmd: "typing", data: socket.id });
+        emitSocketIoMessage(io.to(data), { cmd: "typing", data: socket.id }, { volatile: true, compress: false });
     });
 
     socket.on("stopTyping", function (data) {
@@ -18841,7 +18883,7 @@ io.on("connection", function (socket) {
         if (shouldThrottleTyping(socket.id, data, "stopTyping", Math.max(100, Math.floor(TYPING_THROTTLE_MS / 2)))) {
             return;
         }
-        io.to(data).volatile.emit("msg", { cmd: "stopTyping", data: socket.id });
+        emitSocketIoMessage(io.to(data), { cmd: "stopTyping", data: socket.id }, { volatile: true, compress: false });
     });
 
     function removeip() {
@@ -19736,7 +19778,7 @@ io.on("connection", function (socket) {
                 }
                 online[index0] = refreshedOnlineRow;
                 setUserInMaps(refreshedOnlineRow);
-                io.emit("msg", { cmd: "u^", data: buildOnlineUserSnapshot(refreshedOnlineRow) || refreshedOnlineRow });
+                broadcastUserUpdateAllMembers(buildOnlineUserSnapshot(refreshedOnlineRow) || refreshedOnlineRow);
                 broadcastUserUpdateAllMembers(refreshedOnlineRow);
                 markPresenceDirty();
             }

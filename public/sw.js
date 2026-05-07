@@ -1,75 +1,140 @@
-importScripts('https://storage.googleapis.com/workbox-cdn/releases/6.5.4/workbox-sw.js');
+importScripts("https://storage.googleapis.com/workbox-cdn/releases/6.5.4/workbox-sw.js");
 
-if (workbox) {
-    console.log("Workbox is loaded \uD83C\uDF89");
+const CACHE_VERSION = "alhawia-v4";
+const APP_SHELL_CACHE = CACHE_VERSION + "-shell";
+const STATIC_CACHE = CACHE_VERSION + "-static";
+const IMAGE_CACHE = CACHE_VERSION + "-images";
+const FONT_CACHE = CACHE_VERSION + "-fonts";
+const PAGE_CACHE = CACHE_VERSION + "-pages";
 
-    // تخزين ملفات التصميم والجافاسكريبت لتسريع التحميل
+const APP_SHELL_ASSETS = [
+    "/manifest.json",
+    "/favicon.ico",
+    "/css/bootstrap.min.css",
+    "/css/font-awesome.min.css",
+    "/css/style.css",
+    "/css/app-inline-extracted.css",
+    "/js/app.js",
+    "/js/app-runtime.js",
+    "/js/app-message-events.js",
+    "/imgs/2.png",
+    "/imgs/icon.gif",
+    "/fonts/fontawesome-webfont3295.woff2"
+];
+
+function isBypassedRequest(url) {
+    return url.pathname.indexOf("/socket.io/") === 0 ||
+        url.pathname.indexOf("/livekit/") === 0 ||
+        url.pathname.indexOf("/wallet/") === 0 ||
+        url.pathname.indexOf("/upload") === 0 ||
+        url.pathname.indexOf("/pic") === 0 ||
+        url.pathname.indexOf("/cp.nd") !== -1 ||
+        url.pathname.indexOf(".nd") !== -1;
+}
+
+if (self.workbox) {
+    workbox.core.setCacheNameDetails({ prefix: CACHE_VERSION });
+
+    self.addEventListener("install", function (event) {
+        event.waitUntil(
+            caches.open(APP_SHELL_CACHE).then(function (cache) {
+                return cache.addAll(APP_SHELL_ASSETS).catch(function () {
+                    return Promise.resolve();
+                });
+            }).then(function () {
+                return self.skipWaiting();
+            })
+        );
+    });
+
+    self.addEventListener("activate", function (event) {
+        event.waitUntil(
+            caches.keys().then(function (keys) {
+                return Promise.all(keys.map(function (key) {
+                    if (key.indexOf(CACHE_VERSION) !== 0 && key.indexOf("workbox") !== 0) {
+                        return caches.delete(key);
+                    }
+                    return Promise.resolve();
+                }));
+            }).then(function () {
+                return self.clients.claim();
+            })
+        );
+    });
+
     workbox.routing.registerRoute(
-        ({request}) => request.destination === 'style' || request.destination === 'script' || request.destination === 'worker',
+        function ({ url, request }) {
+            return !isBypassedRequest(url) &&
+                (request.destination === "script" || request.destination === "style" || request.destination === "worker");
+        },
         new workbox.strategies.StaleWhileRevalidate({
-            cacheName: 'static-resources',
+            cacheName: STATIC_CACHE,
             plugins: [
                 new workbox.expiration.ExpirationPlugin({
-                    maxEntries: 100,
-                    maxAgeSeconds: 30 * 24 * 60 * 60, // 30 Days
-                }),
-            ],
-        })
-    );
-
-    // تخزين الصور
-    workbox.routing.registerRoute(
-        ({request}) => request.destination === 'image',
-        new workbox.strategies.CacheFirst({
-            cacheName: 'image-cache',
-            plugins: [
-                new workbox.expiration.ExpirationPlugin({
-                    maxEntries: 200,
-                    maxAgeSeconds: 30 * 24 * 60 * 60, // 30 Days
+                    maxEntries: 160,
+                    maxAgeSeconds: 30 * 24 * 60 * 60
                 }),
                 new workbox.cacheableResponse.CacheableResponsePlugin({
-                    statuses: [0, 200],
-                }),
-            ],
+                    statuses: [0, 200]
+                })
+            ]
         })
     );
 
-    // تخزين الخطوط
     workbox.routing.registerRoute(
-        ({request}) => request.destination === 'font',
+        function ({ url, request }) {
+            return !isBypassedRequest(url) && request.destination === "image";
+        },
         new workbox.strategies.CacheFirst({
-            cacheName: 'font-cache',
+            cacheName: IMAGE_CACHE,
+            plugins: [
+                new workbox.expiration.ExpirationPlugin({
+                    maxEntries: 350,
+                    maxAgeSeconds: 30 * 24 * 60 * 60,
+                    purgeOnQuotaError: true
+                }),
+                new workbox.cacheableResponse.CacheableResponsePlugin({
+                    statuses: [0, 200]
+                })
+            ]
+        })
+    );
+
+    workbox.routing.registerRoute(
+        function ({ url, request }) {
+            return !isBypassedRequest(url) && request.destination === "font";
+        },
+        new workbox.strategies.CacheFirst({
+            cacheName: FONT_CACHE,
             plugins: [
                 new workbox.expiration.ExpirationPlugin({
                     maxEntries: 50,
-                    maxAgeSeconds: 365 * 24 * 60 * 60, // 1 Year
+                    maxAgeSeconds: 365 * 24 * 60 * 60,
+                    purgeOnQuotaError: true
                 }),
-            ],
-        })
-    );
-
-    // التأكد من عمل وضع الأوفلاين وإعادة المزامنة
-    workbox.routing.registerRoute(
-        ({request}) => request.mode === 'navigate',
-        new workbox.strategies.NetworkFirst({
-            cacheName: 'html-pages',
-            plugins: [
                 new workbox.cacheableResponse.CacheableResponsePlugin({
-                    statuses: [200],
-                }),
-            ],
+                    statuses: [0, 200]
+                })
+            ]
         })
     );
 
-    // تحديث السيرفر وركر مباشرة
-    self.addEventListener('install', () => {
-        self.skipWaiting();
-    });
-
-    self.addEventListener('activate', (event) => {
-        event.waitUntil(clients.claim());
-    });
-
-} else {
-    console.log("Workbox didn't load \uD83D\uDE22");
+    workbox.routing.registerRoute(
+        function ({ url, request }) {
+            return !isBypassedRequest(url) && request.mode === "navigate";
+        },
+        new workbox.strategies.NetworkFirst({
+            cacheName: PAGE_CACHE,
+            networkTimeoutSeconds: 3,
+            plugins: [
+                new workbox.expiration.ExpirationPlugin({
+                    maxEntries: 10,
+                    maxAgeSeconds: 24 * 60 * 60
+                }),
+                new workbox.cacheableResponse.CacheableResponsePlugin({
+                    statuses: [200]
+                })
+            ]
+        })
+    );
 }

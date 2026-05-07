@@ -1086,6 +1086,16 @@ function newsock() {
     }
     var ok = false;
     socket.on("msg", function (data) {
+        if (data && data.cmd == "msg_batch" && $.isArray(data.data)) {
+            for (var batchIndex = 0; batchIndex < data.data.length; batchIndex++) {
+                var batchItem = data.data[batchIndex];
+                if (!batchItem || batchItem.cmd == "msg_batch") {
+                    continue;
+                }
+                ondata(batchItem.cmd, batchItem.data);
+            }
+            return;
+        }
         if (data.cmd == "ok") {
             ok = true;
         }
