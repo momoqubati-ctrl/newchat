@@ -18909,6 +18909,16 @@ io.on("connection", function (socket) {
     };
 
     socket.on("disconnect", function (e) {
+        try {
+            const dcUser = UserInfo[socket.id] || {};
+            const username = dcUser.topic || dcUser.username || "Unknown";
+            const userType = dcUser.islogin === "عضو" ? "Member" : "Guest";
+            const roomId = dcUser.idroom || "None";
+            const ip = dcUser.ip || (socket.request.connection && socket.request.connection.remoteAddress) || "Unknown";
+            const logLine = `[${new Date().toISOString()}] Socket: ${socket.id} | User: ${username} (${userType}) | Room: ${roomId} | IP: ${ip} | Reason: ${e}\n`;
+            require("fs").appendFile(__dirname + "/disconnects.log", logLine, "utf8", function() {});
+        } catch (logErr) {}
+
         const pmPresence = getPmCallPresence(socket.id);
         if (pmPresence && pmPresence.peerId) {
             releasePmCallPair(socket.id, pmPresence.peerId, pmPresence.callId);
