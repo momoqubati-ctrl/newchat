@@ -19576,33 +19576,34 @@ io.on("connection", function (socket) {
             } else {
                 socket.emit("msg", { cmd: "power", data: Config.PowerNon });
             }
-            socket.emit("msg", {
-                cmd: "rlist",
-                data: (Array.isArray(roomsliste) ? roomsliste : []).map((room) => Object.assign({}, room, {
-                    message_mode: normalizeRoomMessageMode(room && room.message_mode)
-                }))
-            });
+            if (!data.isReconnect) {
+                socket.emit("msg", {
+                    cmd: "rlist",
+                    data: (Array.isArray(roomsliste) ? roomsliste : []).map((room) => Object.assign({}, room, {
+                        message_mode: normalizeRoomMessageMode(room && room.message_mode)
+                    }))
+                });
 
+                socket.emit("msg", { cmd: "rops", data: [] });
+                BarsRepo.createTable().then((tbres) => {
+                    if (tbres) {
+                        BarsRepo.getAll().then((datavb) => {
+                            if (datavb && BarFix) {
+                                for (var i = 0; i < datavb.length; i++) {
+                                    const wallRow = Object.assign({}, datavb[i], {
+                                        numb: 0,
+                                        like2_count: getLikeStateCount(datavb[i].likes, 2)
+                                    });
+                                    socket.emit("msg", { cmd: "bc", data: wallRow });
+                                    socket.emit("msg", { cmd: "bc^", data: wallRow });
+                                }
+                            }
+                        });
+                    }
+                });
+            }
 
             ListIP.push(data.ip);
-
-            socket.emit("msg", { cmd: "rops", data: [] });
-            BarsRepo.createTable().then((tbres) => {
-                if (tbres) {
-                    BarsRepo.getAll().then((datavb) => {
-                        if (datavb && BarFix) {
-                            for (var i = 0; i < datavb.length; i++) {
-                                const wallRow = Object.assign({}, datavb[i], {
-                                    numb: 0,
-                                    like2_count: getLikeStateCount(datavb[i].likes, 2)
-                                });
-                                socket.emit("msg", { cmd: "bc", data: wallRow });
-                                socket.emit("msg", { cmd: "bc^", data: wallRow });
-                            }
-                        }
-                    });
-                }
-            });
             setTimeout(async function () {
                 socket.join(data.idroom);
                 IsWelcome();
