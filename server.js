@@ -4170,12 +4170,46 @@ async function sharedStateGet(scope, id) {
     }
 }
 
+function isNodeTimerHandle(value) {
+    return !!(
+        value &&
+        typeof value === "object" &&
+        Object.prototype.hasOwnProperty.call(value, "_idleTimeout") &&
+        (Object.prototype.hasOwnProperty.call(value, "_onTimeout") ||
+            Object.prototype.hasOwnProperty.call(value, "_idlePrev") ||
+            Object.prototype.hasOwnProperty.call(value, "_idleNext"))
+    );
+}
+
+function stringifySharedStateValue(value) {
+    const seen = new WeakSet();
+    return JSON.stringify(value == null ? null : value, function (key, currentValue) {
+        if (typeof currentValue === "function" || typeof currentValue === "symbol") {
+            return undefined;
+        }
+        if (typeof currentValue === "bigint") {
+            return currentValue.toString();
+        }
+        if (currentValue && typeof currentValue === "object") {
+            if (isNodeTimerHandle(currentValue)) {
+                return undefined;
+            }
+            if (seen.has(currentValue)) {
+                return undefined;
+            }
+            seen.add(currentValue);
+        }
+        return currentValue;
+    });
+}
+
 async function sharedStateSet(scope, id, value) {
     if (!SharedStateRedisClient) {
         return false;
     }
     try {
-        await SharedStateRedisClient.set(getSharedStateKey(scope, id), JSON.stringify(value || null));
+        const serializedValue = stringifySharedStateValue(value);
+        await SharedStateRedisClient.set(getSharedStateKey(scope, id), serializedValue === undefined ? "null" : serializedValue);
         return true;
     } catch (error) {
         console.log("[STATE-REDIS] set failed:", error && error.message ? error.message : error);
