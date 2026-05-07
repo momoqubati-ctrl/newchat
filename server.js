@@ -34,7 +34,7 @@ const io = require("socket.io")(http, {
     transports: ["websocket", "polling"],
     allowUpgrades: true,
     pingInterval: 25000,
-    pingTimeout: 60000,
+    pingTimeout: 30000,
     maxHttpBufferSize: 1e6,
     perMessageDeflate: {
         threshold: 1024,
@@ -80,9 +80,9 @@ const serverWorker = new BullWorker('mainQueue', async job => {
                 if (typeof cleanupTopupCreateIdempotencyStore === 'function') cleanupTopupCreateIdempotencyStore();
                 if (typeof cleanupSecretCoinsSessions === 'function') cleanupSecretCoinsSessions();
                 if (typeof cleanupDdosGuard === 'function') cleanupDdosGuard();
-                
+
                 if (typeof ProfileVisitsRepo !== 'undefined' && ProfileVisitsRepo && typeof ProfileVisitsRepo.clearDailyVisits === "function") {
-                    ProfileVisitsRepo.clearDailyVisits().catch(() => {});
+                    ProfileVisitsRepo.clearDailyVisits().catch(() => { });
                 }
             } catch (error) {
                 console.error('[BullMQ:Server] Memory Maintenance Error:', error);
@@ -126,6 +126,7 @@ const serverWorker = new BullWorker('mainQueue', async job => {
 
 // استدعاء تهيئة المهام الدورية
 setupRepeatableJobs().catch(err => console.error('[BullMQ] Setup Error:', err));
+<<<<<<< HEAD
 
 // --- BullBoard UI Setup ---
 try {
@@ -163,6 +164,8 @@ try {
 }
 // --------------------------
 
+=======
+>>>>>>> 6a91f569 (Add all files)
 const GetHosts = require("./router/host_list");
 const GetHistLetter = require("./router/histletter_list");
 const GetNoText = require("./router/notext_list");
@@ -601,9 +604,8 @@ var ListIPAll = [];
 const COUNTRY_META_CACHE = new Map();
 const COUNTRY_META_CACHE_TTL = 1000 * 60 * 60 * 24; // 24 hours
 var hostname = "";
-var MsgCommands = {};
 var ListIP = [];
-var isUserEntred = [];
+var isUserEntred = []
 const HOME_PAGE_CACHE_TTL_MS = Math.max(5000, parseInt(process.env.HOME_PAGE_CACHE_TTL_MS || "60000", 10) || 60000);
 const HOME_HTML_CACHE_TTL_MS = Math.max(5000, parseInt(process.env.HOME_HTML_CACHE_TTL_MS || "30000", 10) || 30000);
 const HOME_PAGE_STALE_TTL_MS = Math.max(HOME_PAGE_CACHE_TTL_MS, parseInt(process.env.HOME_PAGE_STALE_TTL_MS || "180000", 10) || 180000);
@@ -647,22 +649,12 @@ function normalizeBrbText(text) {
 function getOnlineIndexBySocketId(socketId) {
     if (!socketId) return -1;
     const safeId = String(socketId);
-    
-    // الأولوية دائماً للـ Map لأنها O(1)
     if (typeof onlineMap !== 'undefined' && onlineMap.has(safeId)) {
         const user = onlineMap.get(safeId);
-        // ملاحظة: indexOf لا تزال O(N) لكن البحث عن الكائن أسرع من البحث بالـ ID داخل findIndex
         const idx = online.indexOf(user);
         if (idx !== -1) return idx;
     }
-    
-    // إذا لم نجد في الخريطة (حالة نادرة) نعود للبحث التقليدي
-    for (let i = 0; i < online.length; i++) {
-        if (online[i] && online[i].id == safeId) {
-            return i;
-        }
-    }
-    return -1;
+    return online.findIndex((x) => x && x.id == socketId);
 }
 
 function buildSenderMessageBase(user, socketId) {
@@ -4008,29 +4000,12 @@ async function sharedStateGet(scope, id) {
     }
 }
 
-function safeJsonStringify(obj) {
-    try {
-        return JSON.stringify(obj);
-    } catch (e) {
-        // إذا فشل بسبب Circular Reference أو غيره، نحاول تنظيفه
-        const cache = new Set();
-        return JSON.stringify(obj, (key, value) => {
-            if (typeof value === 'object' && value !== null) {
-                if (cache.has(value)) return;
-                cache.add(value);
-            }
-            return value;
-        });
-    }
-}
-
 async function sharedStateSet(scope, id, value) {
     if (!SharedStateRedisClient) {
         return false;
     }
     try {
-        const payload = safeJsonStringify(value || null);
-        await SharedStateRedisClient.set(getSharedStateKey(scope, id), payload);
+        await SharedStateRedisClient.set(getSharedStateKey(scope, id), JSON.stringify(value || null));
         return true;
     } catch (error) {
         console.log("[STATE-REDIS] set failed:", error && error.message ? error.message : error);
@@ -5497,40 +5472,12 @@ async function writeImageSafe(imageBuffer, outPath) {
     }
 }
 
-async function resizeWriteImageSafe(srcPathOrBuffer, width, height, outPath) {
+async function resizeWriteImageSafe(imageBuffer, width, height, outPath) {
     try {
-        const { mainQueue } = require('./jobs/queues');
-        
-        // إذا كان المدخل مسار ملف، نمرره مباشرة
-        if (typeof srcPathOrBuffer === 'string') {
-            await mainQueue.add('resize-image', {
-                srcPath: srcPathOrBuffer,
-                outPath: outPath,
-                width: width,
-                height: height
-            });
-        } else if (Buffer.isBuffer(srcPathOrBuffer)) {
-            // إذا كان المدخل Buffer، نحتاج لحفظه مؤقتاً أو تمريره كبيانات (المسار أفضل للأداء)
-            // في مشروعنا، أغلب الاستدعاءات يمكن تحويلها لاستخدام المسار مباشرة
-            // لكن للتوافق، سنعالجها هنا عبر الحفظ المؤقت إذا لزم الأمر
-            const tempSrc = outPath + '.tmp';
-            await fs.promises.writeFile(tempSrc, srcPathOrBuffer);
-            await mainQueue.add('resize-image', {
-                srcPath: tempSrc,
-                outPath: outPath,
-                width: width,
-                height: height
-            });
-        }
+        await sharp(imageBuffer)
+            .resize({ width: width, height: height, fit: 'cover' })
+            .toFile(outPath);
     } catch (error) {
-        console.error('[BullMQ] Failed to enqueue resize job:', error);
-        
-        // Fallback to local sharp if queue fails (optional)
-        try {
-            if (Buffer.isBuffer(srcPathOrBuffer)) {
-                await sharp(srcPathOrBuffer).resize({ width, height, fit: 'cover' }).toFile(outPath);
-            }
-        } catch (e) {}
     }
 }
 
@@ -6824,41 +6771,9 @@ function buildUserSessionMeta(userRow) {
     if (!userRow || !userRow.id) {
         return null;
     }
-    
-    // استخدام الكاش إذا كان موجوداً ولم يتغير التوقيت
     const metaTs = Math.max(0, parseInt(userRow.meta_ts, 10) || 0) || Date.now();
-    if (userRow._cachedMeta && userRow._cachedMetaTs === metaTs) {
-        return userRow._cachedMeta;
-    }
-    
-    const payload = { meta_ts: metaTs };
-    
-    // نسخ الحقول الأساسية فقط (تجنب الحلقات التكرارية المعقدة قدر الإمكان)
-    for (const key in userRow) {
-        // نتجاهل الحقول الخاصة بالكاش والحقول التقنية
-        if (key === '_cachedMeta' || key === '_cachedMetaTs' || key === 'meta_ts') continue;
-        
-        const value = userRow[key];
-        const type = typeof value;
-        
-        if (type !== 'function' && type !== 'undefined') {
-            if (type !== 'object' || value === null || Array.isArray(value)) {
-                payload[key] = value;
-            } else {
-                // استبعاد السوكت والمؤقتات لتجنب Circular JSON
-                const constructorName = value.constructor ? value.constructor.name : '';
-                if (constructorName === 'Timeout' || constructorName === 'Socket' || constructorName === 'EventEmitter') {
-                    continue;
-                }
-                payload[key] = value;
-            }
-        }
-    }
-    
-    // تخزين في الكاش
-    userRow._cachedMeta = payload;
-    userRow._cachedMetaTs = metaTs;
-    
+    const payload = Object.assign({}, userRow);
+    payload.meta_ts = metaTs;
     return payload;
 }
 
@@ -8228,11 +8143,15 @@ app.post("/pic", function (req, res) {
                     return;
                 };
                 void (async () => {
-                    const filePath = "uploads/pic/" + req.file["filename"];
+                    const image = await readImageSafe("uploads/pic/" + req.file["filename"]);
+                    if (!image) {
+                        return;
+                    }
                     if (req.file["filename"].includes("gif")) {
-                        await resizeWriteImageSafe(filePath, 100, 100, filePath.replace("gif", "jpg.jpg"));
+                        await resizeWriteImageSafe(image, 100, 100, "uploads/pic/" + req.file["filename"].replace("gif", "jpg.jpg"));
                     } else {
-                        await resizeWriteImageSafe(filePath, 100, 100, filePath + ".jpg");
+                        await writeImageSafe(image, "uploads/pic/" + req.file["filename"]);
+                        await resizeWriteImageSafe(image, 100, 100, "uploads/pic/" + req.file["filename"] + ".jpg");
                     }
                 })();
 
@@ -8270,11 +8189,13 @@ app.post("/bot-pic", function (req, res) {
                 if (!req.file.filename) return;
 
                 void (async () => {
-                    const filePath = "uploads/bot-pic/" + req.file["filename"];
+                    const image = await readImageSafe("uploads/bot-pic/" + req.file["filename"]);
+                    if (!image) return;
                     if (req.file["filename"].includes("gif")) {
-                        await resizeWriteImageSafe(filePath, 100, 100, filePath.replace("gif", "jpg.jpg"));
+                        await resizeWriteImageSafe(image, 100, 100, "uploads/bot-pic/" + req.file["filename"].replace("gif", "jpg.jpg"));
                     } else {
-                        await resizeWriteImageSafe(filePath, 100, 100, filePath + ".jpg");
+                        await writeImageSafe(image, "uploads/bot-pic/" + req.file["filename"]);
+                        await resizeWriteImageSafe(image, 100, 100, "uploads/bot-pic/" + req.file["filename"] + ".jpg");
                     }
                 })();
 
@@ -8320,11 +8241,15 @@ app.post("/pic2", function (req, res) {
                     return;
                 };
                 void (async () => {
-                    const filePath = "uploads/pic2/" + req.file["filename"];
+                    const image = await readImageSafe("uploads/pic2/" + req.file["filename"]);
+                    if (!image) {
+                        return;
+                    }
                     if (req.file["filename"].includes("gif")) {
-                        await resizeWriteImageSafe(filePath, 100, 100, filePath.replace("gif", "jpg.jpg"));
+                        await resizeWriteImageSafe(image, 100, 100, "uploads/pic2/" + req.file["filename"].replace("gif", "jpg.jpg"));
                     } else {
-                        await resizeWriteImageSafe(filePath, 100, 100, filePath + ".jpg");
+                        await writeImageSafe(image, "uploads/pic2/" + req.file["filename"]);
+                        await resizeWriteImageSafe(image, 100, 100, "uploads/pic2/" + req.file["filename"] + ".jpg");
                     }
                 })();
 
@@ -8428,14 +8353,28 @@ function RoomGroupByID(data) {
 };
 
 function VerPower(data) {
-    if (!data || data.me === "") return true;
-    const myPower = getPowerDefinitionByName(data.me);
-    const toPower = getPowerDefinitionByName(data.to);
-    if (myPower && toPower) {
-        return parseInt(toPower.rank, 10) >= parseInt(myPower.rank, 10);
+    try {
+        if (data) {
+            if (data.me == "") {
+                return true;
+            }
+            const ismyid = ShowPowers.findIndex((x) => x.name == data.me);
+            const ismytoken = ShowPowers.findIndex((x) => x.name == data.to);
+            if (ismyid != -1 && ismytoken != -1) {
+                if (ShowPowers[ismytoken].rank >= ShowPowers[ismyid].rank) {
+                    return true;
+                } else {
+                    return false;
+                }
+            } else {
+                return true;
+            };
+        };
+    } catch (error) {
+        console.log(error);
     }
-    return true;
-}
+
+};
 
 setInterval(async function () {
     try {
@@ -8528,9 +8467,18 @@ function MyOptionpm(data) {
 
 
 function MyOptionDone(data) {
-    const p = getPowerDefinitionByName(data);
-    return p ? p.rank : 0;
-}
+    try {
+        const isrnk = ShowPowers.findIndex((x) => x.name == data);
+        if (isrnk != -1) {
+            return ShowPowers[isrnk].rank;
+        } else {
+            return 0;
+        };
+    } catch (error) {
+        console.log(error);
+    }
+
+};
 
 setInterval(function () {
     try {
@@ -8578,9 +8526,27 @@ setInterval(function () {
 
 
 function VerAdminPanel(data) {
-    const p = getPowerDefinitionByName(data);
-    return p ? !!p.cp : false;
-}
+    try {
+        if (data) {
+            if (!Array.isArray(ShowPowers)) {
+                return false;
+            }
+            const ismytoken = ShowPowers.findIndex((x) => x.name == data);
+            if (ismytoken != -1) {
+                if (ShowPowers[ismytoken].cp) {
+                    return true;
+                } else {
+                    return false;
+                }
+            } else {
+                return false;
+            };
+        };
+    } catch (error) {
+        console.log(error);
+    }
+
+};
 
 function VerRoomsOwner(data) {
     try {
@@ -11632,10 +11598,14 @@ app.post("/upload", function (req, res) {
                                 void (async () => {
                                     try {
                                         const filePath = path.join(uploadPath, req.file["filename"]);
-                                        if (req.file["filename"].includes("gif")) {
-                                            await resizeWriteImageSafe(filePath, 100, 100, path.join(uploadPath, req.file["filename"].replace("gif", "jpg.jpg")));
-                                        } else {
-                                            await resizeWriteImageSafe(filePath, 100, 100, path.join(uploadPath, req.file["filename"] + ".jpg"));
+                                        const image = await readImageSafe(filePath);
+                                        if (image) {
+                                            if (req.file["filename"].includes("gif")) {
+                                                await resizeWriteImageSafe(image, 100, 100, path.join(uploadPath, req.file["filename"].replace("gif", "jpg.jpg")));
+                                            } else {
+                                                await writeImageSafe(image, filePath);
+                                                await resizeWriteImageSafe(image, 100, 100, path.join(uploadPath, req.file["filename"] + ".jpg"));
+                                            }
                                         }
                                     } catch (error) {
                                         console.log(error);
@@ -11695,656 +11665,6 @@ NotextRepo.createTable().then((table) => {
 
 });
 
-var ShowPowers = [];
-var PowersByName = new Map();
-
-function syncPowersMap() {
-    PowersByName.clear();
-    if (Array.isArray(ShowPowers)) {
-        ShowPowers.forEach(p => {
-            if (p && p.name) {
-                PowersByName.set(String(p.name), p);
-            }
-        });
-    }
-}
-
-function getPowerDefinitionByName(name) {
-    return PowersByName.get(String(name || ""));
-}
-
-// --- Message Command Registry ---
-MsgCommands["unick"] = async function (socket, data) {
-    console.log("[CMD] unick called for", data.cmd);
-    if (typeof data.data != "object") return;
-    if (!data.data["nick"] || !data.data["id"]) return;
-    if (typeof data.data.nick != "string") return;
-
-    const targetSocketId = String(data.data["id"] || "");
-    let targetUser = getSocketUserSnapshot(targetSocketId);
-    if (!targetUser) {
-        targetUser = await getDistributedUserSessionMeta(targetSocketId);
-    }
-
-    if (UserInfo[socket.id] && targetUser) {
-        const myPowerDef = getPowerDefinitionByName(UserInfo[socket.id].rank);
-        if (myPowerDef) {
-            if (!myPowerDef.unick) {
-                socket.emit("msg", {
-                    cmd: "not",
-                    data: { topic: "", msg: "ليس لديك صلاحية", user: socket.id, force: 0 },
-                });
-                return;
-            }
-
-            if (!VerPower({ to: UserInfo[socket.id].rank, me: targetUser.rank })) {
-                socket.emit("msg", {
-                    cmd: "not",
-                    data: { topic: "", force: 1, msg: "اعلى منك رتبة", user: "" },
-                });
-                return;
-            }
-
-            const newNickRaw = data.data["nick"];
-            if (newNickRaw.length >= 100) {
-                socket.emit("msg", { cmd: "not", data: { topic: "", force: 1, msg: "الاسم طويل جدا", user: "" } });
-                return;
-            }
-            if (newNickRaw.length <= 1) {
-                socket.emit("msg", { cmd: "not", data: { topic: "", force: 1, msg: "الاسم قصير جدا", user: "" } });
-                return;
-            }
-
-            const icis = await UsersRepo.getByTopic(newNickRaw).catch(() => null);
-            if (icis && icis.topic != targetUser.topic && targetUser.topic != newNickRaw) {
-                socket.emit("msg", { cmd: "not", data: { topic: "", force: 1, msg: "الاسم مستخدم من قبل شخص اخر", user: "" } });
-                return;
-            }
-
-            if (NoTikrar() == false) return;
-
-            const newNick = newNickRaw.split("<").join("&#x3C;");
-            emitDirectMsg(targetSocketId, "not", {
-                topic: "",
-                msg: "تم تغيير اسمك من قبل الادارة الى " + newNick,
-                user: socket.id,
-                force: 0,
-            });
-
-            const metaTs = Date.now();
-            if (UserInfo[targetSocketId]) {
-                UserInfo[targetSocketId].topic = newNick;
-                UserInfo[targetSocketId].meta_ts = metaTs;
-            }
-            const isd = getOnlineIndexBySocketId(targetSocketId);
-            if (isd != -1) {
-                online[isd].topic = newNick;
-                online[isd].meta_ts = metaTs;
-                broadcastUserUpdateAllMembers(online[isd]);
-            } else {
-                broadcastUserUpdateAllMembers(Object.assign({}, targetUser, { id: targetSocketId, topic: newNick, meta_ts: metaTs }));
-            }
-            patchDistributedUserSessionMeta(targetSocketId, { topic: newNick }).catch(() => { });
-
-            if (targetUser.uid) {
-                UsersRepo.updatenick({ topic: newNick, uid: targetUser.uid }).catch(() => { });
-                Top10wallRepo.updateTop10wall({ topic: newNick, pic: targetUser.pic, lid: targetUser.lid }).catch(() => { });
-            }
-        }
-    }
-};
-
-MsgCommands["uthem"] = async function (socket, data) {
-    if (typeof data.data != "object") return;
-    if (!data.data["uthem"] || !data.data["u2"]) return;
-
-    const targetSocketId = String(data.data["u2"] || "");
-    let targetUser = getSocketUserSnapshot(targetSocketId);
-    if (!targetUser) {
-        targetUser = await getDistributedUserSessionMeta(targetSocketId);
-    }
-    if (targetUser && UserInfo[socket.id]) {
-        if (targetUser.offline === true || isSocketUserOffline(targetSocketId)) {
-            socket.emit("msg", {
-                cmd: "not",
-                data: { topic: "", force: 1, msg: "المستخدم غير متصل بالانترنت في الوقت الحالي", user: "" },
-            });
-            return;
-        }
-
-        if (targetUser.rank == "") {
-            socket.emit("msg", {
-                cmd: "not",
-                data: { topic: "", msg: "فقط السوبر يمكنك إعطاهم ثيم ", user: "", force: 0 },
-            });
-            return;
-        }
-
-        const myPowerDef = getPowerDefinitionByName(UserInfo[socket.id].rank);
-        if (myPowerDef) {
-            if (!myPowerDef.setpower) {
-                socket.emit("msg", {
-                    cmd: "not",
-                    data: { topic: "", msg: "ليس لديك صلاحية", user: socket.id, force: 0 },
-                });
-                return;
-            }
-            if (!VerPower({ to: UserInfo[socket.id].rank, me: targetUser.rank })) {
-                socket.emit("msg", {
-                    cmd: "not",
-                    data: { topic: "", force: 1, msg: "هذا الشخص أعلى منك رتبة", user: "" },
-                });
-                return;
-            }
-
-            emitDirectMsg(targetSocketId, "not", {
-                topic: "",
-                msg: "تم منحك ثيم جديد",
-                user: socket.id,
-                force: 0,
-            });
-
-            const themPath = '/them/' + data.data["uthem"];
-            const themMetaTs = Date.now();
-            if (UserInfo[targetSocketId]) {
-                UserInfo[targetSocketId].them = themPath;
-                UserInfo[targetSocketId].meta_ts = themMetaTs;
-            }
-            const isd = getOnlineIndexBySocketId(targetSocketId);
-            if (isd != -1) {
-                online[isd].them = themPath;
-                online[isd].meta_ts = themMetaTs;
-                broadcastUserUpdateAllMembers(online[isd]);
-            } else {
-                broadcastUserUpdateAllMembers(Object.assign({}, targetUser, { id: targetSocketId, them: themPath, meta_ts: themMetaTs }));
-            }
-            patchDistributedUserSessionMeta(targetSocketId, { them: themPath }).catch(() => { });
-
-            if (targetUser.uid) {
-                UsersRepo.updatethem({ them: themPath, uid: targetUser.uid }).catch(() => { });
-            }
-        }
-    }
-};
-
-MsgCommands["ucover"] = async function (socket, data) {
-    if (typeof data.data != "object") return;
-    if (!data.data["ucover"] || !data.data["u2"]) return;
-
-    const targetSocketId = String(data.data["u2"] || "");
-    let targetUser = getSocketUserSnapshot(targetSocketId);
-    if (!targetUser) {
-        targetUser = await getDistributedUserSessionMeta(targetSocketId);
-    }
-    if (targetUser && UserInfo[socket.id]) {
-        if (targetUser.offline === true || isSocketUserOffline(targetSocketId)) {
-            socket.emit("msg", {
-                cmd: "not",
-                data: { topic: "", force: 1, msg: "المستخدم غير متصل بالانترنت في الوقت الحالي", user: "" },
-            });
-            return;
-        }
-
-        const myPowerDef = getPowerDefinitionByName(UserInfo[socket.id].rank);
-        if (myPowerDef) {
-            if (!myPowerDef.setpower) {
-                socket.emit("msg", {
-                    cmd: "not",
-                    data: { topic: "", msg: "ليس لديك صلاحية", user: socket.id, force: 0 },
-                });
-                return;
-            }
-            if (!VerPower({ to: UserInfo[socket.id].rank, me: targetUser.rank })) {
-                socket.emit("msg", {
-                    cmd: "not",
-                    data: { topic: "", force: 1, msg: "هذا الشخص أعلى منك رتبة", user: "" },
-                });
-                return;
-            }
-
-            emitDirectMsg(targetSocketId, "not", {
-                topic: "",
-                msg: "تم منحك غلاف جديد",
-                user: socket.id,
-                force: 0,
-            });
-
-            const coverPath = '/cover/' + data.data["ucover"];
-            const coverMetaTs = Date.now();
-            if (UserInfo[targetSocketId]) {
-                UserInfo[targetSocketId].cover = coverPath;
-                UserInfo[targetSocketId].meta_ts = coverMetaTs;
-            }
-            const isd = getOnlineIndexBySocketId(targetSocketId);
-            if (isd != -1) {
-                online[isd].cover = coverPath;
-                online[isd].meta_ts = coverMetaTs;
-                broadcastUserUpdateAllMembers(online[isd]);
-            } else {
-                broadcastUserUpdateAllMembers(Object.assign({}, targetUser, { id: targetSocketId, cover: coverPath, meta_ts: coverMetaTs }));
-            }
-            patchDistributedUserSessionMeta(targetSocketId, { cover: coverPath }).catch(() => { });
-
-            if (targetUser.uid) {
-                UsersRepo.updatecover({ cover: coverPath, uid: targetUser.uid }).catch(() => { });
-            }
-        }
-    }
-};
-
-
-MsgCommands["uthem-"] = async function (socket, data) {
-    if (typeof data.data != "object") return;
-    if (!data.data["u2"]) return;
-
-    const targetSocketId = String(data.data["u2"] || "");
-    let targetUser = getSocketUserSnapshot(targetSocketId);
-    if (!targetUser) {
-        targetUser = await getDistributedUserSessionMeta(targetSocketId);
-    }
-    if (UserInfo[socket.id] && targetUser) {
-        if (targetUser.offline === true || isSocketUserOffline(targetSocketId)) {
-            socket.emit("msg", {
-                cmd: "not",
-                data: { topic: "", force: 1, msg: "المستخدم غير متصل بالانترنت في الوقت الحالي", user: "" },
-            });
-            return;
-        }
-
-        const myPowerDef = getPowerDefinitionByName(UserInfo[socket.id].rank);
-        if (myPowerDef) {
-            if (!myPowerDef.setpower) {
-                socket.emit("msg", {
-                    cmd: "not",
-                    data: { topic: "", msg: "ليس لديك صلاحية", user: socket.id, force: 0 },
-                });
-                return;
-            }
-            if (!VerPower({ to: UserInfo[socket.id].rank, me: targetUser.rank })) {
-                socket.emit("msg", {
-                    cmd: "not",
-                    data: { topic: "", force: 1, msg: "هذا الشخص أعلى منك رتبة", user: "" },
-                });
-                return;
-            }
-        }
-
-        emitDirectMsg(targetSocketId, "not", {
-            topic: "",
-            msg: "تم حذف الثيم الخاص بك",
-            user: '',
-            force: 0,
-        });
-
-        const themPath = '';
-        const themMetaTs = Date.now();
-        if (UserInfo[targetSocketId]) {
-            UserInfo[targetSocketId].them = themPath;
-            UserInfo[targetSocketId].meta_ts = themMetaTs;
-        }
-        const isd = getOnlineIndexBySocketId(targetSocketId);
-        if (isd != -1) {
-            online[isd].them = themPath;
-            online[isd].meta_ts = themMetaTs;
-            broadcastUserUpdateAllMembers(online[isd]);
-        } else {
-            broadcastUserUpdateAllMembers(Object.assign({}, targetUser, { id: targetSocketId, them: themPath, meta_ts: themMetaTs }));
-        }
-        patchDistributedUserSessionMeta(targetSocketId, { them: themPath }).catch(() => { });
-
-        if (targetUser.uid) {
-            UsersRepo.updatethem({ them: '', uid: targetUser.uid }).catch(() => { });
-        }
-    }
-};
-
-MsgCommands["ucover-"] = async function (socket, data) {
-    if (typeof data.data != "object") return;
-    if (!data.data["u2"]) return;
-
-    const targetSocketId = String(data.data["u2"] || "");
-    let targetUser = getSocketUserSnapshot(targetSocketId);
-    if (!targetUser) {
-        targetUser = await getDistributedUserSessionMeta(targetSocketId);
-    }
-    if (UserInfo[socket.id] && targetUser) {
-        if (targetUser.offline === true || isSocketUserOffline(targetSocketId)) {
-            socket.emit("msg", {
-                cmd: "not",
-                data: { topic: "", force: 1, msg: "المستخدم غير متصل بالانترنت في الوقت الحالي", user: "" },
-            });
-            return;
-        }
-
-        const myPowerDef = getPowerDefinitionByName(UserInfo[socket.id].rank);
-        if (myPowerDef) {
-            if (!myPowerDef.setpower) {
-                socket.emit("msg", {
-                    cmd: "not",
-                    data: { topic: "", msg: "ليس لديك صلاحية", user: socket.id, force: 0 },
-                });
-                return;
-            }
-            if (!VerPower({ to: UserInfo[socket.id].rank, me: targetUser.rank })) {
-                socket.emit("msg", {
-                    cmd: "not",
-                    data: { topic: "", force: 1, msg: "هذا الشخص أعلى منك رتبة", user: "" },
-                });
-                return;
-            }
-        }
-
-        emitDirectMsg(targetSocketId, "not", {
-            topic: "",
-            msg: "تم حذف الغلاف الخاص بك",
-            user: '',
-            force: 0,
-        });
-
-        const coverPath = '';
-        const coverMetaTs = Date.now();
-        if (UserInfo[targetSocketId]) {
-            UserInfo[targetSocketId].cover = coverPath;
-            UserInfo[targetSocketId].meta_ts = coverMetaTs;
-        }
-        const isd = getOnlineIndexBySocketId(targetSocketId);
-        if (isd != -1) {
-            online[isd].cover = coverPath;
-            online[isd].meta_ts = coverMetaTs;
-            broadcastUserUpdateAllMembers(online[isd]);
-        } else {
-            broadcastUserUpdateAllMembers(Object.assign({}, targetUser, { id: targetSocketId, cover: coverPath, meta_ts: coverMetaTs }));
-        }
-        patchDistributedUserSessionMeta(targetSocketId, { cover: coverPath }).catch(() => { });
-
-        if (targetUser.uid) {
-            UsersRepo.updatecover({ cover: '', uid: targetUser.uid }).catch(() => { });
-        }
-    }
-};
-
-MsgCommands["setLikes"] = async function (socket, data) {
-    if (typeof data.data != "object") return;
-    if (!data.data["likes"] && !data.data["id"]) return;
-
-    const targetSocketId = String(data.data["id"] || "");
-    let targetUser = getSocketUserSnapshot(targetSocketId);
-    if (!targetUser) {
-        targetUser = await getDistributedUserSessionMeta(targetSocketId);
-    }
-    if (targetUser && UserInfo[socket.id]) {
-        if (!VerPower({ to: UserInfo[socket.id].rank, me: targetUser.rank })) {
-            socket.emit("msg", {
-                cmd: "not",
-                data: { topic: "", force: 1, msg: "اعلى منك رتبة", user: "" },
-            });
-            return;
-        }
-        if (targetUser.offline == true || isSocketUserOffline(targetSocketId)) {
-            socket.emit("msg", {
-                cmd: "not",
-                data: { topic: "", force: 1, msg: "المستخدم غير متصل بالانترنت في الوقت الحالي", user: "" },
-            });
-            return;
-        }
-        const myPowerDef = getPowerDefinitionByName(UserInfo[socket.id].rank);
-        if (myPowerDef) {
-            if (!myPowerDef.ulike) {
-                socket.emit("msg", {
-                    cmd: "not",
-                    data: { topic: "", msg: "ليس لديك صلاحية", user: socket.id, force: 0 },
-                });
-                return;
-            }
-            const likesValue = Math.max(0, parseInt(data.data["likes"], 10) || 0);
-            if (likesValue > 9223372036854775807) {
-                socket.emit("msg", {
-                    cmd: "not",
-                    data: { topic: "", force: 1, msg: "الحد الاقصى للايكات 9223372036854775807", user: socket.id },
-                });
-                return;
-            }
-
-            if (NoTikrar() == false) return;
-
-            emitDirectMsg(targetSocketId, "not", {
-                topic: "",
-                force: 1,
-                msg: " تم تغير إعجاباتك الى ↵ " + likesValue,
-                user: socket.id,
-            });
-            const roomData = roomslists.find((x) => x.id == UserInfo[socket.id].idroom);
-            savestate({
-                state: "تعديل اعجابات",
-                topic: UserInfo[socket.id].topic,
-                ip: UserInfo[socket.id].ip,
-                topic1: targetUser.topic,
-                room: roomData ? roomData.topic : "",
-                time: new Date().getTime()
-            });
-
-            const indexa = getOnlineIndexBySocketId(targetSocketId);
-            if (indexa != -1) {
-                online[indexa].rep = likesValue;
-                if (UserInfo[targetSocketId]) {
-                    UserInfo[targetSocketId].rep = likesValue;
-                    UserInfo[targetSocketId].meta_ts = Date.now();
-                    online[indexa].meta_ts = UserInfo[targetSocketId].meta_ts;
-                }
-                broadcastUserUpdateAllMembers(online[indexa]);
-            }
-            patchDistributedUserSessionMeta(targetSocketId, { rep: likesValue }).catch(() => { });
-            if (targetUser.uid) {
-                UsersRepo.updatelike({ uid: targetUser.uid, rep: likesValue }).catch(() => { });
-            }
-        }
-    }
-};
-
-MsgCommands["setMsg"] = async function (socket, data) {
-    if (typeof data.data != "object") return;
-    if (!data.data["msg"] || !data.data["id"]) return;
-
-    const targetSocketId = String(data.data["id"] || "");
-    let targetUser = getSocketUserSnapshot(targetSocketId);
-    if (!targetUser) {
-        targetUser = await getDistributedUserSessionMeta(targetSocketId);
-    }
-    if (targetUser && UserInfo[socket.id]) {
-        if (!VerPower({ to: UserInfo[socket.id].rank, me: targetUser.rank })) {
-            socket.emit("msg", {
-                cmd: "not",
-                data: { topic: "", force: 1, msg: "اعلى منك رتبة", user: "" },
-            });
-            return;
-        }
-        const myPowerDef = getPowerDefinitionByName(UserInfo[socket.id].rank);
-        if (myPowerDef) {
-            if (!myPowerDef.edituser) {
-                socket.emit("msg", {
-                    cmd: "not",
-                    data: { topic: "", msg: "ليس لديك صلاحية", user: socket.id, force: 0 },
-                });
-                return;
-            }
-            if (targetUser.offline == true || isSocketUserOffline(targetSocketId)) {
-                socket.emit("msg", {
-                    cmd: "not",
-                    data: { topic: "", force: 1, msg: "المستخدم غير متصل بالانترنت في الوقت الحالي", user: "" },
-                });
-                return;
-            }
-
-            if (NoTikrar() == false) return;
-
-            socket.emit("msg", {
-                cmd: "not",
-                data: { topic: "", force: 1, msg: "تم تغيير حالتك", user: socket.id },
-            });
-            if (targetSocketId !== socket.id) {
-                emitDirectMsg(targetSocketId, "not", {
-                    topic: "",
-                    force: 1,
-                    msg: "تم تغيير حالتك",
-                    user: socket.id,
-                });
-            }
-
-            savestate({
-                state: "تعديل حاله",
-                topic: UserInfo[socket.id].topic,
-                ip: UserInfo[socket.id].ip,
-                topic1: targetUser.topic,
-                room: "",
-                time: new Date().getTime()
-            });
-
-            const cleanMsg = data.data["msg"].split("<").join("&#x3C;");
-            const indexa = getOnlineIndexBySocketId(targetSocketId);
-            if (indexa != -1) {
-                online[indexa].msg = cleanMsg;
-                if (UserInfo[targetSocketId]) {
-                    UserInfo[targetSocketId].msg = cleanMsg;
-                    UserInfo[targetSocketId].meta_ts = Date.now();
-                    online[indexa].meta_ts = UserInfo[targetSocketId].meta_ts;
-                }
-                broadcastUserUpdateAllMembers(online[indexa]);
-            }
-            patchDistributedUserSessionMeta(targetSocketId, { msg: cleanMsg }).catch(() => { });
-            if (targetUser.uid) {
-                UsersRepo.updateMsg({ uid: targetUser.uid, msg: cleanMsg }).catch(() => { });
-            }
-        }
-    }
-};
-
-MsgCommands["setpoweron"] = async function (socket, data) {
-    if (typeof data.data != "object") return;
-    if (!data.data["id"]) return;
-    if (NoTikrar() == false) return;
-
-    const myPowerDef = getPowerDefinitionByName(UserInfo[socket.id].rank);
-    if (myPowerDef) {
-        if (!myPowerDef.setpower) {
-            socket.emit("msg", {
-                cmd: "not",
-                data: { topic: "", msg: "ليس لديك صلاحية", user: socket.id, force: 0 },
-            });
-            return;
-        }
-        const targetSocketId = String(data.data["id"] || "");
-        let targetUser = getSocketUserSnapshot(targetSocketId);
-        if (!targetUser) {
-            targetUser = await getDistributedUserSessionMeta(targetSocketId);
-        }
-        if (!targetUser) return;
-
-        const requestedPower = String(data.data["power"] || "").trim();
-        const targetPower = String(targetUser.rank || targetUser.power || "").trim();
-        if (requestedPower && !getPowerDefinitionByName(requestedPower)) {
-            socket.emit("msg", {
-                cmd: "not",
-                data: { topic: "", msg: "Invalid power", user: socket.id, force: 0 },
-            });
-            return;
-        }
-        if (!VerPower({ to: UserInfo[socket.id].rank, me: targetPower }) || !VerPower({ to: UserInfo[socket.id].rank, me: requestedPower })) {
-            socket.emit("msg", {
-                cmd: "not",
-                data: { topic: "", msg: "ليس لديك صلاحية لهذه الترقية", user: socket.id, force: 0 },
-            });
-            return;
-        }
-        UploadUser({ id: targetSocketId, power: requestedPower });
-    }
-};
-
-MsgCommands["setSiteBadge"] = async function (socket, data) {
-    if (typeof data.data != "object") return;
-    if (!data.data["id"]) return;
-    if (!UserInfo[socket.id]) return;
-
-    const targetSocketId = String(data.data["id"] || "");
-    let targetUser = getSocketUserSnapshot(targetSocketId);
-    if (!targetUser) {
-        targetUser = await getDistributedUserSessionMeta(targetSocketId);
-    }
-    if (!targetUser) return;
-
-    if (!VerPower({ to: UserInfo[socket.id].rank, me: targetUser.rank })) {
-        socket.emit("msg", {
-            cmd: "not",
-            data: { topic: "", force: 1, msg: "اعلى منك رتبة", user: "" },
-        });
-        return;
-    }
-    const myPowerDef = getPowerDefinitionByName(UserInfo[socket.id].rank);
-    if (!myPowerDef || !myPowerDef.edituser) {
-        socket.emit("msg", {
-            cmd: "not",
-            data: { topic: "", msg: "ليس لديك صلاحية", user: socket.id, force: 0 },
-        });
-        return;
-    }
-    const badgeId = String(data.data["badgeId"] || "").trim();
-    const badgeObj = badgeId ? getSiteBadgeById(badgeId) : null;
-    if (badgeId && !badgeObj) {
-        socket.emit("msg", {
-            cmd: "not",
-            data: { topic: "", force: 1, msg: "الشارة غير موجودة", user: socket.id },
-        });
-        return;
-    }
-    const safeBadge = badgeObj ? {
-        id: String(badgeObj.id || "").trim(),
-        name: String(badgeObj.name || "").trim(),
-        bg: String(badgeObj.bg || "").trim(),
-        icon: String(badgeObj.icon || "").trim(),
-        bg_type: String(badgeObj.bg_type || "static").trim().toLowerCase() === "animated" ? "animated" : "static"
-    } : {};
-
-    const indexa = getOnlineIndexBySocketId(targetSocketId);
-    if (indexa != -1) {
-        online[indexa].site_badge_id = badgeId;
-        online[indexa].site_badge = safeBadge;
-        broadcastUserUpdateAllMembers(online[indexa]);
-    } else {
-        io.to(targetSocketId).emit("msg", { cmd: "u^", data: { id: targetSocketId, site_badge_id: badgeId, site_badge: safeBadge } });
-    }
-    patchDistributedUserSessionMeta(targetSocketId, { site_badge_id: badgeId, site_badge: safeBadge }).catch(() => { });
-    if (targetUser.uid) {
-        UsersRepo.updateSiteBadge({
-            uid: targetUser.uid,
-            site_badge_id: badgeId,
-            site_badge: JSON.stringify(safeBadge)
-        }).catch(() => { });
-    }
-    const badgeNotifyMsg = (safeBadge && safeBadge.name) ? "تم منحك شارة الموقع: " + safeBadge.name : "تمت إزالة شارة الموقع";
-    io.to(targetSocketId).emit("msg", {
-        cmd: "not",
-        data: { topic: "", force: 1, msg: badgeNotifyMsg, user: socket.id },
-    });
-    socket.emit("msg", {
-        cmd: "not",
-        data: { topic: "", force: 1, msg: "تم حفظ شارة الموقع", user: socket.id },
-    });
-};
-
-function normalizeShowPowers(data) {
-    const list = Array.isArray(data) ? data : [];
-    // ضمان وجود الحقول الأساسية لكل رتبة لتجنب undefined
-    return list.map(p => Object.assign({
-        name: "",
-        rank: 0,
-        owner: false,
-        cp: false,
-        setpower: false,
-        unick: false,
-        createroom: false,
-        roomowner: false
-    }, p));
-}
-
 PowersRepo.createTable().then((table) => {
     try {
         if (table) {
@@ -12359,13 +11679,13 @@ PowersRepo.createTable().then((table) => {
                 } else {
                     ShowPowers = normalizeShowPowers(Array.isArray(isPowers) ? isPowers : []);
                     PowersRepo.create(JSON.stringify(ShowPowers));
-                }
-                syncPowersMap();
+                };
             });
-        }
+        };
     } catch (error) {
-        console.log("[POWERS-INIT] Error:", error);
+        console.log(error);
     }
+
 });
 
 function findWithAttr(array, attr, value) {
@@ -18153,6 +17473,15 @@ function savelogin(data) {
                         } else {
                             // if (data.topic1.toLowerCase().trim() != AccountUserName.toLowerCase().trim() || data.topic1.toLowerCase().trim() != AccountUserName.toLowerCase().trim()) {
                             LogsRepo.create({ state: data.state, topic: data.topic, username: data.topic1, ip: data.ip, code: data.code, device: data.device, isin: data.isin, time: data.time });
+                            LogsRepo.getAll().then((datavb) => {
+                                if (datavb) {
+                                    for (var i = 0; i < datavb.length; i++) {
+                                        if (i > 150) {
+                                            LogsRepo.delete(datavb[i].id);
+                                        };
+                                    };
+                                };
+                            });
                             // }
                         };
                     });
@@ -18947,7 +18276,9 @@ io.on("connection", function (socket) {
 
                                         // Send mic/broadcasting state if applicable
                                         if (rcRoomInfo && rcRoomInfo.broadcast) {
-                                            queueStageListenerBootstrap(socket, rcTargetRoom, 2500);
+                                            try {
+                                                await emitRoomMicStateToSocket(socket, rcTargetRoom);
+                                            } catch (micErr) { }
                                         }
                                         try {
                                             await emitRoomListenerCountToRoom(rcTargetRoom);
@@ -18977,7 +18308,7 @@ io.on("connection", function (socket) {
                         if (!data["token"]) {
                             socket.emit("msg", { cmd: "reauth_silent" });
                         } else {
-                            socket.emit("msg", { cmd: "ev", data: "if(typeof sagin === 'function') { sagin(3); } else { location.reload(); }" });
+                            socket.emit("msg", { cmd: "ev", data: 'window.onbeforeunload = null; location.href="/";' });
                         }
                     };
                 } else {
@@ -20190,7 +19521,9 @@ io.on("connection", function (socket) {
                                 },
                             });
                             if (roomslists[index].broadcast) {
-                                queueStageListenerBootstrap(socket, data.idroom, 2500);
+                                io.to(data.idroom).emit("broadcasting", { cmd: "rjoin", user: socket.id, roomid: data.idroom });
+                                await emitRoomMicStateToSocket(socket, data.idroom);
+                                queueStageListenerBootstrap(socket, data.idroom, 100);
                             }
                         }
                     }
@@ -20802,10 +20135,6 @@ io.on("connection", function (socket) {
 
         };
 
-        if (MsgCommands[data.cmd]) {
-            return MsgCommands[data.cmd](socket, data);
-        }
-
 
         if (data.cmd == "unick") {
             if (typeof data.data != "object") {
@@ -20826,9 +20155,9 @@ io.on("connection", function (socket) {
             }
             if (UserInfo[socket.id] && targetUser) {
 
-                const myPowerDef = getPowerDefinitionByName(UserInfo[socket.id].rank);
-                if (myPowerDef) {
-                    if (!myPowerDef.unick) {
+                const MyCp = ShowPowers.findIndex((x) => x.name == UserInfo[socket.id].rank);
+                if (MyCp != -1) {
+                    if (!ShowPowers[MyCp].unick) {
                         socket.emit("msg", {
                             cmd: "not",
                             data: {
@@ -21464,9 +20793,9 @@ io.on("connection", function (socket) {
                     return;
                 }
 
-                const myPowerDef = getPowerDefinitionByName(UserInfo[socket.id].rank);
-                if (myPowerDef) {
-                    if (!myPowerDef.setpower) {
+                const MyCp = ShowPowers.findIndex((x) => x.name == UserInfo[socket.id].rank);
+                if (MyCp != -1) {
+                    if (!ShowPowers[MyCp].setpower) {
                         socket.emit("msg", {
                             cmd: "not",
                             data: {
@@ -21563,9 +20892,9 @@ io.on("connection", function (socket) {
                     return;
                 }
 
-                const myPowerDef = getPowerDefinitionByName(UserInfo[socket.id].rank);
-                if (myPowerDef) {
-                    if (!myPowerDef.setpower) {
+                const MyCp = ShowPowers.findIndex((x) => x.name == UserInfo[socket.id].rank);
+                if (MyCp != -1) {
+                    if (!ShowPowers[MyCp].setpower) {
                         socket.emit("msg", {
                             cmd: "not",
                             data: {
@@ -21659,9 +20988,9 @@ io.on("connection", function (socket) {
                     });
                     return;
                 };
-                const myPowerDef = getPowerDefinitionByName(UserInfo[socket.id].rank);
-                if (myPowerDef) {
-                    if (!myPowerDef.ulike) {
+                const MyCp = ShowPowers.findIndex((x) => x.name == UserInfo[socket.id].rank);
+                if (MyCp != -1) {
+                    if (!ShowPowers[MyCp].ulike) {
                         socket.emit("msg", {
                             cmd: "not",
                             data: {
@@ -21749,9 +21078,9 @@ io.on("connection", function (socket) {
                     });
                     return;
                 };
-                const myPowerDef = getPowerDefinitionByName(UserInfo[socket.id].rank);
-                if (myPowerDef) {
-                    if (!myPowerDef.edituser) {
+                const MyCp = ShowPowers.findIndex((x) => x.name == UserInfo[socket.id].rank);
+                if (MyCp != -1) {
+                    if (!ShowPowers[MyCp].edituser) {
                         socket.emit("msg", {
                             cmd: "not",
                             data: {
@@ -21846,8 +21175,8 @@ io.on("connection", function (socket) {
                 });
                 return;
             }
-            const myPowerDef = getPowerDefinitionByName(UserInfo[socket.id].rank);
-            if (!myPowerDef || !myPowerDef.edituser) {
+            const MyCp = ShowPowers.findIndex((x) => x.name == UserInfo[socket.id].rank);
+            if (MyCp == -1 || !ShowPowers[MyCp].edituser) {
                 socket.emit("msg", {
                     cmd: "not",
                     data: { topic: "", msg: "ليس لديك صلاحية", user: socket.id, force: 0 },
@@ -23152,7 +22481,9 @@ io.on("connection", function (socket) {
                                 emitUserRoomUpdate(socket.id, data.data["id"]);
                                 queueRoomCountsBroadcast();
                                 if (roomslists[isroom].broadcast) {
-                                    queueStageListenerBootstrap(socket, data.data["id"], 2500);
+                                    io.to(data.data["id"]).emit("broadcasting", { cmd: "rjoin", user: socket.id, roomid: data.data["id"] });
+                                    await emitRoomMicStateToSocket(socket, data.data["id"]);
+                                    queueStageListenerBootstrap(socket, data.data["id"], 100);
                                 }
                                 await emitRoomListenerCountToRoom(data.data["id"]);
                                 await emitRoomListenerCountToRoom(oldRoomIdForCarrom);
