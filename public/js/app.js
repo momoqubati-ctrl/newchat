@@ -10611,6 +10611,10 @@ function flushPendingMessageRenderQueues() {
         for (var i = 0; i < items.length; i++) {
             var entry = items[i];
             var renderOptions = entry.options ? Object.assign({}, entry.options) : {};
+            if (target === "#d2") {
+                renderOptions.deferEnhancements = false;
+                renderOptions.atomicRoomRender = true;
+            }
             if (i !== items.length - 1) {
                 renderOptions.skipViewportUpdate = true;
             } else if (target === "#d2") {
@@ -10619,6 +10623,7 @@ function flushPendingMessageRenderQueues() {
             var rendered = AddMsg(target, entry.data, {
                 skipViewportUpdate: !!renderOptions.skipViewportUpdate,
                 deferEnhancements: !!renderOptions.deferEnhancements,
+                atomicRoomRender: !!renderOptions.atomicRoomRender,
                 suppressInitialAnimation: !!renderOptions.suppressInitialAnimation,
                 syncViewportUpdate: !!renderOptions.syncViewportUpdate,
                 forceViewportUpdate: !!renderOptions.forceViewportUpdate,
@@ -10648,6 +10653,10 @@ function flushPendingMessageRenderTargetNow(target, maxItems) {
     for (var i = 0; i < items.length; i++) {
         var entry = items[i];
         var renderOptions = entry.options ? Object.assign({}, entry.options) : {};
+        if (target === "#d2") {
+            renderOptions.deferEnhancements = false;
+            renderOptions.atomicRoomRender = true;
+        }
         if (i !== items.length - 1) {
             renderOptions.skipViewportUpdate = true;
         } else if (target === "#d2") {
@@ -10656,6 +10665,7 @@ function flushPendingMessageRenderTargetNow(target, maxItems) {
         var rendered = AddMsg(target, entry.data, {
             skipViewportUpdate: !!renderOptions.skipViewportUpdate,
             deferEnhancements: !!renderOptions.deferEnhancements,
+            atomicRoomRender: !!renderOptions.atomicRoomRender,
             suppressInitialAnimation: !!renderOptions.suppressInitialAnimation,
             syncViewportUpdate: !!renderOptions.syncViewportUpdate,
             forceViewportUpdate: !!renderOptions.forceViewportUpdate,
@@ -11711,7 +11721,7 @@ function ensureAppMessageRenderLoaded() {
             return;
         }
         var script = document.createElement("script");
-        script.src = "/js/app-message-render.js?v=20260501-room-bubble-inline-emoji-1";
+        script.src = "/js/app-message-render.js?v=20260508-room-atomic-render-1";
         script.async = true;
         script.defer = true;
         script.setAttribute("data-app-message-render", "1");
@@ -12142,7 +12152,7 @@ function ensureAppMessageEventsLoaded() {
                 return;
             }
             var script = document.createElement("script");
-            script.src = buildVersionedBundleSrc("/js/app-message-events.js", "20260502-level-promotion-card-1");
+            script.src = buildVersionedBundleSrc("/js/app-message-events.js", "20260508-room-atomic-render-1");
             script.async = true;
             script.defer = true;
             script.setAttribute("data-app-message-events", "1");

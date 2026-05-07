@@ -1450,14 +1450,9 @@
                                 }
                             }
                         };
-                        var typingSensitiveRender =
-                            typeof window.__appShouldDeferRoomEnhancementsForTyping === "function" &&
-                            window.__appShouldDeferRoomEnhancementsForTyping();
-                        var mobileLightRender =
-                            typeof window.__appShouldUseMobileLightRoomRender === "function" &&
-                            window.__appShouldUseMobileLightRoomRender();
                         var roomRenderOptions = {
-                            deferEnhancements: !!(typingSensitiveRender || mobileLightRender)
+                            deferEnhancements: false,
+                            atomicRoomRender: true
                         };
                         if (pendingRoomEchoRemovalCid) {
                             roomRenderOptions.suppressInitialAnimation = true;

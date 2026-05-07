@@ -545,6 +545,9 @@
         return setCachedRoomMessageHtml(cacheKey, renderedMsg);
     }
     function shouldDeferMessageEnhancements(wid, data, options) {
+        if (options && options.atomicRoomRender) {
+            return false;
+        }
         if (!options || !options.deferEnhancements) {
             return false;
         }
