@@ -3287,6 +3287,23 @@ $(function () {
     //         $("#myadmin").text("أدوات إداريه");
     //     }
     // });
+    
+    // Fast Reconnect on App Resume
+    document.addEventListener("visibilitychange", function() {
+        if (document.visibilityState === "visible") {
+            if (typeof appTrace === "function") {
+                appTrace("app:resume", "App returned to foreground");
+            }
+            if (typeof socket !== "undefined" && socket !== null) {
+                if (socket.disconnected) {
+                    if (typeof appTrace === "function") {
+                        appTrace("app:resume:reconnect", "Socket was disconnected, forcing immediate reconnect");
+                    }
+                    socket.connect();
+                }
+            }
+        }
+    });
 });
 var Mystram, mediaRecorder, currentPmRecorderId = null, pmRecorderTimerId = null, pmRecorderStartedAt = 0;
 function formatPmRecorderDuration(ms) {
@@ -3504,19 +3521,23 @@ function retry() {
         }, Math.max(0, window.__suppressReconnectOverlayUntil - Date.now()));
     }
 
-    // Add Jitter (0-500ms) to prevent thunderous herds causing server load spikes
+    // Prevent recreating the socket, let Socket.io native reconnection handle it
+    // We only update the UI overlay here to show the progress.
     var jitter = Math.floor(Math.random() * 500);
     var actualDelay = reconnectDelayMs + jitter;
 
     if (typeof appTrace === "function") {
-        appTrace("reconnect:scheduled", { delay: actualDelay, attempt: tried });
+        appTrace("reconnect:ui_update", { delay: actualDelay, attempt: tried });
     }
 
     reconnectTimer = setTimeout(function () {
         reconnectTimer = null;
         reconnecting = true;
         currentReconnectState = ReconnectState.CONNECTING;
-        newsock();
+        // Check if Socket.IO gave up. If so, manually connect.
+        if (socket && socket.disconnected && !socket.active) {
+            socket.connect();
+        }
     }, actualDelay);
 
     // Exponential backoff

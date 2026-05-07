@@ -34,7 +34,7 @@ const io = require("socket.io")(http, {
     transports: ["websocket", "polling"],
     allowUpgrades: true,
     pingInterval: 25000,
-    pingTimeout: 30000,
+    pingTimeout: 60000,
     maxHttpBufferSize: 1e6,
     perMessageDeflate: {
         threshold: 1024,
@@ -240,6 +240,8 @@ const TOPUP_CREATE_RATE_LIMIT_MAX = 4;
 const TOPUP_CREATE_IDEMPOTENCY_TTL_MS = 60 * 1000;
 const TopupCreateRateBuckets = new Map();
 const TopupCreateIdempotencyStore = new Map();
+const GuestReconnectStore = new Map();
+const GUEST_RECONNECT_TTL_MS = 30 * 60 * 1000; // 30 minutes
 const DDOS_GUARD_ENABLED = !/^(0|false|no)$/i.test(String(process.env.DDOS_GUARD_ENABLED || "1"));
 const DDOS_GUARD_WINDOW_MS = Math.max(5000, parseInt(process.env.DDOS_GUARD_WINDOW_MS || "10000", 10) || 10000);
 const DDOS_GUARD_HTTP_LIMIT = Math.max(30, parseInt(process.env.DDOS_GUARD_HTTP_LIMIT || "220", 10) || 220);
@@ -18272,10 +18274,60 @@ io.on("connection", function (socket) {
                         }
                     };
                 } else {
-                    if (!data["token"]) {
-                        socket.emit("msg", { cmd: "reauth_silent" });
+                    var guestSession = data["token"] ? GuestReconnectStore.get(data["token"]) : null;
+                    if (guestSession && guestSession.expires > Date.now()) {
+                        tracePresence("rc:found-guest", guestSession.data, { socketId: socket.id });
+                        var existingGuestData = guestSession.data;
+                        
+                        // Extend TTL
+                        guestSession.expires = Date.now() + GUEST_RECONNECT_TTL_MS;
+                        GuestReconnectStore.set(data["token"], guestSession);
+
+                        // Clone data and update socket id to match new connection
+                        var guestDataToRestore = Object.assign({}, existingGuestData);
+                        guestDataToRestore.id = socket.id;
+
+                        socket.emit("msg", { cmd: "ok", data: { rc: true, roomId: guestDataToRestore.idroom || "" } });
+                        reconnectmuc();
+
+                        socket.emit("msg", { 
+                            cmd: "sagin", 
+                            data: { 
+                                uid: guestDataToRestore.uid, 
+                                point: 0, 
+                                rep: 0, 
+                                wall_post_likes: 0, 
+                                gifts_received_count: 0, 
+                                coin: 0, 
+                                id: socket.id, 
+                                room: guestDataToRestore.idroom, 
+                                msg: "ok", 
+                                profile_msg: guestDataToRestore.msg || "( غير مسجل )", 
+                                ttoken: guestDataToRestore.token, 
+                                pic: "pic.png", 
+                                pich: undefined, 
+                                yp: "", 
+                                them: "", 
+                                cover: "", 
+                                gcol: "#FFFFFF", 
+                                documents: false, 
+                                documentationc: false, 
+                                site_badge_id: "", 
+                                site_badge: "", 
+                                nopm: false, 
+                                alerts: false, 
+                                nopmcall: false, 
+                                nopmvideocall: false 
+                            } 
+                        });
+
+                        EnterUserGust(guestDataToRestore);
                     } else {
-                        socket.emit("msg", { cmd: "ev", data: 'window.onbeforeunload = null; location.href="/";' });
+                        if (!data["token"]) {
+                            socket.emit("msg", { cmd: "reauth_silent" });
+                        } else {
+                            socket.emit("msg", { cmd: "ev", data: 'window.onbeforeunload = null; location.href="/";' });
+                        }
                     }
                 };
             }).catch(function (err) {
@@ -26996,7 +27048,8 @@ io.on("connection", function (socket) {
                                 socket.emit("msg", { cmd: "sagin", data: { uid: "", id: socket.id, room: MyRoom(myserails), msg: "ok", ttoken: mytoken, pic: "pic.png" } });
                                 // IsGust(myserails);
                                 save_names({ iduser: getRandomInt(300, 900), fp: myserails, ip: MyIp(), topic: data.data["username"], username: data.data["username"] });
-                                EnterUserGust({
+                                
+                                const guestData = {
                                     rank: "",
                                     loginG: false,
                                     eva: 0,
@@ -27032,7 +27085,14 @@ io.on("connection", function (socket) {
                                     idroom: MyRoom(myserails),
                                     msg: "( غير مسجل )",
                                     stealth: false,
+                                };
+
+                                GuestReconnectStore.set(mytoken, {
+                                    data: guestData,
+                                    expires: Date.now() + GUEST_RECONNECT_TTL_MS
                                 });
+
+                                EnterUserGust(guestData);
                             };
                         };
                     });

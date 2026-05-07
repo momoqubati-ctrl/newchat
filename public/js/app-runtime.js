@@ -1122,19 +1122,27 @@ function newsock() {
         }
         window.__suppressReconnectOverlayUntil = Date.now() + SOCKET_RESUME_OVERLAY_GRACE_MS;
     });
-    socket.on("disconnect", function (data) {
+    socket.on("disconnect", function (reason, details) {
         if (typeof appTrace === "function") {
-            appTrace("socket:event:disconnect", data == null ? "" : String(data), "warn");
+            appTrace("socket:event:disconnect", reason == null ? "" : String(reason), "warn");
         }
+        
+        console.warn("[Socket.IO Disconnect] Reason:", reason);
+        if (details) {
+            console.warn("[Socket.IO Disconnect] Details:", details.message || details.description || details);
+        }
+
         lstat("danger", "غير متصل");
         reconnecting = false;
+        
         if (window.__skipSocketReconnectOnce === true) {
             window.__skipSocketReconnectOnce = false;
             return;
         }
-        if (data === "io client disconnect") {
+        if (reason === "io client disconnect" || reason === "io server disconnect") {
             return;
         }
+        
         retry();
     });
     socket.on("connect_error", function (data) {
