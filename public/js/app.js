@@ -48,6 +48,8 @@ var socket = null,
     roomSavePendingMode = "",
     roomSavePendingRoomId = "",
     token = "",
+    authAccessToken = "",
+    authResumeToken = "",
     rbans = [],
     blocked = [],
     gh = "",
@@ -3548,8 +3550,12 @@ function retry() {
                 '<div style="display:flex;justify-content:center;gap:5px;margin-bottom:18px;">' +
                 (function(){ var dots=""; for(var di=0;di<reconnectMaxAttempts;di++){ dots+="<div style=\"width:8px;height:8px;border-radius:50%;transition:all 0.3s ease;" + (di<tried ? "background:#6366f1;box-shadow:0 0 6px rgba(99,102,241,0.5);" : "background:rgba(255,255,255,0.12);") + "\"></div>"; } return dots; })() +
                 '</div>' +
-                '<button class="btn" onclick="$(this).hide();window.close(100);" style="background:rgba(255,255,255,0.06);color:rgba(255,255,255,0.5);border:1px solid rgba(255,255,255,0.08);border-radius:10px;padding:8px 20px;font-size:12px;cursor:pointer;transition:all 0.2s ease;" onmouseover="this.style.background=\'rgba(255,255,255,0.1)\';this.style.color=\'rgba(255,255,255,0.8)\';" onmouseout="this.style.background=\'rgba(255,255,255,0.06)\';this.style.color=\'rgba(255,255,255,0.5)\';">' +
+                '<div style="display:flex;gap:8px;justify-content:center;">' +
+                '<button class="btn" onclick="window.onbeforeunload=null;location.href=\'/\';" style="background:rgba(239,68,68,0.15);color:rgba(239,68,68,0.8);border:1px solid rgba(239,68,68,0.2);border-radius:10px;padding:8px 16px;font-size:12px;cursor:pointer;transition:all 0.2s ease;" onmouseover="this.style.background=\'rgba(239,68,68,0.25)\';this.style.color=\'#ef4444\';" onmouseout="this.style.background=\'rgba(239,68,68,0.15)\';this.style.color=\'rgba(239,68,68,0.8)\';">' +
+                '\u062a\u0633\u062c\u064a\u0644 \u062e\u0631\u0648\u062c</button>' +
+                '<button class="btn" onclick="$(this).closest(\'.ovr\').remove();" style="background:rgba(255,255,255,0.06);color:rgba(255,255,255,0.5);border:1px solid rgba(255,255,255,0.08);border-radius:10px;padding:8px 16px;font-size:12px;cursor:pointer;transition:all 0.2s ease;" onmouseover="this.style.background=\'rgba(255,255,255,0.1)\';this.style.color=\'rgba(255,255,255,0.8)\';" onmouseout="this.style.background=\'rgba(255,255,255,0.06)\';this.style.color=\'rgba(255,255,255,0.5)\';">' +
                 '\u0625\u063a\u0644\u0627\u0642</button>' +
+                '</div>' +
                 '</div></div>' +
                 '<style>.ovr{animation:ovr-fadein 0.25s ease}@keyframes ovr-fadein{from{opacity:0}to{opacity:1}}@keyframes ovr-spin{to{transform:rotate(360deg)}}</style>'
             );
@@ -3570,6 +3576,12 @@ function retry() {
                 '</div></div>' +
                 '<div style="font-size:15px;font-weight:700;margin-bottom:6px;color:#fff;">\u062c\u0627\u0631\u064a \u0625\u0639\u0627\u062f\u0629 \u0627\u0644\u0627\u062a\u0635\u0627\u0644</div>' +
                 '<div class="ovr-status" style="font-size:12px;color:rgba(255,255,255,0.45);margin-bottom:16px;">\u064a\u062a\u0645 \u0627\u0644\u0627\u062a\u0635\u0627\u0644...</div>' +
+                '<div style="display:flex;gap:8px;justify-content:center;">' +
+                '<button class="btn" onclick="window.onbeforeunload=null;location.href=\'/\';" style="background:rgba(239,68,68,0.15);color:rgba(239,68,68,0.8);border:1px solid rgba(239,68,68,0.2);border-radius:10px;padding:8px 16px;font-size:12px;cursor:pointer;transition:all 0.2s ease;" onmouseover="this.style.background=\'rgba(239,68,68,0.25)\';this.style.color=\'#ef4444\';" onmouseout="this.style.background=\'rgba(239,68,68,0.15)\';this.style.color=\'rgba(239,68,68,0.8)\';">' +
+                '\u062a\u0633\u062c\u064a\u0644 \u062e\u0631\u0648\u062c</button>' +
+                '<button class="btn" onclick="$(this).closest(\'.ovr\').remove();" style="background:rgba(255,255,255,0.06);color:rgba(255,255,255,0.5);border:1px solid rgba(255,255,255,0.08);border-radius:10px;padding:8px 16px;font-size:12px;cursor:pointer;transition:all 0.2s ease;" onmouseover="this.style.background=\'rgba(255,255,255,0.1)\';this.style.color=\'rgba(255,255,255,0.8)\';" onmouseout="this.style.background=\'rgba(255,255,255,0.06)\';this.style.color=\'rgba(255,255,255,0.5)\';">' +
+                '\u0625\u063a\u0644\u0627\u0642</button>' +
+                '</div>' +
                 '</div></div>' +
                 '<style>.ovr{animation:ovr-fadein 0.25s ease}@keyframes ovr-fadein{from{opacity:0}to{opacity:1}}@keyframes ovr-spin{to{transform:rotate(360deg)}}</style>'
             );

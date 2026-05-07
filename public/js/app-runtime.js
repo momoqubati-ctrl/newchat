@@ -1013,10 +1013,10 @@ function newsock() {
                 rcRoomId = lk || "";
             }
             if (typeof appTrace === "function") {
-                appTrace("socket:rc:emit", { token: token ? "set" : "", roomId: rcRoomId, myroom: myroom || "" });
+                appTrace("socket:rc:emit", { token: (authResumeToken || token) ? "set" : "", roomId: rcRoomId, myroom: myroom || "" });
             }
             socket.emit("rc", {
-                token: token,
+                token: authResumeToken || token,
                 n: rcRoomId
             });
         } else {

@@ -228,6 +228,22 @@ const AGENT_PANEL_SESSION_SECRET = crypto
         String(Config.UserDB || "")
     ].filter(Boolean).join("|") || "agent-panel-session")
     .digest("hex");
+const AUTH_JWT_SECRET = crypto
+    .createHash("sha256")
+    .update([
+        String(process.env.AUTH_JWT_SECRET || ""),
+        String(Config.AuthJwtSecret || ""),
+        SECRET_COINS_KEY,
+        String(Config.SecretCoinsKey || ""),
+        String(Config.LiveKitApiSecret || ""),
+        String(Config.PassowrdOwner || ""),
+        String(Config.PassowrdOwner1 || ""),
+        String(Config.DBDB || ""),
+        String(Config.UserDB || "")
+    ].filter(Boolean).join("|") || "chat-auth-session")
+    .digest();
+const AUTH_ACCESS_TOKEN_TTL_SEC = Math.max(300, parseInt(process.env.AUTH_ACCESS_TOKEN_TTL_SEC || "900", 10) || 900);
+const AUTH_RESUME_TOKEN_TTL_SEC = Math.max(3600, parseInt(process.env.AUTH_RESUME_TOKEN_TTL_SEC || String(30 * 24 * 60 * 60), 10) || (30 * 24 * 60 * 60));
 const SITE_MASTER_WALLET_SITE_ID = 1;
 const GIFT_RATE_LIMIT_WINDOW_MS = 15 * 1000;
 const GIFT_RATE_LIMIT_MAX = 6;
@@ -242,6 +258,9 @@ const TopupCreateRateBuckets = new Map();
 const TopupCreateIdempotencyStore = new Map();
 const GuestReconnectStore = new Map();
 const GUEST_RECONNECT_TTL_MS = 2 * 60 * 60 * 1000; // 2 hours
+const AuthResumeUserCache = new Map();
+const AUTH_RESUME_USER_CACHE_TTL_MS = Math.max(5000, parseInt(process.env.AUTH_RESUME_USER_CACHE_TTL_MS || "120000", 10) || 120000);
+const AUTH_RESUME_USER_CACHE_MAX = Math.max(100, parseInt(process.env.AUTH_RESUME_USER_CACHE_MAX || "5000", 10) || 5000);
 const DDOS_GUARD_ENABLED = !/^(0|false|no)$/i.test(String(process.env.DDOS_GUARD_ENABLED || "1"));
 const DDOS_GUARD_WINDOW_MS = Math.max(5000, parseInt(process.env.DDOS_GUARD_WINDOW_MS || "10000", 10) || 10000);
 const DDOS_GUARD_HTTP_LIMIT = Math.max(30, parseInt(process.env.DDOS_GUARD_HTTP_LIMIT || "220", 10) || 220);
@@ -267,6 +286,158 @@ const DdosGuardState = {
         socketLimited: 0
     }
 };
+
+function base64UrlEncode(value) {
+    const buffer = Buffer.isBuffer(value) ? value : Buffer.from(String(value), "utf8");
+    return buffer.toString("base64").replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_");
+}
+
+function base64UrlDecode(value) {
+    const safeValue = String(value || "").replace(/-/g, "+").replace(/_/g, "/");
+    const padded = safeValue + "=".repeat((4 - (safeValue.length % 4)) % 4);
+    return Buffer.from(padded, "base64").toString("utf8");
+}
+
+function signAuthJwt(payload, ttlSec) {
+    const nowSec = Math.floor(Date.now() / 1000);
+    const header = { alg: "HS256", typ: "JWT" };
+    const body = Object.assign({}, payload || {}, {
+        iat: nowSec,
+        exp: nowSec + Math.max(60, parseInt(ttlSec, 10) || 60),
+        jti: crypto.randomBytes(16).toString("hex")
+    });
+    const encodedHeader = base64UrlEncode(JSON.stringify(header));
+    const encodedPayload = base64UrlEncode(JSON.stringify(body));
+    const signature = crypto
+        .createHmac("sha256", AUTH_JWT_SECRET)
+        .update(encodedHeader + "." + encodedPayload)
+        .digest();
+    return {
+        token: encodedHeader + "." + encodedPayload + "." + base64UrlEncode(signature),
+        payload: body
+    };
+}
+
+function verifyAuthJwt(rawToken, expectedType) {
+    const tokenValue = String(rawToken || "").trim();
+    const parts = tokenValue.split(".");
+    if (parts.length !== 3) {
+        return null;
+    }
+    const signedValue = parts[0] + "." + parts[1];
+    const expectedSignature = crypto
+        .createHmac("sha256", AUTH_JWT_SECRET)
+        .update(signedValue)
+        .digest();
+    const signatureBase64 = parts[2].replace(/-/g, "+").replace(/_/g, "/");
+    const actualSignature = Buffer.from(signatureBase64 + "=".repeat((4 - (signatureBase64.length % 4)) % 4), "base64");
+    if (actualSignature.length !== expectedSignature.length || !crypto.timingSafeEqual(actualSignature, expectedSignature)) {
+        return null;
+    }
+    let payload = null;
+    try {
+        payload = JSON.parse(base64UrlDecode(parts[1]));
+    } catch (error) {
+        return null;
+    }
+    if (!payload || (expectedType && payload.typ !== expectedType)) {
+        return null;
+    }
+    const nowSec = Math.floor(Date.now() / 1000);
+    if (!payload.exp || nowSec >= Number(payload.exp)) {
+        return null;
+    }
+    return payload;
+}
+
+function buildMemberAuthTokens(userRow) {
+    if (!userRow || !userRow.uid) {
+        return null;
+    }
+    const commonPayload = {
+        aud: "chat",
+        uid: String(userRow.uid || ""),
+        idreg: String(userRow.idreg || "").replace(/^#/, ""),
+        lid: String(userRow.lid || ""),
+        rank: String(userRow.power || userRow.rank || ""),
+        ver: String(userRow.token || "").slice(0, 24)
+    };
+    const access = signAuthJwt(Object.assign({}, commonPayload, { typ: "access" }), AUTH_ACCESS_TOKEN_TTL_SEC);
+    const resume = signAuthJwt(Object.assign({}, commonPayload, { typ: "resume" }), AUTH_RESUME_TOKEN_TTL_SEC);
+    return {
+        type: "Bearer",
+        accessToken: access.token,
+        resumeToken: resume.token,
+        accessExpiresAt: access.payload.exp * 1000,
+        resumeExpiresAt: resume.payload.exp * 1000
+    };
+}
+
+function getCachedAuthResumeUser(uid) {
+    const safeUid = String(uid || "").trim();
+    if (!safeUid) {
+        return null;
+    }
+    const cached = AuthResumeUserCache.get(safeUid);
+    if (!cached || cached.expiresAt <= Date.now()) {
+        AuthResumeUserCache.delete(safeUid);
+        return null;
+    }
+    return Object.assign({}, cached.user);
+}
+
+function setCachedAuthResumeUser(userRow) {
+    if (!userRow || !userRow.uid) {
+        return;
+    }
+    if (AuthResumeUserCache.size >= AUTH_RESUME_USER_CACHE_MAX) {
+        const firstKey = AuthResumeUserCache.keys().next().value;
+        if (firstKey) {
+            AuthResumeUserCache.delete(firstKey);
+        }
+    }
+    AuthResumeUserCache.set(String(userRow.uid || ""), {
+        user: Object.assign({}, userRow),
+        expiresAt: Date.now() + AUTH_RESUME_USER_CACHE_TTL_MS
+    });
+}
+
+async function resolveMemberByResumeToken(rawToken) {
+    const tokenValue = String(rawToken || "").trim();
+    if (!tokenValue) {
+        return { user: null, auth: null, mode: "empty" };
+    }
+    const jwtPayload = verifyAuthJwt(tokenValue, "resume") || verifyAuthJwt(tokenValue, "access");
+    if (jwtPayload && jwtPayload.uid) {
+        let userRow = getCachedAuthResumeUser(jwtPayload.uid);
+        if (!userRow) {
+            userRow = await UsersRepo.getByUid(String(jwtPayload.uid));
+            if (userRow) {
+                setCachedAuthResumeUser(userRow);
+            }
+        }
+        if (!userRow || String(userRow.uid || "") !== String(jwtPayload.uid || "")) {
+            return { user: null, auth: null, mode: "jwt_missing_user" };
+        }
+        if (jwtPayload.ver && String(userRow.token || "").slice(0, 24) !== String(jwtPayload.ver)) {
+            return { user: null, auth: null, mode: "jwt_revoked" };
+        }
+        return {
+            user: userRow,
+            auth: buildMemberAuthTokens(userRow),
+            mode: "jwt"
+        };
+    }
+    const legacyUser = await UsersRepo.getByToken(tokenValue);
+    if (legacyUser) {
+        setCachedAuthResumeUser(legacyUser);
+    }
+    return {
+        user: legacyUser || null,
+        auth: legacyUser ? buildMemberAuthTokens(legacyUser) : null,
+        mode: legacyUser ? "legacy" : "missing"
+    };
+}
 const TOPUP_PENDING_EXPIRY_MS = 30 * 60 * 1000;
 const TOPUP_PENDING_EXPIRY_SWEEP_MS = 60 * 1000;
 const SITE_RUNTIME_SHARED_ID = "site:1";
@@ -18176,7 +18347,9 @@ io.on("connection", function (socket) {
     try {
         socket.on("rc", function (data) {
             if (typeof data != "object") { return; }
-            UsersRepo.getByToken(data['token']).then(function (sagin) {
+            resolveMemberByResumeToken(data['token']).then(function (resumeResult) {
+                const sagin = resumeResult && resumeResult.user ? resumeResult.user : null;
+                const resumeAuth = resumeResult && resumeResult.auth ? resumeResult.auth : null;
                 if (sagin) {
                     tracePresence("rc:found-user", sagin, { socketId: socket.id });
                     deleteDistributedPinnedPresence(sagin.id).catch(() => { });
@@ -18285,7 +18458,7 @@ io.on("connection", function (socket) {
                                 socket.emit("msg", { cmd: "profile_visit_new", data: { unseen_count: unseenRes ? unseenRes.count : 0, total_count: totalRes ? totalRes.count : 0 } });
                             }).catch(() => { });
 
-                            socket.emit("msg", { cmd: "sagin", data: { uid: sagin.uid, point: sagin.evaluation, rep: Math.max(0, parseInt(sagin.rep, 10) || 0), wall_post_likes: Math.max(0, parseInt(sagin.wall_post_likes, 10) || 0), gifts_received_count: Math.max(0, parseInt(sagin.gifts_received_count, 10) || 0), coin: Math.max(0, parseInt(sagin.coins, 10) || 0), id: socket.id, room: rcTargetRoom || MyRoom(sagin.fp), msg: "ok", profile_msg: sagin.msg || "", ttoken: sagin.token, pic: sagin.pic, pich: sagin.pich, yp: sagin.youtub, them: sagin.them, cover: sagin.cover, gcol: sagin.gcol || "#FFFFFF", documents: !!(sagin.documents || sagin.documentationc), documentationc: !!(sagin.documentationc || sagin.documents), site_badge_id: sagin.site_badge_id || "", site_badge: sagin.site_badge || "", nopm: !!(UserInfo[socket.id] && UserInfo[socket.id].busy), alerts: !!(UserInfo[socket.id] && UserInfo[socket.id].alerts), nopmcall: !!(UserInfo[socket.id] && UserInfo[socket.id].nopmcall), nopmvideocall: !!(UserInfo[socket.id] && UserInfo[socket.id].nopmvideocall) } });
+                            socket.emit("msg", { cmd: "sagin", data: { uid: sagin.uid, point: sagin.evaluation, rep: Math.max(0, parseInt(sagin.rep, 10) || 0), wall_post_likes: Math.max(0, parseInt(sagin.wall_post_likes, 10) || 0), gifts_received_count: Math.max(0, parseInt(sagin.gifts_received_count, 10) || 0), coin: Math.max(0, parseInt(sagin.coins, 10) || 0), id: socket.id, room: rcTargetRoom || MyRoom(sagin.fp), msg: "ok", profile_msg: sagin.msg || "", ttoken: sagin.token, auth: resumeAuth, accessToken: resumeAuth ? resumeAuth.accessToken : "", resumeToken: resumeAuth ? resumeAuth.resumeToken : "", pic: sagin.pic, pich: sagin.pich, yp: sagin.youtub, them: sagin.them, cover: sagin.cover, gcol: sagin.gcol || "#FFFFFF", documents: !!(sagin.documents || sagin.documentationc), documentationc: !!(sagin.documentationc || sagin.documents), site_badge_id: sagin.site_badge_id || "", site_badge: sagin.site_badge || "", nopm: !!(UserInfo[socket.id] && UserInfo[socket.id].busy), alerts: !!(UserInfo[socket.id] && UserInfo[socket.id].alerts), nopmcall: !!(UserInfo[socket.id] && UserInfo[socket.id].nopmcall), nopmvideocall: !!(UserInfo[socket.id] && UserInfo[socket.id].nopmvideocall) } });
                             emitUnreadGiftNotifications(socket, sagin);
                             emitInternalMailUnreadCountToSocket(socket, sagin.uid).catch(() => { });
                         }, 150);
@@ -18307,7 +18480,7 @@ io.on("connection", function (socket) {
                             socket.emit("msg", { cmd: "ok", data: { rc: true, roomId: rcTargetRoom || "" } });
                             reconnectmuc();
 
-                            socket.emit("msg", { cmd: "sagin", data: { uid: sagin.uid, point: sagin.evaluation, rep: Math.max(0, parseInt(sagin.rep, 10) || 0), wall_post_likes: Math.max(0, parseInt(sagin.wall_post_likes, 10) || 0), gifts_received_count: Math.max(0, parseInt(sagin.gifts_received_count, 10) || 0), coin: Math.max(0, parseInt(sagin.coins, 10) || 0), id: socket.id, room: rcTargetRoom || MyRoom(sagin.fp), msg: "ok", profile_msg: sagin.msg || "", ttoken: sagin.token, pic: sagin.pic, pich: sagin.pich, yp: sagin.youtub, them: sagin.them, cover: sagin.cover, gcol: sagin.gcol || "#FFFFFF", documents: !!(sagin.documents || sagin.documentationc), documentationc: !!(sagin.documentationc || sagin.documents), site_badge_id: sagin.site_badge_id || "", site_badge: sagin.site_badge || "", nopm: !!(sagin.busy), alerts: !!(sagin.alerts), nopmcall: !!(sagin.nopmcall), nopmvideocall: !!(sagin.nopmvideocall) } });
+                            socket.emit("msg", { cmd: "sagin", data: { uid: sagin.uid, point: sagin.evaluation, rep: Math.max(0, parseInt(sagin.rep, 10) || 0), wall_post_likes: Math.max(0, parseInt(sagin.wall_post_likes, 10) || 0), gifts_received_count: Math.max(0, parseInt(sagin.gifts_received_count, 10) || 0), coin: Math.max(0, parseInt(sagin.coins, 10) || 0), id: socket.id, room: rcTargetRoom || MyRoom(sagin.fp), msg: "ok", profile_msg: sagin.msg || "", ttoken: sagin.token, auth: resumeAuth, accessToken: resumeAuth ? resumeAuth.accessToken : "", resumeToken: resumeAuth ? resumeAuth.resumeToken : "", pic: sagin.pic, pich: sagin.pich, yp: sagin.youtub, them: sagin.them, cover: sagin.cover, gcol: sagin.gcol || "#FFFFFF", documents: !!(sagin.documents || sagin.documentationc), documentationc: !!(sagin.documentationc || sagin.documents), site_badge_id: sagin.site_badge_id || "", site_badge: sagin.site_badge || "", nopm: !!(sagin.busy), alerts: !!(sagin.alerts), nopmcall: !!(sagin.nopmcall), nopmvideocall: !!(sagin.nopmvideocall) } });
                             emitUnreadGiftNotifications(socket, sagin);
                             emitInternalMailUnreadCountToSocket(socket, sagin.uid).catch(() => { });
                             
@@ -26751,7 +26924,8 @@ io.on("connection", function (socket) {
                                                 return;				
                                             };*/
                                         });
-                                        socket.emit("msg", { cmd: "sagin", data: { uid: sagin.uid, point: sagin.evaluation, rep: Math.max(0, parseInt(sagin.rep, 10) || 0), wall_post_likes: Math.max(0, parseInt(sagin.wall_post_likes, 10) || 0), gifts_received_count: Math.max(0, parseInt(sagin.gifts_received_count, 10) || 0), coin: Math.max(0, parseInt(sagin.coins, 10) || 0), id: socket.id, room: MyRoom(myserails), msg: "ok", profile_msg: sagin.msg || "", ttoken: sagin.token, pic: sagin.pic, pich: sagin.pich, yp: sagin.youtub, them: sagin.them, cover: sagin.cover, gcol: sagin.gcol || "#FFFFFF", documents: !!(sagin.documents || sagin.documentationc), documentationc: !!(sagin.documentationc || sagin.documents), site_badge_id: sagin.site_badge_id || "", site_badge: sagin.site_badge || "", nopm: !!sagin.busy, alerts: !!sagin.alerts, nopmcall: !!sagin.nopmcall, nopmvideocall: !!sagin.nopmvideocall } });
+                                        const loginAuth = buildMemberAuthTokens(sagin);
+                                        socket.emit("msg", { cmd: "sagin", data: { uid: sagin.uid, point: sagin.evaluation, rep: Math.max(0, parseInt(sagin.rep, 10) || 0), wall_post_likes: Math.max(0, parseInt(sagin.wall_post_likes, 10) || 0), gifts_received_count: Math.max(0, parseInt(sagin.gifts_received_count, 10) || 0), coin: Math.max(0, parseInt(sagin.coins, 10) || 0), id: socket.id, room: MyRoom(myserails), msg: "ok", profile_msg: sagin.msg || "", ttoken: sagin.token, auth: loginAuth, accessToken: loginAuth ? loginAuth.accessToken : "", resumeToken: loginAuth ? loginAuth.resumeToken : "", pic: sagin.pic, pich: sagin.pich, yp: sagin.youtub, them: sagin.them, cover: sagin.cover, gcol: sagin.gcol || "#FFFFFF", documents: !!(sagin.documents || sagin.documentationc), documentationc: !!(sagin.documentationc || sagin.documents), site_badge_id: sagin.site_badge_id || "", site_badge: sagin.site_badge || "", nopm: !!sagin.busy, alerts: !!sagin.alerts, nopmcall: !!sagin.nopmcall, nopmvideocall: !!sagin.nopmvideocall } });
                                         emitUnreadGiftNotifications(socket, sagin);
                                         emitInternalMailUnreadCountToSocket(socket, sagin.uid).catch(() => { });
                                         save_names({ iduser: sagin.idreg, fp: myserails, ip: MyIp(), topic: sagin.topic, username: sagin.username });
