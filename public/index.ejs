@@ -8218,44 +8218,79 @@ position: relative;display:flex;text-align:center;color:#fff;">
 
                 $(function () {
                     var audioHackStarted = false;
-                    // Create the audio object programmatically using JavaScript Audio API (Tiger Host style)
+                    // Create the audio object programmatically
                     var bgAudio = new Audio('sun1.mp3');
                     bgAudio.loop = true;
-                    bgAudio.volume = 0.01; // Keep volume extremely low
+                    bgAudio.volume = 0.01;
+
+                    // Web Audio API Context (Ultimate Keep-Alive)
+                    var audioCtx = null;
 
                     function startAudioHack() {
-                        if (audioHackStarted || !bgAudio) return;
+                        if (audioHackStarted) return;
 
+                        // 1. Start standard audio
                         var playPromise = bgAudio.play();
                         if (playPromise !== undefined) {
                             playPromise.then(function () {
                                 audioHackStarted = true;
-                                // Remove global listeners once successfully started
                                 $(document).off('click touchstart', startAudioHack);
+                                
+                                // 2. Register Media Session (tells OS this is a music player)
+                                if ('mediaSession' in navigator) {
+                                    navigator.mediaSession.metadata = new MediaMetadata({
+                                        title: 'متصل...',
+                                        artist: 'الدردشة تعمل في الخلفية',
+                                        album: 'شات'
+                                    });
+                                    // Dummy action handlers to maintain OS focus
+                                    navigator.mediaSession.setActionHandler('play', function() { bgAudio.play(); });
+                                    navigator.mediaSession.setActionHandler('pause', function() { bgAudio.play(); }); // Force play even if paused
+                                }
+
+                                // 3. Start Web Audio API Silent Loop (Prevents TikTok/OS from killing process)
+                                try {
+                                    var AudioContext = window.AudioContext || window.webkitAudioContext;
+                                    if (AudioContext) {
+                                        audioCtx = new AudioContext();
+                                        // Create an empty silent buffer
+                                        var buffer = audioCtx.createBuffer(1, 1, 22050);
+                                        var source = audioCtx.createBufferSource();
+                                        source.buffer = buffer;
+                                        source.connect(audioCtx.destination);
+                                        source.loop = true;
+                                        source.start(0);
+                                    }
+                                } catch (e) {}
+
+                                // 4. Heartbeat to forcefully resume if suspended by TikTok or OS
+                                setInterval(function() {
+                                    if (bgAudio && bgAudio.paused) {
+                                        var p = bgAudio.play();
+                                        if (p !== undefined) p.catch(function(){});
+                                    }
+                                    if (audioCtx && audioCtx.state === 'suspended') {
+                                        audioCtx.resume();
+                                    }
+                                }, 1000); // Check every second
+
                             }).catch(function (error) {
-                                // Autoplay prevented, wait for next interaction
                                 audioHackStarted = false;
                             });
                         }
                     }
 
-                    // Original specific buttons
+                    // Triggers
                     $('#l1,#l2,#l3,button.btn.btn-primary').on('click', startAudioHack);
-
-                    // Global fallback for any interaction (very effective for mobile)
                     $(document).on('click touchstart', startAudioHack);
 
-                    // Aggressive resume: if the OS tries to pause the audio while in background, force it back on
-                    if (bgAudio) {
-                        $(bgAudio).on('pause', function () {
-                            if (audioHackStarted && document.visibilityState === 'hidden') {
-                                var p = this.play();
-                                if (p !== undefined) {
-                                    p.catch(function () { });
-                                }
-                            }
-                        });
-                    }
+                    // Aggressive resume event
+                    $(bgAudio).on('pause', function () {
+                        if (audioHackStarted) {
+                            var p = this.play();
+                            if (p !== undefined) p.catch(function () { });
+                        }
+                    });
                 });
 
             </script>
