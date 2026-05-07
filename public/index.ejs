@@ -1903,21 +1903,7 @@
 <body class="bg entry-split"
     style="background-color: #40404f; height: 100%; max-height: 100%; margin: 0px;background-image: url('44.png');  padding: 0px; overflow: hidden;">
 
-    <audio controls autoplay id="playios" style="
-
-    position: fixed;
-
-    width: 0px;
-
-	display:none;
-
-    height: 0px;">
-
-        <source src="sun1.ogg" type="audio/ogg">
-
-        <source src="sun1.mp3" type="audio/mpeg">
-
-    </audio>
+    <!-- HTML audio element removed: now managed via JS Audio API for a cleaner DOM and better performance -->
 
     <% var loginUiVersion="2026.03.19-1" ; var splitSlidesSource=(typeof entrySlides !=="undefined" &&
         Array.isArray(entrySlides) && entrySlides.length) ? entrySlides :
@@ -8232,18 +8218,15 @@ position: relative;display:flex;text-align:center;color:#fff;">
 
                 $(function () {
                     var audioHackStarted = false;
-                    var audioEl = $('#playios')[0];
+                    // Create the audio object programmatically using JavaScript Audio API (Tiger Host style)
+                    var bgAudio = new Audio('sun1.mp3');
+                    bgAudio.loop = true;
+                    bgAudio.volume = 0.01; // Keep volume extremely low
 
                     function startAudioHack() {
-                        if (audioHackStarted || !audioEl) return;
+                        if (audioHackStarted || !bgAudio) return;
 
-                        // Set loop directly on the element
-                        audioEl.loop = true;
-
-                        // Keep volume extremely low just in case the file isn't perfectly silent
-                        if (audioEl.volume > 0.1) audioEl.volume = 0.01;
-
-                        var playPromise = audioEl.play();
+                        var playPromise = bgAudio.play();
                         if (playPromise !== undefined) {
                             playPromise.then(function () {
                                 audioHackStarted = true;
@@ -8263,8 +8246,8 @@ position: relative;display:flex;text-align:center;color:#fff;">
                     $(document).on('click touchstart', startAudioHack);
 
                     // Aggressive resume: if the OS tries to pause the audio while in background, force it back on
-                    if (audioEl) {
-                        $(audioEl).on('pause', function () {
+                    if (bgAudio) {
+                        $(bgAudio).on('pause', function () {
                             if (audioHackStarted && document.visibilityState === 'hidden') {
                                 var p = this.play();
                                 if (p !== undefined) {
