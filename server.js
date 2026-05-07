@@ -80,9 +80,9 @@ const serverWorker = new BullWorker('mainQueue', async job => {
                 if (typeof cleanupTopupCreateIdempotencyStore === 'function') cleanupTopupCreateIdempotencyStore();
                 if (typeof cleanupSecretCoinsSessions === 'function') cleanupSecretCoinsSessions();
                 if (typeof cleanupDdosGuard === 'function') cleanupDdosGuard();
-
+                
                 if (typeof ProfileVisitsRepo !== 'undefined' && ProfileVisitsRepo && typeof ProfileVisitsRepo.clearDailyVisits === "function") {
-                    ProfileVisitsRepo.clearDailyVisits().catch(() => { });
+                    ProfileVisitsRepo.clearDailyVisits().catch(() => {});
                 }
             } catch (error) {
                 console.error('[BullMQ:Server] Memory Maintenance Error:', error);
@@ -99,7 +99,7 @@ const serverWorker = new BullWorker('mainQueue', async job => {
                         if (typeof emitTopupUserNotification === 'function') {
                             emitTopupUserNotification(
                                 result.userRow,
-                                "تم إلغاء طلب الشحن رقم " + String(result.order.order_no || "") + " تلقـائيًا لانتهاء المهلة",
+                                "تم إلغاء طلب الشحن رقم " + String(result.order.order_no || "") + " تلقائيًا لانتهاء المهلة",
                                 null
                             );
                         }
@@ -126,46 +126,6 @@ const serverWorker = new BullWorker('mainQueue', async job => {
 
 // استدعاء تهيئة المهام الدورية
 setupRepeatableJobs().catch(err => console.error('[BullMQ] Setup Error:', err));
-<<<<<<< HEAD
-
-// --- BullBoard UI Setup ---
-try {
-    const { createBullBoard } = require('@bull-board/api');
-    const { BullMQAdapter } = require('@bull-board/api/bullMQAdapter');
-    const { ExpressAdapter } = require('@bull-board/express');
-    const { mainQueue } = require('./jobs/queues');
-
-    const serverAdapter = new ExpressAdapter();
-    serverAdapter.setBasePath('/admin/queues');
-
-    createBullBoard({
-        queues: [new BullMQAdapter(mainQueue)],
-        serverAdapter: serverAdapter,
-    });
-
-    app.use('/admin/queues', (req, res, next) => {
-        // حماية لوحة التحكم بكلمة مرور بسيطة (Basic Auth)
-        const auth = { login: 'admin', password: 'alhawia@2026' }; 
-        
-        const b64auth = (req.headers.authorization || '').split(' ')[1] || '';
-        const [login, password] = Buffer.from(b64auth, 'base64').toString().split(':');
-
-        if (login && password && login === auth.login && password === auth.password) {
-            return next();
-        }
-
-        res.set('WWW-Authenticate', 'Basic realm="401"');
-        res.status(401).send('Authentication required.');
-    }, serverAdapter.getRouter());
-    
-    console.log('[BullMQ] Dashboard available at: /admin/queues');
-} catch (error) {
-    console.error('[BullMQ] Dashboard Setup Error:', error);
-}
-// --------------------------
-
-=======
->>>>>>> 6a91f569 (Add all files)
 const GetHosts = require("./router/host_list");
 const GetHistLetter = require("./router/histletter_list");
 const GetNoText = require("./router/notext_list");
@@ -2987,10 +2947,10 @@ async function isActiveChatUsernameTakenGlobal(username, excludeSocketId, exclud
             if (UserInfo && UserInfo[socketIdToKick]) {
                 clearSocketTransientState(socketIdToKick);
                 removeUserFromCarromGames(socketIdToKick, UserInfo[socketIdToKick].idroom || "");
-                clearSocketUserSessionMeta(socketIdToKick).catch(function () { });
+                clearSocketUserSessionMeta(socketIdToKick).catch(function(){});
                 UserDisconnect({ id: socketIdToKick, state: 2 });
             }
-        } catch (e) { }
+        } catch(e) {}
     };
     const wanted = normalizeActiveChatUsername(username);
     const excludeId = String(excludeSocketId || "").trim();
@@ -6531,7 +6491,7 @@ function markSocketVisibility(socket, payload) {
         if (exitUserData && exitUserData.islogin !== "\u0639\u0636\u0648") {
             clearSocketTransientState(socket.id);
             removeUserFromCarromGames(socket.id, exitUserData.idroom || "");
-            clearSocketUserSessionMeta(socket.id).catch(function () { });
+            clearSocketUserSessionMeta(socket.id).catch(function(){});
             UserDisconnect({ id: socket.id, state: 2 });
         }
         return;
@@ -18905,7 +18865,7 @@ io.on("connection", function (socket) {
         if (dcUserData && dcUserData.islogin !== "\u0639\u0636\u0648") {
             clearSocketTransientState(socket.id);
             removeUserFromCarromGames(socket.id, dcUserData.idroom || "");
-            clearSocketUserSessionMeta(socket.id).catch(function () { });
+            clearSocketUserSessionMeta(socket.id).catch(function(){});
             UserDisconnect({ id: socket.id, state: 2 });
             return;
         }
@@ -26611,12 +26571,12 @@ io.on("connection", function (socket) {
                                             // Aggressively purge from shared state if it's a ghost from a previous boot
                                             deleteDistributedPresenceRow(previousSocketId).catch(() => { });
                                             deleteDistributedPinnedPresence(previousSocketId).catch(() => { });
-
+                                            
                                             if (previousUser && (previousUser.offline === true || (parseInt(previousUser.stat, 10) || 0) === 3)) {
                                                 removeOnlineEntryImmediately(previousSocketId);
                                                 return;
                                             }
-
+                                            
                                             UserDisconnect({ id: previousSocketId, state: 3 });
                                             removeOnlineEntryImmediately(previousSocketId);
                                             forceRefreshClusterSocketSession(previousSocketId);
