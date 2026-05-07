@@ -99,7 +99,7 @@ const serverWorker = new BullWorker('mainQueue', async job => {
                         if (typeof emitTopupUserNotification === 'function') {
                             emitTopupUserNotification(
                                 result.userRow,
-                                "تم إلغاء طلب الشحن رقم " + String(result.order.order_no || "") + " تلقائيًا لانتهاء المهلة",
+                                "تم إلغاء طلب الشحن رقم " + String(result.order.order_no || "") + " تلقـائيًا لانتهاء المهلة",
                                 null
                             );
                         }
