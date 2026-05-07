@@ -3293,7 +3293,8 @@ $(function () {
     
     // =========================================================================
     // Anti-Suspension System: Prevents ping timeout when browser goes to background
-    // Uses 3 layers: Web Worker heartbeat + Web Lock API + Visibility Resume
+    // Uses 5 layers: Web Worker heartbeat + Web Lock API + Screen Wake Lock
+    // + Hidden Video Keepalive + Visibility Resume
     // =========================================================================
 
     // Layer 1: Web Worker Heartbeat
@@ -3301,7 +3302,7 @@ $(function () {
     // The worker sends periodic ticks that wake the main thread to keep Socket.IO alive.
     (function initKeepAliveWorker() {
         try {
-            var workerCode = 'var _t=null;self.onmessage=function(e){if(e.data==="start"){if(_t)clearInterval(_t);_t=setInterval(function(){self.postMessage("tick")},20000)}else if(e.data==="stop"){if(_t){clearInterval(_t);_t=null}}};';
+            var workerCode = 'var _t=null;self.onmessage=function(e){if(e.data==="start"){if(_t)clearInterval(_t);_t=setInterval(function(){self.postMessage("tick")},15000)}else if(e.data==="stop"){if(_t){clearInterval(_t);_t=null}}};';
             var blob = new Blob([workerCode], { type: "application/javascript" });
             var worker = new Worker(URL.createObjectURL(blob));
             worker.onmessage = function(e) {
@@ -3311,6 +3312,15 @@ $(function () {
                         // This resets idle timers at proxy level (Nginx/Cloudflare)
                         // and proves the connection is still alive.
                         socket.emit("hb");
+                    }
+                    if (typeof window.__forceAudioKeepAlive === "function") {
+                        window.__forceAudioKeepAlive();
+                    }
+                    if (typeof window.__requestAppScreenWakeLock === "function") {
+                        window.__requestAppScreenWakeLock("worker");
+                    }
+                    if (typeof window.__forceVideoKeepAlive === "function") {
+                        window.__forceVideoKeepAlive();
                     }
                 }
             };
@@ -3335,13 +3345,174 @@ $(function () {
         }
     })();
 
-    // Layer 3: Enhanced Visibility Resume (Fast Reconnect on App Resume)
+    // Layer 3: Screen Wake Lock API
+    // Keeps the screen/session awake on supported browsers after a user gesture.
+    (function initScreenWakeLock() {
+        var screenWakeLock = null;
+        var wakeLockPending = false;
+
+        function requestAppScreenWakeLock(reason) {
+            if (typeof navigator === "undefined" || !navigator.wakeLock || !navigator.wakeLock.request) {
+                return Promise.resolve(false);
+            }
+            if (document.visibilityState !== "visible") {
+                return Promise.resolve(false);
+            }
+            if (screenWakeLock && !screenWakeLock.released) {
+                return Promise.resolve(true);
+            }
+            if (wakeLockPending) {
+                return Promise.resolve(false);
+            }
+
+            wakeLockPending = true;
+            return navigator.wakeLock.request("screen").then(function(lock) {
+                screenWakeLock = lock;
+                if (typeof appTrace === "function") {
+                    appTrace("app:wake-lock", "Screen wake lock acquired" + (reason ? " via " + reason : ""));
+                }
+                lock.addEventListener("release", function() {
+                    if (screenWakeLock === lock) {
+                        screenWakeLock = null;
+                    }
+                    if (document.visibilityState === "visible") {
+                        setTimeout(function() {
+                            requestAppScreenWakeLock("release");
+                        }, 1000);
+                    }
+                });
+                return true;
+            }).catch(function() {
+                return false;
+            }).then(function(result) {
+                wakeLockPending = false;
+                return result;
+            });
+        }
+
+        window.__requestAppScreenWakeLock = requestAppScreenWakeLock;
+
+        $(document).on("pointerdown.keepawake touchstart.keepawake click.keepawake keydown.keepawake", function() {
+            requestAppScreenWakeLock("gesture");
+            if (typeof window.__forceAudioKeepAlive === "function") {
+                window.__forceAudioKeepAlive();
+            }
+            if (typeof window.__forceVideoKeepAlive === "function") {
+                window.__forceVideoKeepAlive();
+            }
+        });
+
+        window.addEventListener("focus", function() {
+            requestAppScreenWakeLock("focus");
+        });
+        window.addEventListener("pageshow", function() {
+            requestAppScreenWakeLock("pageshow");
+        });
+        window.addEventListener("online", function() {
+            requestAppScreenWakeLock("online");
+        });
+    })();
+
+    // Layer 4: Hidden Video Keepalive
+    // Muted inline video fed by a tiny canvas stream gives mobile browsers another
+    // reason to keep media scheduling alive without visible UI or audible sound.
+    (function initVideoKeepAlive() {
+        var keepAliveCanvas = null;
+        var keepAliveVideo = null;
+        var keepAliveTimer = null;
+        var frame = 0;
+
+        function paintKeepAliveFrame() {
+            if (!keepAliveCanvas) {
+                return;
+            }
+            var ctx = keepAliveCanvas.getContext("2d");
+            if (!ctx) {
+                return;
+            }
+            frame = frame ? 0 : 1;
+            ctx.fillStyle = frame ? "#010101" : "#020202";
+            ctx.fillRect(0, 0, 2, 2);
+        }
+
+        function forceVideoKeepAlive() {
+            if (typeof HTMLCanvasElement === "undefined" || !HTMLCanvasElement.prototype.captureStream) {
+                return false;
+            }
+            try {
+                if (!keepAliveCanvas) {
+                    keepAliveCanvas = document.createElement("canvas");
+                    keepAliveCanvas.width = 2;
+                    keepAliveCanvas.height = 2;
+                }
+                paintKeepAliveFrame();
+
+                if (!keepAliveVideo) {
+                    keepAliveVideo = document.createElement("video");
+                    keepAliveVideo.muted = true;
+                    keepAliveVideo.loop = true;
+                    keepAliveVideo.autoplay = true;
+                    keepAliveVideo.playsInline = true;
+                    keepAliveVideo.setAttribute("playsinline", "playsinline");
+                    keepAliveVideo.setAttribute("webkit-playsinline", "webkit-playsinline");
+                    keepAliveVideo.style.position = "fixed";
+                    keepAliveVideo.style.width = "1px";
+                    keepAliveVideo.style.height = "1px";
+                    keepAliveVideo.style.opacity = "0";
+                    keepAliveVideo.style.pointerEvents = "none";
+                    keepAliveVideo.style.left = "-10px";
+                    keepAliveVideo.style.top = "-10px";
+                    keepAliveVideo.style.zIndex = "-1";
+                    keepAliveVideo.srcObject = keepAliveCanvas.captureStream(1);
+                    document.body.appendChild(keepAliveVideo);
+                    keepAliveVideo.addEventListener("pause", function() {
+                        setTimeout(forceVideoKeepAlive, 300);
+                    });
+                    keepAliveVideo.addEventListener("ended", function() {
+                        setTimeout(forceVideoKeepAlive, 300);
+                    });
+                }
+
+                if (!keepAliveTimer) {
+                    keepAliveTimer = setInterval(paintKeepAliveFrame, 15000);
+                }
+
+                var playPromise = keepAliveVideo.play();
+                if (playPromise && typeof playPromise.catch === "function") {
+                    playPromise.catch(function() {});
+                }
+                return true;
+            } catch (e) {
+                return false;
+            }
+        }
+
+        window.__forceVideoKeepAlive = forceVideoKeepAlive;
+
+        $(document).on("pointerdown.videokeepalive touchstart.videokeepalive click.videokeepalive keydown.videokeepalive", function() {
+            forceVideoKeepAlive();
+        });
+        window.addEventListener("focus", forceVideoKeepAlive);
+        window.addEventListener("pageshow", forceVideoKeepAlive);
+        window.addEventListener("online", forceVideoKeepAlive);
+    })();
+
+    // Layer 5: Enhanced Visibility Resume (Fast Reconnect on App Resume)
     document.addEventListener("visibilitychange", function() {
         if (document.visibilityState === "visible") {
-            if (typeof appTrace === "function") {
-                appTrace("app:resume", "App returned to foreground");
-            }
-            if (typeof socket !== "undefined" && socket !== null) {
+                    if (typeof appTrace === "function") {
+                        appTrace("app:resume", "App returned to foreground");
+                    }
+                    if (typeof window.__forceAudioKeepAlive === "function") {
+                        window.__forceAudioKeepAlive();
+                    }
+                    if (typeof window.__requestAppScreenWakeLock === "function") {
+                        window.__requestAppScreenWakeLock("visible");
+                    }
+                    if (typeof window.__forceVideoKeepAlive === "function") {
+                        window.__forceVideoKeepAlive();
+                    }
+                    if (typeof socket !== "undefined" && socket !== null) {
                 if (socket.connected) {
                     // Socket is still alive! Send heartbeat + notify server we're back
                     socket.emit("hb");
@@ -3358,6 +3529,12 @@ $(function () {
             // Notify server that page is going to background
             if (typeof socket !== "undefined" && socket !== null && socket.connected) {
                 socket.emit("page_visibility", { state: "hidden" });
+            }
+            if (typeof window.__forceAudioKeepAlive === "function") {
+                window.__forceAudioKeepAlive();
+            }
+            if (typeof window.__forceVideoKeepAlive === "function") {
+                window.__forceVideoKeepAlive();
             }
         }
     });
@@ -5621,6 +5798,11 @@ function roomChanged(isme) {
     refreshInRoomMarkers();
     resetRoomNewMessagesIndicator();
     var currentRoomId = normalizeRoomId(myroom);
+    if (currentRoomId) {
+        try {
+            sessionStorage.setItem("app:lastRoomId", currentRoomId);
+        } catch (e) { }
+    }
     var r = getroom(currentRoomId);
     var stageAlreadyPreparedForRoom = false;
     try {
@@ -10853,6 +11035,27 @@ function getPresenceIdentityKeyClient(user) {
     }
     return "";
 }
+function normalizePresenceIdregKey(value) {
+    return String(value || "").replace(/^#/, "").trim();
+}
+function sharesPresenceIdentityClient(a, b) {
+    if (!a || !b) {
+        return false;
+    }
+    var aLid = normalizePresenceLidKey(a.lid);
+    var bLid = normalizePresenceLidKey(b.lid);
+    if (aLid && bLid && aLid === bLid) {
+        return true;
+    }
+    var aUid = String(a.uid || "").trim();
+    var bUid = String(b.uid || "").trim();
+    if (aUid && bUid && aUid === bUid) {
+        return true;
+    }
+    var aIdreg = normalizePresenceIdregKey(a.idreg);
+    var bIdreg = normalizePresenceIdregKey(b.idreg);
+    return !!(aIdreg && bIdreg && aIdreg === bIdreg);
+}
 function comparePresencePriorityClient(a, b) {
     function score(user) {
         if (!user) {
@@ -10914,7 +11117,7 @@ function removePresenceUserById(userId, options) {
 function removeDuplicatePresenceUsers(targetUser, preserveId) {
     var identityKey = getPresenceIdentityKeyClient(targetUser);
     var safePreserveId = String(preserveId || targetUser && targetUser.id || "");
-    if (!identityKey) {
+    if (!identityKey && !(targetUser && (targetUser.uid || targetUser.lid || targetUser.idreg))) {
         return;
     }
     $.each((users || []).slice(0), function (i, existingUser) {
@@ -10925,12 +11128,17 @@ function removeDuplicatePresenceUsers(targetUser, preserveId) {
         if (existingId === safePreserveId) {
             return;
         }
-        if (getPresenceIdentityKeyClient(existingUser) !== identityKey) {
+        if (identityKey && getPresenceIdentityKeyClient(existingUser) === identityKey) {
+            removePresenceUserById(existingId, {
+                syncRoomCounts: true
+            });
             return;
         }
-        removePresenceUserById(existingId, {
-            syncRoomCounts: true
-        });
+        if (sharesPresenceIdentityClient(existingUser, targetUser)) {
+            removePresenceUserById(existingId, {
+                syncRoomCounts: true
+            });
+        }
     });
 }
 function upsertPresenceUser(user) {

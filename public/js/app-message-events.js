@@ -631,22 +631,18 @@
                                 room: data.room || null,
                                 uid: data.uid || ""
                             });
-                            // Clean up old presence entry to prevent duplication on reconnect
+                            if (data.id) {
+                                removeDuplicatePresenceUsers({
+                                    id: data.id,
+                                    uid: data.uid || "",
+                                    lid: data.lid || "",
+                                    idreg: data.idreg || ""
+                                }, data.id);
+                            }
                             if (myid && myid !== data.id) {
-                                var oldId = myid;
-                                // Remove old entry from users array
-                                for (var _rcIdx = users.length - 1; _rcIdx >= 0; _rcIdx--) {
-                                    if (users[_rcIdx] && String(users[_rcIdx].id) === String(oldId)) {
-                                        users.splice(_rcIdx, 1);
-                                        break;
-                                    }
-                                }
-                                // Remove old entry from cache and DOM
-                                delete ucach[oldId];
-                                try { $(".u" + oldId).remove(); } catch(_e){}
-                                if (typeof rebuildUsersByLidIndex === "function") {
-                                    rebuildUsersByLidIndex();
-                                }
+                                removePresenceUserById(myid, {
+                                    syncRoomCounts: true
+                                });
                             }
                             myid = data.id;
                             window.__mailAuthUid = String(data.uid || "");
@@ -654,6 +650,11 @@
                             authAccessToken = (data.auth && data.auth.accessToken) || data.accessToken || "";
                             authResumeToken = (data.auth && data.auth.resumeToken) || data.resumeToken || authResumeToken || "";
                             myroom = normalizeRoomId(data.room);
+                            if (myroom) {
+                                try {
+                                    sessionStorage.setItem("app:lastRoomId", myroom);
+                                } catch (e) { }
+                            }
                             nopm = !!data.nopm;
                             nopmcall = !!data.nopmcall;
                             nopmvideocall = !!data.nopmvideocall;
@@ -1712,6 +1713,11 @@
                         var changed = uid == myid || roomid == normalizeRoomId(myroom) || orid == normalizeRoomId(myroom);
                         if (uid == myid) {
                             myroom = roomid;
+                            if (myroom) {
+                                try {
+                                    sessionStorage.setItem("app:lastRoomId", myroom);
+                                } catch (e) { }
+                            }
                             u.offline = false;
                             if ((parseInt(u.stat, 10) || 0) === 3) {
                                 u.stat = 1;

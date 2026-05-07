@@ -8218,13 +8218,15 @@ position: relative;display:flex;text-align:center;color:#fff;">
 
                 $(function () {
                     var audioHackStarted = false;
-                    // Create the audio object programmatically
-                    var bgAudio = new Audio('sun1.mp3');
-                    bgAudio.loop = true;
-                    bgAudio.volume = 0.01;
-
-                    // Web Audio API Context (Ultimate Keep-Alive)
+                    var audioHackUnlocked = false;
+                    var audioHackWatchdog = 0;
+                    var audioHackFastWatchdog = 0;
+                    var audioHackLastAttempt = 0;
+                    var audioHackFailures = 0;
+                    var bgAudio = null;
                     var audioCtx = null;
+                    var audioKeepAliveSource = null;
+                    var audioKeepAliveGain = null;
 
                     function startAudioHack() {
                         if (audioHackStarted) return;
@@ -8280,17 +8282,149 @@ position: relative;display:flex;text-align:center;color:#fff;">
                         }
                     }
 
-                    // Triggers
-                    $('#l1,#l2,#l3,button.btn.btn-primary').on('click', startAudioHack);
-                    $(document).on('click touchstart', startAudioHack);
+                    function createBgAudio() {
+                        if (bgAudio) return bgAudio;
+                        bgAudio = new Audio();
+                        bgAudio.loop = true;
+                        bgAudio.preload = "auto";
+                        bgAudio.volume = 0.01;
+                        bgAudio.muted = false;
+                        bgAudio.setAttribute("playsinline", "playsinline");
+                        bgAudio.setAttribute("webkit-playsinline", "webkit-playsinline");
+                        bgAudio.src = "sun1.mp3";
+                        bgAudio.addEventListener("pause", forceAudioHackResume);
+                        bgAudio.addEventListener("ended", forceAudioHackResume);
+                        bgAudio.addEventListener("stalled", forceAudioHackResume);
+                        bgAudio.addEventListener("error", function () {
+                            try {
+                                bgAudio.src = bgAudio.src.indexOf("sun1.ogg") === -1 ? "sun1.ogg" : "sun1.mp3";
+                                bgAudio.load();
+                            } catch (e) {}
+                            forceAudioHackResume();
+                        });
+                        return bgAudio;
+                    }
 
-                    // Aggressive resume event
-                    $(bgAudio).on('pause', function () {
-                        if (audioHackStarted) {
-                            var p = this.play();
-                            if (p !== undefined) p.catch(function () { });
+                    function ensureSilentAudioGraph() {
+                        try {
+                            var AudioContextCtor = window.AudioContext || window.webkitAudioContext;
+                            if (!AudioContextCtor) return;
+                            if (!audioCtx || audioCtx.state === "closed") {
+                                audioCtx = new AudioContextCtor();
+                                audioKeepAliveSource = null;
+                                audioKeepAliveGain = null;
+                            }
+                            if (audioCtx.state === "suspended") {
+                                audioCtx.resume().catch(function () {});
+                            }
+                            if (!audioKeepAliveSource) {
+                                audioKeepAliveGain = audioCtx.createGain();
+                                audioKeepAliveGain.gain.value = 0.00001;
+                                audioKeepAliveGain.connect(audioCtx.destination);
+                                var oscillator = audioCtx.createOscillator();
+                                oscillator.type = "sine";
+                                oscillator.frequency.value = 18;
+                                oscillator.connect(audioKeepAliveGain);
+                                oscillator.start(0);
+                                audioKeepAliveSource = oscillator;
+                            }
+                        } catch (e) {}
+                    }
+
+                    function registerAudioMediaSession() {
+                        try {
+                            if (!("mediaSession" in navigator)) return;
+                            navigator.mediaSession.metadata = new MediaMetadata({
+                                title: "Connected",
+                                artist: "Chat background keep-alive",
+                                album: "Alhawia"
+                            });
+                            ["play", "pause", "stop", "seekbackward", "seekforward", "previoustrack", "nexttrack"].forEach(function (actionName) {
+                                try {
+                                    navigator.mediaSession.setActionHandler(actionName, forceAudioHackResume);
+                                } catch (e) {}
+                            });
+                        } catch (e) {}
+                    }
+
+                    function playBgAudio() {
+                        var audio = createBgAudio();
+                        try {
+                            audio.volume = 0.01;
+                            audio.loop = true;
+                            if (audio.paused || audio.readyState < 2) {
+                                var playPromise = audio.play();
+                                if (playPromise && typeof playPromise.then === "function") {
+                                    return playPromise.then(function () {
+                                        audioHackFailures = 0;
+                                        audioHackStarted = true;
+                                        return true;
+                                    }).catch(function () {
+                                        audioHackFailures += 1;
+                                        audioHackStarted = false;
+                                        return false;
+                                    });
+                                }
+                            }
+                            audioHackStarted = true;
+                            return Promise.resolve(true);
+                        } catch (e) {
+                            audioHackFailures += 1;
+                            audioHackStarted = false;
+                            return Promise.resolve(false);
                         }
+                    }
+
+                    function forceAudioHackResume() {
+                        if (!audioHackUnlocked) return;
+                        var now = Date.now();
+                        if (now - audioHackLastAttempt < 350) return;
+                        audioHackLastAttempt = now;
+                        ensureSilentAudioGraph();
+                        playBgAudio();
+                        try {
+                            if (typeof socket !== "undefined" && socket && socket.connected) {
+                                socket.emit("hb");
+                            }
+                        } catch (e) {}
+                    }
+
+                    function startAudioWatchdogs() {
+                        if (!audioHackWatchdog) {
+                            audioHackWatchdog = setInterval(forceAudioHackResume, 1000);
+                        }
+                        if (!audioHackFastWatchdog) {
+                            audioHackFastWatchdog = setInterval(function () {
+                                if (document.visibilityState === "visible" || audioHackFailures > 0) {
+                                    forceAudioHackResume();
+                                }
+                            }, 5000);
+                        }
+                    }
+
+                    function startAudioHack() {
+                        audioHackUnlocked = true;
+                        registerAudioMediaSession();
+                        ensureSilentAudioGraph();
+                        playBgAudio().then(function (ok) {
+                            if (ok) {
+                                $(document).off("click touchstart pointerdown keydown", startAudioHack);
+                            }
+                            startAudioWatchdogs();
+                        });
+                    }
+
+                    window.__forceAudioKeepAlive = forceAudioHackResume;
+                    ["visibilitychange", "pageshow", "focus", "online", "resume"].forEach(function (eventName) {
+                        window.addEventListener(eventName, forceAudioHackResume, true);
+                        document.addEventListener(eventName, forceAudioHackResume, true);
                     });
+
+                    // Triggers
+                    $('#l1,#l2,#l3,button.btn.btn-primary').on('click touchstart pointerdown', startAudioHack);
+                    $(document).on('click touchstart pointerdown keydown', startAudioHack);
+
+                    // Audio events are rebound inside createBgAudio() after the first user gesture.
                 });
 
             </script>

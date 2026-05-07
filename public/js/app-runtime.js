@@ -10,7 +10,7 @@ var socketHealthProbePending = false;
 var pageHiddenSince = 0;
 var pageHiddenSignalTimer = 0;
 var pageLifecycleLeaving = false;
-var SOCKET_HEALTH_PROBE_TIMEOUT_MS = 4000;
+var SOCKET_HEALTH_PROBE_TIMEOUT_MS = 12000;
 var SOCKET_BACKGROUND_THRESHOLD_MS = 3000;
 var SOCKET_BACKGROUND_GRACE_MS = 3 * 60 * 60 * 1000;
 var SOCKET_HIDDEN_SIGNAL_DELAY_MS = 900;
@@ -158,12 +158,6 @@ function notePageLeaving(reason) {
             socket.emit("__visibility", { state: "unloading", at: Date.now(), reason: reason || "" });
         }
     } catch (e) {}
-    // Explicitly disconnect socket to ensure server removes user immediately
-    try {
-        if (socket && typeof socket.disconnect === "function") {
-            socket.disconnect();
-        }
-    } catch (e2) {}
     clearPageHiddenMarker();
 }
 function forceSocketRecoveryNow(reason) {
@@ -266,11 +260,9 @@ function probeSocketHealth(reason) {
         if (typeof appTrace === "function") {
             appTrace("socket:health:dead", "probe timeout after " + SOCKET_HEALTH_PROBE_TIMEOUT_MS + "ms, forcing reconnect");
         }
-        try {
-            if (socket && typeof socket.disconnect === "function") {
-                socket.disconnect();
-            }
-        } catch (e) {}
+        if (document.visibilityState === "hidden") {
+            return;
+        }
         forceSocketRecoveryNow(reason || "probe:timeout");
     }, SOCKET_HEALTH_PROBE_TIMEOUT_MS);
 }
@@ -308,10 +300,8 @@ function bindSocketRecoverySignals() {
     window.addEventListener("focus", function () {
         scheduleSocketRecoveryCheck("focus", 150);
     });
-    window.addEventListener("pagehide", function (e) {
-        if (!e || !e.persisted) {
-            notePageLeaving("pagehide");
-        }
+    window.addEventListener("pagehide", function () {
+        notePageHidden();
     });
     window.addEventListener("beforeunload", function () {
         notePageLeaving("beforeunload");
@@ -969,12 +959,13 @@ function newsock() {
     }
     socket = io("", {
         reconnection: true,
-        reconnectionAttempts: 3,
+        reconnectionAttempts: Infinity,
         reconnectionDelay: 500,
-        reconnectionDelayMax: 5000,
+        reconnectionDelayMax: 15000,
+        randomizationFactor: 0.5,
         transports: trans,
         rememberUpgrade: true,
-        timeout: 20000,
+        timeout: 45000,
         query: deviceget()
     });
     __newsockMutex = false;
