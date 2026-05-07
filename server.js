@@ -241,7 +241,7 @@ const TOPUP_CREATE_IDEMPOTENCY_TTL_MS = 60 * 1000;
 const TopupCreateRateBuckets = new Map();
 const TopupCreateIdempotencyStore = new Map();
 const GuestReconnectStore = new Map();
-const GUEST_RECONNECT_TTL_MS = 30 * 60 * 1000; // 30 minutes
+const GUEST_RECONNECT_TTL_MS = 2 * 60 * 60 * 1000; // 2 hours
 const DDOS_GUARD_ENABLED = !/^(0|false|no)$/i.test(String(process.env.DDOS_GUARD_ENABLED || "1"));
 const DDOS_GUARD_WINDOW_MS = Math.max(5000, parseInt(process.env.DDOS_GUARD_WINDOW_MS || "10000", 10) || 10000);
 const DDOS_GUARD_HTTP_LIMIT = Math.max(30, parseInt(process.env.DDOS_GUARD_HTTP_LIMIT || "220", 10) || 220);
@@ -18293,7 +18293,71 @@ io.on("connection", function (socket) {
                         if (!data["token"]) {
                             socket.emit("msg", { cmd: "reauth_silent" });
                         } else {
-                            socket.emit("msg", { cmd: "ev", data: 'window.onbeforeunload = null; location.href="/";' });
+                            tracePresence("rc:member-rebuild", sagin, { socketId: socket.id });
+                            
+                            var rcTargetRoom = MyRoom(sagin.fp) || null;
+                            var clientRequestedRoom = (data.n && typeof data.n === "string") ? data.n.trim() : "";
+                            if (clientRequestedRoom) {
+                                var requestedRoomIndex = roomslists.findIndex(function (x) { return x.id == clientRequestedRoom; });
+                                if (requestedRoomIndex !== -1) {
+                                    rcTargetRoom = clientRequestedRoom;
+                                }
+                            }
+
+                            socket.emit("msg", { cmd: "ok", data: { rc: true, roomId: rcTargetRoom || "" } });
+                            reconnectmuc();
+
+                            socket.emit("msg", { cmd: "sagin", data: { uid: sagin.uid, point: sagin.evaluation, rep: Math.max(0, parseInt(sagin.rep, 10) || 0), wall_post_likes: Math.max(0, parseInt(sagin.wall_post_likes, 10) || 0), gifts_received_count: Math.max(0, parseInt(sagin.gifts_received_count, 10) || 0), coin: Math.max(0, parseInt(sagin.coins, 10) || 0), id: socket.id, room: rcTargetRoom || MyRoom(sagin.fp), msg: "ok", profile_msg: sagin.msg || "", ttoken: sagin.token, pic: sagin.pic, pich: sagin.pich, yp: sagin.youtub, them: sagin.them, cover: sagin.cover, gcol: sagin.gcol || "#FFFFFF", documents: !!(sagin.documents || sagin.documentationc), documentationc: !!(sagin.documentationc || sagin.documents), site_badge_id: sagin.site_badge_id || "", site_badge: sagin.site_badge || "", nopm: !!(sagin.busy), alerts: !!(sagin.alerts), nopmcall: !!(sagin.nopmcall), nopmvideocall: !!(sagin.nopmvideocall) } });
+                            emitUnreadGiftNotifications(socket, sagin);
+                            emitInternalMailUnreadCountToSocket(socket, sagin.uid).catch(() => { });
+                            
+                            Promise.all([
+                                ProfileVisitsRepo.getUnseenCount(sagin.uid),
+                                ProfileVisitsRepo.getVisitCount(sagin.uid)
+                            ]).then(([unseenRes, totalRes]) => {
+                                socket.emit("msg", { cmd: "profile_visit_new", data: { unseen_count: unseenRes ? unseenRes.count : 0, total_count: totalRes ? totalRes.count : 0 } });
+                            }).catch(() => { });
+
+                            EnterUserGust({
+                                rank: sagin.power,
+                                eva: sagin.evaluation,
+                                loginG: sagin.loginG,
+                                islogin: "\u0639\u0636\u0648",
+                                refr: "",
+                                username: sagin.username.split("<").join("&#x3C;"),
+                                ucol: sagin.ucol,
+                                mcol: sagin.mcol,
+                                bg: sagin.bg,
+                                gcol: sagin.gcol || "#FFFFFF",
+                                rep: Math.max(0, parseInt(sagin.rep, 10) || 0),
+                                wall_post_likes: Math.max(0, parseInt(sagin.wall_post_likes, 10) || 0),
+                                gifts_received_count: Math.max(0, parseInt(sagin.gifts_received_count, 10) || 0),
+                                coin: Math.max(0, parseInt(sagin.coins, 10) || 0),
+                                ico: sagin.ico || "",
+                                gift_ico: sagin.gift_ico || "",
+                                eval_awards_json: sagin.eval_awards_json || "{}",
+                                last_eval_login_day: sagin.last_eval_login_day || "",
+                                auto_power: sagin.auto_power || "",
+                                islike: [],
+                                idreg: "#" + sagin.idreg,
+                                topic: sagin.topic.split("<").join("&#x3C;"),
+                                code: (socket.request && socket.request.connection && socket.request.connection.remoteAddress) ? "ZZ" : "",
+                                ip: MyIp(),
+                                lid: sagin.lid,
+                                uid: sagin.uid,
+                                token: sagin.token,
+                                id: socket.id,
+                                busy: !!sagin.busy,
+                                alerts: !!sagin.alerts,
+                                nopmcall: !!sagin.nopmcall,
+                                nopmvideocall: !!sagin.nopmvideocall,
+                                documents: !!(sagin.documents || sagin.documentationc),
+                                documentationc: !!(sagin.documentationc || sagin.documents),
+                                site_badge_id: sagin.site_badge_id || "",
+                                site_badge: sagin.site_badge || "",
+                                isReconnect: true,
+                                idroom: rcTargetRoom
+                            });
                         }
                     };
                 } else {
@@ -18930,7 +18994,7 @@ io.on("connection", function (socket) {
             const roomId = dcUser.idroom || "None";
             const ip = dcUser.ip || (socket.request && socket.request.connection && socket.request.connection.remoteAddress) || "Unknown";
             const bgState = (socket.data && socket.data.mobileBackground) ? "Background(" + Math.round((Date.now() - (socket.data.mobileBackground.hiddenAt || 0)) / 1000) + "s)" : "Foreground";
-            const willGrace = (dcUser.islogin === "\u0639\u0636\u0648" || dcUser.uid) ? "Grace:60s" : "Grace:15s";
+            const willGrace = (dcUser.islogin === "\u0639\u0636\u0648") ? "Grace:60s" : "Grace:15s";
             const logLine = `[${new Date().toISOString()}] Socket: ${socket.id} | User: ${username} (${userType}) | Room: ${roomId} | IP: ${ip} | State: ${bgState} | ${willGrace} | Reason: ${e}\n`;
             require("fs").appendFile(__dirname + "/disconnects.log", logLine, "utf8", function() {});
         } catch (logErr) {}

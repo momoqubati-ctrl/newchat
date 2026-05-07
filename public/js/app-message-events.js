@@ -543,6 +543,12 @@
                                 sessionStorage.setItem("app:lastRoomId", data.roomId);
                             } catch (e) { }
                         }
+                        if (typeof window.__appLstat === "function") {
+                            window.__appLstat("success", "تم إعادة الاتصال بنجاح");
+                            setTimeout(function() {
+                                window.__appLstat("success", "");
+                            }, 3000);
+                        }
                     }
                     if (pendingReconnectRoomSync) {
                         pendingReconnectRoomSync = false;
