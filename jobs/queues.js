@@ -15,8 +15,9 @@ async function setupRepeatableJobs() {
         }
     });
 
-    // مهمة الصيانة الدورية (DDOS + العملات السرية) كل دقيقة
-    await mainQueue.add('system-maintenance', {}, {
+
+    // مهمة تنظيف الذاكرة في السيرفر كل دقيقة
+    await mainQueue.add('server-memory-maintenance', {}, {
         repeat: {
             every: 60 * 1000 // كل دقيقة
         }
@@ -36,7 +37,17 @@ async function setupRepeatableJobs() {
         }
     });
 
-    console.log('[BullMQ] Repeatable jobs scheduled successfully.');
+    // مهمة تحسين قاعدة البيانات: كل يوم أحد الساعة 3:30 صباحاً
+    await mainQueue.add('optimize-database', {}, {
+        repeat: { pattern: '30 3 * * 0' } 
+    });
+
+    // مهمة صيانة النظام: يومياً الساعة 4 صباحاً
+    await mainQueue.add('system-maintenance', {}, {
+        repeat: { pattern: '0 4 * * *' }
+    });
+
+    console.log('[BullMQ] Repeatable jobs scheduled: Cleanup, Backup, Optimization, Maintenance');
 }
 
 module.exports = {

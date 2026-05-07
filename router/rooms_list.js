@@ -1,7 +1,15 @@
+const cache = require('../database/cache');
+
 class GetRooms {
     constructor(dao) {
         this.dao = dao
         this._createTablePromise = null;
+        this._invalidateCache = async () => {
+            await Promise.all([
+                cache.del('rooms:all'),
+                cache.del('rooms:allWith')
+            ]).catch(err => console.error('[Cache:Rooms] Invalidation Error:', err));
+        };
     }
 
     ensureColumnExists(columnName, columnDefinition) {
@@ -72,6 +80,7 @@ class GetRooms {
 
     create(data) {
 		if(data){
+        this._invalidateCache();
         return this.dao.run(
             'INSERT INTO rooms (id,about,user,pass,owner,topic,pic,welcome,deleted,needpass,color,max,mic,stage_count,stage_state,message_mode,rmli,broadcast,room_owner_meta) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
             [
@@ -100,11 +109,18 @@ class GetRooms {
 
 
 
-  getAllWith() {
-        return this.dao.all(`SELECT about,deleted,id,max,needpass,color,owner,pic,topic,welcome,mic,stage_count,stage_state,message_mode,broadcast,rmli,room_owner_meta FROM rooms`);
+  async getAllWith() {
+        const cacheKey = 'rooms:allWith';
+        const cached = await cache.get(cacheKey);
+        if (cached) return cached;
+
+        const results = await this.dao.all(`SELECT about,deleted,id,max,needpass,color,owner,pic,topic,welcome,mic,stage_count,stage_state,message_mode,broadcast,rmli,room_owner_meta FROM rooms`);
+        await cache.set(cacheKey, results, 60); // Cache for 1 minute
+        return results;
     }
    
     delete(id) {
+        this._invalidateCache();
         return this.dao.run(
                 `DELETE FROM rooms WHERE id = ?`,
             [id]
@@ -125,6 +141,7 @@ class GetRooms {
 	
 	updateRoom(data) {
         if (data) {
+            this._invalidateCache();
             return this.dao.run(`UPDATE rooms SET topic = ? , owner = ?, broadcast = ?, color = ?, about = ? , welcome = ? , pass = ? , needpass = ? , mic = ? , stage_count = ?, stage_state = ?, max = ?, message_mode = ?, rmli = ?, room_owner_meta = ? WHERE id = ?`, 
 			[
                 data.topic,
@@ -151,6 +168,7 @@ class GetRooms {
 	
 		updatePass(data) {
         if (data) {
+            this._invalidateCache();
             return this.dao.run(`UPDATE rooms SET pass = ? , needpass = ? WHERE id = ?`, 
 			[data.pass,data.needpass,data.id]
 			);
@@ -158,6 +176,7 @@ class GetRooms {
     }	
 		updatePic(data) {
         if (data) {
+            this._invalidateCache();
             return this.dao.run(`UPDATE rooms SET pic = ? WHERE id = ?`, 
 			[data.pic,data.id]
 			);
@@ -173,11 +192,18 @@ class GetRooms {
 	
 		
 	dtl() {
+        this._invalidateCache();
         return this.dao.run(`DELETE FROM rooms`)
     }
 
-    getAll() {
-        return this.dao.all(`SELECT * FROM rooms`)
+    async getAll() {
+        const cacheKey = 'rooms:all';
+        const cached = await cache.get(cacheKey);
+        if (cached) return cached;
+
+        const results = await this.dao.all(`SELECT * FROM rooms`);
+        await cache.set(cacheKey, results, 60); // Cache for 1 minute
+        return results;
     }
 
 }

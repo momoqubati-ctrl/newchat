@@ -2,6 +2,7 @@ cd /var/www/alhawia
 git stash push -u -m "before-update"
 git pull --rebase origin main
 git stash pop
+pm2 flush
 pm2 restart all
 pm2 status
 pm2 logs
@@ -46,3 +47,16 @@ ec2-13-62-119-73.eu-north-1.compute.amazonaws.com
 https://app.artillery.io/oqbvkr1ya6hhy
 
 artillery run test.yml --record --key a9_uilflnfl7aj9e8imr4hsho1jqyd057m9
+
+------------------------------
+
+pm2 start jobs/worker.js --name "alhawia-worker"
+pm2 save
+
+------------------------------------------------
+https://ch.alhawia.store/admin/queue
+اسم المستخدم (Username): admin
+كلمة المرور (Password): alhawia@2026
+---------------------------------------------------
+npm install bcryptjs socket.io-msgpack-parser sharp bullmq ioredis @bull-board/api @bull-board/express --save
+

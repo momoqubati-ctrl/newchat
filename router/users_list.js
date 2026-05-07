@@ -140,11 +140,13 @@ class GetUsers {
 
     create(data) {
         if (data) {
+            CacheService.del('users:all:lite').catch(() => {});
             return this.dao.run("INSERT INTO users (documentationc,ip,fp,power,id,lid,uid,topic,username,password,token,joinuser) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)", [data.documentationc,data.ip,data.fp,data.power,data.id, data.lid,data.uid, data.topic, data.username, data.password, data.token,data.joinuser]);
         }
     }
 
     delete(id) {
+        CacheService.del('users:all:lite').catch(() => {});
         return this.dao.run(`DELETE FROM users WHERE idreg = ?`, [id]);
     }
 
@@ -256,6 +258,7 @@ class GetUsers {
 	
 	updatePower(data) {
         if (data) {
+            CacheService.del('users:all:lite').catch(() => {});
             return this.dao.run(`UPDATE users SET power = ? , auto_power = '' WHERE idreg = ?`, [data.power, data.idreg]);
         }
     }
@@ -268,6 +271,7 @@ class GetUsers {
 
   updateDL(data) {
         if (data) {
+            CacheService.del('users:all:lite').catch(() => {});
             return this.dao.run(`UPDATE users SET documentationc = ? , loginG = ? WHERE idreg = ?`, [data.documentationc,data.loginG , data.id]);
         }
     }  
@@ -443,27 +447,29 @@ class GetUsers {
         return this.dao.get(`SELECT * FROM users WHERE ip = ?`, [fp]);
     }
 
-    getAll() {
-        return this.dao.all(`SELECT site_badge_id,site_badge,lastssen,documentationc,joinuser,loginG,username,topic,pic,rep,power,fp,id,ip,uid,idreg FROM users`).catch((err) => {
+    async getAll() {
+        const cacheKey = 'users:all:lite';
+        const cached = await CacheService.get(cacheKey);
+        if (cached) return cached;
+
+        const results = await this.dao.all(`SELECT site_badge_id,site_badge,lastssen,documentationc,joinuser,loginG,username,topic,pic,rep,power,fp,id,ip,uid,idreg FROM users`).catch(async (err) => {
             if (err && (err.code === "ER_BAD_FIELD_ERROR" || Number(err.errno) === 1054)) {
-                return this.dao.all(`SELECT lastssen,documentationc,joinuser,loginG,username,topic,pic,rep,power,fp,id,ip,uid,idreg FROM users`).then((rows) => {
-                    return (rows || []).map((row) => {
-                        row.site_badge_id = "";
-                        row.site_badge = "";
-                        return row;
-                    });
+                const rows = await this.dao.all(`SELECT lastssen,documentationc,joinuser,loginG,username,topic,pic,rep,power,fp,id,ip,uid,idreg FROM users`);
+                return (rows || []).map((row) => {
+                    row.site_badge_id = "";
+                    row.site_badge = "";
+                    return row;
                 });
             }
             throw err;
         });
+
+        await CacheService.set(cacheKey, results, 60); // Cache for 1 minute
+        return results;
     }
 	
 	dtl() {
         return this.dao.run(`DELETE FROM users`)
-    }
-
-	 getTop() {
-        return this.dao.all(`SELECT evaluation,topic,pic FROM users ORDER BY evaluation DESC LIMIT 10`);
     }
 
     getTop() {
