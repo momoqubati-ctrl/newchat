@@ -2816,7 +2816,7 @@ function getSelectedBotKind() {
         return "brb";
     }
     var kind = String(modal.attr("data-kind") || "brb").trim().toLowerCase();
-    return kind === "capitals" ? "capitals" : (kind === "odd_number" ? "odd_number" : "brb");
+    return kind === "capitals" ? "capitals" : (kind === "odd_number" ? "odd_number" : (kind === "missing_letters" ? "missing_letters" : "brb"));
 }
 
 function getDefaultBotImageForKind(kind) {
@@ -2824,7 +2824,7 @@ function getDefaultBotImageForKind(kind) {
 }
 
 function getBotImageStorageKey(kind) {
-    return "bot-manager-pic-" + (kind === "capitals" ? "capitals" : (kind === "odd_number" ? "odd_number" : "brb"));
+    return "bot-manager-pic-" + (kind === "capitals" ? "capitals" : (kind === "odd_number" ? "odd_number" : (kind === "missing_letters" ? "missing_letters" : "brb")));
 }
 
 function loadStoredBotImage(kind) {
@@ -2864,7 +2864,7 @@ function setBrbBotKind(kind) {
         return;
     }
     var nextKind = String(kind || "brb").trim().toLowerCase();
-    if (["brb", "capitals", "odd_number"].indexOf(nextKind) === -1) {
+    if (["brb", "capitals", "odd_number", "missing_letters"].indexOf(nextKind) === -1) {
         nextKind = "brb";
     }
     modal.attr("data-kind", nextKind);
@@ -2887,6 +2887,9 @@ function refreshBrbBotDialogState() {
     if (kind === "odd_number") {
         botLabel = "بوت الرقم المختلف";
         modal.find(".brb-bot-subtitle").text("اعرض أرقاما متشابهة ودع الأعضاء يكتشفون الرقم المختلف");
+    } else if (kind === "missing_letters") {
+        botLabel = "بوت حروف ناقصة";
+        modal.find(".brb-bot-subtitle").text("اعرض كلمات ناقصة ودع الأعضاء يكملون الكلمة الصحيحة");
     }
     modal.find(".brb-bot-head-pic").attr("alt", botLabel);
     modal.find(".brb-bot-points").prop("disabled", action === "stop");
@@ -2905,6 +2908,7 @@ function toggleBrbBotButton() {
     $("#brb-bot-panel-btn").css("display", canUseBrbBot ? "inline-flex" : "none");
     $("#capitals-bot-panel-btn").css("display", canUseBrbBot ? "inline-flex" : "none");
     $("#odd-number-bot-panel-btn").css("display", canUseBrbBot ? "inline-flex" : "none");
+    $("#missing-letters-bot-panel-btn").css("display", canUseBrbBot ? "inline-flex" : "none");
     $("#brb-bot-btn").toggle(false);
 }
 
@@ -2942,6 +2946,10 @@ function openCapitalsBotPrompt() {
 
 function openOddNumberBotPrompt() {
     openBrbBotPrompt("odd_number");
+}
+
+function openMissingLettersBotPrompt() {
+    openBrbBotPrompt("missing_letters");
 }
 
 function populateBrbBotTargets() {
@@ -3082,6 +3090,7 @@ window.toggleBrbBotButton = toggleBrbBotButton;
 window.openBrbBotPrompt = openBrbBotPrompt;
 window.openCapitalsBotPrompt = openCapitalsBotPrompt;
 window.openOddNumberBotPrompt = openOddNumberBotPrompt;
+window.openMissingLettersBotPrompt = openMissingLettersBotPrompt;
 window.setBrbBotKind = setBrbBotKind;
 window.setBrbBotDialogAction = setBrbBotDialogAction;
 window.refreshBrbBotDialogState = refreshBrbBotDialogState;

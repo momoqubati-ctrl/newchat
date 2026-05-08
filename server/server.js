@@ -545,6 +545,7 @@ var PmCallPresence = {};
 const BrbGames = {};
 const CapitalsGames = {};
 const OddNumberGames = {};
+const MissingLettersGames = {};
 const CompetitionHints = Object.create(null);
 const CarromGames = {};
 const CARROM_BOARD_SIZE = 620;
@@ -1600,6 +1601,26 @@ async function buildRoomCompetitionState(roomId) {
             roundNumber: Math.max(0, parseInt(capitalsGame.roundNumber, 10) || 0)
         };
     }
+    const oddNumberGame = await loadOddNumberGame(gameKey);
+    if (oddNumberGame && oddNumberGame.enabled) {
+        return {
+            roomId: safeRoomId,
+            active: true,
+            kind: "odd_number",
+            roundOpen: !!oddNumberGame.roundOpen,
+            roundNumber: Math.max(0, parseInt(oddNumberGame.roundNumber, 10) || 0)
+        };
+    }
+    const missingLettersGame = await loadMissingLettersGame(gameKey);
+    if (missingLettersGame && missingLettersGame.enabled) {
+        return {
+            roomId: safeRoomId,
+            active: true,
+            kind: "missing_letters",
+            roundOpen: !!missingLettersGame.roundOpen,
+            roundNumber: Math.max(0, parseInt(missingLettersGame.roundNumber, 10) || 0)
+        };
+    }
     return {
         roomId: safeRoomId,
         active: false,
@@ -1765,6 +1786,7 @@ function normalizeCompetitionHint(value) {
         activeBrb: !!source.activeBrb,
         activeCapitals: !!source.activeCapitals,
         activeOddNumber: !!source.activeOddNumber,
+        activeMissingLetters: !!source.activeMissingLetters,
         updatedAt: Math.max(0, parseInt(source.updatedAt, 10) || 0) || Date.now()
     };
 }
@@ -1788,7 +1810,8 @@ function buildCompetitionHint(gameKey) {
     return normalizeCompetitionHint({
         activeBrb: !!(BrbGames[safeKey] && BrbGames[safeKey].enabled),
         activeCapitals: !!(CapitalsGames[safeKey] && CapitalsGames[safeKey].enabled),
-        activeOddNumber: !!(OddNumberGames[safeKey] && OddNumberGames[safeKey].enabled)
+        activeOddNumber: !!(OddNumberGames[safeKey] && OddNumberGames[safeKey].enabled),
+        activeMissingLetters: !!(MissingLettersGames[safeKey] && MissingLettersGames[safeKey].enabled)
     });
 }
 
@@ -1804,6 +1827,7 @@ function peekCompetitionHint(gameKey) {
         activeBrb: !!(BrbGames[safeKey] && BrbGames[safeKey].enabled),
         activeCapitals: !!(CapitalsGames[safeKey] && CapitalsGames[safeKey].enabled),
         activeOddNumber: !!(OddNumberGames[safeKey] && OddNumberGames[safeKey].enabled),
+        activeMissingLetters: !!(MissingLettersGames[safeKey] && MissingLettersGames[safeKey].enabled),
         updatedAt: 0
     };
 }
@@ -2312,6 +2336,287 @@ async function startCapitalsGame(targetType, targetId, targetPoints, starterTopi
     scheduleCapitalsRound(gameKey, 3000);
 }
 
+function buildMissingLettersScoreboardText(game) {
+    const items = Object.keys(game.scores || {}).map((key) => game.scores[key]).sort((a, b) => {
+        if (a.points === b.points) {
+            return String(a.topic || "").localeCompare(String(b.topic || ""));
+        }
+        return b.points - a.points;
+    });
+    if (!items.length) {
+        return "لا توجد نقاط مسجلة بعد";
+    }
+    return items.map((item) => item.topic + " (" + item.points + ")").join(" - ");
+}
+
+function emitMissingLettersRoomMessage(roomId, message, className, extraData) {
+    if (!roomId) {
+        return;
+    }
+    io.to(roomId).emit("msg", {
+        cmd: "msg",
+        data: Object.assign({
+            bg: "",
+            class: className || "pmsgc",
+            mcol: "#000000",
+            uid: "",
+            msg: String(message || ""),
+            pic: MISSING_LETTERS_BOT_PIC,
+            topic: "بوت حروف ناقصة",
+            ucol: "#0f766e"
+        }, extraData || {})
+    });
+}
+
+function emitMissingLettersWallMessage(message, className, extraData) {
+    const payload = Object.assign({
+        numb: 0,
+        bcc: JSON.stringify([]),
+        likes: JSON.stringify([]),
+        bg: "",
+        class: className || "pmsgc",
+        mcol: "#000000",
+        uid: "",
+        lid: "",
+        msg: String(message || ""),
+        pic: MISSING_LETTERS_BOT_PIC,
+        topic: "بوت حروف ناقصة",
+        ucol: "#0f766e"
+    }, extraData || {});
+    io.emit("msg", {
+        cmd: "bc",
+        data: payload
+    });
+}
+
+function emitMissingLettersGlobalAnnouncement(message, className, extraData) {
+    const payload = Object.assign({
+        bg: "",
+        class: className || "pmsgc",
+        mcol: "#000000",
+        uid: "",
+        lid: "",
+        msg: String(message || ""),
+        pic: MISSING_LETTERS_BOT_PIC,
+        topic: "بوت حروف ناقصة",
+        ucol: "#0f766e"
+    }, extraData || {});
+    io.emit("msg", {
+        cmd: "pmsg",
+        data: payload
+    });
+}
+
+function emitMissingLettersTargetMessage(targetType, targetId, message, className, extraData) {
+    const game = MissingLettersGames[getBrbGameKey(targetType, targetId)];
+    const payloadExtra = Object.assign({}, extraData || {});
+    if (!payloadExtra.pic && game && game.botPic) {
+        payloadExtra.pic = game.botPic;
+    }
+    if (String(targetType || "room") === "wall") {
+        emitMissingLettersWallMessage(message, className, payloadExtra);
+        return;
+    }
+    emitMissingLettersRoomMessage(targetId, message, className, payloadExtra);
+}
+
+function emitMissingLettersWinnerMessage(targetType, targetId, winnerUser, game, isFinal) {
+    if (!winnerUser || !game) {
+        return;
+    }
+    const playerKey = String(winnerUser.lid || winnerUser.id || "");
+    const scoreRow = (game.scores && game.scores[playerKey]) ? game.scores[playerKey] : { points: 0 };
+    const winnerSourceName = String(targetType || "room") === "wall" ? "الحائط" : String(getname(targetId) || targetId || "");
+    const winnerPayload = {
+        class: isFinal ? "brb-winner-msg brb-winner-final" : "brb-winner-msg",
+        brbWinner: {
+            id: String(winnerUser.id || ""),
+            topic: String(winnerUser.topic || ""),
+            pic: String(winnerUser.pic || "pic.png"),
+            ico: String(winnerUser.ico || ""),
+            them: String(winnerUser.them || ""),
+            cover: String(winnerUser.cover || ""),
+            points: Math.max(0, parseInt(scoreRow.points, 10) || 0),
+            targetPoints: Math.max(1, parseInt(game.targetPoints, 10) || 1),
+            roundNumber: Math.max(1, parseInt(game.roundNumber, 10) || 1),
+            sourceName: winnerSourceName,
+            final: !!isFinal
+        }
+    };
+    if (isFinal) {
+        emitMissingLettersGlobalAnnouncement("الفائز النهائي في بوت حروف ناقصة", winnerPayload.class, winnerPayload);
+        return;
+    }
+    emitMissingLettersTargetMessage(targetType, targetId, "الفائز في هذه الجولة", winnerPayload.class, winnerPayload);
+}
+
+async function loadMissingLettersGame(gameKey) {
+    const safeKey = String(gameKey || "").trim();
+    if (!safeKey) {
+        return null;
+    }
+    if (MissingLettersGames[safeKey]) {
+        return MissingLettersGames[safeKey];
+    }
+    const shared = await sharedStateGet("missing_letters", safeKey);
+    if (shared && typeof shared === "object") {
+        MissingLettersGames[safeKey] = Object.assign({}, MissingLettersGames[safeKey] || {}, shared);
+        return MissingLettersGames[safeKey];
+    }
+    return MissingLettersGames[safeKey] || null;
+}
+
+async function saveMissingLettersGame(game) {
+    if (!game || !game.key) {
+        return false;
+    }
+    MissingLettersGames[game.key] = game;
+    publishCompetitionHint(game.key).catch(() => { });
+    if (!SharedStateRedisClient) {
+        return false;
+    }
+    return sharedStateSet("missing_letters", game.key, cloneBotGameForStorage(game));
+}
+
+async function deleteMissingLettersGame(gameKey) {
+    const safeKey = String(gameKey || "").trim();
+    if (!safeKey) {
+        return false;
+    }
+    delete MissingLettersGames[safeKey];
+    publishCompetitionHint(safeKey).catch(() => { });
+    if (!SharedStateRedisClient) {
+        return false;
+    }
+    return sharedStateDel("missing_letters", safeKey);
+}
+
+function makeMissingLettersQuestion() {
+    const word = MISSING_LETTERS_WORDS[Math.floor(Math.random() * MISSING_LETTERS_WORDS.length)] || "السلام";
+    const letters = Array.from(word);
+    const candidates = [];
+    for (let i = 0; i < letters.length; i += 1) {
+        if (/\s/.test(letters[i])) {
+            continue;
+        }
+        if (letters.length > 4 && (i === 0 || i === letters.length - 1)) {
+            continue;
+        }
+        candidates.push(i);
+    }
+    const hideCount = Math.max(1, Math.min(3, Math.floor(letters.length / 3)));
+    const hidden = [];
+    while (hidden.length < hideCount && candidates.length) {
+        const pickIndex = Math.floor(Math.random() * candidates.length);
+        hidden.push(candidates.splice(pickIndex, 1)[0]);
+    }
+    hidden.forEach((index) => {
+        letters[index] = "_";
+    });
+    return {
+        masked: letters.join(""),
+        answer: word
+    };
+}
+
+function isMissingLettersAnswerCorrect(question, answerText) {
+    if (!question || !question.answer) {
+        return false;
+    }
+    return normalizeCapitalsText(answerText) === normalizeCapitalsText(question.answer);
+}
+
+async function stopMissingLettersGame(gameKey, stopMessage) {
+    const game = await loadMissingLettersGame(gameKey);
+    if (!game) {
+        return;
+    }
+    clearBrbGameTimers(game);
+    await deleteMissingLettersGame(gameKey);
+    if (stopMessage) {
+        emitMissingLettersTargetMessage(game.targetType, game.targetId, stopMessage, "hmsg");
+    }
+}
+
+function scheduleMissingLettersRound(gameKey, delayMs) {
+    const game = MissingLettersGames[gameKey];
+    if (!game || !game.enabled) {
+        return;
+    }
+    clearBrbGameTimers(game);
+    game.roundOpen = false;
+    game.startTimer = setTimeout(function () {
+        const activeGame = MissingLettersGames[gameKey];
+        if (!activeGame || !activeGame.enabled) {
+            return;
+        }
+        activeGame.startTimer = null;
+        activeGame.roundOpen = true;
+        activeGame.roundNumber += 1;
+        activeGame.currentQuestion = makeMissingLettersQuestion();
+        activeGame.questionStartedAt = Date.now();
+        emitMissingLettersTargetMessage(
+            activeGame.targetType,
+            activeGame.targetId,
+            "الجولة " + activeGame.roundNumber + ": أكمل الكلمة: " + activeGame.currentQuestion.masked + " | لديك " + Math.floor((activeGame.questionTimeoutMs || 15000) / 1000) + " ثانية.",
+            "pmsgc"
+        );
+        activeGame.roundTimer = setTimeout(function () {
+            const timedGame = MissingLettersGames[gameKey];
+            if (!timedGame || !timedGame.enabled || !timedGame.roundOpen || !timedGame.currentQuestion) {
+                return;
+            }
+            timedGame.roundOpen = false;
+            timedGame.roundTimer = null;
+            emitMissingLettersTargetMessage(timedGame.targetType, timedGame.targetId, "انتهى الوقت. الكلمة هي: " + timedGame.currentQuestion.answer, "hmsg");
+            emitMissingLettersTargetMessage(timedGame.targetType, timedGame.targetId, "الترتيب الحالي: " + buildMissingLettersScoreboardText(timedGame), "hmsg");
+            scheduleMissingLettersRound(gameKey, 3500);
+        }, activeGame.questionTimeoutMs || 15000);
+    }, delayMs);
+}
+
+async function startMissingLettersGame(targetType, targetId, targetPoints, starterTopic, isReset, botPic) {
+    const gameKey = getBrbGameKey(targetType, targetId);
+    const game = (await loadMissingLettersGame(gameKey)) || MissingLettersGames[gameKey] || {
+        enabled: false,
+        key: gameKey,
+        targetType: targetType,
+        targetId: targetId,
+        targetPoints: 5,
+        roundNumber: 0,
+        roundOpen: false,
+        scores: {},
+        startTimer: null,
+        roundTimer: null,
+        currentQuestion: null,
+        questionTimeoutMs: 15000,
+        questionStartedAt: 0,
+        botPic: MISSING_LETTERS_BOT_PIC
+    };
+    clearBrbGameTimers(game);
+    if (isReset) {
+        game.scores = {};
+        game.roundNumber = 0;
+        game.currentQuestion = null;
+    }
+    game.enabled = true;
+    game.key = gameKey;
+    game.targetType = targetType;
+    game.targetId = targetId;
+    game.targetPoints = Math.max(1, parseInt(targetPoints, 10) || 5);
+    game.questionTimeoutMs = 15000;
+    game.botPic = normalizeBotPicturePath(botPic, game.botPic || MISSING_LETTERS_BOT_PIC);
+    MissingLettersGames[gameKey] = game;
+    await saveMissingLettersGame(game);
+    emitMissingLettersTargetMessage(
+        game.targetType,
+        game.targetId,
+        (isReset ? "تمت إعادة " : "تم تشغيل ") + "بوت حروف ناقصة بواسطة " + String(starterTopic || "") + ". الفوز عند " + game.targetPoints + " نقاط.",
+        "pmsgc"
+    );
+    scheduleMissingLettersRound(gameKey, 3000);
+}
+
 function buildOddNumberScoreboardText(game) {
     const items = Object.keys(game.scores || {}).map((key) => game.scores[key]).sort((a, b) => {
         if (a.points === b.points) {
@@ -2468,29 +2773,16 @@ async function deleteOddNumberGame(gameKey) {
 }
 
 function makeOddNumberQuestion() {
-    const modes = [
-        { name: "even", pickBase: () => 2 * (Math.floor(Math.random() * 45) + 5), makeOdd: () => 2 * (Math.floor(Math.random() * 45) + 5) + 1 },
-        { name: "odd", pickBase: () => 2 * (Math.floor(Math.random() * 45) + 5) + 1, makeOdd: () => 2 * (Math.floor(Math.random() * 45) + 5) },
-        { name: "small", pickBase: () => Math.floor(Math.random() * 40) + 60, makeOdd: () => Math.floor(Math.random() * 35) + 10 },
-        { name: "large", pickBase: () => Math.floor(Math.random() * 35) + 10, makeOdd: () => Math.floor(Math.random() * 40) + 60 }
-    ];
-    const mode = modes[Math.floor(Math.random() * modes.length)];
-    const count = 6;
-    const numbers = [];
-    while (numbers.length < count) {
-        const next = mode.pickBase();
-        if (numbers.indexOf(next) === -1) {
-            numbers.push(next);
-        }
+    const repeatedDigit = String(Math.floor(Math.random() * 10));
+    let answer = String(Math.floor(Math.random() * 10));
+    while (answer === repeatedDigit) {
+        answer = String(Math.floor(Math.random() * 10));
     }
-    let answer = mode.makeOdd();
-    while (numbers.indexOf(answer) !== -1) {
-        answer = mode.makeOdd();
-    }
-    const position = Math.floor(Math.random() * (count + 1));
-    numbers.splice(position, 0, answer);
+    const leftCount = Math.floor(Math.random() * 8) + 7;
+    const rightCount = Math.floor(Math.random() * 8) + 7;
+    const sequence = repeatedDigit.repeat(leftCount) + answer + repeatedDigit.repeat(rightCount);
     return {
-        numbers: numbers,
+        sequence: sequence,
         answer: answer
     };
 }
@@ -2504,7 +2796,7 @@ function isOddNumberAnswerCorrect(question, answerText) {
     if (!question) {
         return false;
     }
-    return normalizeOddNumberAnswer(answerText) === (parseInt(question.answer, 10) || 0);
+    return String(normalizeOddNumberAnswer(answerText)) === String(question.answer);
 }
 
 async function stopOddNumberGame(gameKey, stopMessage) {
@@ -2536,10 +2828,11 @@ function scheduleOddNumberRound(gameKey, delayMs) {
         activeGame.roundNumber += 1;
         activeGame.currentQuestion = makeOddNumberQuestion();
         activeGame.questionStartedAt = Date.now();
+        const oddNumberQuestionText = activeGame.currentQuestion.sequence || (Array.isArray(activeGame.currentQuestion.numbers) ? activeGame.currentQuestion.numbers.join(" - ") : "");
         emitOddNumberTargetMessage(
             activeGame.targetType,
             activeGame.targetId,
-            "الجولة " + activeGame.roundNumber + ": ما هو الرقم المختلف؟ " + activeGame.currentQuestion.numbers.join(" - ") + " | لديك " + Math.floor((activeGame.questionTimeoutMs || 12000) / 1000) + " ثانية.",
+            "الجولة " + activeGame.roundNumber + ": أرسل الرقم غير المكرر: " + oddNumberQuestionText + " | لديك " + Math.floor((activeGame.questionTimeoutMs || 12000) / 1000) + " ثانية.",
             "pmsgc"
         );
         activeGame.roundTimer = setTimeout(function () {
@@ -5736,6 +6029,13 @@ const System = {
 const BRB_BOT_PIC = "/imgs/brb-bot.svg";
 const CAPITALS_BOT_PIC = "/imgs/brb-bot.svg";
 const ODD_NUMBER_BOT_PIC = "/imgs/brb-bot.svg";
+const MISSING_LETTERS_BOT_PIC = "/imgs/brb-bot.svg";
+const MISSING_LETTERS_WORDS = [
+    "السلام", "مرحبا", "صديق", "محبة", "كرامة", "سعادة", "مدينة", "مدرسة",
+    "مكتبة", "حديقة", "نجاح", "تعاون", "احترام", "أمانة", "شجاعة", "قهوة",
+    "كتاب", "قلم", "هاتف", "سيارة", "نافذة", "غرفة", "رسالة", "عائلة",
+    "وطن", "صباح", "مساء", "جميل", "كبير", "صغير", "قريب", "بعيد"
+];
 const CAPITALS_QUESTIONS = [
     { country: "السعودية", capital: "الرياض" },
     { country: "اليمن", capital: "صنعاء", aliases: ["صنعا"] },
@@ -21367,11 +21667,19 @@ io.on("connection", function (socket) {
             }
 
             const requestedBotKind = String((data.data && data.data.kind) || "brb").trim().toLowerCase();
-            const botKind = requestedBotKind === "capitals" ? "capitals" : (requestedBotKind === "odd_number" ? "odd_number" : "brb");
+            const botKind = requestedBotKind === "capitals"
+                ? "capitals"
+                : (requestedBotKind === "odd_number"
+                    ? "odd_number"
+                    : (requestedBotKind === "missing_letters" ? "missing_letters" : "brb"));
             const targetType = String((data.data && data.data.targetType) || "room").trim().toLowerCase() === "wall" ? "wall" : "room";
             const targetId = targetType === "wall" ? "wall" : String((data.data && data.data.targetId) || UserInfo[socket.id].idroom || "").trim();
             const gameKey = getBrbGameKey(targetType, targetId);
-            const botPicFallback = botKind === "capitals" ? CAPITALS_BOT_PIC : (botKind === "odd_number" ? ODD_NUMBER_BOT_PIC : BRB_BOT_PIC);
+            const botPicFallback = botKind === "capitals"
+                ? CAPITALS_BOT_PIC
+                : (botKind === "odd_number"
+                    ? ODD_NUMBER_BOT_PIC
+                    : (botKind === "missing_letters" ? MISSING_LETTERS_BOT_PIC : BRB_BOT_PIC));
             const botPic = normalizeBotPicturePath((data.data && data.data.botPic) || "", botPicFallback);
             if (targetType === "room" && !targetId) {
                 socket.emit("msg", {
@@ -21440,6 +21748,33 @@ io.on("connection", function (socket) {
                 }
 
                 await startOddNumberGame(targetType, targetId, targetPoints, UserInfo[socket.id].topic, false, botPic);
+                return;
+            }
+
+            if (botKind === "missing_letters") {
+                if (action === "stop") {
+                    if (!(await loadMissingLettersGame(gameKey))) {
+                        socket.emit("msg", {
+                            cmd: "not",
+                            data: {
+                                topic: "",
+                                force: 1,
+                                msg: "لا توجد لعبة حروف ناقصة مفعلة في هذه الغرفة",
+                                user: ""
+                            }
+                        });
+                        return;
+                    }
+                    await stopMissingLettersGame(gameKey, "تم إيقاف بوت حروف ناقصة بواسطة " + UserInfo[socket.id].topic);
+                    return;
+                }
+
+                if (action === "reset") {
+                    await startMissingLettersGame(targetType, targetId, targetPoints, UserInfo[socket.id].topic, true, botPic);
+                    return;
+                }
+
+                await startMissingLettersGame(targetType, targetId, targetPoints, UserInfo[socket.id].topic, false, botPic);
                 return;
             }
 
@@ -21543,7 +21878,7 @@ io.on("connection", function (socket) {
                             if (!senderUser) return;
                             const roomGameKey = getBrbGameKey("room", senderUser.idroom);
                             const hasCachedCompetitionHint = !!CompetitionHints[roomGameKey];
-                            const hasLocalCompetitionGame = !!(BrbGames[roomGameKey] || CapitalsGames[roomGameKey] || OddNumberGames[roomGameKey]);
+                            const hasLocalCompetitionGame = !!(BrbGames[roomGameKey] || CapitalsGames[roomGameKey] || OddNumberGames[roomGameKey] || MissingLettersGames[roomGameKey]);
                             const competitionHint = (hasCachedCompetitionHint || hasLocalCompetitionGame)
                                 ? peekCompetitionHint(roomGameKey)
                                 : null; // Defer DB call
@@ -21658,18 +21993,20 @@ io.on("connection", function (socket) {
                                     const roomGameKey = getBrbGameKey("room", senderRoomId);
                                     // Fetch games in background
                                     const competitionHint = await getCompetitionHint(roomGameKey);
-                                    const shouldCheckCompetitions = !!(competitionHint && (competitionHint.activeBrb || competitionHint.activeCapitals || competitionHint.activeOddNumber));
+                                    const shouldCheckCompetitions = !!(competitionHint && (competitionHint.activeBrb || competitionHint.activeCapitals || competitionHint.activeOddNumber || competitionHint.activeMissingLetters));
                                     const competitionGames = shouldCheckCompetitions
-                                        ? await Promise.all([loadBrbGame(roomGameKey), loadCapitalsGame(roomGameKey), loadOddNumberGame(roomGameKey)])
-                                        : [null, null, null];
+                                        ? await Promise.all([loadBrbGame(roomGameKey), loadCapitalsGame(roomGameKey), loadOddNumberGame(roomGameKey), loadMissingLettersGame(roomGameKey)])
+                                        : [null, null, null, null];
                                     const bgBrbGame = competitionGames[0];
                                     const bgCapitalsGame = competitionGames[1];
                                     const bgOddNumberGame = competitionGames[2];
+                                    const bgMissingLettersGame = competitionGames[3];
 
                                     const normalizedBrbMsg = normalizeBrbText(incomingRoomMsg);
                                     var brbRoundWinner = null;
                                     var capitalsRoundWinner = null;
                                     var oddNumberRoundWinner = null;
+                                    var missingLettersRoundWinner = null;
 
                                     if (bgBrbGame && bgBrbGame.enabled && bgBrbGame.roundOpen && normalizedBrbMsg === "برب") {
                                         bgBrbGame.roundOpen = false;
@@ -21696,6 +22033,15 @@ io.on("connection", function (socket) {
                                         bgOddNumberGame.scores[playerKey].topic = senderUser.topic;
                                         bgOddNumberGame.scores[playerKey].points += 1;
                                         oddNumberRoundWinner = { game: bgOddNumberGame, points: bgOddNumberGame.scores[playerKey].points };
+                                    }
+
+                                    if (bgMissingLettersGame && bgMissingLettersGame.enabled && bgMissingLettersGame.roundOpen && bgMissingLettersGame.currentQuestion && isMissingLettersAnswerCorrect(bgMissingLettersGame.currentQuestion, incomingRoomMsg)) {
+                                        bgMissingLettersGame.roundOpen = false;
+                                        const playerKey = String(senderUser.lid || socket.id);
+                                        if (!bgMissingLettersGame.scores[playerKey]) bgMissingLettersGame.scores[playerKey] = { id: playerKey, topic: senderUser.topic, points: 0 };
+                                        bgMissingLettersGame.scores[playerKey].topic = senderUser.topic;
+                                        bgMissingLettersGame.scores[playerKey].points += 1;
+                                        missingLettersRoundWinner = { game: bgMissingLettersGame, points: bgMissingLettersGame.scores[playerKey].points };
                                     }
 
                                     // Filter & Mentions
@@ -21751,6 +22097,18 @@ io.on("connection", function (socket) {
                                         } else {
                                             await saveOddNumberGame(oddNumberRoundWinner.game);
                                             scheduleOddNumberRound(oddNumberRoundWinner.game.key, 3000);
+                                        }
+                                    }
+                                    if (missingLettersRoundWinner) {
+                                        emitMissingLettersWinnerMessage(missingLettersRoundWinner.game.targetType, missingLettersRoundWinner.game.targetId, senderUser, missingLettersRoundWinner.game, false);
+                                        emitMissingLettersTargetMessage(missingLettersRoundWinner.game.targetType, missingLettersRoundWinner.game.targetId, "إجابة صحيحة من " + senderUser.topic + ". الكلمة هي " + missingLettersRoundWinner.game.currentQuestion.answer + ". النقاط: " + missingLettersRoundWinner.points + "/" + missingLettersRoundWinner.game.targetPoints, "pmsgc");
+                                        if (missingLettersRoundWinner.points >= missingLettersRoundWinner.game.targetPoints) {
+                                            awardUserEvaluation(socket.id, "game_win", null, { bypassCooldown: true });
+                                            emitMissingLettersWinnerMessage(missingLettersRoundWinner.game.targetType, missingLettersRoundWinner.game.targetId, senderUser, missingLettersRoundWinner.game, true);
+                                            await stopMissingLettersGame(missingLettersRoundWinner.game.key, "انتهت اللعبة. الفائز هو " + senderUser.topic + " بعدد " + missingLettersRoundWinner.game.targetPoints + " نقاط.");
+                                        } else {
+                                            await saveMissingLettersGame(missingLettersRoundWinner.game);
+                                            scheduleMissingLettersRound(missingLettersRoundWinner.game.key, 3000);
                                         }
                                     }
                                 } catch (e) {
@@ -21962,10 +22320,12 @@ io.on("connection", function (socket) {
                                 const bgBrbGame = await loadBrbGame(wallGameKey);
                                 const bgCapitalsGame = await loadCapitalsGame(wallGameKey);
                                 const bgOddNumberGame = await loadOddNumberGame(wallGameKey);
+                                const bgMissingLettersGame = await loadMissingLettersGame(wallGameKey);
                                 const normalizedMsg = normalizeBrbText(data.data.msg || "");
                                 var brbWinner = null;
                                 var capWinner = null;
                                 var oddWinner = null;
+                                var missingWinner = null;
 
                                 if (bgBrbGame && bgBrbGame.enabled && bgBrbGame.roundOpen && normalizedMsg === "برب") {
                                     bgBrbGame.roundOpen = false;
@@ -21995,6 +22355,16 @@ io.on("connection", function (socket) {
                                     bgOddNumberGame.scores[playerKey].points += 1;
                                     oddWinner = { game: bgOddNumberGame, points: bgOddNumberGame.scores[playerKey].points };
                                     await saveOddNumberGame(bgOddNumberGame);
+                                }
+
+                                if (bgMissingLettersGame && bgMissingLettersGame.enabled && bgMissingLettersGame.roundOpen && bgMissingLettersGame.currentQuestion && isMissingLettersAnswerCorrect(bgMissingLettersGame.currentQuestion, data.data.msg || "")) {
+                                    bgMissingLettersGame.roundOpen = false;
+                                    const playerKey = String(wallUser.lid || socket.id);
+                                    if (!bgMissingLettersGame.scores[playerKey]) bgMissingLettersGame.scores[playerKey] = { id: playerKey, topic: wallUser.topic, points: 0 };
+                                    bgMissingLettersGame.scores[playerKey].topic = wallUser.topic;
+                                    bgMissingLettersGame.scores[playerKey].points += 1;
+                                    missingWinner = { game: bgMissingLettersGame, points: bgMissingLettersGame.scores[playerKey].points };
+                                    await saveMissingLettersGame(bgMissingLettersGame);
                                 }
 
                                 if (brbWinner) {
@@ -22032,6 +22402,19 @@ io.on("connection", function (socket) {
                                         await stopOddNumberGame(oddWinner.game.key, "انتهت اللعبة. الفائز هو " + wallUser.topic + " بعدد " + oddWinner.game.targetPoints + " نقاط.");
                                     } else {
                                         scheduleOddNumberRound(oddWinner.game.key, 3000);
+                                    }
+                                }
+
+                                if (missingWinner) {
+                                    emitMissingLettersWinnerMessage("wall", "wall", wallUser, missingWinner.game, false);
+                                    emitMissingLettersTargetMessage("wall", "wall", "إجابة صحيحة من " + wallUser.topic + ". الكلمة هي " + missingWinner.game.currentQuestion.answer + ". النقاط: " + missingWinner.points + "/" + missingWinner.game.targetPoints, "pmsgc");
+                                    emitMissingLettersTargetMessage("wall", "wall", "الترتيب الحالي: " + buildMissingLettersScoreboardText(missingWinner.game), "hmsg");
+                                    if (missingWinner.points >= missingWinner.game.targetPoints) {
+                                        awardUserEvaluation(socket.id, "game_win", null, { bypassCooldown: true });
+                                        emitMissingLettersWinnerMessage("wall", "wall", wallUser, missingWinner.game, true);
+                                        await stopMissingLettersGame(missingWinner.game.key, "انتهت اللعبة. الفائز هو " + wallUser.topic + " بعدد " + missingWinner.game.targetPoints + " نقاط.");
+                                    } else {
+                                        scheduleMissingLettersRound(missingWinner.game.key, 3000);
                                     }
                                 }
 
