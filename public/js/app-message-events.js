@@ -2169,7 +2169,7 @@
         let actorTag = actorId ? '#' + actorId.substring(0, 5) : '';
         let msg = data.msg || '';
 
-        // Resolve sender info with better fallbacks
+        // Resolve sender info
         if (actorId) {
             const user = getuser(actorId);
             if (user) {
@@ -2179,7 +2179,6 @@
             }
         }
         
-        // Ensure pic is valid
         if (!actorPic || actorPic === 'null' || actorPic === 'undefined') {
             actorPic = 'pic.png';
         }
@@ -2190,12 +2189,12 @@
         
         if (type === 'pmsg' || type === 'ppmsg') { 
             typeClass = 'badge-comment'; 
-            icon = 'fa-bullhorn'; 
+            icon = 'fa-commenting'; 
             filterClass = 'comment';
         }
         else if (type === 'follow_updated' || msg.includes('متابعة')) {
             typeClass = 'badge-follow';
-            icon = 'fa-users';
+            icon = 'fa-user-plus';
             filterClass = 'follow';
             if (type === 'follow_updated') {
                 actorName = 'نظام المتابعة';
@@ -2214,10 +2213,11 @@
         }
 
         const itemHtml = `
-            <div class="notif-item unread notif-filter-${filterClass}" onclick="upro('${actorId}');" data-type="${filterClass}">
+            <div class="notif-item unread type-filter-${filterClass}" onclick="upro('${actorId}'); $(this).removeClass('unread'); updateTabBadges();" data-type="${filterClass}">
                 <div class="notif-unread-dot"></div>
                 <div class="notif-avatar-wrapper">
                     <img src="${actorPic}" class="notif-avatar-img" onerror="this.src='pic.png'">
+                    <div class="online-indicator"></div>
                     <div class="notif-type-badge ${typeClass}">
                         <i class="fa ${icon}"></i>
                     </div>
@@ -2234,6 +2234,7 @@
         `;
 
         list.prepend(itemHtml);
+        updateTabBadges();
         
         if (!$('#modernNotificationsOverlay').is(':visible')) {
             modernUnreadCount++;
@@ -2241,19 +2242,39 @@
         }
     }
 
+    function updateTabBadges() {
+        const counts = { all: 0, like: 0, comment: 0, follow: 0, gift: 0 };
+        $('#modernNotifList .notif-item.unread').each(function() {
+            const type = $(this).data('type');
+            counts.all++;
+            if (counts[type] !== undefined) counts[type]++;
+        });
+        
+        $('.hub-tab').each(function() {
+            const filter = $(this).data('filter');
+            const badge = $(this).find('.badge-count');
+            if (counts[filter] > 0) {
+                badge.text(counts[filter]).show();
+            } else {
+                badge.hide();
+            }
+        });
+    }
+
     function filterModernNotif(filter) {
         $('.hub-tab').removeClass('active');
-        $(`.hub-tab[onclick*="${filter}"]`).addClass('active');
+        $(`.hub-tab[data-filter="${filter}"]`).addClass('active');
         
         if (filter === 'all') {
-            $('.notif-item').fadeIn(200);
+            $('.notif-item').show();
         } else {
             $('.notif-item').hide();
-            $(`.notif-item[data-type="${filter}"]`).fadeIn(200);
+            $(`.notif-item[data-type="${filter}"]`).show();
         }
     }
 
     window.filterModernNotif = filterModernNotif;
+    window.updateTabBadges = updateTabBadges;
 
 
 
@@ -2266,6 +2287,7 @@
         `);
         modernUnreadCount = 0;
         updateModernNotifBadge();
+        if (typeof updateTabBadges === "function") updateTabBadges();
     }
 
     function updateModernNotifBadge() {
