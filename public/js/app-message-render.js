@@ -469,12 +469,14 @@
             actionsWrap.appendChild(decorateBubbleMessageAction(actionNode, actionType));
             return;
         }
+        var messageBodyEl = ctx && ctx.msgBodyEl ? ctx.msgBodyEl : null;
         if (ctx.msgEl) {
-            var roomActionsWrap = ctx.msgEl.querySelector(".room-message-actions-row");
+            var actionsHost = messageBodyEl || ctx.msgEl;
+            var roomActionsWrap = actionsHost.querySelector(".room-message-actions-row");
             if (!roomActionsWrap) {
-                roomActionsWrap = document.createElement("div");
+                roomActionsWrap = document.createElement("span");
                 roomActionsWrap.className = "room-message-actions-row";
-                ctx.msgEl.appendChild(roomActionsWrap);
+                actionsHost.appendChild(roomActionsWrap);
             }
             actionNode.removeAttribute("style");
             actionNode.classList.add("room-message-action-button");

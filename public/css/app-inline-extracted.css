@@ -6608,6 +6608,7 @@ div.uzr.d-flex.Welcome_user .u-ico {
     font-size: 11px !important;
 }
 
+#d2 .mm .u-msg>.room-message-actions-row,
 #d2 .mm>.room-message-actions-row {
     display: inline-flex !important;
     align-items: center !important;
@@ -6615,14 +6616,17 @@ div.uzr.d-flex.Welcome_user .u-ico {
     flex-direction: row !important;
     flex-wrap: nowrap !important;
     gap: 4px !important;
-    float: right !important;
-    margin: 10px 2px 0 0 !important;
+    float: none !important;
+    margin: 0 4px !important;
     padding: 0 !important;
     width: auto !important;
     min-width: 0 !important;
     line-height: 1 !important;
+    vertical-align: middle !important;
+    white-space: nowrap !important;
 }
 
+#d2 .mm .u-msg>.room-message-actions-row>.room-message-action-button,
 #d2 .mm>.room-message-actions-row>.room-message-action-button {
     display: inline-flex !important;
     align-items: center !important;
@@ -6643,24 +6647,28 @@ div.uzr.d-flex.Welcome_user .u-ico {
     line-height: 1 !important;
 }
 
+#d2 .mm .u-msg>.room-message-actions-row>.room-message-action-button::before,
 #d2 .mm>.room-message-actions-row>.room-message-action-button::before {
     font-size: 13px !important;
     line-height: 1 !important;
 }
 
+#d2>div.uzr.d-flex.pmsgcxx .u-msg>.room-message-actions-row,
+#d2>div.uzr.d-flex.pmsgcx2 .u-msg>.room-message-actions-row,
 #d2>div.uzr.d-flex.pmsgcxx>.room-message-actions-row,
 #d2>div.uzr.d-flex.pmsgcx2>.room-message-actions-row {
     display: none !important;
 }
 
 @media (max-width: 520px) {
+    #d2 .mm .u-msg>.room-message-actions-row,
     #d2 .mm>.room-message-actions-row {
         gap: 3px !important;
-        margin-top: 8px !important;
-        margin-right: 2px !important;
+        margin: 0 3px !important;
         min-width: 0 !important;
     }
 
+    #d2 .mm .u-msg>.room-message-actions-row>.room-message-action-button,
     #d2 .mm>.room-message-actions-row>.room-message-action-button {
         width: 26px !important;
         height: 26px !important;
