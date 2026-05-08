@@ -13231,6 +13231,25 @@ function emitInternalMailToUid(uid, cmd, data) {
     return socketIds.length;
 }
 
+function sanitizeFollowNotifyText(value) {
+    return String(value || "").split("<").join("&#x3C;").trim();
+}
+
+function emitFollowNotifyToUid(targetUid, actorUser, isFollowing) {
+    const safeTargetUid = String(targetUid || "").trim();
+    if (!safeTargetUid || !actorUser) {
+        return 0;
+    }
+    const actorName = sanitizeFollowNotifyText(actorUser.topic || actorUser.username || "عضو");
+    const actionText = isFollowing ? "قام بمتابعتك" : "ألغى متابعتك";
+    return emitInternalMailToUid(safeTargetUid, "not", {
+        topic: "تنبيه المتابعة",
+        force: 1,
+        msg: actorName + " " + actionText,
+        user: String(actorUser.id || "")
+    });
+}
+
 async function emitInternalMailUnreadCountToUid(uid) {
     const safeUid = String(uid || "").trim();
     if (!safeUid) {
@@ -22813,7 +22832,10 @@ io.on("connection", function (socket) {
             }
             if (!targetId || myFollowId === targetId) { return; }
 
-            FollowersRepo.follow(myFollowId, targetId).then(() => {
+            FollowersRepo.follow(myFollowId, targetId).then((result) => {
+                if (result && result.affectedRows > 0) {
+                    emitFollowNotifyToUid(targetId, me, true);
+                }
                 FollowersRepo.getFollowStats(targetId).then(stats => {
                     socket.emit("msg", { cmd: "follow_updated", data: { target_id: targetId, following: true, stats: stats } });
                 });
@@ -22838,7 +22860,10 @@ io.on("connection", function (socket) {
             }
             if (!targetId || myFollowId === targetId) { return; }
 
-            FollowersRepo.unfollow(myFollowId, targetId).then(() => {
+            FollowersRepo.unfollow(myFollowId, targetId).then((result) => {
+                if (result && result.affectedRows > 0) {
+                    emitFollowNotifyToUid(targetId, me, false);
+                }
                 FollowersRepo.getFollowStats(targetId).then(stats => {
                     socket.emit("msg", { cmd: "follow_updated", data: { target_id: targetId, following: false, stats: stats } });
                 });
