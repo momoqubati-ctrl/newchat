@@ -1125,63 +1125,36 @@ function markPendingRoomLocalEchoFailed(cid) {
     pending.el.find(".u-msg").append('<div class="room-local-failed" style="margin-top:4px;color:#b94a48;font-size:11px;">تعذر تأكيد الإرسال من السيرفر</div>');
 }
 
-function decoratePendingRoomLocalEcho(rendered, cid) {
+function decoratePendingRoomLocalEcho(rendered, cid, pendingData) {
     if (!rendered || !rendered.length) {
         return;
     }
     rendered.addClass("room-local-pending").attr("data-cid", cid);
     rendered.find(".u-msg").prepend('<span class="room-local-pending-note" style="display:none;margin-left:6px;color:rgba(49,112,143,.42);font-size:12px;vertical-align:middle;"><i class="fa fa-clock-o" title="بانتظار تأكيد السيرفر"></i></span>');
     if (power.delmsg && !rendered.find(".room-local-delete-placeholder").length) {
-        var actionsWrap = rendered.find(".room-msg-inline-actions").first();
-        var bodyRow = rendered.find(".room-msg-theme-bubble-body-row").first();
-        if (!actionsWrap.length) {
-            if (!bodyRow.length) {
-                var msgBody = rendered.find(".u-msg").first();
-                if (msgBody.length) {
-                    bodyRow = $('<div class="room-msg-theme-bubble-body-row"></div>');
-                    msgBody.after(bodyRow);
-                    bodyRow.append(msgBody);
-                }
+        var bubbleActionsWrap = rendered.find(".room-msg-inline-actions").first();
+        if (bubbleActionsWrap.length) {
+            return;
+        }
+        var actionsRow = rendered.children(".room-message-actions-row").first();
+        if (!actionsRow.length) {
+            actionsRow = $('<div class="room-message-actions-row"></div>');
+            rendered.addClass("room-message-has-actions").append(actionsRow);
+        }
+        function appendPendingAction(type, iconClass, markerClass) {
+            if (rendered.find("." + markerClass).length) {
+                return;
             }
-            if (bodyRow.length) {
-                actionsWrap = $('<span class="room-msg-inline-actions"></span>');
-                bodyRow.append(actionsWrap);
-            }
+            actionsRow.append(
+                '<span title="بانتظار تأكيد الإرسال" aria-label="بانتظار تأكيد الإرسال" ' +
+                'class="btn minix btn-primary fa ' + iconClass + ' fr room-message-action-button room-message-action-' + type + ' ' + markerClass + '" ' +
+                'style="opacity:.38;pointer-events:none;"></span>'
+            );
         }
-        var placeholderHtml = '<span title="بانتظار تأكيد الإرسال" aria-label="بانتظار تأكيد الإرسال" style="opacity:.38;pointer-events:none;" class="room-msg-inline-action room-msg-inline-action-delete room-local-delete-placeholder fa fa-times"></span>';
-        if (bodyRow.length) {
-            bodyRow.css({
-                display: "inline-flex",
-                "align-items": "flex-end",
-                gap: "4px",
-                "margin-top": "3px",
-                "max-width": "min(100%, 340px)"
-            });
+        appendPendingAction("delete", "fa-times", "room-local-delete-placeholder");
+        if (!pendingData || !pendingData.reply) {
+            appendPendingAction("reply", "fa-reply", "room-local-reply-placeholder");
         }
-        if (actionsWrap.length) {
-            actionsWrap.css({
-                display: "inline-flex",
-                "align-items": "flex-end",
-                gap: "4px",
-                margin: "0",
-                padding: "0",
-                "flex-shrink": "0"
-            });
-            actionsWrap.append(placeholderHtml);
-        } else {
-            rendered.append(placeholderHtml);
-        }
-        rendered.find(".room-local-delete-placeholder").first().css({
-            opacity: ".38",
-            "pointer-events": "none",
-            display: "inline-flex",
-            "align-items": "center",
-            "justify-content": "center",
-            width: "22px",
-            height: "22px",
-            "flex-shrink": "0",
-            margin: "0"
-        });
     }
 }
 
@@ -1204,8 +1177,9 @@ function buildPendingRoomLocalEchoData(msg, traceMeta) {
 }
 
 function renderPendingRoomLocalEcho(msg, traceMeta) {
-    var rendered = AddMsg("#d2", buildPendingRoomLocalEchoData(msg, traceMeta));
-    decoratePendingRoomLocalEcho(rendered, traceMeta._cid);
+    var pendingData = buildPendingRoomLocalEchoData(msg, traceMeta);
+    var rendered = AddMsg("#d2", pendingData);
+    decoratePendingRoomLocalEcho(rendered, traceMeta._cid, pendingData);
     pendingRoomLocalEchoes[traceMeta._cid] = {
         el: rendered,
         createdAt: Date.now(),
