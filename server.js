@@ -25272,12 +25272,13 @@ io.on("connection", function (socket) {
                                     markPresenceDirty();
                                     PublicOnlineCountCache = { expiresAt: 0, value: 0 };
                                 } else {
-                                    setSocketPresenceMeta(socket, online[inmed]);
-                                    setSocketUserSessionMeta(socket, UserInfo[socket.id]).catch(() => { });
+                                    removeOnlineEntryImmediately(socket.id);
                                 }
                             }
-                            emitUserRoomUpdate(socket.id, null);
-                            queueRoomCountsBroadcast();
+                            if (UserInfo[socket.id]) {
+                                emitUserRoomUpdate(socket.id, null);
+                                queueRoomCountsBroadcast();
+                            }
                             await emitRoomListenerCountToRoom(previousRoomId);
                         }
                     }

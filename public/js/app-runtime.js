@@ -300,8 +300,12 @@ function bindSocketRecoverySignals() {
     window.addEventListener("focus", function () {
         scheduleSocketRecoveryCheck("focus", 150);
     });
-    window.addEventListener("pagehide", function () {
-        notePageHidden();
+    window.addEventListener("pagehide", function (e) {
+        if (e && e.persisted) {
+            notePageHidden();
+            return;
+        }
+        notePageLeaving("pagehide");
     });
     window.addEventListener("beforeunload", function () {
         notePageLeaving("beforeunload");
