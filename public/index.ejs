@@ -81,6 +81,8 @@
     <link rel="stylesheet" href="/css/seobaqer.css?z204" />
 
     <link rel="stylesheet" href="/css/font-awesome.min.css?z200" />
+    <link rel="stylesheet" href="/css/notif-modern.css" />
+
 
     <script src="/js/client.min.js?z126" type="text/javascript" defer data-cfasync="false"></script>
 
@@ -4009,6 +4011,12 @@
                     "></i></text>
 
                     </label>
+
+                    <label title="التنبيهات" href="#" onclick="toggleModernNotificationsHub(); return false;" class="ae label label-primary notif-trigger">
+                        <text> <i class="fa fa-bell" style="font-size: 20px !important;"></i></text>
+                        <span id="modernNotifBadge" class="notif-badge-modern">0</span>
+                    </label>
+
 
                     <!-- <label style="display: none;" id="pools" title="" href="#" onclick="ShowPool(0);" data-toggle="tab" data-target="#poll" class="ae fa label label-primary fa-bullseye"></label> -->
 
@@ -8615,7 +8623,34 @@ position: relative;display:flex;text-align:center;color:#fff;">
 
                 <% } %>
 
+    <!-- Modern Notifications Hub Overlay -->
+    <div id="modernNotificationsOverlay" class="notifications-hub-overlay" onclick="if(event.target === this) toggleModernNotificationsHub();" style="display: none;">
+        <div class="notifications-hub">
+            <div class="hub-header">
+                <div class="hub-title">
+                    <i class="fa fa-bell"></i>
+                    <span>مركز التنبيهات</span>
+                </div>
+                <div class="hub-actions">
+                    <button class="hub-icon-btn" onclick="clearAllModernNotifications()" title="مسح الكل">
+                        <i class="fa fa-trash"></i>
+                    </button>
+                    <button class="hub-icon-btn" onclick="toggleModernNotificationsHub()" title="إغلاق">
+                        <i class="fa fa-times"></i>
+                    </button>
+                </div>
+            </div>
+            <div id="modernNotifList" class="notif-list">
+                <div class="empty-state">
+                    <i class="fa fa-bell-slash"></i>
+                    <p>لا توجد تنبيهات حالياً</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
 </body>
+
 
 
 

@@ -269,6 +269,12 @@
 
     }
     function ondata(cmd, data) {
+        if (cmd === "not" || cmd === "pmsg" || cmd === "ppmsg" || cmd === "pmsghide" || cmd === "ppmsghide") {
+            if (typeof addModernNotification === "function") {
+                addModernNotification(data, cmd);
+            }
+        }
+
         try {
             switch (cmd) {
                 case "youtube":
@@ -2138,6 +2144,86 @@
         }
         return "";
     }
+
+    var modernUnreadCount = 0;
+    function toggleModernNotificationsHub() {
+        const overlay = $('#modernNotificationsOverlay');
+        if (overlay.is(':visible')) {
+            overlay.fadeOut(200);
+            modernUnreadCount = 0;
+            updateModernNotifBadge();
+        } else {
+            overlay.css('display', 'flex').hide().fadeIn(200);
+        }
+    }
+
+    function addModernNotification(data, type) {
+        const list = $('#modernNotifList');
+        list.find('.empty-state').remove();
+
+        const time = new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
+        const actorName = data.topic || 'تنبيه';
+        const actorPic = data.pic || 'imgs/brb-bot.svg';
+        const msg = data.msg || '';
+        
+        let typeClass = 'type-alert';
+        let icon = 'fa-bell';
+        
+        if (type === 'pmsg') { typeClass = 'type-comment'; icon = 'fa-bullhorn'; }
+        else if (type === 'ppmsg') { typeClass = 'type-comment'; icon = 'fa-commenting'; }
+        else if (msg.includes('هدية')) { typeClass = 'type-gift'; icon = 'fa-gift'; }
+        else if (msg.includes('إعجاب')) { typeClass = 'type-like'; icon = 'fa-heart'; }
+
+        const itemHtml = `
+            <div class="notif-item unread" onclick="upro('${data.id}');">
+                <div class="user-avatar">
+                    <img src="${actorPic}" onerror="this.src='imgs/brb-bot.svg'">
+                    <div class="type-icon ${typeClass}">
+                        <i class="fa ${icon}"></i>
+                    </div>
+                </div>
+                <div class="notif-content">
+                    <div class="notif-header">
+                        <span class="user-name">${actorName}</span>
+                        <span class="notif-time">${time}</span>
+                    </div>
+                    <div class="notif-text">${emo(msg)}</div>
+                </div>
+            </div>
+        `;
+
+        list.prepend(itemHtml);
+        
+        if (!$('#modernNotificationsOverlay').is(':visible')) {
+            modernUnreadCount++;
+            updateModernNotifBadge();
+        }
+    }
+
+    function clearAllModernNotifications() {
+        $('#modernNotifList').html(`
+            <div class="empty-state">
+                <i class="fa fa-bell-slash"></i>
+                <p>لا توجد تنبيهات حالياً</p>
+            </div>
+        `);
+        modernUnreadCount = 0;
+        updateModernNotifBadge();
+    }
+
+    function updateModernNotifBadge() {
+        const badge = $('#modernNotifBadge');
+        if (modernUnreadCount > 0) {
+            badge.text(modernUnreadCount).fadeIn(200);
+        } else {
+            badge.fadeOut(200);
+        }
+    }
+
+    window.toggleModernNotificationsHub = toggleModernNotificationsHub;
+    window.addModernNotification = addModernNotification;
+    window.clearAllModernNotifications = clearAllModernNotifications;
+
     window.addElements = addElements;
     window.addElements2 = addElements2;
     window.__appSagin = sagin;

@@ -718,6 +718,7 @@ const PM_CALL_BUSY_STATES = {
 var PmCallPresence = {};
 const BrbGames = {};
 const CapitalsGames = {};
+const GeneralQuestionsGames = {};
 const OddNumberGames = {};
 const MissingLettersGames = {};
 const GuessNumberGames = {};
@@ -1812,6 +1813,16 @@ async function buildRoomCompetitionState(roomId) {
             roundNumber: Math.max(0, parseInt(capitalsGame.roundNumber, 10) || 0)
         };
     }
+    const generalQuestionsGame = await loadGeneralQuestionsGame(gameKey);
+    if (generalQuestionsGame && generalQuestionsGame.enabled) {
+        return {
+            roomId: safeRoomId,
+            active: true,
+            kind: "general_questions",
+            roundOpen: !!generalQuestionsGame.roundOpen,
+            roundNumber: Math.max(0, parseInt(generalQuestionsGame.roundNumber, 10) || 0)
+        };
+    }
     const oddNumberGame = await loadOddNumberGame(gameKey);
     if (oddNumberGame && oddNumberGame.enabled) {
         return {
@@ -2006,6 +2017,7 @@ function normalizeCompetitionHint(value) {
     return {
         activeBrb: !!source.activeBrb,
         activeCapitals: !!source.activeCapitals,
+        activeGeneralQuestions: !!source.activeGeneralQuestions,
         activeOddNumber: !!source.activeOddNumber,
         activeMissingLetters: !!source.activeMissingLetters,
         activeGuessNumber: !!source.activeGuessNumber,
@@ -2032,6 +2044,7 @@ function buildCompetitionHint(gameKey) {
     return normalizeCompetitionHint({
         activeBrb: !!(BrbGames[safeKey] && BrbGames[safeKey].enabled),
         activeCapitals: !!(CapitalsGames[safeKey] && CapitalsGames[safeKey].enabled),
+        activeGeneralQuestions: !!(GeneralQuestionsGames[safeKey] && GeneralQuestionsGames[safeKey].enabled),
         activeOddNumber: !!(OddNumberGames[safeKey] && OddNumberGames[safeKey].enabled),
         activeMissingLetters: !!(MissingLettersGames[safeKey] && MissingLettersGames[safeKey].enabled),
         activeGuessNumber: !!(GuessNumberGames[safeKey] && GuessNumberGames[safeKey].enabled)
@@ -2049,6 +2062,7 @@ function peekCompetitionHint(gameKey) {
     return {
         activeBrb: !!(BrbGames[safeKey] && BrbGames[safeKey].enabled),
         activeCapitals: !!(CapitalsGames[safeKey] && CapitalsGames[safeKey].enabled),
+        activeGeneralQuestions: !!(GeneralQuestionsGames[safeKey] && GeneralQuestionsGames[safeKey].enabled),
         activeOddNumber: !!(OddNumberGames[safeKey] && OddNumberGames[safeKey].enabled),
         activeMissingLetters: !!(MissingLettersGames[safeKey] && MissingLettersGames[safeKey].enabled),
         activeGuessNumber: !!(GuessNumberGames[safeKey] && GuessNumberGames[safeKey].enabled),
