@@ -4336,7 +4336,7 @@ function hideRoomMicBarImmediate() {
         root.hide();
         root.html("").css("padding", "0px");
     }
-    $("#room").removeClass("xqv-mh-1");
+    $("#room").removeClass("xqv-mh-1 xqv-mics-active");
     try {
         $("#d2").css("padding-top", "0px");
     } catch (e) { }
@@ -4350,6 +4350,7 @@ function ensureRoomMicBarBootstrapped() {
     if (!root.length) {
         return;
     }
+    $("#room").addClass("xqv-mics-active");
     root.show();
     if (root.find(".prod").length) {
         return;

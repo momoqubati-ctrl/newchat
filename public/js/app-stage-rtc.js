@@ -466,6 +466,9 @@ function resetStageRoomSnapshotUi() {
         root.css("padding", "0px");
     }
     try {
+        $("#room").removeClass("xqv-mics-active");
+    } catch (roomClassErr) {}
+    try {
         $("#d2").css("padding-top", "0px");
     } catch (e) {}
 }
@@ -1366,6 +1369,7 @@ function fp() {
             });
         });
         getMicBarRoot().empty().append(e);
+        $("#room").addClass("xqv-mics-active");
         getMicBarRoot().css("padding", "3px");
         applyMicAvailabilityUI();
         updateStageListenersCount();
