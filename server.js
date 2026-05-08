@@ -724,6 +724,7 @@ const ConfessionChairGames = {};
 const OddNumberGames = {};
 const MissingLettersGames = {};
 const GuessNumberGames = {};
+const LuckyWheelGames = {};
 const CompetitionHints = Object.create(null);
 const CarromGames = {};
 const CARROM_BOARD_SIZE = 620;
@@ -1875,6 +1876,16 @@ async function buildRoomCompetitionState(roomId) {
             roundNumber: Math.max(0, parseInt(guessNumberGame.roundNumber, 10) || 0)
         };
     }
+    const luckyWheelGame = await loadLuckyWheelGame(gameKey);
+    if (luckyWheelGame && luckyWheelGame.enabled) {
+        return {
+            roomId: safeRoomId,
+            active: true,
+            kind: "lucky_wheel",
+            roundOpen: false,
+            roundNumber: Math.max(0, parseInt(luckyWheelGame.roundNumber, 10) || 0)
+        };
+    }
     return {
         roomId: safeRoomId,
         active: false,
@@ -2045,6 +2056,7 @@ function normalizeCompetitionHint(value) {
         activeOddNumber: !!source.activeOddNumber,
         activeMissingLetters: !!source.activeMissingLetters,
         activeGuessNumber: !!source.activeGuessNumber,
+        activeLuckyWheel: !!source.activeLuckyWheel,
         updatedAt: Math.max(0, parseInt(source.updatedAt, 10) || 0) || Date.now()
     };
 }
@@ -2073,7 +2085,8 @@ function buildCompetitionHint(gameKey) {
         activeConfessionChair: !!(ConfessionChairGames[safeKey] && ConfessionChairGames[safeKey].enabled),
         activeOddNumber: !!(OddNumberGames[safeKey] && OddNumberGames[safeKey].enabled),
         activeMissingLetters: !!(MissingLettersGames[safeKey] && MissingLettersGames[safeKey].enabled),
-        activeGuessNumber: !!(GuessNumberGames[safeKey] && GuessNumberGames[safeKey].enabled)
+        activeGuessNumber: !!(GuessNumberGames[safeKey] && GuessNumberGames[safeKey].enabled),
+        activeLuckyWheel: !!(LuckyWheelGames[safeKey] && LuckyWheelGames[safeKey].enabled)
     });
 }
 
@@ -2094,6 +2107,7 @@ function peekCompetitionHint(gameKey) {
         activeOddNumber: !!(OddNumberGames[safeKey] && OddNumberGames[safeKey].enabled),
         activeMissingLetters: !!(MissingLettersGames[safeKey] && MissingLettersGames[safeKey].enabled),
         activeGuessNumber: !!(GuessNumberGames[safeKey] && GuessNumberGames[safeKey].enabled),
+        activeLuckyWheel: !!(LuckyWheelGames[safeKey] && LuckyWheelGames[safeKey].enabled),
         updatedAt: 0
     };
 }
@@ -3943,6 +3957,199 @@ async function startGuessNumberGame(targetType, targetId, targetPoints, starterT
         "pmsgc"
     );
     scheduleGuessNumberRound(gameKey, 3000);
+}
+
+function emitLuckyWheelRoomMessage(roomId, message, className, extraData) {
+    if (!roomId) return;
+    io.to(roomId).emit("msg", {
+        cmd: "msg",
+        data: Object.assign({
+            bg: "",
+            class: className || "pmsgc",
+            mcol: "#000000",
+            uid: "",
+            msg: String(message || ""),
+            pic: LUCKY_WHEEL_BOT_PIC,
+            topic: "بوت عجلة الحظ",
+            ucol: "#7c3aed"
+        }, extraData || {})
+    });
+}
+
+function emitLuckyWheelWallMessage(message, className, extraData) {
+    const payload = Object.assign({
+        numb: 0,
+        bcc: JSON.stringify([]),
+        likes: JSON.stringify([]),
+        bg: "",
+        class: className || "pmsgc",
+        mcol: "#000000",
+        uid: "",
+        lid: "",
+        msg: String(message || ""),
+        pic: LUCKY_WHEEL_BOT_PIC,
+        topic: "بوت عجلة الحظ",
+        ucol: "#7c3aed"
+    }, extraData || {});
+    io.emit("msg", {
+        cmd: "bc",
+        data: payload
+    });
+}
+
+function emitLuckyWheelTargetMessage(targetType, targetId, message, className, extraData) {
+    const game = LuckyWheelGames[getBrbGameKey(targetType, targetId)];
+    const payloadExtra = Object.assign({}, extraData || {});
+    if (!payloadExtra.pic && game && game.botPic) {
+        payloadExtra.pic = game.botPic;
+    }
+    if (String(targetType || "room") === "wall") {
+        emitLuckyWheelWallMessage(message, className, payloadExtra);
+        return;
+    }
+    emitLuckyWheelRoomMessage(targetId, message, className, payloadExtra);
+}
+
+function getRandomLuckyWheelResult(game) {
+    const used = Array.isArray(game.usedQuestionIndexes) ? game.usedQuestionIndexes.slice() : [];
+    let available = [];
+    for (let i = 0; i < LUCKY_WHEEL_RESULTS.length; i += 1) {
+        if (used.indexOf(i) === -1) {
+            available.push(i);
+        }
+    }
+    if (!available.length) {
+        game.usedQuestionIndexes = [];
+        available = LUCKY_WHEEL_RESULTS.map((_, index) => index);
+    }
+    const pickedIndex = available[Math.floor(Math.random() * available.length)];
+    game.usedQuestionIndexes.push(pickedIndex);
+    return LUCKY_WHEEL_RESULTS[pickedIndex];
+}
+
+async function loadLuckyWheelGame(gameKey) {
+    const safeKey = String(gameKey || "").trim();
+    if (!safeKey) return null;
+    if (LuckyWheelGames[safeKey]) return LuckyWheelGames[safeKey];
+    const shared = await sharedStateGet("lucky_wheel", safeKey);
+    if (shared && typeof shared === "object") {
+        LuckyWheelGames[safeKey] = Object.assign({}, LuckyWheelGames[safeKey] || {}, shared);
+        return LuckyWheelGames[safeKey];
+    }
+    return LuckyWheelGames[safeKey] || null;
+}
+
+async function saveLuckyWheelGame(game) {
+    if (!game || !game.key) return false;
+    LuckyWheelGames[game.key] = game;
+    publishCompetitionHint(game.key).catch(() => { });
+    if (!SharedStateRedisClient) return false;
+    return sharedStateSet("lucky_wheel", game.key, cloneBotGameForStorage(game));
+}
+
+async function deleteLuckyWheelGame(gameKey) {
+    const safeKey = String(gameKey || "").trim();
+    if (!safeKey) return false;
+    delete LuckyWheelGames[safeKey];
+    publishCompetitionHint(safeKey).catch(() => { });
+    if (!SharedStateRedisClient) return false;
+    return sharedStateDel("lucky_wheel", safeKey);
+}
+
+async function stopLuckyWheelGame(gameKey, stopMessage) {
+    const game = await loadLuckyWheelGame(gameKey);
+    if (!game) return;
+    clearBrbGameTimers(game);
+    await deleteLuckyWheelGame(gameKey);
+    if (stopMessage) {
+        emitLuckyWheelTargetMessage(game.targetType, game.targetId, stopMessage, "hmsg");
+    }
+}
+
+function scheduleLuckyWheelRound(gameKey, delayMs) {
+    const game = LuckyWheelGames[gameKey];
+    if (!game || !game.enabled) return;
+    clearBrbGameTimers(game);
+    game.roundOpen = false;
+    game.startTimer = setTimeout(function () {
+        const activeGame = LuckyWheelGames[gameKey];
+        if (!activeGame || !activeGame.enabled) return;
+        activeGame.startTimer = null;
+        const candidates = getConfessionChairCandidates(activeGame.targetType, activeGame.targetId);
+        if (!candidates.length) {
+            emitLuckyWheelTargetMessage(activeGame.targetType, activeGame.targetId, "لا يوجد أعضاء متاحون الآن لعجلة الحظ.", "hmsg");
+            activeGame.roundTimer = setTimeout(function () {
+                scheduleLuckyWheelRound(gameKey, 10000);
+            }, 1000);
+            return;
+        }
+        activeGame.roundNumber += 1;
+        activeGame.currentQuestion = getRandomLuckyWheelResult(activeGame);
+        activeGame.questionStartedAt = Date.now();
+        const pickedUser = candidates[Math.floor(Math.random() * candidates.length)];
+        const pickedTopic = String(pickedUser.topic || "").split("<").join("&#x3C;");
+        emitLuckyWheelTargetMessage(
+            activeGame.targetType,
+            activeGame.targetId,
+            "عجلة الحظ " + activeGame.roundNumber + ": الاختيار وقع على " + pickedTopic + ". النتيجة: " + activeGame.currentQuestion.title + " - " + activeGame.currentQuestion.text,
+            "pmsgc"
+        );
+        saveLuckyWheelGame(activeGame).catch(() => { });
+        if (activeGame.roundNumber >= activeGame.targetPoints) {
+            activeGame.roundTimer = setTimeout(function () {
+                stopLuckyWheelGame(gameKey, "انتهت جولات عجلة الحظ بعد " + activeGame.targetPoints + " جولات.").catch(() => { });
+            }, activeGame.questionTimeoutMs || 30000);
+            return;
+        }
+        activeGame.roundTimer = setTimeout(function () {
+            scheduleLuckyWheelRound(gameKey, 1000);
+        }, activeGame.questionTimeoutMs || 30000);
+    }, delayMs);
+}
+
+async function startLuckyWheelGame(targetType, targetId, targetPoints, starterTopic, isReset, botPic) {
+    const gameKey = getBrbGameKey(targetType, targetId);
+    const game = (await loadLuckyWheelGame(gameKey)) || LuckyWheelGames[gameKey] || {
+        enabled: false,
+        key: gameKey,
+        targetType: targetType,
+        targetId: targetId,
+        targetPoints: 5,
+        roundNumber: 0,
+        roundOpen: false,
+        scores: {},
+        startTimer: null,
+        roundTimer: null,
+        currentQuestion: null,
+        usedQuestionIndexes: [],
+        recentQuestionIndexes: [],
+        questionTimeoutMs: 30000,
+        questionStartedAt: 0,
+        botPic: LUCKY_WHEEL_BOT_PIC
+    };
+    clearBrbGameTimers(game);
+    if (isReset) {
+        game.roundNumber = 0;
+        game.currentQuestion = null;
+        game.usedQuestionIndexes = [];
+    }
+    game.enabled = true;
+    game.key = gameKey;
+    game.targetType = targetType;
+    game.targetId = targetId;
+    game.targetPoints = Math.max(1, parseInt(targetPoints, 10) || 5);
+    game.roundOpen = false;
+    game.questionTimeoutMs = 30000;
+    game.botPic = normalizeBotPicturePath(botPic, game.botPic || LUCKY_WHEEL_BOT_PIC);
+    LuckyWheelGames[gameKey] = game;
+    await saveLuckyWheelGame(game);
+    emitLuckyWheelTargetMessage(
+        game.targetType,
+        game.targetId,
+        (isReset ? "تمت إعادة " : "تم تشغيل ") + "بوت عجلة الحظ بواسطة " + String(starterTopic || "") + ". عدد الجولات: " + game.targetPoints + ".",
+        "pmsgc"
+    );
+    scheduleLuckyWheelRound(gameKey, 2500);
 }
 
 function buildOddNumberScoreboardText(game) {
@@ -7396,6 +7603,19 @@ const CONFESSION_CHAIR_BOT_PIC = "/imgs/brb-bot.svg";
 const ODD_NUMBER_BOT_PIC = "/imgs/brb-bot.svg";
 const MISSING_LETTERS_BOT_PIC = "/imgs/brb-bot.svg";
 const GUESS_NUMBER_BOT_PIC = "/imgs/brb-bot.svg";
+const LUCKY_WHEEL_BOT_PIC = "/imgs/brb-bot.svg";
+const LUCKY_WHEEL_RESULTS = [
+    { title: "جائزة خفيفة", text: "يحصل على تصفيق من الجميع ورسالة تهنئة في الغرفة." },
+    { title: "تحدي سريع", text: "يرسل جملة لطيفة لأول عضو يرد بعده." },
+    { title: "طلب بسيط", text: "يختار عضوا ويقول له كلمة جميلة." },
+    { title: "سؤال مرح", text: "يجيب: ما أكثر شيء ضحكك اليوم؟" },
+    { title: "دور التحدي", text: "يكتب بيت شعر أو مثل شعبي خلال دقيقة." },
+    { title: "هدية معنوية", text: "له لقب نجم الجولة حتى الجولة القادمة." },
+    { title: "مهمة تفاعل", text: "يسأل سؤالا عاما ويختار أول من يجاوب." },
+    { title: "راحة", text: "نجا من التحدي هذه الجولة، والحظ معه." },
+    { title: "اختيار صديق", text: "يختار عضوا آخر ليشاركه التحدي." },
+    { title: "رسالة طيبة", text: "يرسل دعوة جميلة أو أمنية طيبة للغرفة." }
+];
 const MISSING_LETTERS_WORDS = [
     "السلام", "مرحبا", "صديق", "محبة", "كرامة", "سعادة", "مدينة", "مدرسة",
     "مكتبة", "حديقة", "نجاح", "تعاون", "احترام", "أمانة", "شجاعة", "قهوة",
@@ -23292,19 +23512,8 @@ io.on("connection", function (socket) {
             }
 
             const requestedBotKind = String((data.data && data.data.kind) || "brb").trim().toLowerCase();
-            const botKind = requestedBotKind === "capitals"
-                ? "capitals"
-                : (requestedBotKind === "general_questions"
-                    ? "general_questions"
-                    : (requestedBotKind === "fast_challenge"
-                        ? "fast_challenge"
-                        : (requestedBotKind === "confession_chair"
-                            ? "confession_chair"
-                            : (requestedBotKind === "odd_number"
-                                ? "odd_number"
-                                : (requestedBotKind === "missing_letters"
-                                    ? "missing_letters"
-                                    : (requestedBotKind === "guess_number" ? "guess_number" : "brb"))))));
+            const allowedBotKinds = ["brb", "capitals", "general_questions", "fast_challenge", "confession_chair", "odd_number", "missing_letters", "guess_number", "lucky_wheel"];
+            const botKind = allowedBotKinds.indexOf(requestedBotKind) !== -1 ? requestedBotKind : "brb";
             const targetType = String((data.data && data.data.targetType) || "room").trim().toLowerCase() === "wall" ? "wall" : "room";
             const targetId = targetType === "wall" ? "wall" : String((data.data && data.data.targetId) || UserInfo[socket.id].idroom || "").trim();
             const gameKey = getBrbGameKey(targetType, targetId);
@@ -23320,7 +23529,7 @@ io.on("connection", function (socket) {
                                 ? ODD_NUMBER_BOT_PIC
                                 : (botKind === "missing_letters"
                                     ? MISSING_LETTERS_BOT_PIC
-                                    : (botKind === "guess_number" ? GUESS_NUMBER_BOT_PIC : BRB_BOT_PIC))))));
+                                    : (botKind === "guess_number" ? GUESS_NUMBER_BOT_PIC : (botKind === "lucky_wheel" ? LUCKY_WHEEL_BOT_PIC : BRB_BOT_PIC)))))));
             const botPic = normalizeBotPicturePath((data.data && data.data.botPic) || "", botPicFallback);
             if (targetType === "room" && !targetId) {
                 socket.emit("msg", {
@@ -23524,6 +23733,33 @@ io.on("connection", function (socket) {
                 }
 
                 await startGuessNumberGame(targetType, targetId, targetPoints, UserInfo[socket.id].topic, false, botPic);
+                return;
+            }
+
+            if (botKind === "lucky_wheel") {
+                if (action === "stop") {
+                    if (!(await loadLuckyWheelGame(gameKey))) {
+                        socket.emit("msg", {
+                            cmd: "not",
+                            data: {
+                                topic: "",
+                                force: 1,
+                                msg: "لا توجد عجلة حظ مفعلة في هذه الغرفة",
+                                user: ""
+                            }
+                        });
+                        return;
+                    }
+                    await stopLuckyWheelGame(gameKey, "تم إيقاف بوت عجلة الحظ بواسطة " + UserInfo[socket.id].topic);
+                    return;
+                }
+
+                if (action === "reset") {
+                    await startLuckyWheelGame(targetType, targetId, targetPoints, UserInfo[socket.id].topic, true, botPic);
+                    return;
+                }
+
+                await startLuckyWheelGame(targetType, targetId, targetPoints, UserInfo[socket.id].topic, false, botPic);
                 return;
             }
 

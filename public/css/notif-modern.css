@@ -1,143 +1,148 @@
 
-/* Modern Premium Notifications Hub - Dropdown Layout */
+/* Modern Premium Notifications Hub - Final Polish */
 
 :root {
     --notif-purple-main: #7c3aed;
     --notif-purple-light: #f5f3ff;
-    --notif-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
-    --notif-radius: 20px;
+    --notif-shadow: 0 12px 30px -10px rgba(0, 0, 0, 0.1), 0 4px 10px -5px rgba(0, 0, 0, 0.05);
+    --notif-radius: 24px;
     
-    /* Type Colors */
-    --clr-like: #f472b6;
-    --clr-follow: #3b82f6;
-    --clr-reply: #8b5cf6;
-    --clr-gift: #f59e0b;
-    --clr-system: #64748b;
+    /* Ultra Soft Pastel Type Colors */
+    --clr-like-bg: #fff5f7;
+    --clr-follow-bg: #f0f9ff;
+    --clr-reply-bg: #f5f3ff;
+    --clr-gift-bg: #fffbeb;
 }
 
-/* Hub Overlay - Now a transparent layer for click-outside detection */
+/* Hub Overlay - Transparent Click Catcher */
 .notifications-hub-overlay {
     position: fixed;
     top: 0;
     left: 0;
     width: 100%;
     height: 100%;
-    background: transparent !important; /* No dimming */
-    backdrop-filter: none !important;    /* No blur */
+    background: transparent !important;
     z-index: 10000;
     display: none;
 }
 
-/* Hub Dropdown Positioning */
+/* Hub Dropdown */
 .notifications-hub {
     position: fixed;
-    top: 135px; /* Directly below room header bell */
+    top: 130px;
     right: 20px;
     width: 420px;
     background: #ffffff;
-    border: 1px solid #e2e8f0;
+    border: 1px solid #eef2f6;
     border-radius: var(--notif-radius);
     box-shadow: var(--notif-shadow);
-    overflow: hidden;
+    overflow: visible; /* Changed for pointer */
     display: flex;
     flex-direction: column;
     max-height: 75vh;
     direction: rtl;
     transform-origin: top right;
-    animation: hubDropdownIn 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    animation: hubDropdownIn 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* Dropdown Pointer Arrow */
+.notifications-hub::before {
+    content: '';
+    position: absolute;
+    top: -8px;
+    right: 24px;
+    width: 16px;
+    height: 16px;
+    background: #fff;
+    transform: rotate(45deg);
+    border-top: 1px solid #eef2f6;
+    border-left: 1px solid #eef2f6;
+    z-index: 0;
 }
 
 @keyframes hubDropdownIn {
-    from { opacity: 0; transform: translateY(-10px) scale(0.95); }
+    from { opacity: 0; transform: translateY(-15px) scale(0.98); }
     to { opacity: 1; transform: translateY(0) scale(1); }
 }
 
-/* Mobile Dropdown Logic */
 @media (max-width: 640px) {
     .notifications-hub {
-        width: 94%;
-        right: 3%;
+        width: 96%;
+        right: 2%;
+        top: 125px;
         max-height: 70vh;
     }
-
-    /* Tabs Constraint: ~50% width then horizontal scroll */
-    .hub-tabs {
-        max-width: 60%;
-        overflow-x: auto;
-        white-space: nowrap;
-        scrollbar-width: none;
-        -webkit-overflow-scrolling: touch;
-        padding: 8px 10px !important;
-        margin-right: 0;
-    }
-    .hub-tabs::-webkit-scrollbar { display: none; }
+    .notifications-hub::before { right: 40px; } /* Adjust arrow for mobile */
 }
 
 /* Header */
 .hub-header {
-    padding: 14px 18px;
+    padding: 16px 20px;
     display: flex;
     justify-content: space-between;
     align-items: center;
     background: #fff;
-    border-bottom: 1px solid #f1f5f9;
+    border-bottom: 1px solid #f8fafc;
+    border-radius: var(--notif-radius) var(--notif-radius) 0 0;
+    z-index: 1;
 }
 
 .hub-title {
-    font-size: 1.1rem;
+    font-size: 1.15rem;
     font-weight: 800;
-    color: #1e293b;
+    color: #0f172a;
 }
 
 .hub-close-btn, .hub-settings-btn {
-    width: 32px;
-    height: 32px;
-    border-radius: 8px;
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
     border: none;
-    background: #f8fafc;
+    background: #f1f5f9;
     color: #64748b;
     cursor: pointer;
     display: grid;
     place-items: center;
-    font-size: 0.9rem;
+    transition: all 0.2s ease;
 }
 
-.hub-close-btn:hover { color: #ef4444; }
-.hub-settings-btn:hover { color: var(--notif-purple-main); }
+.hub-close-btn:hover { background: #fee2e2; color: #ef4444; }
+.hub-settings-btn:hover { background: #e0e7ff; color: var(--notif-purple-main); }
 
-/* Tabs - Capsule & Scrollable */
+/* Tabs - Clean & Scrollable */
 .hub-tabs {
     display: flex;
-    padding: 8px 14px;
+    padding: 8px 16px;
     background: #fff;
-    border-bottom: 1px solid #f1f5f9;
+    border-bottom: 1px solid #f8fafc;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+    z-index: 1;
 }
+.hub-tabs::-webkit-scrollbar { display: none; }
 
-/* Mobile Half-Width constraint for scroll */
 @media (max-width: 480px) {
-    .hub-tabs {
-        overflow-x: auto;
-        scrollbar-width: none;
-    }
-    .hub-tabs::-webkit-scrollbar { display: none; }
+    .hub-tabs { max-width: 65%; }
 }
 
 .hub-tab {
-    padding: 6px 14px;
+    padding: 8px 18px;
     border-radius: 100px;
-    font-size: 0.85rem;
+    font-size: 0.88rem;
     font-weight: 700;
     color: #64748b;
     cursor: pointer;
     white-space: nowrap;
-    transition: all 0.3s;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
     position: relative;
-    margin-left: 6px;
+    margin-left: 8px;
 }
 
 .hub-tab.active {
     background: var(--notif-purple-main);
     color: #fff;
+    box-shadow: 0 4px 12px rgba(124, 58, 237, 0.2);
 }
 
 .hub-tab .badge-count {
@@ -149,94 +154,119 @@
     font-size: 9px;
     padding: 1px 5px;
     border-radius: 10px;
-    border: 1.5px solid #fff;
+    border: 2px solid #fff;
 }
 
-/* List */
+/* List Area */
 .notif-list {
     flex: 1;
     overflow-y: auto;
-    padding: 12px;
-    background: #fcfdfe;
+    padding: 16px;
+    background: #ffffff;
+    z-index: 1;
 }
 
-/* Card */
+/* Card - Enhanced Padding & Spacing */
 .notif-item {
     background: #ffffff;
-    border-radius: 18px;
-    padding: 14px;
-    margin-bottom: 10px;
+    border-radius: 20px;
+    padding: 18px;
+    margin-bottom: 12px;
     display: flex;
-    align-items: center;
-    gap: 12px;
+    align-items: flex-start;
+    gap: 16px;
     position: relative;
-    border: 1px solid #f1f5f9;
-    box-shadow: 0 2px 5px rgba(0,0,0,0.02);
+    border: 1px solid #f8fafc;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
+.notif-item:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(0,0,0,0.04);
+}
+
+/* Unread State with Pastel Backdrops */
 .notif-item.unread {
     border-right: 4px solid var(--notif-purple-main);
-    background: #f8faff;
+}
+.notif-item.unread.type-filter-like { background: var(--clr-like-bg) !important; }
+.notif-item.unread.type-filter-follow { background: var(--clr-follow-bg) !important; }
+.notif-item.unread.type-filter-comment { background: var(--clr-reply-bg) !important; }
+.notif-item.unread.type-filter-gift { background: var(--clr-gift-bg) !important; }
+
+/* Avatar */
+.notif-avatar-wrapper {
+    position: relative;
+    flex-shrink: 0;
+    margin-right: 4px; /* Space from edge */
 }
 
 .notif-avatar-img {
-    width: 48px;
-    height: 48px;
-    border-radius: 16px;
+    width: 52px;
+    height: 52px;
+    border-radius: 18px;
     object-fit: cover;
-}
-
-.online-indicator {
-    position: absolute;
-    bottom: -1px;
-    left: -1px;
-    width: 12px;
-    height: 12px;
-    background: #10b981;
     border: 2px solid #fff;
-    border-radius: 50%;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.08);
 }
 
 .notif-type-badge {
     position: absolute;
     top: -6px;
     right: -6px;
-    width: 24px;
-    height: 24px;
-    border-radius: 10px;
+    width: 22px; /* Slightly smaller */
+    height: 22px;
+    border-radius: 8px;
     display: grid;
     place-items: center;
     color: white;
-    font-size: 0.75rem;
+    font-size: 0.7rem;
     border: 2px solid #fff;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.15);
 }
 
-/* Content */
+.badge-like { background: #f472b6; }
+.badge-follow { background: #60a5fa; }
+.badge-comment { background: #a78bfa; }
+.badge-gift { background: #fbbf24; }
+
+/* Content Spacing */
+.notif-content-center {
+    flex: 1;
+    min-width: 0;
+}
+
 .notif-user-name {
     font-weight: 800;
     color: #1e293b;
-    font-size: 0.95rem;
+    font-size: 1rem;
+    margin-bottom: 4px;
+    display: block;
 }
 
 .notif-message {
-    font-size: 0.85rem;
+    font-size: 0.9rem;
     color: #475569;
+    line-height: 1.6; /* Better readability */
 }
 
 .notif-time-left {
-    font-size: 0.7rem;
+    font-size: 0.72rem;
     color: #94a3b8;
     font-weight: 700;
+    margin-top: 4px;
+    display: block;
 }
 
-/* Hide Footer */
-.hub-footer {
+/* Hide Unused Elements */
+.hub-footer, .notif-unread-dot {
     display: none;
 }
 
 /* Empty State */
 .empty-state {
-    padding: 40px 20px;
+    padding: 60px 20px;
     text-align: center;
-    color: #94a3b8;
+    color: #cbd5e1;
+    font-weight: 700;
 }

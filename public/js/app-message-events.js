@@ -2248,7 +2248,6 @@
                 <div class="notif-content-center">
                     <div class="notif-user-info">
                         <span class="notif-user-name">${actorName}</span>
-                        <span class="notif-user-tag">${actorTag}</span>
                     </div>
                     <div class="notif-message">${emo(msg)}</div>
                 </div>
