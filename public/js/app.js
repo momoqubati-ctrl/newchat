@@ -94,6 +94,7 @@ var presenceUserCardTemplateSource = "";
 var presenceUserCardTemplateNode = null;
 var presenceUserCardPartsCache = Object.create(null);
 var deferredPresenceUserCardUpdates = Object.create(null);
+var presenceUsersRenderPending = false;
 var supportsVirtualListContainment = !!(window.CSS && typeof window.CSS.supports === "function" && window.CSS.supports("content-visibility", "auto"));
 function applyVirtualListCardHint(card, kind) {
     if (!card || !card.length || !supportsVirtualListContainment) {
@@ -3263,7 +3264,12 @@ $(function () {
     $(document).off("click.footerTabsFix", "#d0 .ae[data-target]").on("click.footerTabsFix", "#d0 .ae[data-target]", function () {
         var self = this;
         setTimeout(function () {
-            showFooterTab(self);
+            if (showFooterTab(self)) {
+                var target = String($(self).attr("data-target") || "").trim();
+                if ((target === "#users" || target === "#rooms") && typeof schedulePresencePanelsRefresh === "function") {
+                    schedulePresencePanelsRefresh(true);
+                }
+            }
         }, 0);
     });
     $(document).off("shown.bs.tab.footerLabel", "#d0 .ae[data-toggle='tab']").on("shown.bs.tab.footerLabel", "#d0 .ae[data-toggle='tab']", function () {
@@ -6269,6 +6275,51 @@ function isUsersPanelVisiblyActive() {
     }
     return usersPanel.hasClass("active") && usersPanel.is(":visible");
 }
+function markPresenceUsersRenderPending() {
+    presenceUsersRenderPending = true;
+    needUpdate = true;
+    needSort = true;
+}
+function renderPendingPresenceUsersForVisiblePanel() {
+    if (!presenceUsersRenderPending || !isUsersPanelVisiblyActive()) {
+        return false;
+    }
+    presenceUsersRenderPending = false;
+    var rows = $.isArray(users) ? users.slice() : [];
+    var renderToken = Date.now();
+    window.__presenceUsersRenderToken = renderToken;
+    function renderBatch(startIndex) {
+        if (window.__presenceUsersRenderToken !== renderToken) {
+            return;
+        }
+        if (!isUsersPanelVisiblyActive()) {
+            presenceUsersRenderPending = true;
+            return;
+        }
+        var endIndex = Math.min(startIndex + 25, rows.length);
+        for (var i = startIndex; i < endIndex; i++) {
+            var row = rows[i];
+            if (!row || !row.id) {
+                continue;
+            }
+            if (!ux[row.id] || !ux[row.id].length || !document.body.contains(ux[row.id][0])) {
+                AddUser(row.id, row);
+            }
+            updateu(row.id, row);
+        }
+        if (endIndex < rows.length) {
+            setTimeout(function () {
+                renderBatch(endIndex);
+            }, 16);
+            return;
+        }
+        refreshInRoomMarkers();
+        sortUsersListIfNeeded(true);
+        flushDeferredPresenceUserCardUpdates();
+    }
+    renderBatch(0);
+    return true;
+}
 function flushDeferredPresenceUserCardUpdates() {
     if (!isUsersPanelVisiblyActive()) {
         return;
@@ -8220,6 +8271,7 @@ function updateusers() {
     if (needUpdate == false && needSort !== true) {
         return;
     }
+    renderPendingPresenceUsersForVisiblePanel();
     flushDeferredPresenceUserCardUpdates();
     refreshInRoomMarkers();
     sortUsersListIfNeeded(needSort === true);
@@ -12164,7 +12216,7 @@ function ensureAppMessageEventsLoaded() {
                 return;
             }
             var script = document.createElement("script");
-            script.src = buildVersionedBundleSrc("/js/app-message-events.js", "20260508-stage-room-enabled-guard-1");
+            script.src = buildVersionedBundleSrc("/js/app-message-events.js", "20260508-login-users-lazy-open-1");
             script.async = true;
             script.defer = true;
             script.setAttribute("data-app-message-events", "1");

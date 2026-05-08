@@ -1606,6 +1606,28 @@
                         $(".busers").text($.grep(users, function (e) {
                             return e.s == null;
                         }).length);
+                        if (typeof isUsersPanelVisiblyActive === "function" && !isUsersPanelVisiblyActive()) {
+                            $.each(users, function (i, row) {
+                                if (row && row.id) {
+                                    ucach[row.id] = row;
+                                }
+                            });
+                            if (typeof markPresenceUsersRenderPending === "function") {
+                                markPresenceUsersRenderPending();
+                            } else {
+                                needUpdate = true;
+                                needSort = true;
+                            }
+                            if (myroom) {
+                                roomChanged(true);
+                                updateRoomHeader();
+                            }
+                            schedulePresencePanelsRefresh(true);
+                            if (typeof window.__appRealRefreshStageAudience === "function") {
+                                window.__appRealRefreshStageAudience();
+                            }
+                            break;
+                        }
                         var ulistBatchSize = 25;
                         var ulistRenderToken = Date.now();
                         window.__ulistRenderToken = ulistRenderToken;
@@ -1740,9 +1762,6 @@
                             }, u);
                             if (uid == myid) {
                                 needUpdate = true;
-                                setTimeout(function () {
-                                    $('label[data-target="#users"]').click();
-                                }, 600);
                                 $("#users .inroom").removeClass("inroom");
                                 $("#rooms .inroom").removeClass("inroom");
                                 $("#rooms .bord").removeClass("bord");
