@@ -8640,6 +8640,44 @@ function scrollRoomFeedToLatest(feed, options) {
     }
     return true;
 }
+function forceRoomFeedToLatestReliable(feed, options) {
+    options = options || {};
+    if (!feed || !feed.length || !feed[0]) {
+        return false;
+    }
+    var el = feed[0];
+    var attempts = options.attempts || [0, 16, 48, 120, 260, 520];
+    var token = Date.now() + ":" + Math.random();
+    el.__roomForceScrollToken = token;
+    function apply() {
+        if (el.__roomForceScrollToken !== token) {
+            return;
+        }
+        el.scrollTop = el.scrollHeight;
+        if (typeof resetRoomNewMessagesIndicator === "function") {
+            resetRoomNewMessagesIndicator();
+        }
+    }
+    for (var i = 0; i < attempts.length; i++) {
+        (function (delay) {
+            if (delay <= 0) {
+                apply();
+                if (window.requestAnimationFrame) {
+                    window.requestAnimationFrame(apply);
+                }
+                return;
+            }
+            setTimeout(apply, delay);
+        })(parseInt(attempts[i], 10) || 0);
+    }
+    var messageEl = options.messageEl && options.messageEl.jquery ? options.messageEl : $(options.messageEl || []);
+    if (messageEl.length) {
+        messageEl.find("img,video,iframe,audio").each(function () {
+            $(this).one("load loadedmetadata loadeddata canplay", apply);
+        });
+    }
+    return true;
+}
 function captureWallFeedScrollState(feed) {
     if (!feed || !feed.length || !feed[0]) {
         return {
@@ -12216,7 +12254,7 @@ function ensureAppMessageEventsLoaded() {
                 return;
             }
             var script = document.createElement("script");
-            script.src = buildVersionedBundleSrc("/js/app-message-events.js", "20260508-login-users-lazy-open-1");
+            script.src = buildVersionedBundleSrc("/js/app-message-events.js", "20260508-room-send-force-scroll-1");
             script.async = true;
             script.defer = true;
             script.setAttribute("data-app-message-events", "1");
@@ -12335,7 +12373,7 @@ function ensureAppSendRoomLoaded() {
             return;
         }
         var script = document.createElement("script");
-        script.src = "/js/app-send-room.js?z21-local-echo-pending-actions-1";
+        script.src = "/js/app-send-room.js?z22-room-send-force-scroll-1";
         script.async = true;
         script.defer = true;
         script.setAttribute("data-app-send-room", "1");

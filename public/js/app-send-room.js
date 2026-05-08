@@ -1180,6 +1180,16 @@ function renderPendingRoomLocalEcho(msg, traceMeta) {
     var pendingData = buildPendingRoomLocalEchoData(msg, traceMeta);
     var rendered = AddMsg("#d2", pendingData);
     decoratePendingRoomLocalEcho(rendered, traceMeta._cid, pendingData);
+    if (typeof forceRoomFeedToLatestReliable === "function") {
+        forceRoomFeedToLatestReliable($("#d2"), {
+            messageEl: rendered
+        });
+    } else if (typeof scrollRoomFeedToLatest === "function") {
+        scrollRoomFeedToLatest($("#d2"), {
+            force: true,
+            immediate: true
+        });
+    }
     pendingRoomLocalEchoes[traceMeta._cid] = {
         el: rendered,
         createdAt: Date.now(),
@@ -1311,6 +1321,14 @@ function Tsend() {
         });
     } else {
         send("msg", outgoingPayload);
+        if (typeof forceRoomFeedToLatestReliable === "function") {
+            forceRoomFeedToLatestReliable($("#d2"));
+        } else if (typeof scrollRoomFeedToLatest === "function") {
+            scrollRoomFeedToLatest($("#d2"), {
+                force: true,
+                immediate: true
+            });
+        }
     }
     norpl();
 }

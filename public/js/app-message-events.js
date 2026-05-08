@@ -1443,6 +1443,11 @@
                                     hadPendingLocalEcho: !!pendingRoomEchoRemovalCid
                                 });
                             }
+                            if (String(data.uid || "") === String(myid || "") && typeof forceRoomFeedToLatestReliable === "function") {
+                                forceRoomFeedToLatestReliable($("#d2"), {
+                                    messageEl: rendered
+                                });
+                            }
                             if (window.__roomMsgLatencyDebugEnabled) {
                                 var renderCost = Date.now() - roomMsgRenderStartedAt;
                                 if (renderCost > 40) {
@@ -1454,6 +1459,10 @@
                             deferEnhancements: false,
                             atomicRoomRender: true
                         };
+                        if (String(data.uid || "") === String(myid || "")) {
+                            roomRenderOptions.syncViewportUpdate = true;
+                            roomRenderOptions.forceViewportUpdate = true;
+                        }
                         if (pendingRoomEchoRemovalCid) {
                             roomRenderOptions.suppressInitialAnimation = true;
                         }
