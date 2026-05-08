@@ -2816,7 +2816,7 @@ function getSelectedBotKind() {
         return "brb";
     }
     var kind = String(modal.attr("data-kind") || "brb").trim().toLowerCase();
-    return ["capitals", "general_questions", "fast_challenge", "confession_chair", "odd_number", "missing_letters", "guess_number", "lucky_wheel"].indexOf(kind) === -1 ? "brb" : kind;
+    return ["capitals", "general_questions", "english_word", "fast_challenge", "confession_chair", "odd_number", "missing_letters", "guess_number", "lucky_wheel"].indexOf(kind) === -1 ? "brb" : kind;
 }
 
 function getDefaultBotImageForKind(kind) {
@@ -2824,7 +2824,7 @@ function getDefaultBotImageForKind(kind) {
 }
 
 function getBotImageStorageKey(kind) {
-    var safeKind = ["capitals", "general_questions", "fast_challenge", "confession_chair", "odd_number", "missing_letters", "guess_number", "lucky_wheel"].indexOf(kind) === -1 ? "brb" : kind;
+    var safeKind = ["capitals", "general_questions", "english_word", "fast_challenge", "confession_chair", "odd_number", "missing_letters", "guess_number", "lucky_wheel"].indexOf(kind) === -1 ? "brb" : kind;
     return "bot-manager-pic-" + safeKind;
 }
 
@@ -2865,7 +2865,7 @@ function setBrbBotKind(kind) {
         return;
     }
     var nextKind = String(kind || "brb").trim().toLowerCase();
-    if (["brb", "capitals", "general_questions", "fast_challenge", "confession_chair", "odd_number", "missing_letters", "guess_number", "lucky_wheel"].indexOf(nextKind) === -1) {
+    if (["brb", "capitals", "general_questions", "english_word", "fast_challenge", "confession_chair", "odd_number", "missing_letters", "guess_number", "lucky_wheel"].indexOf(nextKind) === -1) {
         nextKind = "brb";
     }
     modal.attr("data-kind", nextKind);
@@ -2882,9 +2882,9 @@ function refreshBrbBotDialogState() {
     }
     var kind = getSelectedBotKind();
     var action = String(modal.attr("data-action") || "start").trim().toLowerCase();
-    var botLabel = kind === "capitals" ? "بوت العواصم" : (kind === "general_questions" ? "بوت أسئلة عامة" : (kind === "fast_challenge" ? "بوت التحدي السريع" : (kind === "confession_chair" ? "بوت كرسي الاعتراف" : (kind === "guess_number" ? "بوت تخمين الرقم" : (kind === "lucky_wheel" ? "بوت عجلة الحظ" : "بوت برب")))));
+    var botLabel = kind === "capitals" ? "بوت العواصم" : (kind === "general_questions" ? "بوت أسئلة عامة" : (kind === "english_word" ? "بوت ترجمة الكلمات" : (kind === "fast_challenge" ? "بوت التحدي السريع" : (kind === "confession_chair" ? "بوت كرسي الاعتراف" : (kind === "guess_number" ? "بوت تخمين الرقم" : (kind === "lucky_wheel" ? "بوت عجلة الحظ" : "بوت برب"))))));
     modal.find(".brb-bot-title").text("إدارة البوتات");
-    modal.find(".brb-bot-subtitle").text(kind === "capitals" ? "اختبر معرفة الأعضاء بالعواصم" : (kind === "general_questions" ? "أسئلة متنوعة وسريعة لزيادة التفاعل داخل الغرفة" : (kind === "fast_challenge" ? "تحديات كلمات وأرقام سريعة لأول إجابة صحيحة" : (kind === "confession_chair" ? "اختيار عضو عشوائي وسؤال اجتماعي خفيف كل جولة" : "ابدأ لعبة برب أو أعدها أو أوقفها"))));
+    modal.find(".brb-bot-subtitle").text(kind === "capitals" ? "اختبر معرفة الأعضاء بالعواصم" : (kind === "general_questions" ? "أسئلة متنوعة وسريعة لزيادة التفاعل داخل الغرفة" : (kind === "english_word" ? "يعرض كلمة إنجليزية وأول معنى عربي صحيح يحصل على نقطة" : (kind === "fast_challenge" ? "تحديات كلمات وأرقام سريعة لأول إجابة صحيحة" : (kind === "confession_chair" ? "اختيار عضو عشوائي وسؤال اجتماعي خفيف كل جولة" : "ابدأ لعبة برب أو أعدها أو أوقفها")))));
     if (kind === "odd_number") {
         botLabel = "بوت الرقم المختلف";
         modal.find(".brb-bot-subtitle").text("اعرض أرقاما متشابهة ودع الأعضاء يكتشفون الرقم المختلف");
@@ -2916,6 +2916,7 @@ function toggleBrbBotButton() {
     $("#brb-bot-panel-btn").css("display", canUseBrbBot ? "inline-flex" : "none");
     $("#capitals-bot-panel-btn").css("display", canUseBrbBot ? "inline-flex" : "none");
     $("#general-questions-bot-panel-btn").css("display", canUseBrbBot ? "inline-flex" : "none");
+    $("#english-word-bot-panel-btn").css("display", canUseBrbBot ? "inline-flex" : "none");
     $("#fast-challenge-bot-panel-btn").css("display", canUseBrbBot ? "inline-flex" : "none");
     $("#confession-chair-bot-panel-btn").css("display", canUseBrbBot ? "inline-flex" : "none");
     $("#odd-number-bot-panel-btn").css("display", canUseBrbBot ? "inline-flex" : "none");
@@ -2959,6 +2960,10 @@ function openCapitalsBotPrompt() {
 
 function openGeneralQuestionsBotPrompt() {
     openBrbBotPrompt("general_questions");
+}
+
+function openEnglishWordBotPrompt() {
+    openBrbBotPrompt("english_word");
 }
 
 function openFastChallengeBotPrompt() {
@@ -3119,6 +3124,7 @@ window.toggleBrbBotButton = toggleBrbBotButton;
 window.openBrbBotPrompt = openBrbBotPrompt;
 window.openCapitalsBotPrompt = openCapitalsBotPrompt;
 window.openGeneralQuestionsBotPrompt = openGeneralQuestionsBotPrompt;
+window.openEnglishWordBotPrompt = openEnglishWordBotPrompt;
 window.openFastChallengeBotPrompt = openFastChallengeBotPrompt;
 window.openConfessionChairBotPrompt = openConfessionChairBotPrompt;
 window.openOddNumberBotPrompt = openOddNumberBotPrompt;

@@ -2317,9 +2317,9 @@
 
                             </span>
 
-                            <span class="xqv-rh-chip" onclick="toggleModernNotificationsHub(); return false;" title="التنبيهات" style="cursor: pointer; position: relative; overflow: visible;">
-                                <i class="fa fa-bell xqv-rh-chip-icon"></i>
-                                <span id="modernNotifBadge" class="notif-badge-modern" style="top: -6px; right: -6px;">0</span>
+                            <span class="xqv-rh-chip modern-bell-capsule" onclick="toggleModernNotificationsHub(); return false;" title="التنبيهات">
+                                <i class="fa fa-bell"></i>
+                                <span id="modernNotifBadge" class="modern-bell-badge" style="display: none;">0</span>
                             </span>
 
 
@@ -4109,6 +4109,16 @@
                             <i class="fa fa-question" style="font-size: 22px !important;"></i>
 
                             <span>بوت أسئلة عامة</span>
+
+                        </button>
+
+                        <button type="button" id="english-word-bot-panel-btn"
+                            class="btn btn-primary brb-bot-panel-btn brb-bot-trigger" onclick="openEnglishWordBotPrompt();"
+                            style="display:none;margin-top:10px;background-color:#0ea5e9 !important;border-color:#0ea5e9;">
+
+                            <i class="fa fa-language" style="font-size: 22px !important;"></i>
+
+                            <span>بوت ترجمة الكلمات</span>
 
                         </button>
 
@@ -8679,24 +8689,7 @@ position: relative;display:flex;text-align:center;color:#fff;">
                 </button>
             </div>
             
-            <div class="hub-tabs">
-                <div class="hub-tab active" data-filter="all" onclick="filterModernNotif('all')">
-                    الكل <span class="badge-count" style="display:none">0</span>
-                </div>
-                <div class="hub-tab" data-filter="like" onclick="filterModernNotif('like')">
-                    الإعجابات <span class="badge-count" style="display:none">0</span>
-                </div>
-                <div class="hub-tab" data-filter="comment" onclick="filterModernNotif('comment')">
-                    الردود <span class="badge-count" style="display:none">0</span>
-                </div>
-                <div class="hub-tab" data-filter="follow" onclick="filterModernNotif('follow')">
-                    المتابعة <span class="badge-count" style="display:none">0</span>
-                </div>
-                <div class="hub-tab" data-filter="gift" onclick="filterModernNotif('gift')">
-                    الهدايا <span class="badge-count" style="display:none">0</span>
-                </div>
-            </div>
-
+            <!-- Tabs removed as requested -->
             <div id="modernNotifList" class="notif-list">
                 <div class="empty-state">
                     <i class="fa fa-bell-slash"></i>

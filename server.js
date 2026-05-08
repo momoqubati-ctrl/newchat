@@ -719,6 +719,7 @@ var PmCallPresence = {};
 const BrbGames = {};
 const CapitalsGames = {};
 const GeneralQuestionsGames = {};
+const EnglishWordGames = {};
 const FastChallengeGames = {};
 const ConfessionChairGames = {};
 const OddNumberGames = {};
@@ -1826,6 +1827,16 @@ async function buildRoomCompetitionState(roomId) {
             roundNumber: Math.max(0, parseInt(generalQuestionsGame.roundNumber, 10) || 0)
         };
     }
+    const englishWordGame = await loadEnglishWordGame(gameKey);
+    if (englishWordGame && englishWordGame.enabled) {
+        return {
+            roomId: safeRoomId,
+            active: true,
+            kind: "english_word",
+            roundOpen: !!englishWordGame.roundOpen,
+            roundNumber: Math.max(0, parseInt(englishWordGame.roundNumber, 10) || 0)
+        };
+    }
     const fastChallengeGame = await loadFastChallengeGame(gameKey);
     if (fastChallengeGame && fastChallengeGame.enabled) {
         return {
@@ -2051,6 +2062,7 @@ function normalizeCompetitionHint(value) {
         activeBrb: !!source.activeBrb,
         activeCapitals: !!source.activeCapitals,
         activeGeneralQuestions: !!source.activeGeneralQuestions,
+        activeEnglishWord: !!source.activeEnglishWord,
         activeFastChallenge: !!source.activeFastChallenge,
         activeConfessionChair: !!source.activeConfessionChair,
         activeOddNumber: !!source.activeOddNumber,
@@ -2081,6 +2093,7 @@ function buildCompetitionHint(gameKey) {
         activeBrb: !!(BrbGames[safeKey] && BrbGames[safeKey].enabled),
         activeCapitals: !!(CapitalsGames[safeKey] && CapitalsGames[safeKey].enabled),
         activeGeneralQuestions: !!(GeneralQuestionsGames[safeKey] && GeneralQuestionsGames[safeKey].enabled),
+        activeEnglishWord: !!(EnglishWordGames[safeKey] && EnglishWordGames[safeKey].enabled),
         activeFastChallenge: !!(FastChallengeGames[safeKey] && FastChallengeGames[safeKey].enabled),
         activeConfessionChair: !!(ConfessionChairGames[safeKey] && ConfessionChairGames[safeKey].enabled),
         activeOddNumber: !!(OddNumberGames[safeKey] && OddNumberGames[safeKey].enabled),
@@ -2102,6 +2115,7 @@ function peekCompetitionHint(gameKey) {
         activeBrb: !!(BrbGames[safeKey] && BrbGames[safeKey].enabled),
         activeCapitals: !!(CapitalsGames[safeKey] && CapitalsGames[safeKey].enabled),
         activeGeneralQuestions: !!(GeneralQuestionsGames[safeKey] && GeneralQuestionsGames[safeKey].enabled),
+        activeEnglishWord: !!(EnglishWordGames[safeKey] && EnglishWordGames[safeKey].enabled),
         activeFastChallenge: !!(FastChallengeGames[safeKey] && FastChallengeGames[safeKey].enabled),
         activeConfessionChair: !!(ConfessionChairGames[safeKey] && ConfessionChairGames[safeKey].enabled),
         activeOddNumber: !!(OddNumberGames[safeKey] && OddNumberGames[safeKey].enabled),
@@ -2925,6 +2939,308 @@ async function startGeneralQuestionsGame(targetType, targetId, targetPoints, sta
         "pmsgc"
     );
     scheduleGeneralQuestionsRound(gameKey, 3000);
+}
+
+function buildEnglishWordScoreboardText(game) {
+    return buildGeneralQuestionsScoreboardText(game).replace(/بوت أسئلة عامة/g, "بوت ترجمة الكلمات");
+}
+
+function emitEnglishWordRoomMessage(roomId, message, className, extraData) {
+    if (!roomId) {
+        return;
+    }
+    io.to(roomId).emit("msg", {
+        cmd: "msg",
+        data: Object.assign({
+            bg: "",
+            class: className || "pmsgc",
+            mcol: "#000000",
+            uid: "",
+            msg: String(message || ""),
+            pic: ENGLISH_WORD_BOT_PIC,
+            topic: "بوت ترجمة الكلمات",
+            ucol: "#2563eb"
+        }, extraData || {})
+    });
+}
+
+function emitEnglishWordWallMessage(message, className, extraData) {
+    const payload = Object.assign({
+        numb: 0,
+        bcc: JSON.stringify([]),
+        likes: JSON.stringify([]),
+        bg: "",
+        class: className || "pmsgc",
+        mcol: "#000000",
+        uid: "",
+        lid: "",
+        msg: String(message || ""),
+        pic: ENGLISH_WORD_BOT_PIC,
+        topic: "بوت ترجمة الكلمات",
+        ucol: "#2563eb"
+    }, extraData || {});
+    io.emit("msg", {
+        cmd: "bc",
+        data: payload
+    });
+}
+
+function emitEnglishWordGlobalAnnouncement(message, className, extraData) {
+    const payload = Object.assign({
+        bg: "",
+        class: className || "pmsgc",
+        mcol: "#000000",
+        uid: "",
+        lid: "",
+        msg: String(message || ""),
+        pic: ENGLISH_WORD_BOT_PIC,
+        topic: "بوت ترجمة الكلمات",
+        ucol: "#2563eb"
+    }, extraData || {});
+    io.emit("msg", {
+        cmd: "pmsg",
+        data: payload
+    });
+}
+
+function emitEnglishWordTargetMessage(targetType, targetId, message, className, extraData) {
+    const game = EnglishWordGames[getBrbGameKey(targetType, targetId)];
+    const payloadExtra = Object.assign({}, extraData || {});
+    if (!payloadExtra.pic && game && game.botPic) {
+        payloadExtra.pic = game.botPic;
+    }
+    if (String(targetType || "room") === "wall") {
+        emitEnglishWordWallMessage(message, className, payloadExtra);
+        return;
+    }
+    emitEnglishWordRoomMessage(targetId, message, className, payloadExtra);
+}
+
+function emitEnglishWordWinnerMessage(targetType, targetId, winnerUser, game, isFinal) {
+    if (!winnerUser || !game) {
+        return;
+    }
+    const playerKey = String(winnerUser.lid || winnerUser.id || "");
+    const scoreRow = (game.scores && game.scores[playerKey]) ? game.scores[playerKey] : { points: 0 };
+    const winnerSourceName = String(targetType || "room") === "wall" ? "الحائط" : String(getname(targetId) || targetId || "");
+    const winnerPayload = {
+        class: isFinal ? "brb-winner-msg brb-winner-final" : "brb-winner-msg",
+        brbWinner: {
+            id: String(winnerUser.id || ""),
+            topic: String(winnerUser.topic || ""),
+            pic: String(winnerUser.pic || "pic.png"),
+            ico: String(winnerUser.ico || ""),
+            them: String(winnerUser.them || ""),
+            cover: String(winnerUser.cover || ""),
+            points: Math.max(0, parseInt(scoreRow.points, 10) || 0),
+            targetPoints: Math.max(1, parseInt(game.targetPoints, 10) || 1),
+            roundNumber: Math.max(1, parseInt(game.roundNumber, 10) || 1),
+            sourceName: winnerSourceName,
+            final: !!isFinal
+        }
+    };
+    if (isFinal) {
+        emitEnglishWordGlobalAnnouncement("الفائز النهائي في بوت ترجمة الكلمات", winnerPayload.class, winnerPayload);
+        return;
+    }
+    emitEnglishWordTargetMessage(targetType, targetId, "الفائز في هذه الجولة", winnerPayload.class, winnerPayload);
+}
+
+async function loadEnglishWordGame(gameKey) {
+    const safeKey = String(gameKey || "").trim();
+    if (!safeKey) {
+        return null;
+    }
+    if (EnglishWordGames[safeKey]) {
+        return EnglishWordGames[safeKey];
+    }
+    const shared = await sharedStateGet("english_word", safeKey);
+    if (shared && typeof shared === "object") {
+        EnglishWordGames[safeKey] = Object.assign({}, EnglishWordGames[safeKey] || {}, shared);
+        return EnglishWordGames[safeKey];
+    }
+    return EnglishWordGames[safeKey] || null;
+}
+
+async function saveEnglishWordGame(game) {
+    if (!game || !game.key) {
+        return false;
+    }
+    EnglishWordGames[game.key] = game;
+    publishCompetitionHint(game.key).catch(() => { });
+    if (!SharedStateRedisClient) {
+        return false;
+    }
+    return sharedStateSet("english_word", game.key, cloneBotGameForStorage(game));
+}
+
+async function deleteEnglishWordGame(gameKey) {
+    const safeKey = String(gameKey || "").trim();
+    if (!safeKey) {
+        return false;
+    }
+    delete EnglishWordGames[safeKey];
+    publishCompetitionHint(safeKey).catch(() => { });
+    if (!SharedStateRedisClient) {
+        return false;
+    }
+    return sharedStateDel("english_word", safeKey);
+}
+
+function getRandomEnglishWordQuestion(game) {
+    const used = Array.isArray(game.usedQuestionIndexes) ? game.usedQuestionIndexes.slice() : [];
+    const recent = Array.isArray(game.recentQuestionIndexes) ? game.recentQuestionIndexes.slice() : [];
+    const recentLimit = Math.max(4, Math.min(8, Math.floor(ENGLISH_WORD_QUESTIONS.length / 4) || 4));
+    let available = [];
+    for (let i = 0; i < ENGLISH_WORD_QUESTIONS.length; i += 1) {
+        if (used.indexOf(i) === -1 && recent.indexOf(i) === -1) {
+            available.push(i);
+        }
+    }
+    if (!available.length) {
+        for (let i = 0; i < ENGLISH_WORD_QUESTIONS.length; i += 1) {
+            if (recent.indexOf(i) === -1) {
+                available.push(i);
+            }
+        }
+    }
+    if (!available.length) {
+        game.usedQuestionIndexes = [];
+        game.recentQuestionIndexes = [];
+        available = ENGLISH_WORD_QUESTIONS.map((_, index) => index);
+    }
+    const pickedIndex = available[Math.floor(Math.random() * available.length)];
+    game.usedQuestionIndexes.push(pickedIndex);
+    if (!Array.isArray(game.recentQuestionIndexes)) {
+        game.recentQuestionIndexes = [];
+    }
+    game.recentQuestionIndexes.push(pickedIndex);
+    if (game.recentQuestionIndexes.length > recentLimit) {
+        game.recentQuestionIndexes = game.recentQuestionIndexes.slice(game.recentQuestionIndexes.length - recentLimit);
+    }
+    return Object.assign({ index: pickedIndex }, ENGLISH_WORD_QUESTIONS[pickedIndex]);
+}
+
+function isEnglishWordAnswerCorrect(question, answerText) {
+    if (!question) {
+        return false;
+    }
+    const answer = normalizeCapitalsText(answerText);
+    if (!answer) {
+        return false;
+    }
+    const accepted = [question.answer].concat(Array.isArray(question.aliases) ? question.aliases : []);
+    for (let i = 0; i < accepted.length; i += 1) {
+        if (normalizeCapitalsText(accepted[i]) === answer) {
+            return true;
+        }
+    }
+    return false;
+}
+
+async function stopEnglishWordGame(gameKey, stopMessage) {
+    const game = await loadEnglishWordGame(gameKey);
+    if (!game) {
+        return;
+    }
+    clearBrbGameTimers(game);
+    await deleteEnglishWordGame(gameKey);
+    if (stopMessage) {
+        emitEnglishWordTargetMessage(game.targetType, game.targetId, stopMessage, "hmsg");
+    }
+}
+
+function scheduleEnglishWordRound(gameKey, delayMs) {
+    const game = EnglishWordGames[gameKey];
+    if (!game || !game.enabled) {
+        return;
+    }
+    clearBrbGameTimers(game);
+    game.roundOpen = false;
+    game.startTimer = setTimeout(function () {
+        const activeGame = EnglishWordGames[gameKey];
+        if (!activeGame || !activeGame.enabled) {
+            return;
+        }
+        activeGame.startTimer = null;
+        activeGame.roundOpen = true;
+        activeGame.roundNumber += 1;
+        activeGame.currentQuestion = getRandomEnglishWordQuestion(activeGame);
+        activeGame.questionStartedAt = Date.now();
+        emitEnglishWordTargetMessage(
+            activeGame.targetType,
+            activeGame.targetId,
+            "الجولة " + activeGame.roundNumber + ": ما معنى كلمة " + activeGame.currentQuestion.word + " بالعربي؟ لديك " + Math.floor((activeGame.questionTimeoutMs || 15000) / 1000) + " ثانية.",
+            "pmsgc"
+        );
+        activeGame.roundTimer = setTimeout(function () {
+            const timedGame = EnglishWordGames[gameKey];
+            if (!timedGame || !timedGame.enabled || !timedGame.roundOpen || !timedGame.currentQuestion) {
+                return;
+            }
+            timedGame.roundOpen = false;
+            timedGame.roundTimer = null;
+            emitEnglishWordTargetMessage(
+                timedGame.targetType,
+                timedGame.targetId,
+                "انتهى الوقت. معنى " + timedGame.currentQuestion.word + ": " + timedGame.currentQuestion.answer,
+                "hmsg"
+            );
+            emitEnglishWordTargetMessage(
+                timedGame.targetType,
+                timedGame.targetId,
+                buildEnglishWordScoreboardText(timedGame),
+                "hmsg"
+            );
+            scheduleEnglishWordRound(gameKey, 3500);
+        }, activeGame.questionTimeoutMs || 15000);
+    }, delayMs);
+}
+
+async function startEnglishWordGame(targetType, targetId, targetPoints, starterTopic, isReset, botPic) {
+    const gameKey = getBrbGameKey(targetType, targetId);
+    const game = (await loadEnglishWordGame(gameKey)) || EnglishWordGames[gameKey] || {
+        enabled: false,
+        key: gameKey,
+        targetType: targetType,
+        targetId: targetId,
+        targetPoints: 5,
+        roundNumber: 0,
+        roundOpen: false,
+        scores: {},
+        startTimer: null,
+        roundTimer: null,
+        currentQuestion: null,
+        usedQuestionIndexes: [],
+        recentQuestionIndexes: [],
+        questionTimeoutMs: 15000,
+        questionStartedAt: 0,
+        botPic: ENGLISH_WORD_BOT_PIC
+    };
+    clearBrbGameTimers(game);
+    if (isReset) {
+        game.scores = {};
+        game.roundNumber = 0;
+        game.currentQuestion = null;
+        game.usedQuestionIndexes = [];
+        game.recentQuestionIndexes = [];
+    }
+    game.enabled = true;
+    game.key = gameKey;
+    game.targetType = targetType;
+    game.targetId = targetId;
+    game.targetPoints = Math.max(1, parseInt(targetPoints, 10) || 5);
+    game.questionTimeoutMs = 15000;
+    game.botPic = normalizeBotPicturePath(botPic, game.botPic || ENGLISH_WORD_BOT_PIC);
+    EnglishWordGames[gameKey] = game;
+    await saveEnglishWordGame(game);
+    emitEnglishWordTargetMessage(
+        game.targetType,
+        game.targetId,
+        (isReset ? "تمت إعادة " : "تم تشغيل ") + "بوت ترجمة الكلمات بواسطة " + String(starterTopic || "") + ". الفوز عند " + game.targetPoints + " نقاط.",
+        "pmsgc"
+    );
+    scheduleEnglishWordRound(gameKey, 3000);
 }
 
 function buildFastChallengeScoreboardText(game) {
@@ -7598,6 +7914,7 @@ const System = {
 const BRB_BOT_PIC = "/imgs/brb-bot.svg";
 const CAPITALS_BOT_PIC = "/imgs/brb-bot.svg";
 const GENERAL_QUESTIONS_BOT_PIC = "/imgs/brb-bot.svg";
+const ENGLISH_WORD_BOT_PIC = "/imgs/brb-bot.svg";
 const FAST_CHALLENGE_BOT_PIC = "/imgs/brb-bot.svg";
 const CONFESSION_CHAIR_BOT_PIC = "/imgs/brb-bot.svg";
 const ODD_NUMBER_BOT_PIC = "/imgs/brb-bot.svg";
@@ -7621,6 +7938,38 @@ const MISSING_LETTERS_WORDS = [
     "مكتبة", "حديقة", "نجاح", "تعاون", "احترام", "أمانة", "شجاعة", "قهوة",
     "كتاب", "قلم", "هاتف", "سيارة", "نافذة", "غرفة", "رسالة", "عائلة",
     "وطن", "صباح", "مساء", "جميل", "كبير", "صغير", "قريب", "بعيد"
+];
+const ENGLISH_WORD_QUESTIONS = [
+    { word: "brave", answer: "شجاع", aliases: ["شجاعه", "جريء", "جريئ"] },
+    { word: "happy", answer: "سعيد", aliases: ["فرحان", "مسرور", "سعيدة"] },
+    { word: "friend", answer: "صديق", aliases: ["صديقه", "رفيق"] },
+    { word: "family", answer: "عائلة", aliases: ["اسرة", "أسرة", "اهل"] },
+    { word: "school", answer: "مدرسة", aliases: ["المدرسة"] },
+    { word: "book", answer: "كتاب", aliases: ["الكتاب"] },
+    { word: "water", answer: "ماء", aliases: ["الماء", "مويه"] },
+    { word: "food", answer: "طعام", aliases: ["اكل", "أكل"] },
+    { word: "city", answer: "مدينة", aliases: ["المدينة"] },
+    { word: "home", answer: "منزل", aliases: ["بيت", "البيت"] },
+    { word: "morning", answer: "صباح", aliases: ["الصباح"] },
+    { word: "night", answer: "ليل", aliases: ["الليل", "مساء"] },
+    { word: "beautiful", answer: "جميل", aliases: ["جميله", "رائع", "رائعة"] },
+    { word: "small", answer: "صغير", aliases: ["صغيرة"] },
+    { word: "large", answer: "كبير", aliases: ["كبيرة", "ضخم"] },
+    { word: "fast", answer: "سريع", aliases: ["سريعة"] },
+    { word: "slow", answer: "بطيء", aliases: ["بطيئ", "بطيئة"] },
+    { word: "clean", answer: "نظيف", aliases: ["نظيفة"] },
+    { word: "strong", answer: "قوي", aliases: ["قوية"] },
+    { word: "easy", answer: "سهل", aliases: ["سهلة"] },
+    { word: "difficult", answer: "صعب", aliases: ["صعبة", "صعيب"] },
+    { word: "important", answer: "مهم", aliases: ["مهمة", "هام"] },
+    { word: "question", answer: "سؤال", aliases: ["السؤال"] },
+    { word: "answer", answer: "إجابة", aliases: ["اجابة", "جواب"] },
+    { word: "love", answer: "حب", aliases: ["محبة", "يحب"] },
+    { word: "peace", answer: "سلام", aliases: ["السلام"] },
+    { word: "time", answer: "وقت", aliases: ["الوقت", "زمن"] },
+    { word: "work", answer: "عمل", aliases: ["شغل"] },
+    { word: "dream", answer: "حلم", aliases: ["الحلم"] },
+    { word: "hope", answer: "أمل", aliases: ["امل", "رجاء"] }
 ];
 const CAPITALS_QUESTIONS = [
     { country: "السعودية", capital: "الرياض" },
@@ -23512,7 +23861,7 @@ io.on("connection", function (socket) {
             }
 
             const requestedBotKind = String((data.data && data.data.kind) || "brb").trim().toLowerCase();
-            const allowedBotKinds = ["brb", "capitals", "general_questions", "fast_challenge", "confession_chair", "odd_number", "missing_letters", "guess_number", "lucky_wheel"];
+            const allowedBotKinds = ["brb", "capitals", "general_questions", "english_word", "fast_challenge", "confession_chair", "odd_number", "missing_letters", "guess_number", "lucky_wheel"];
             const botKind = allowedBotKinds.indexOf(requestedBotKind) !== -1 ? requestedBotKind : "brb";
             const targetType = String((data.data && data.data.targetType) || "room").trim().toLowerCase() === "wall" ? "wall" : "room";
             const targetId = targetType === "wall" ? "wall" : String((data.data && data.data.targetId) || UserInfo[socket.id].idroom || "").trim();
@@ -23521,15 +23870,17 @@ io.on("connection", function (socket) {
                 ? CAPITALS_BOT_PIC
                 : (botKind === "general_questions"
                     ? GENERAL_QUESTIONS_BOT_PIC
-                    : (botKind === "fast_challenge"
-                        ? FAST_CHALLENGE_BOT_PIC
-                        : (botKind === "confession_chair"
-                            ? CONFESSION_CHAIR_BOT_PIC
-                            : (botKind === "odd_number"
-                                ? ODD_NUMBER_BOT_PIC
-                                : (botKind === "missing_letters"
-                                    ? MISSING_LETTERS_BOT_PIC
-                                    : (botKind === "guess_number" ? GUESS_NUMBER_BOT_PIC : (botKind === "lucky_wheel" ? LUCKY_WHEEL_BOT_PIC : BRB_BOT_PIC)))))));
+                    : (botKind === "english_word"
+                        ? ENGLISH_WORD_BOT_PIC
+                        : (botKind === "fast_challenge"
+                            ? FAST_CHALLENGE_BOT_PIC
+                            : (botKind === "confession_chair"
+                                ? CONFESSION_CHAIR_BOT_PIC
+                                : (botKind === "odd_number"
+                                    ? ODD_NUMBER_BOT_PIC
+                                    : (botKind === "missing_letters"
+                                        ? MISSING_LETTERS_BOT_PIC
+                                        : (botKind === "guess_number" ? GUESS_NUMBER_BOT_PIC : (botKind === "lucky_wheel" ? LUCKY_WHEEL_BOT_PIC : BRB_BOT_PIC))))))));
             const botPic = normalizeBotPicturePath((data.data && data.data.botPic) || "", botPicFallback);
             if (targetType === "room" && !targetId) {
                 socket.emit("msg", {
@@ -23598,6 +23949,33 @@ io.on("connection", function (socket) {
                 }
 
                 await startGeneralQuestionsGame(targetType, targetId, targetPoints, UserInfo[socket.id].topic, false, botPic);
+                return;
+            }
+
+            if (botKind === "english_word") {
+                if (action === "stop") {
+                    if (!(await loadEnglishWordGame(gameKey))) {
+                        socket.emit("msg", {
+                            cmd: "not",
+                            data: {
+                                topic: "",
+                                force: 1,
+                                msg: "لا توجد لعبة ترجمة كلمات مفعلة في هذه الغرفة",
+                                user: ""
+                            }
+                        });
+                        return;
+                    }
+                    await stopEnglishWordGame(gameKey, "تم إيقاف بوت ترجمة الكلمات بواسطة " + UserInfo[socket.id].topic);
+                    return;
+                }
+
+                if (action === "reset") {
+                    await startEnglishWordGame(targetType, targetId, targetPoints, UserInfo[socket.id].topic, true, botPic);
+                    return;
+                }
+
+                await startEnglishWordGame(targetType, targetId, targetPoints, UserInfo[socket.id].topic, false, botPic);
                 return;
             }
 
@@ -23863,7 +24241,7 @@ io.on("connection", function (socket) {
                             if (!senderUser) return;
                             const roomGameKey = getBrbGameKey("room", senderUser.idroom);
                             const hasCachedCompetitionHint = !!CompetitionHints[roomGameKey];
-                            const hasLocalCompetitionGame = !!(BrbGames[roomGameKey] || CapitalsGames[roomGameKey] || GeneralQuestionsGames[roomGameKey] || FastChallengeGames[roomGameKey] || OddNumberGames[roomGameKey] || MissingLettersGames[roomGameKey] || GuessNumberGames[roomGameKey]);
+                            const hasLocalCompetitionGame = !!(BrbGames[roomGameKey] || CapitalsGames[roomGameKey] || GeneralQuestionsGames[roomGameKey] || EnglishWordGames[roomGameKey] || FastChallengeGames[roomGameKey] || OddNumberGames[roomGameKey] || MissingLettersGames[roomGameKey] || GuessNumberGames[roomGameKey]);
                             const competitionHint = (hasCachedCompetitionHint || hasLocalCompetitionGame)
                                 ? peekCompetitionHint(roomGameKey)
                                 : null; // Defer DB call
@@ -23873,6 +24251,7 @@ io.on("connection", function (socket) {
                                  (BrbGames[roomGameKey] && BrbGames[roomGameKey].roundOpen) ||
                                  (CapitalsGames[roomGameKey] && CapitalsGames[roomGameKey].roundOpen) ||
                                  (GeneralQuestionsGames[roomGameKey] && GeneralQuestionsGames[roomGameKey].roundOpen) ||
+                                 (EnglishWordGames[roomGameKey] && EnglishWordGames[roomGameKey].roundOpen) ||
                                  (FastChallengeGames[roomGameKey] && FastChallengeGames[roomGameKey].roundOpen) ||
                                  (OddNumberGames[roomGameKey] && OddNumberGames[roomGameKey].roundOpen) ||
                                  (MissingLettersGames[roomGameKey] && MissingLettersGames[roomGameKey].roundOpen) ||
@@ -23985,10 +24364,11 @@ io.on("connection", function (socket) {
                                 try {
                                     const roomGameKey = getBrbGameKey("room", senderRoomId);
 
-                                    const [bgBrbGame, bgCapitalsGame, bgGeneralQuestionsGame, bgFastChallengeGame, bgOddNumberGame, bgMissingLettersGame, bgGuessNumberGame] = await Promise.all([
+                                    const [bgBrbGame, bgCapitalsGame, bgGeneralQuestionsGame, bgEnglishWordGame, bgFastChallengeGame, bgOddNumberGame, bgMissingLettersGame, bgGuessNumberGame] = await Promise.all([
                                         loadBrbGame(roomGameKey),
                                         loadCapitalsGame(roomGameKey),
                                         loadGeneralQuestionsGame(roomGameKey),
+                                        loadEnglishWordGame(roomGameKey),
                                         loadFastChallengeGame(roomGameKey),
                                         loadOddNumberGame(roomGameKey),
                                         loadMissingLettersGame(roomGameKey),
@@ -23999,6 +24379,7 @@ io.on("connection", function (socket) {
                                     var brbRoundWinner = null;
                                     var capitalsRoundWinner = null;
                                     var generalQuestionsRoundWinner = null;
+                                    var englishWordRoundWinner = null;
                                     var fastChallengeRoundWinner = null;
                                     var oddNumberRoundWinner = null;
                                     var missingLettersRoundWinner = null;
@@ -24029,6 +24410,15 @@ io.on("connection", function (socket) {
                                         bgGeneralQuestionsGame.scores[playerKey].topic = senderUser.topic;
                                         bgGeneralQuestionsGame.scores[playerKey].points += 1;
                                         generalQuestionsRoundWinner = { game: bgGeneralQuestionsGame, points: bgGeneralQuestionsGame.scores[playerKey].points };
+                                    }
+
+                                    if (bgEnglishWordGame && bgEnglishWordGame.enabled && bgEnglishWordGame.roundOpen && bgEnglishWordGame.currentQuestion && isEnglishWordAnswerCorrect(bgEnglishWordGame.currentQuestion, incomingRoomMsg)) {
+                                        bgEnglishWordGame.roundOpen = false;
+                                        const playerKey = String(senderUser.lid || socket.id);
+                                        if (!bgEnglishWordGame.scores[playerKey]) bgEnglishWordGame.scores[playerKey] = { id: playerKey, topic: senderUser.topic, points: 0 };
+                                        bgEnglishWordGame.scores[playerKey].topic = senderUser.topic;
+                                        bgEnglishWordGame.scores[playerKey].points += 1;
+                                        englishWordRoundWinner = { game: bgEnglishWordGame, points: bgEnglishWordGame.scores[playerKey].points };
                                     }
 
                                     if (bgFastChallengeGame && bgFastChallengeGame.enabled && bgFastChallengeGame.roundOpen && bgFastChallengeGame.currentQuestion && isFastChallengeAnswerCorrect(bgFastChallengeGame.currentQuestion, incomingRoomMsg)) {
@@ -24131,6 +24521,19 @@ io.on("connection", function (socket) {
                                             await saveGeneralQuestionsGame(generalQuestionsRoundWinner.game);
                                             await emitRoomCompetitionStateToRoom(senderRoomId);
                                             scheduleGeneralQuestionsRound(generalQuestionsRoundWinner.game.key, 3000);
+                                        }
+                                    }
+                                    if (englishWordRoundWinner) {
+                                        emitEnglishWordWinnerMessage(englishWordRoundWinner.game.targetType, englishWordRoundWinner.game.targetId, senderUser, englishWordRoundWinner.game, false);
+                                        emitEnglishWordTargetMessage(englishWordRoundWinner.game.targetType, englishWordRoundWinner.game.targetId, "إجابة صحيحة من " + senderUser.topic + ". معنى " + englishWordRoundWinner.game.currentQuestion.word + " هو " + englishWordRoundWinner.game.currentQuestion.answer + ". النقاط: " + englishWordRoundWinner.points + "/" + englishWordRoundWinner.game.targetPoints, "pmsgc");
+                                        if (englishWordRoundWinner.points >= englishWordRoundWinner.game.targetPoints) {
+                                            awardUserEvaluation(socket.id, "game_win", null, { bypassCooldown: true });
+                                            emitEnglishWordWinnerMessage(englishWordRoundWinner.game.targetType, englishWordRoundWinner.game.targetId, senderUser, englishWordRoundWinner.game, true);
+                                            await stopEnglishWordGame(englishWordRoundWinner.game.key, "انتهت اللعبة. الفائز هو " + senderUser.topic + " بعدد " + englishWordRoundWinner.game.targetPoints + " نقاط.");
+                                        } else {
+                                            await saveEnglishWordGame(englishWordRoundWinner.game);
+                                            await emitRoomCompetitionStateToRoom(senderRoomId);
+                                            scheduleEnglishWordRound(englishWordRoundWinner.game.key, 3000);
                                         }
                                     }
                                     if (fastChallengeRoundWinner) {
@@ -24317,7 +24720,7 @@ io.on("connection", function (socket) {
                         const wallUser = UserInfo[socket.id];
                         if (!wallUser) return;
                         const wallGameKey = getBrbGameKey("wall", "wall");
-                        const wallCompetitionRoundOpen = !!(BrbGames[wallGameKey] && BrbGames[wallGameKey].roundOpen) || !!(CapitalsGames[wallGameKey] && CapitalsGames[wallGameKey].roundOpen) || !!(GeneralQuestionsGames[wallGameKey] && GeneralQuestionsGames[wallGameKey].roundOpen) || !!(FastChallengeGames[wallGameKey] && FastChallengeGames[wallGameKey].roundOpen) || !!(OddNumberGames[wallGameKey] && OddNumberGames[wallGameKey].roundOpen) || !!(MissingLettersGames[wallGameKey] && MissingLettersGames[wallGameKey].roundOpen) || !!(GuessNumberGames[wallGameKey] && GuessNumberGames[wallGameKey].roundOpen);
+                        const wallCompetitionRoundOpen = !!(BrbGames[wallGameKey] && BrbGames[wallGameKey].roundOpen) || !!(CapitalsGames[wallGameKey] && CapitalsGames[wallGameKey].roundOpen) || !!(GeneralQuestionsGames[wallGameKey] && GeneralQuestionsGames[wallGameKey].roundOpen) || !!(EnglishWordGames[wallGameKey] && EnglishWordGames[wallGameKey].roundOpen) || !!(FastChallengeGames[wallGameKey] && FastChallengeGames[wallGameKey].roundOpen) || !!(OddNumberGames[wallGameKey] && OddNumberGames[wallGameKey].roundOpen) || !!(MissingLettersGames[wallGameKey] && MissingLettersGames[wallGameKey].roundOpen) || !!(GuessNumberGames[wallGameKey] && GuessNumberGames[wallGameKey].roundOpen);
 
                         if (!wallCompetitionRoundOpen) {
                             wallUser.tikmsg += 1;
@@ -24394,6 +24797,7 @@ io.on("connection", function (socket) {
                                 const bgBrbGame = await loadBrbGame(wallGameKey);
                                 const bgCapitalsGame = await loadCapitalsGame(wallGameKey);
                                 const bgGeneralQuestionsGame = await loadGeneralQuestionsGame(wallGameKey);
+                                const bgEnglishWordGame = await loadEnglishWordGame(wallGameKey);
                                 const bgFastChallengeGame = await loadFastChallengeGame(wallGameKey);
                                 const bgOddNumberGame = await loadOddNumberGame(wallGameKey);
                                 const bgMissingLettersGame = await loadMissingLettersGame(wallGameKey);
@@ -24402,6 +24806,7 @@ io.on("connection", function (socket) {
                                 var brbWinner = null;
                                 var capWinner = null;
                                 var generalQuestionsWinner = null;
+                                var englishWordWinner = null;
                                 var fastChallengeWinner = null;
                                 var oddWinner = null;
                                 var missingWinner = null;
@@ -24435,6 +24840,16 @@ io.on("connection", function (socket) {
                                     bgGeneralQuestionsGame.scores[playerKey].points += 1;
                                     generalQuestionsWinner = { game: bgGeneralQuestionsGame, points: bgGeneralQuestionsGame.scores[playerKey].points };
                                     await saveGeneralQuestionsGame(bgGeneralQuestionsGame);
+                                }
+
+                                if (bgEnglishWordGame && bgEnglishWordGame.enabled && bgEnglishWordGame.roundOpen && bgEnglishWordGame.currentQuestion && isEnglishWordAnswerCorrect(bgEnglishWordGame.currentQuestion, data.data.msg || "")) {
+                                    bgEnglishWordGame.roundOpen = false;
+                                    const playerKey = String(wallUser.lid || socket.id);
+                                    if (!bgEnglishWordGame.scores[playerKey]) bgEnglishWordGame.scores[playerKey] = { id: playerKey, topic: wallUser.topic, points: 0 };
+                                    bgEnglishWordGame.scores[playerKey].topic = wallUser.topic;
+                                    bgEnglishWordGame.scores[playerKey].points += 1;
+                                    englishWordWinner = { game: bgEnglishWordGame, points: bgEnglishWordGame.scores[playerKey].points };
+                                    await saveEnglishWordGame(bgEnglishWordGame);
                                 }
 
                                 if (bgFastChallengeGame && bgFastChallengeGame.enabled && bgFastChallengeGame.roundOpen && bgFastChallengeGame.currentQuestion && isFastChallengeAnswerCorrect(bgFastChallengeGame.currentQuestion, data.data.msg || "")) {
@@ -24520,6 +24935,19 @@ io.on("connection", function (socket) {
                                         await stopGeneralQuestionsGame(generalQuestionsWinner.game.key, "انتهت اللعبة. الفائز هو " + wallUser.topic + " بعدد " + generalQuestionsWinner.game.targetPoints + " نقاط.");
                                     } else {
                                         scheduleGeneralQuestionsRound(generalQuestionsWinner.game.key, 3000);
+                                    }
+                                }
+
+                                if (englishWordWinner) {
+                                    emitEnglishWordWinnerMessage("wall", "wall", wallUser, englishWordWinner.game, false);
+                                    emitEnglishWordTargetMessage("wall", "wall", "إجابة صحيحة من " + wallUser.topic + ". معنى " + englishWordWinner.game.currentQuestion.word + " هو " + englishWordWinner.game.currentQuestion.answer + ". النقاط: " + englishWordWinner.points + "/" + englishWordWinner.game.targetPoints, "pmsgc");
+                                    emitEnglishWordTargetMessage("wall", "wall", buildEnglishWordScoreboardText(englishWordWinner.game), "hmsg");
+                                    if (englishWordWinner.points >= englishWordWinner.game.targetPoints) {
+                                        awardUserEvaluation(socket.id, "game_win", null, { bypassCooldown: true });
+                                        emitEnglishWordWinnerMessage("wall", "wall", wallUser, englishWordWinner.game, true);
+                                        await stopEnglishWordGame(englishWordWinner.game.key, "انتهت اللعبة. الفائز هو " + wallUser.topic + " بعدد " + englishWordWinner.game.targetPoints + " نقاط.");
+                                    } else {
+                                        scheduleEnglishWordRound(englishWordWinner.game.key, 3000);
                                     }
                                 }
 

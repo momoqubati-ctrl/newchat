@@ -2236,7 +2236,7 @@
         }
 
         const itemHtml = `
-            <div class="notif-item unread type-filter-${filterClass}" onclick="upro('${actorId}'); $(this).removeClass('unread'); updateTabBadges();" data-type="${filterClass}">
+            <div class="notif-item unread type-filter-${filterClass}" onclick="upro('${actorId}'); $(this).removeClass('unread');" data-type="${filterClass}">
                 <div class="notif-unread-dot"></div>
                 <div class="notif-avatar-wrapper">
                     <img src="${actorPic}" class="notif-avatar-img" onerror="this.src='pic.png'">
@@ -2256,7 +2256,6 @@
         `;
 
         list.prepend(itemHtml);
-        updateTabBadges();
         
         if (!$('#modernNotificationsOverlay').is(':visible')) {
             modernUnreadCount++;
@@ -2264,40 +2263,10 @@
         }
     }
 
-    function updateTabBadges() {
-        const counts = { all: 0, like: 0, comment: 0, follow: 0, gift: 0 };
-        $('#modernNotifList .notif-item.unread').each(function() {
-            const type = $(this).data('type');
-            counts.all++;
-            if (counts[type] !== undefined) counts[type]++;
-        });
-        
-        $('.hub-tab').each(function() {
-            const filter = $(this).data('filter');
-            const badge = $(this).find('.badge-count');
-            if (counts[filter] > 0) {
-                badge.text(counts[filter]).show();
-            } else {
-                badge.hide();
-            }
-        });
-    }
-
     function filterModernNotif(filter) {
-        $('.hub-tab').removeClass('active');
-        $(`.hub-tab[data-filter="${filter}"]`).addClass('active');
-        
+        // Function preserved for compatibility but logic simplified as tabs are gone
         if (filter === 'all') {
             $('.notif-item').show();
-        } else {
-            $('.notif-item').hide();
-            $(`.notif-item[data-type="${filter}"]`).show();
-        }
-    }
-
-    window.filterModernNotif = filterModernNotif;
-    window.updateTabBadges = updateTabBadges;
-
 
 
     function clearAllModernNotifications() {
