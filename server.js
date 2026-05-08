@@ -719,6 +719,7 @@ var PmCallPresence = {};
 const BrbGames = {};
 const CapitalsGames = {};
 const GeneralQuestionsGames = {};
+const FastChallengeGames = {};
 const OddNumberGames = {};
 const MissingLettersGames = {};
 const GuessNumberGames = {};
@@ -1823,6 +1824,16 @@ async function buildRoomCompetitionState(roomId) {
             roundNumber: Math.max(0, parseInt(generalQuestionsGame.roundNumber, 10) || 0)
         };
     }
+    const fastChallengeGame = await loadFastChallengeGame(gameKey);
+    if (fastChallengeGame && fastChallengeGame.enabled) {
+        return {
+            roomId: safeRoomId,
+            active: true,
+            kind: "fast_challenge",
+            roundOpen: !!fastChallengeGame.roundOpen,
+            roundNumber: Math.max(0, parseInt(fastChallengeGame.roundNumber, 10) || 0)
+        };
+    }
     const oddNumberGame = await loadOddNumberGame(gameKey);
     if (oddNumberGame && oddNumberGame.enabled) {
         return {
@@ -2018,6 +2029,7 @@ function normalizeCompetitionHint(value) {
         activeBrb: !!source.activeBrb,
         activeCapitals: !!source.activeCapitals,
         activeGeneralQuestions: !!source.activeGeneralQuestions,
+        activeFastChallenge: !!source.activeFastChallenge,
         activeOddNumber: !!source.activeOddNumber,
         activeMissingLetters: !!source.activeMissingLetters,
         activeGuessNumber: !!source.activeGuessNumber,
@@ -2045,6 +2057,7 @@ function buildCompetitionHint(gameKey) {
         activeBrb: !!(BrbGames[safeKey] && BrbGames[safeKey].enabled),
         activeCapitals: !!(CapitalsGames[safeKey] && CapitalsGames[safeKey].enabled),
         activeGeneralQuestions: !!(GeneralQuestionsGames[safeKey] && GeneralQuestionsGames[safeKey].enabled),
+        activeFastChallenge: !!(FastChallengeGames[safeKey] && FastChallengeGames[safeKey].enabled),
         activeOddNumber: !!(OddNumberGames[safeKey] && OddNumberGames[safeKey].enabled),
         activeMissingLetters: !!(MissingLettersGames[safeKey] && MissingLettersGames[safeKey].enabled),
         activeGuessNumber: !!(GuessNumberGames[safeKey] && GuessNumberGames[safeKey].enabled)
@@ -2063,6 +2076,7 @@ function peekCompetitionHint(gameKey) {
         activeBrb: !!(BrbGames[safeKey] && BrbGames[safeKey].enabled),
         activeCapitals: !!(CapitalsGames[safeKey] && CapitalsGames[safeKey].enabled),
         activeGeneralQuestions: !!(GeneralQuestionsGames[safeKey] && GeneralQuestionsGames[safeKey].enabled),
+        activeFastChallenge: !!(FastChallengeGames[safeKey] && FastChallengeGames[safeKey].enabled),
         activeOddNumber: !!(OddNumberGames[safeKey] && OddNumberGames[safeKey].enabled),
         activeMissingLetters: !!(MissingLettersGames[safeKey] && MissingLettersGames[safeKey].enabled),
         activeGuessNumber: !!(GuessNumberGames[safeKey] && GuessNumberGames[safeKey].enabled),
@@ -2883,6 +2897,317 @@ async function startGeneralQuestionsGame(targetType, targetId, targetPoints, sta
         "pmsgc"
     );
     scheduleGeneralQuestionsRound(gameKey, 3000);
+}
+
+function buildFastChallengeScoreboardText(game) {
+    const items = Object.keys(game.scores || {}).map((key) => game.scores[key]).sort((a, b) => {
+        if (a.points === b.points) {
+            return String(a.topic || "").localeCompare(String(b.topic || ""));
+        }
+        return b.points - a.points;
+    });
+    if (!items.length) {
+        return "لا توجد نقاط مسجلة بعد";
+    }
+    return "ترتيب التحدي السريع: " + items.map((item) => item.topic + " (" + item.points + ")").join(" - ");
+}
+
+function emitFastChallengeRoomMessage(roomId, message, className, extraData) {
+    if (!roomId) {
+        return;
+    }
+    io.to(roomId).emit("msg", {
+        cmd: "msg",
+        data: Object.assign({
+            bg: "",
+            class: className || "pmsgc",
+            mcol: "#000000",
+            uid: "",
+            msg: String(message || ""),
+            pic: FAST_CHALLENGE_BOT_PIC,
+            topic: "بوت التحدي السريع",
+            ucol: "#d97706"
+        }, extraData || {})
+    });
+}
+
+function emitFastChallengeWallMessage(message, className, extraData) {
+    const payload = Object.assign({
+        numb: 0,
+        bcc: JSON.stringify([]),
+        likes: JSON.stringify([]),
+        bg: "",
+        class: className || "pmsgc",
+        mcol: "#000000",
+        uid: "",
+        lid: "",
+        msg: String(message || ""),
+        pic: FAST_CHALLENGE_BOT_PIC,
+        topic: "بوت التحدي السريع",
+        ucol: "#d97706"
+    }, extraData || {});
+    io.emit("msg", {
+        cmd: "bc",
+        data: payload
+    });
+}
+
+function emitFastChallengeGlobalAnnouncement(message, className, extraData) {
+    const payload = Object.assign({
+        bg: "",
+        class: className || "pmsgc",
+        mcol: "#000000",
+        uid: "",
+        lid: "",
+        msg: String(message || ""),
+        pic: FAST_CHALLENGE_BOT_PIC,
+        topic: "بوت التحدي السريع",
+        ucol: "#d97706"
+    }, extraData || {});
+    io.emit("msg", {
+        cmd: "pmsg",
+        data: payload
+    });
+}
+
+function emitFastChallengeWinnerMessage(targetType, targetId, winnerUser, game, isFinal) {
+    if (!winnerUser || !game) {
+        return;
+    }
+    const playerKey = String(winnerUser.lid || winnerUser.id || "");
+    const scoreRow = (game.scores && game.scores[playerKey]) ? game.scores[playerKey] : { points: 0 };
+    const winnerSourceName = String(targetType || "room") === "wall" ? "الحائط" : String(getname(targetId) || targetId || "");
+    const winnerPayload = {
+        class: isFinal ? "brb-winner-msg brb-winner-final" : "brb-winner-msg",
+        brbWinner: {
+            id: String(winnerUser.id || ""),
+            topic: String(winnerUser.topic || ""),
+            pic: String(winnerUser.pic || "pic.png"),
+            ico: String(winnerUser.ico || ""),
+            them: String(winnerUser.them || ""),
+            cover: String(winnerUser.cover || ""),
+            points: Math.max(0, parseInt(scoreRow.points, 10) || 0),
+            targetPoints: Math.max(1, parseInt(game.targetPoints, 10) || 1),
+            roundNumber: Math.max(1, parseInt(game.roundNumber, 10) || 1),
+            sourceName: winnerSourceName,
+            final: !!isFinal
+        }
+    };
+    if (isFinal) {
+        emitFastChallengeGlobalAnnouncement("الفائز النهائي في بوت التحدي السريع", winnerPayload.class, winnerPayload);
+        return;
+    }
+    emitFastChallengeTargetMessage(targetType, targetId, "أسرع إجابة في الجولة", winnerPayload.class, winnerPayload);
+}
+
+function emitFastChallengeTargetMessage(targetType, targetId, message, className, extraData) {
+    const game = FastChallengeGames[getBrbGameKey(targetType, targetId)];
+    const payloadExtra = Object.assign({}, extraData || {});
+    if (!payloadExtra.pic && game && game.botPic) {
+        payloadExtra.pic = game.botPic;
+    }
+    if (String(targetType || "room") === "wall") {
+        emitFastChallengeWallMessage(message, className, payloadExtra);
+        return;
+    }
+    emitFastChallengeRoomMessage(targetId, message, className, payloadExtra);
+}
+
+async function loadFastChallengeGame(gameKey) {
+    const safeKey = String(gameKey || "").trim();
+    if (!safeKey) {
+        return null;
+    }
+    if (FastChallengeGames[safeKey]) {
+        return FastChallengeGames[safeKey];
+    }
+    const shared = await sharedStateGet("fast_challenge", safeKey);
+    if (shared && typeof shared === "object") {
+        FastChallengeGames[safeKey] = Object.assign({}, FastChallengeGames[safeKey] || {}, shared);
+        return FastChallengeGames[safeKey];
+    }
+    return FastChallengeGames[safeKey] || null;
+}
+
+async function saveFastChallengeGame(game) {
+    if (!game || !game.key) {
+        return false;
+    }
+    FastChallengeGames[game.key] = game;
+    publishCompetitionHint(game.key).catch(() => { });
+    if (!SharedStateRedisClient) {
+        return false;
+    }
+    return sharedStateSet("fast_challenge", game.key, cloneBotGameForStorage(game));
+}
+
+async function deleteFastChallengeGame(gameKey) {
+    const safeKey = String(gameKey || "").trim();
+    if (!safeKey) {
+        return false;
+    }
+    delete FastChallengeGames[safeKey];
+    publishCompetitionHint(safeKey).catch(() => { });
+    if (!SharedStateRedisClient) {
+        return false;
+    }
+    return sharedStateDel("fast_challenge", safeKey);
+}
+
+function getRandomFastChallenge(game) {
+    const used = Array.isArray(game.usedQuestionIndexes) ? game.usedQuestionIndexes.slice() : [];
+    const recent = Array.isArray(game.recentQuestionIndexes) ? game.recentQuestionIndexes.slice() : [];
+    const recentLimit = Math.max(4, Math.min(8, Math.floor(FAST_CHALLENGES.length / 4) || 4));
+    let available = [];
+    for (let i = 0; i < FAST_CHALLENGES.length; i += 1) {
+        if (used.indexOf(i) === -1 && recent.indexOf(i) === -1) {
+            available.push(i);
+        }
+    }
+    if (!available.length) {
+        for (let i = 0; i < FAST_CHALLENGES.length; i += 1) {
+            if (recent.indexOf(i) === -1) {
+                available.push(i);
+            }
+        }
+    }
+    if (!available.length) {
+        game.usedQuestionIndexes = [];
+        game.recentQuestionIndexes = [];
+        available = FAST_CHALLENGES.map((_, index) => index);
+    }
+    const pickedIndex = available[Math.floor(Math.random() * available.length)];
+    game.usedQuestionIndexes.push(pickedIndex);
+    if (!Array.isArray(game.recentQuestionIndexes)) {
+        game.recentQuestionIndexes = [];
+    }
+    game.recentQuestionIndexes.push(pickedIndex);
+    if (game.recentQuestionIndexes.length > recentLimit) {
+        game.recentQuestionIndexes = game.recentQuestionIndexes.slice(game.recentQuestionIndexes.length - recentLimit);
+    }
+    return Object.assign({ index: pickedIndex }, FAST_CHALLENGES[pickedIndex]);
+}
+
+function isFastChallengeAnswerCorrect(challenge, answerText) {
+    if (!challenge) {
+        return false;
+    }
+    const answer = normalizeCapitalsText(answerText);
+    if (!answer) {
+        return false;
+    }
+    const accepted = [challenge.answer].concat(Array.isArray(challenge.aliases) ? challenge.aliases : []);
+    for (let i = 0; i < accepted.length; i += 1) {
+        if (normalizeCapitalsText(accepted[i]) === answer) {
+            return true;
+        }
+    }
+    return false;
+}
+
+async function stopFastChallengeGame(gameKey, stopMessage) {
+    const game = await loadFastChallengeGame(gameKey);
+    if (!game) {
+        return;
+    }
+    clearBrbGameTimers(game);
+    await deleteFastChallengeGame(gameKey);
+    if (stopMessage) {
+        emitFastChallengeTargetMessage(game.targetType, game.targetId, stopMessage, "hmsg");
+    }
+}
+
+function scheduleFastChallengeRound(gameKey, delayMs) {
+    const game = FastChallengeGames[gameKey];
+    if (!game || !game.enabled) {
+        return;
+    }
+    clearBrbGameTimers(game);
+    game.roundOpen = false;
+    game.startTimer = setTimeout(function () {
+        const activeGame = FastChallengeGames[gameKey];
+        if (!activeGame || !activeGame.enabled) {
+            return;
+        }
+        activeGame.startTimer = null;
+        activeGame.roundOpen = true;
+        activeGame.roundNumber += 1;
+        activeGame.currentQuestion = getRandomFastChallenge(activeGame);
+        activeGame.questionStartedAt = Date.now();
+        emitFastChallengeTargetMessage(
+            activeGame.targetType,
+            activeGame.targetId,
+            "تحدي " + activeGame.roundNumber + ": " + activeGame.currentQuestion.prompt + " | أسرع إجابة خلال " + Math.floor((activeGame.questionTimeoutMs || 12000) / 1000) + " ثانية.",
+            "pmsgc"
+        );
+        activeGame.roundTimer = setTimeout(function () {
+            const timedGame = FastChallengeGames[gameKey];
+            if (!timedGame || !timedGame.enabled || !timedGame.roundOpen || !timedGame.currentQuestion) {
+                return;
+            }
+            timedGame.roundOpen = false;
+            timedGame.roundTimer = null;
+            emitFastChallengeTargetMessage(
+                timedGame.targetType,
+                timedGame.targetId,
+                "انتهى التحدي. الإجابة: " + timedGame.currentQuestion.answer,
+                "hmsg"
+            );
+            emitFastChallengeTargetMessage(
+                timedGame.targetType,
+                timedGame.targetId,
+                buildFastChallengeScoreboardText(timedGame),
+                "hmsg"
+            );
+            scheduleFastChallengeRound(gameKey, 2500);
+        }, activeGame.questionTimeoutMs || 12000);
+    }, delayMs);
+}
+
+async function startFastChallengeGame(targetType, targetId, targetPoints, starterTopic, isReset, botPic) {
+    const gameKey = getBrbGameKey(targetType, targetId);
+    const game = (await loadFastChallengeGame(gameKey)) || FastChallengeGames[gameKey] || {
+        enabled: false,
+        key: gameKey,
+        targetType: targetType,
+        targetId: targetId,
+        targetPoints: 5,
+        roundNumber: 0,
+        roundOpen: false,
+        scores: {},
+        startTimer: null,
+        roundTimer: null,
+        currentQuestion: null,
+        usedQuestionIndexes: [],
+        recentQuestionIndexes: [],
+        questionTimeoutMs: 12000,
+        questionStartedAt: 0,
+        botPic: FAST_CHALLENGE_BOT_PIC
+    };
+    clearBrbGameTimers(game);
+    if (isReset) {
+        game.scores = {};
+        game.roundNumber = 0;
+        game.currentQuestion = null;
+        game.usedQuestionIndexes = [];
+        game.recentQuestionIndexes = [];
+    }
+    game.enabled = true;
+    game.key = gameKey;
+    game.targetType = targetType;
+    game.targetId = targetId;
+    game.targetPoints = Math.max(1, parseInt(targetPoints, 10) || 5);
+    game.questionTimeoutMs = 12000;
+    game.botPic = normalizeBotPicturePath(botPic, game.botPic || FAST_CHALLENGE_BOT_PIC);
+    FastChallengeGames[gameKey] = game;
+    await saveFastChallengeGame(game);
+    emitFastChallengeTargetMessage(
+        game.targetType,
+        game.targetId,
+        (isReset ? "تمت إعادة " : "تم تشغيل ") + "بوت التحدي السريع بواسطة " + String(starterTopic || "") + ". الفوز عند " + game.targetPoints + " نقاط.",
+        "pmsgc"
+    );
+    scheduleFastChallengeRound(gameKey, 2500);
 }
 
 function buildMissingLettersScoreboardText(game) {
@@ -6815,6 +7140,7 @@ const System = {
 const BRB_BOT_PIC = "/imgs/brb-bot.svg";
 const CAPITALS_BOT_PIC = "/imgs/brb-bot.svg";
 const GENERAL_QUESTIONS_BOT_PIC = "/imgs/brb-bot.svg";
+const FAST_CHALLENGE_BOT_PIC = "/imgs/brb-bot.svg";
 const ODD_NUMBER_BOT_PIC = "/imgs/brb-bot.svg";
 const MISSING_LETTERS_BOT_PIC = "/imgs/brb-bot.svg";
 const GUESS_NUMBER_BOT_PIC = "/imgs/brb-bot.svg";
@@ -6877,6 +7203,28 @@ const GENERAL_QUESTIONS = [
     { question: "ما عاصمة المملكة العربية السعودية؟", answer: "الرياض", aliases: ["رياض"] },
     { question: "ما البحر الذي يفصل بين السعودية والسودان؟", answer: "البحر الأحمر", aliases: ["الأحمر", "بحر الأحمر"] },
     { question: "ما الجهاز المسؤول عن ضخ الدم في جسم الإنسان؟", answer: "القلب", aliases: ["قلب"] }
+];
+const FAST_CHALLENGES = [
+    { prompt: "اكتب الكلمة المعكوسة: ةبحم", answer: "محبة" },
+    { prompt: "اكتب الكلمة المعكوسة: مالس", answer: "سلام" },
+    { prompt: "اكتب الكلمة المعكوسة: ةقادص", answer: "صداقة" },
+    { prompt: "رتب الحروف لتكوين كلمة: م ل ق", answer: "قلم" },
+    { prompt: "رتب الحروف لتكوين كلمة: ب ا ت ك", answer: "كتاب" },
+    { prompt: "رتب الحروف لتكوين كلمة: ة ف ر غ", answer: "غرفة" },
+    { prompt: "أكمل المثل: الصديق وقت ...", answer: "الضيق" },
+    { prompt: "أكمل المثل: في العجلة ...", answer: "الندامة" },
+    { prompt: "أكمل المثل: من جد ...", answer: "وجد" },
+    { prompt: "سؤال سريع: كم دقيقة في الساعة؟", answer: "60", aliases: ["٦٠", "ستون"] },
+    { prompt: "سؤال سريع: كم يوم في الأسبوع؟", answer: "7", aliases: ["٧", "سبعة"] },
+    { prompt: "سؤال سريع: ما لون السماء غالبا في النهار؟", answer: "أزرق", aliases: ["ازرق", "الأزرق"] },
+    { prompt: "اكتب كلمة تبدأ بحرف م وتنتهي بحرف ة", answer: "مدرسة", aliases: ["محبة", "مدينة", "مكتبة"] },
+    { prompt: "اكتب كلمة تبدأ بحرف س وتنتهي بحرف م", answer: "سلام" },
+    { prompt: "ما الكلمة الناقصة: ال... عليكم", answer: "سلام", aliases: ["السلام"] },
+    { prompt: "ما الكلمة الناقصة: صباح ...", answer: "الخير", aliases: ["خير"] },
+    { prompt: "تحدي أرقام: 5 + 7 = ؟", answer: "12", aliases: ["١٢", "اثنا عشر"] },
+    { prompt: "تحدي أرقام: 9 - 4 = ؟", answer: "5", aliases: ["٥", "خمسة"] },
+    { prompt: "تحدي أرقام: 3 × 3 = ؟", answer: "9", aliases: ["٩", "تسعة"] },
+    { prompt: "أسرع واحد يكتب: حاضر", answer: "حاضر" }
 ];
 
 const Browser = {
@@ -22674,11 +23022,13 @@ io.on("connection", function (socket) {
                 ? "capitals"
                 : (requestedBotKind === "general_questions"
                     ? "general_questions"
-                    : (requestedBotKind === "odd_number"
-                        ? "odd_number"
-                        : (requestedBotKind === "missing_letters"
-                            ? "missing_letters"
-                            : (requestedBotKind === "guess_number" ? "guess_number" : "brb"))));
+                    : (requestedBotKind === "fast_challenge"
+                        ? "fast_challenge"
+                        : (requestedBotKind === "odd_number"
+                            ? "odd_number"
+                            : (requestedBotKind === "missing_letters"
+                                ? "missing_letters"
+                                : (requestedBotKind === "guess_number" ? "guess_number" : "brb")))));
             const targetType = String((data.data && data.data.targetType) || "room").trim().toLowerCase() === "wall" ? "wall" : "room";
             const targetId = targetType === "wall" ? "wall" : String((data.data && data.data.targetId) || UserInfo[socket.id].idroom || "").trim();
             const gameKey = getBrbGameKey(targetType, targetId);
@@ -22686,11 +23036,13 @@ io.on("connection", function (socket) {
                 ? CAPITALS_BOT_PIC
                 : (botKind === "general_questions"
                     ? GENERAL_QUESTIONS_BOT_PIC
-                    : (botKind === "odd_number"
-                        ? ODD_NUMBER_BOT_PIC
-                        : (botKind === "missing_letters"
-                            ? MISSING_LETTERS_BOT_PIC
-                            : (botKind === "guess_number" ? GUESS_NUMBER_BOT_PIC : BRB_BOT_PIC))));
+                    : (botKind === "fast_challenge"
+                        ? FAST_CHALLENGE_BOT_PIC
+                        : (botKind === "odd_number"
+                            ? ODD_NUMBER_BOT_PIC
+                            : (botKind === "missing_letters"
+                                ? MISSING_LETTERS_BOT_PIC
+                                : (botKind === "guess_number" ? GUESS_NUMBER_BOT_PIC : BRB_BOT_PIC)))));
             const botPic = normalizeBotPicturePath((data.data && data.data.botPic) || "", botPicFallback);
             if (targetType === "room" && !targetId) {
                 socket.emit("msg", {
@@ -22759,6 +23111,33 @@ io.on("connection", function (socket) {
                 }
 
                 await startGeneralQuestionsGame(targetType, targetId, targetPoints, UserInfo[socket.id].topic, false, botPic);
+                return;
+            }
+
+            if (botKind === "fast_challenge") {
+                if (action === "stop") {
+                    if (!(await loadFastChallengeGame(gameKey))) {
+                        socket.emit("msg", {
+                            cmd: "not",
+                            data: {
+                                topic: "",
+                                force: 1,
+                                msg: "لا توجد لعبة تحدي سريع مفعلة في هذه الغرفة",
+                                user: ""
+                            }
+                        });
+                        return;
+                    }
+                    await stopFastChallengeGame(gameKey, "تم إيقاف بوت التحدي السريع بواسطة " + UserInfo[socket.id].topic);
+                    return;
+                }
+
+                if (action === "reset") {
+                    await startFastChallengeGame(targetType, targetId, targetPoints, UserInfo[socket.id].topic, true, botPic);
+                    return;
+                }
+
+                await startFastChallengeGame(targetType, targetId, targetPoints, UserInfo[socket.id].topic, false, botPic);
                 return;
             }
 
@@ -22943,7 +23322,7 @@ io.on("connection", function (socket) {
                             if (!senderUser) return;
                             const roomGameKey = getBrbGameKey("room", senderUser.idroom);
                             const hasCachedCompetitionHint = !!CompetitionHints[roomGameKey];
-                            const hasLocalCompetitionGame = !!(BrbGames[roomGameKey] || CapitalsGames[roomGameKey] || GeneralQuestionsGames[roomGameKey] || OddNumberGames[roomGameKey] || MissingLettersGames[roomGameKey] || GuessNumberGames[roomGameKey]);
+                            const hasLocalCompetitionGame = !!(BrbGames[roomGameKey] || CapitalsGames[roomGameKey] || GeneralQuestionsGames[roomGameKey] || FastChallengeGames[roomGameKey] || OddNumberGames[roomGameKey] || MissingLettersGames[roomGameKey] || GuessNumberGames[roomGameKey]);
                             const competitionHint = (hasCachedCompetitionHint || hasLocalCompetitionGame)
                                 ? peekCompetitionHint(roomGameKey)
                                 : null; // Defer DB call
@@ -22953,6 +23332,7 @@ io.on("connection", function (socket) {
                                  (BrbGames[roomGameKey] && BrbGames[roomGameKey].roundOpen) ||
                                  (CapitalsGames[roomGameKey] && CapitalsGames[roomGameKey].roundOpen) ||
                                  (GeneralQuestionsGames[roomGameKey] && GeneralQuestionsGames[roomGameKey].roundOpen) ||
+                                 (FastChallengeGames[roomGameKey] && FastChallengeGames[roomGameKey].roundOpen) ||
                                  (OddNumberGames[roomGameKey] && OddNumberGames[roomGameKey].roundOpen) ||
                                  (MissingLettersGames[roomGameKey] && MissingLettersGames[roomGameKey].roundOpen) ||
                                  (GuessNumberGames[roomGameKey] && GuessNumberGames[roomGameKey].roundOpen)
@@ -23064,10 +23444,11 @@ io.on("connection", function (socket) {
                                 try {
                                     const roomGameKey = getBrbGameKey("room", senderRoomId);
 
-                                    const [bgBrbGame, bgCapitalsGame, bgGeneralQuestionsGame, bgOddNumberGame, bgMissingLettersGame, bgGuessNumberGame] = await Promise.all([
+                                    const [bgBrbGame, bgCapitalsGame, bgGeneralQuestionsGame, bgFastChallengeGame, bgOddNumberGame, bgMissingLettersGame, bgGuessNumberGame] = await Promise.all([
                                         loadBrbGame(roomGameKey),
                                         loadCapitalsGame(roomGameKey),
                                         loadGeneralQuestionsGame(roomGameKey),
+                                        loadFastChallengeGame(roomGameKey),
                                         loadOddNumberGame(roomGameKey),
                                         loadMissingLettersGame(roomGameKey),
                                         loadGuessNumberGame(roomGameKey)
@@ -23077,6 +23458,7 @@ io.on("connection", function (socket) {
                                     var brbRoundWinner = null;
                                     var capitalsRoundWinner = null;
                                     var generalQuestionsRoundWinner = null;
+                                    var fastChallengeRoundWinner = null;
                                     var oddNumberRoundWinner = null;
                                     var missingLettersRoundWinner = null;
                                     var guessNumberRoundWinner = null;
@@ -23106,6 +23488,15 @@ io.on("connection", function (socket) {
                                         bgGeneralQuestionsGame.scores[playerKey].topic = senderUser.topic;
                                         bgGeneralQuestionsGame.scores[playerKey].points += 1;
                                         generalQuestionsRoundWinner = { game: bgGeneralQuestionsGame, points: bgGeneralQuestionsGame.scores[playerKey].points };
+                                    }
+
+                                    if (bgFastChallengeGame && bgFastChallengeGame.enabled && bgFastChallengeGame.roundOpen && bgFastChallengeGame.currentQuestion && isFastChallengeAnswerCorrect(bgFastChallengeGame.currentQuestion, incomingRoomMsg)) {
+                                        bgFastChallengeGame.roundOpen = false;
+                                        const playerKey = String(senderUser.lid || socket.id);
+                                        if (!bgFastChallengeGame.scores[playerKey]) bgFastChallengeGame.scores[playerKey] = { id: playerKey, topic: senderUser.topic, points: 0 };
+                                        bgFastChallengeGame.scores[playerKey].topic = senderUser.topic;
+                                        bgFastChallengeGame.scores[playerKey].points += 1;
+                                        fastChallengeRoundWinner = { game: bgFastChallengeGame, points: bgFastChallengeGame.scores[playerKey].points };
                                     }
 
                                     if (bgOddNumberGame && bgOddNumberGame.enabled && bgOddNumberGame.roundOpen && bgOddNumberGame.currentQuestion && isOddNumberAnswerCorrect(bgOddNumberGame.currentQuestion, incomingRoomMsg)) {
@@ -23199,6 +23590,19 @@ io.on("connection", function (socket) {
                                             await saveGeneralQuestionsGame(generalQuestionsRoundWinner.game);
                                             await emitRoomCompetitionStateToRoom(senderRoomId);
                                             scheduleGeneralQuestionsRound(generalQuestionsRoundWinner.game.key, 3000);
+                                        }
+                                    }
+                                    if (fastChallengeRoundWinner) {
+                                        emitFastChallengeWinnerMessage(fastChallengeRoundWinner.game.targetType, fastChallengeRoundWinner.game.targetId, senderUser, fastChallengeRoundWinner.game, false);
+                                        emitFastChallengeTargetMessage(fastChallengeRoundWinner.game.targetType, fastChallengeRoundWinner.game.targetId, "إجابة سريعة صحيحة من " + senderUser.topic + ". الإجابة هي " + fastChallengeRoundWinner.game.currentQuestion.answer + ". النقاط: " + fastChallengeRoundWinner.points + "/" + fastChallengeRoundWinner.game.targetPoints, "pmsgc");
+                                        if (fastChallengeRoundWinner.points >= fastChallengeRoundWinner.game.targetPoints) {
+                                            awardUserEvaluation(socket.id, "game_win", null, { bypassCooldown: true });
+                                            emitFastChallengeWinnerMessage(fastChallengeRoundWinner.game.targetType, fastChallengeRoundWinner.game.targetId, senderUser, fastChallengeRoundWinner.game, true);
+                                            await stopFastChallengeGame(fastChallengeRoundWinner.game.key, "انتهت اللعبة. الفائز هو " + senderUser.topic + " بعدد " + fastChallengeRoundWinner.game.targetPoints + " نقاط.");
+                                        } else {
+                                            await saveFastChallengeGame(fastChallengeRoundWinner.game);
+                                            await emitRoomCompetitionStateToRoom(senderRoomId);
+                                            scheduleFastChallengeRound(fastChallengeRoundWinner.game.key, 2500);
                                         }
                                     }
                                     if (oddNumberRoundWinner) {
@@ -23372,7 +23776,7 @@ io.on("connection", function (socket) {
                         const wallUser = UserInfo[socket.id];
                         if (!wallUser) return;
                         const wallGameKey = getBrbGameKey("wall", "wall");
-                        const wallCompetitionRoundOpen = !!(BrbGames[wallGameKey] && BrbGames[wallGameKey].roundOpen) || !!(CapitalsGames[wallGameKey] && CapitalsGames[wallGameKey].roundOpen) || !!(GeneralQuestionsGames[wallGameKey] && GeneralQuestionsGames[wallGameKey].roundOpen) || !!(OddNumberGames[wallGameKey] && OddNumberGames[wallGameKey].roundOpen) || !!(MissingLettersGames[wallGameKey] && MissingLettersGames[wallGameKey].roundOpen) || !!(GuessNumberGames[wallGameKey] && GuessNumberGames[wallGameKey].roundOpen);
+                        const wallCompetitionRoundOpen = !!(BrbGames[wallGameKey] && BrbGames[wallGameKey].roundOpen) || !!(CapitalsGames[wallGameKey] && CapitalsGames[wallGameKey].roundOpen) || !!(GeneralQuestionsGames[wallGameKey] && GeneralQuestionsGames[wallGameKey].roundOpen) || !!(FastChallengeGames[wallGameKey] && FastChallengeGames[wallGameKey].roundOpen) || !!(OddNumberGames[wallGameKey] && OddNumberGames[wallGameKey].roundOpen) || !!(MissingLettersGames[wallGameKey] && MissingLettersGames[wallGameKey].roundOpen) || !!(GuessNumberGames[wallGameKey] && GuessNumberGames[wallGameKey].roundOpen);
 
                         if (!wallCompetitionRoundOpen) {
                             wallUser.tikmsg += 1;
@@ -23449,6 +23853,7 @@ io.on("connection", function (socket) {
                                 const bgBrbGame = await loadBrbGame(wallGameKey);
                                 const bgCapitalsGame = await loadCapitalsGame(wallGameKey);
                                 const bgGeneralQuestionsGame = await loadGeneralQuestionsGame(wallGameKey);
+                                const bgFastChallengeGame = await loadFastChallengeGame(wallGameKey);
                                 const bgOddNumberGame = await loadOddNumberGame(wallGameKey);
                                 const bgMissingLettersGame = await loadMissingLettersGame(wallGameKey);
                                 const bgGuessNumberGame = await loadGuessNumberGame(wallGameKey);
@@ -23456,6 +23861,7 @@ io.on("connection", function (socket) {
                                 var brbWinner = null;
                                 var capWinner = null;
                                 var generalQuestionsWinner = null;
+                                var fastChallengeWinner = null;
                                 var oddWinner = null;
                                 var missingWinner = null;
                                 var guessWinner = null;
@@ -23488,6 +23894,16 @@ io.on("connection", function (socket) {
                                     bgGeneralQuestionsGame.scores[playerKey].points += 1;
                                     generalQuestionsWinner = { game: bgGeneralQuestionsGame, points: bgGeneralQuestionsGame.scores[playerKey].points };
                                     await saveGeneralQuestionsGame(bgGeneralQuestionsGame);
+                                }
+
+                                if (bgFastChallengeGame && bgFastChallengeGame.enabled && bgFastChallengeGame.roundOpen && bgFastChallengeGame.currentQuestion && isFastChallengeAnswerCorrect(bgFastChallengeGame.currentQuestion, data.data.msg || "")) {
+                                    bgFastChallengeGame.roundOpen = false;
+                                    const playerKey = String(wallUser.lid || socket.id);
+                                    if (!bgFastChallengeGame.scores[playerKey]) bgFastChallengeGame.scores[playerKey] = { id: playerKey, topic: wallUser.topic, points: 0 };
+                                    bgFastChallengeGame.scores[playerKey].topic = wallUser.topic;
+                                    bgFastChallengeGame.scores[playerKey].points += 1;
+                                    fastChallengeWinner = { game: bgFastChallengeGame, points: bgFastChallengeGame.scores[playerKey].points };
+                                    await saveFastChallengeGame(bgFastChallengeGame);
                                 }
 
                                 if (bgOddNumberGame && bgOddNumberGame.enabled && bgOddNumberGame.roundOpen && bgOddNumberGame.currentQuestion && isOddNumberAnswerCorrect(bgOddNumberGame.currentQuestion, data.data.msg || "")) {
@@ -23563,6 +23979,19 @@ io.on("connection", function (socket) {
                                         await stopGeneralQuestionsGame(generalQuestionsWinner.game.key, "انتهت اللعبة. الفائز هو " + wallUser.topic + " بعدد " + generalQuestionsWinner.game.targetPoints + " نقاط.");
                                     } else {
                                         scheduleGeneralQuestionsRound(generalQuestionsWinner.game.key, 3000);
+                                    }
+                                }
+
+                                if (fastChallengeWinner) {
+                                    emitFastChallengeWinnerMessage("wall", "wall", wallUser, fastChallengeWinner.game, false);
+                                    emitFastChallengeTargetMessage("wall", "wall", "إجابة سريعة صحيحة من " + wallUser.topic + ". الإجابة هي " + fastChallengeWinner.game.currentQuestion.answer + ". النقاط: " + fastChallengeWinner.points + "/" + fastChallengeWinner.game.targetPoints, "pmsgc");
+                                    emitFastChallengeTargetMessage("wall", "wall", buildFastChallengeScoreboardText(fastChallengeWinner.game), "hmsg");
+                                    if (fastChallengeWinner.points >= fastChallengeWinner.game.targetPoints) {
+                                        awardUserEvaluation(socket.id, "game_win", null, { bypassCooldown: true });
+                                        emitFastChallengeWinnerMessage("wall", "wall", wallUser, fastChallengeWinner.game, true);
+                                        await stopFastChallengeGame(fastChallengeWinner.game.key, "انتهت اللعبة. الفائز هو " + wallUser.topic + " بعدد " + fastChallengeWinner.game.targetPoints + " نقاط.");
+                                    } else {
+                                        scheduleFastChallengeRound(fastChallengeWinner.game.key, 2500);
                                     }
                                 }
 

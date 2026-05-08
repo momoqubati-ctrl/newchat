@@ -269,7 +269,7 @@
 
     }
     function ondata(cmd, data) {
-        if (cmd === "not" || cmd === "pmsg" || cmd === "ppmsg" || cmd === "pmsghide" || cmd === "ppmsghide") {
+        if (cmd === "not" || cmd === "pmsg" || cmd === "ppmsg" || cmd === "pmsghide" || cmd === "ppmsghide" || cmd === "follow_updated" || cmd === "action") {
             if (typeof addModernNotification === "function") {
                 addModernNotification(data, cmd);
             }
@@ -2162,20 +2162,38 @@
         list.find('.empty-state').remove();
 
         const time = new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
-        const actorName = data.topic || 'تنبيه';
-        const actorPic = data.pic || 'imgs/brb-bot.svg';
-        const msg = data.msg || '';
         
+        let actorName = data.topic || 'تنبيه';
+        let actorPic = data.pic || 'imgs/brb-bot.svg';
+        let actorId = data.id || data.user || '';
+        let msg = data.msg || '';
+
+        // Resolve sender info if missing or for specific commands
+        if (actorId) {
+            const user = getuser(actorId);
+            if (user) {
+                actorName = user.topic || actorName;
+                actorPic = user.pic || actorPic;
+            }
+        }
+
         let typeClass = 'type-alert';
         let icon = 'fa-bell';
         
         if (type === 'pmsg') { typeClass = 'type-comment'; icon = 'fa-bullhorn'; }
         else if (type === 'ppmsg') { typeClass = 'type-comment'; icon = 'fa-commenting'; }
+        else if (type === 'follow_updated') {
+            typeClass = 'type-follow';
+            icon = 'fa-users';
+            actorName = 'نظام المتابعة';
+            msg = data.following ? 'تمت المتابعة بنجاح' : 'تم إلغاء المتابعة';
+        }
         else if (msg.includes('هدية')) { typeClass = 'type-gift'; icon = 'fa-gift'; }
-        else if (msg.includes('إعجاب')) { typeClass = 'type-like'; icon = 'fa-heart'; }
+        else if (msg.includes('إعجاب') || type === 'like') { typeClass = 'type-like'; icon = 'fa-heart'; }
+        else if (msg.includes('متابعة')) { typeClass = 'type-follow'; icon = 'fa-users'; }
 
         const itemHtml = `
-            <div class="notif-item unread" onclick="upro('${data.id}');">
+            <div class="notif-item unread" onclick="upro('${actorId}');">
                 <div class="user-avatar">
                     <img src="${actorPic}" onerror="this.src='imgs/brb-bot.svg'">
                     <div class="type-icon ${typeClass}">
@@ -2199,6 +2217,7 @@
             updateModernNotifBadge();
         }
     }
+
 
     function clearAllModernNotifications() {
         $('#modernNotifList').html(`

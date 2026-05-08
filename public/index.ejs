@@ -2317,6 +2317,12 @@
 
                             </span>
 
+                            <span class="xqv-rh-chip" onclick="toggleModernNotificationsHub(); return false;" title="التنبيهات" style="cursor: pointer; position: relative; overflow: visible;">
+                                <i class="fa fa-bell xqv-rh-chip-icon"></i>
+                                <span id="modernNotifBadge" class="notif-badge-modern" style="top: -6px; right: -6px;">0</span>
+                            </span>
+
+
                             <button id="roomMicToggle" class="xqv-mt-k4" type="button" title="إخفاء المايكات"
                                 onclick="toggleRoomMics(); return false;">
 
@@ -4012,10 +4018,7 @@
 
                     </label>
 
-                    <label title="التنبيهات" href="#" onclick="toggleModernNotificationsHub(); return false;" class="ae label label-primary notif-trigger">
-                        <text> <i class="fa fa-bell" style="font-size: 20px !important;"></i></text>
-                        <span id="modernNotifBadge" class="notif-badge-modern">0</span>
-                    </label>
+
 
 
                     <!-- <label style="display: none;" id="pools" title="" href="#" onclick="ShowPool(0);" data-toggle="tab" data-target="#poll" class="ae fa label label-primary fa-bullseye"></label> -->
@@ -4106,6 +4109,16 @@
                             <i class="fa fa-question" style="font-size: 22px !important;"></i>
 
                             <span>بوت أسئلة عامة</span>
+
+                        </button>
+
+                        <button type="button" id="fast-challenge-bot-panel-btn"
+                            class="btn btn-primary brb-bot-panel-btn brb-bot-trigger" onclick="openFastChallengeBotPrompt();"
+                            style="display:none;margin-top:10px;background-color:#d97706 !important;border-color:#d97706;">
+
+                            <i class="fa fa-bolt" style="font-size: 22px !important;"></i>
+
+                            <span>بوت التحدي السريع</span>
 
                         </button>
 
