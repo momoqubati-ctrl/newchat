@@ -6608,7 +6608,11 @@ div.uzr.d-flex.Welcome_user .u-ico {
     font-size: 11px !important;
 }
 
-#d2 .mm .u-msg>.room-message-actions-row,
+#d2 .mm.room-message-has-actions>.uzr.fl {
+    width: calc(100% - 122px) !important;
+    max-width: calc(100% - 122px) !important;
+}
+
 #d2 .mm>.room-message-actions-row {
     display: inline-flex !important;
     align-items: center !important;
@@ -6616,8 +6620,8 @@ div.uzr.d-flex.Welcome_user .u-ico {
     flex-direction: row !important;
     flex-wrap: nowrap !important;
     gap: 4px !important;
-    float: none !important;
-    margin: 0 4px !important;
+    float: right !important;
+    margin: 34px 2px 0 0 !important;
     padding: 0 !important;
     width: auto !important;
     min-width: 0 !important;
@@ -6626,7 +6630,6 @@ div.uzr.d-flex.Welcome_user .u-ico {
     white-space: nowrap !important;
 }
 
-#d2 .mm .u-msg>.room-message-actions-row>.room-message-action-button,
 #d2 .mm>.room-message-actions-row>.room-message-action-button {
     display: inline-flex !important;
     align-items: center !important;
@@ -6647,28 +6650,28 @@ div.uzr.d-flex.Welcome_user .u-ico {
     line-height: 1 !important;
 }
 
-#d2 .mm .u-msg>.room-message-actions-row>.room-message-action-button::before,
 #d2 .mm>.room-message-actions-row>.room-message-action-button::before {
     font-size: 13px !important;
     line-height: 1 !important;
 }
 
-#d2>div.uzr.d-flex.pmsgcxx .u-msg>.room-message-actions-row,
-#d2>div.uzr.d-flex.pmsgcx2 .u-msg>.room-message-actions-row,
 #d2>div.uzr.d-flex.pmsgcxx>.room-message-actions-row,
 #d2>div.uzr.d-flex.pmsgcx2>.room-message-actions-row {
     display: none !important;
 }
 
 @media (max-width: 520px) {
-    #d2 .mm .u-msg>.room-message-actions-row,
+    #d2 .mm.room-message-has-actions>.uzr.fl {
+        width: calc(100% - 114px) !important;
+        max-width: calc(100% - 114px) !important;
+    }
+
     #d2 .mm>.room-message-actions-row {
         gap: 3px !important;
-        margin: 0 3px !important;
+        margin: 32px 2px 0 0 !important;
         min-width: 0 !important;
     }
 
-    #d2 .mm .u-msg>.room-message-actions-row>.room-message-action-button,
     #d2 .mm>.room-message-actions-row>.room-message-action-button {
         width: 26px !important;
         height: 26px !important;
