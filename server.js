@@ -720,6 +720,7 @@ const BrbGames = {};
 const CapitalsGames = {};
 const GeneralQuestionsGames = {};
 const FastChallengeGames = {};
+const ConfessionChairGames = {};
 const OddNumberGames = {};
 const MissingLettersGames = {};
 const GuessNumberGames = {};

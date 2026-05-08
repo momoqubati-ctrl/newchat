@@ -2166,47 +2166,70 @@
         let actorName = data.topic || 'تنبيه';
         let actorPic = data.pic || 'imgs/brb-bot.svg';
         let actorId = data.id || data.user || '';
+        let actorTag = actorId ? '#' + actorId.substring(0, 5) : '';
         let msg = data.msg || '';
 
-        // Resolve sender info if missing or for specific commands
+        // Resolve sender info with better fallbacks
         if (actorId) {
             const user = getuser(actorId);
             if (user) {
                 actorName = user.topic || actorName;
                 actorPic = user.pic || actorPic;
+                if (user.uid) actorTag = '#' + user.uid;
             }
         }
-
-        let typeClass = 'type-alert';
-        let icon = 'fa-bell';
         
-        if (type === 'pmsg') { typeClass = 'type-comment'; icon = 'fa-bullhorn'; }
-        else if (type === 'ppmsg') { typeClass = 'type-comment'; icon = 'fa-commenting'; }
-        else if (type === 'follow_updated') {
-            typeClass = 'type-follow';
-            icon = 'fa-users';
-            actorName = 'نظام المتابعة';
-            msg = data.following ? 'تمت المتابعة بنجاح' : 'تم إلغاء المتابعة';
+        // Ensure pic is valid
+        if (!actorPic || actorPic === 'null' || actorPic === 'undefined') {
+            actorPic = 'pic.png';
         }
-        else if (msg.includes('هدية')) { typeClass = 'type-gift'; icon = 'fa-gift'; }
-        else if (msg.includes('إعجاب') || type === 'like') { typeClass = 'type-like'; icon = 'fa-heart'; }
-        else if (msg.includes('متابعة')) { typeClass = 'type-follow'; icon = 'fa-users'; }
+
+        let typeClass = 'badge-alert';
+        let icon = 'fa-bell';
+        let filterClass = 'alert';
+        
+        if (type === 'pmsg' || type === 'ppmsg') { 
+            typeClass = 'badge-comment'; 
+            icon = 'fa-bullhorn'; 
+            filterClass = 'comment';
+        }
+        else if (type === 'follow_updated' || msg.includes('متابعة')) {
+            typeClass = 'badge-follow';
+            icon = 'fa-users';
+            filterClass = 'follow';
+            if (type === 'follow_updated') {
+                actorName = 'نظام المتابعة';
+                msg = data.following ? 'تمت المتابعة بنجاح' : 'تم إلغاء المتابعة';
+            }
+        }
+        else if (msg.includes('هدية')) { 
+            typeClass = 'badge-gift'; 
+            icon = 'fa-gift'; 
+            filterClass = 'gift';
+        }
+        else if (msg.includes('إعجاب') || type === 'like') { 
+            typeClass = 'badge-like'; 
+            icon = 'fa-heart'; 
+            filterClass = 'like';
+        }
 
         const itemHtml = `
-            <div class="notif-item unread" onclick="upro('${actorId}');">
-                <div class="user-avatar">
-                    <img src="${actorPic}" onerror="this.src='imgs/brb-bot.svg'">
-                    <div class="type-icon ${typeClass}">
+            <div class="notif-item unread notif-filter-${filterClass}" onclick="upro('${actorId}');" data-type="${filterClass}">
+                <div class="notif-time-left">${time}</div>
+                <div class="notif-content-center">
+                    <div class="notif-user-info">
+                        <span class="notif-user-name">${actorName}</span>
+                        <span class="notif-user-tag">${actorTag}</span>
+                    </div>
+                    <div class="notif-message">${emo(msg)}</div>
+                </div>
+                <div class="notif-avatar-wrapper">
+                    <img src="${actorPic}" class="notif-avatar-img" onerror="this.src='pic.png'">
+                    <div class="notif-type-badge ${typeClass}">
                         <i class="fa ${icon}"></i>
                     </div>
                 </div>
-                <div class="notif-content">
-                    <div class="notif-header">
-                        <span class="user-name">${actorName}</span>
-                        <span class="notif-time">${time}</span>
-                    </div>
-                    <div class="notif-text">${emo(msg)}</div>
-                </div>
+                <div class="notif-unread-dot"></div>
             </div>
         `;
 
@@ -2217,6 +2240,21 @@
             updateModernNotifBadge();
         }
     }
+
+    function filterModernNotif(filter) {
+        $('.hub-tab').removeClass('active');
+        $(`.hub-tab[onclick*="${filter}"]`).addClass('active');
+        
+        if (filter === 'all') {
+            $('.notif-item').fadeIn(200);
+        } else {
+            $('.notif-item').hide();
+            $(`.notif-item[data-type="${filter}"]`).fadeIn(200);
+        }
+    }
+
+    window.filterModernNotif = filterModernNotif;
+
 
 
     function clearAllModernNotifications() {

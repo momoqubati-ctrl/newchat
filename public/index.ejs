@@ -8650,24 +8650,30 @@ position: relative;display:flex;text-align:center;color:#fff;">
     <div id="modernNotificationsOverlay" class="notifications-hub-overlay" onclick="if(event.target === this) toggleModernNotificationsHub();" style="display: none;">
         <div class="notifications-hub">
             <div class="hub-header">
-                <div class="hub-title">
-                    <i class="fa fa-bell"></i>
-                    <span>مركز التنبيهات</span>
-                </div>
-                <div class="hub-actions">
-                    <button class="hub-icon-btn" onclick="clearAllModernNotifications()" title="مسح الكل">
-                        <i class="fa fa-trash"></i>
-                    </button>
-                    <button class="hub-icon-btn" onclick="toggleModernNotificationsHub()" title="إغلاق">
-                        <i class="fa fa-times"></i>
-                    </button>
-                </div>
+                <button class="hub-settings-btn" onclick="clearAllModernNotifications()" title="مسح الكل"><i class="fa fa-trash"></i></button>
+                <div class="hub-title">التنبيهات</div>
+                <button class="hub-close-btn" onclick="toggleModernNotificationsHub()" title="إغلاق"><i class="fa fa-times"></i></button>
             </div>
+            
+            <div class="hub-tabs">
+                <div class="hub-tab active" onclick="filterModernNotif('all')">الكل</div>
+                <div class="hub-tab" onclick="filterModernNotif('like')">الإعجابات</div>
+                <div class="hub-tab" onclick="filterModernNotif('comment')">الردود</div>
+                <div class="hub-tab" onclick="filterModernNotif('follow')">المتابعة</div>
+                <div class="hub-tab" onclick="filterModernNotif('gift')">الهدايا</div>
+            </div>
+
             <div id="modernNotifList" class="notif-list">
                 <div class="empty-state">
-                    <i class="fa fa-bell-slash"></i>
+                    <i class="fa fa-bell-slash" style="font-size: 3rem; opacity: 0.2; display: block; margin-bottom: 10px;"></i>
                     <p>لا توجد تنبيهات حالياً</p>
                 </div>
+            </div>
+
+            <div class="hub-footer">
+                <a href="#" class="hub-footer-btn" onclick="return false;">
+                    عرض كل التنبيهات <i class="fa fa-chevron-left"></i>
+                </a>
             </div>
         </div>
     </div>
