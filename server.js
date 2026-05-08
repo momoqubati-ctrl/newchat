@@ -1835,6 +1835,16 @@ async function buildRoomCompetitionState(roomId) {
             roundNumber: Math.max(0, parseInt(fastChallengeGame.roundNumber, 10) || 0)
         };
     }
+    const confessionChairGame = await loadConfessionChairGame(gameKey);
+    if (confessionChairGame && confessionChairGame.enabled) {
+        return {
+            roomId: safeRoomId,
+            active: true,
+            kind: "confession_chair",
+            roundOpen: false,
+            roundNumber: Math.max(0, parseInt(confessionChairGame.roundNumber, 10) || 0)
+        };
+    }
     const oddNumberGame = await loadOddNumberGame(gameKey);
     if (oddNumberGame && oddNumberGame.enabled) {
         return {
@@ -2031,6 +2041,7 @@ function normalizeCompetitionHint(value) {
         activeCapitals: !!source.activeCapitals,
         activeGeneralQuestions: !!source.activeGeneralQuestions,
         activeFastChallenge: !!source.activeFastChallenge,
+        activeConfessionChair: !!source.activeConfessionChair,
         activeOddNumber: !!source.activeOddNumber,
         activeMissingLetters: !!source.activeMissingLetters,
         activeGuessNumber: !!source.activeGuessNumber,
@@ -2059,6 +2070,7 @@ function buildCompetitionHint(gameKey) {
         activeCapitals: !!(CapitalsGames[safeKey] && CapitalsGames[safeKey].enabled),
         activeGeneralQuestions: !!(GeneralQuestionsGames[safeKey] && GeneralQuestionsGames[safeKey].enabled),
         activeFastChallenge: !!(FastChallengeGames[safeKey] && FastChallengeGames[safeKey].enabled),
+        activeConfessionChair: !!(ConfessionChairGames[safeKey] && ConfessionChairGames[safeKey].enabled),
         activeOddNumber: !!(OddNumberGames[safeKey] && OddNumberGames[safeKey].enabled),
         activeMissingLetters: !!(MissingLettersGames[safeKey] && MissingLettersGames[safeKey].enabled),
         activeGuessNumber: !!(GuessNumberGames[safeKey] && GuessNumberGames[safeKey].enabled)
@@ -2078,6 +2090,7 @@ function peekCompetitionHint(gameKey) {
         activeCapitals: !!(CapitalsGames[safeKey] && CapitalsGames[safeKey].enabled),
         activeGeneralQuestions: !!(GeneralQuestionsGames[safeKey] && GeneralQuestionsGames[safeKey].enabled),
         activeFastChallenge: !!(FastChallengeGames[safeKey] && FastChallengeGames[safeKey].enabled),
+        activeConfessionChair: !!(ConfessionChairGames[safeKey] && ConfessionChairGames[safeKey].enabled),
         activeOddNumber: !!(OddNumberGames[safeKey] && OddNumberGames[safeKey].enabled),
         activeMissingLetters: !!(MissingLettersGames[safeKey] && MissingLettersGames[safeKey].enabled),
         activeGuessNumber: !!(GuessNumberGames[safeKey] && GuessNumberGames[safeKey].enabled),
@@ -3209,6 +3222,243 @@ async function startFastChallengeGame(targetType, targetId, targetPoints, starte
         "pmsgc"
     );
     scheduleFastChallengeRound(gameKey, 2500);
+}
+
+function emitConfessionChairRoomMessage(roomId, message, className, extraData) {
+    if (!roomId) {
+        return;
+    }
+    io.to(roomId).emit("msg", {
+        cmd: "msg",
+        data: Object.assign({
+            bg: "",
+            class: className || "pmsgc",
+            mcol: "#000000",
+            uid: "",
+            msg: String(message || ""),
+            pic: CONFESSION_CHAIR_BOT_PIC,
+            topic: "بوت كرسي الاعتراف",
+            ucol: "#be123c"
+        }, extraData || {})
+    });
+}
+
+function emitConfessionChairWallMessage(message, className, extraData) {
+    const payload = Object.assign({
+        numb: 0,
+        bcc: JSON.stringify([]),
+        likes: JSON.stringify([]),
+        bg: "",
+        class: className || "pmsgc",
+        mcol: "#000000",
+        uid: "",
+        lid: "",
+        msg: String(message || ""),
+        pic: CONFESSION_CHAIR_BOT_PIC,
+        topic: "بوت كرسي الاعتراف",
+        ucol: "#be123c"
+    }, extraData || {});
+    io.emit("msg", {
+        cmd: "bc",
+        data: payload
+    });
+}
+
+function emitConfessionChairTargetMessage(targetType, targetId, message, className, extraData) {
+    const game = ConfessionChairGames[getBrbGameKey(targetType, targetId)];
+    const payloadExtra = Object.assign({}, extraData || {});
+    if (!payloadExtra.pic && game && game.botPic) {
+        payloadExtra.pic = game.botPic;
+    }
+    if (String(targetType || "room") === "wall") {
+        emitConfessionChairWallMessage(message, className, payloadExtra);
+        return;
+    }
+    emitConfessionChairRoomMessage(targetId, message, className, payloadExtra);
+}
+
+async function loadConfessionChairGame(gameKey) {
+    const safeKey = String(gameKey || "").trim();
+    if (!safeKey) {
+        return null;
+    }
+    if (ConfessionChairGames[safeKey]) {
+        return ConfessionChairGames[safeKey];
+    }
+    const shared = await sharedStateGet("confession_chair", safeKey);
+    if (shared && typeof shared === "object") {
+        ConfessionChairGames[safeKey] = Object.assign({}, ConfessionChairGames[safeKey] || {}, shared);
+        return ConfessionChairGames[safeKey];
+    }
+    return ConfessionChairGames[safeKey] || null;
+}
+
+async function saveConfessionChairGame(game) {
+    if (!game || !game.key) {
+        return false;
+    }
+    ConfessionChairGames[game.key] = game;
+    publishCompetitionHint(game.key).catch(() => { });
+    if (!SharedStateRedisClient) {
+        return false;
+    }
+    return sharedStateSet("confession_chair", game.key, cloneBotGameForStorage(game));
+}
+
+async function deleteConfessionChairGame(gameKey) {
+    const safeKey = String(gameKey || "").trim();
+    if (!safeKey) {
+        return false;
+    }
+    delete ConfessionChairGames[safeKey];
+    publishCompetitionHint(safeKey).catch(() => { });
+    if (!SharedStateRedisClient) {
+        return false;
+    }
+    return sharedStateDel("confession_chair", safeKey);
+}
+
+function getConfessionChairCandidates(targetType, targetId) {
+    const seen = Object.create(null);
+    const targetIsWall = String(targetType || "room") === "wall";
+    return (Array.isArray(online) ? online : []).filter((user) => {
+        if (!user || !user.id || !user.topic) {
+            return false;
+        }
+        if (String(user.islogin || "") === "بوت") {
+            return false;
+        }
+        if (!targetIsWall && String(user.roomid || "") !== String(targetId || "")) {
+            return false;
+        }
+        const id = String(user.id);
+        if (seen[id]) {
+            return false;
+        }
+        seen[id] = true;
+        return true;
+    });
+}
+
+function getRandomConfessionChairQuestion(game) {
+    const used = Array.isArray(game.usedQuestionIndexes) ? game.usedQuestionIndexes.slice() : [];
+    let available = [];
+    for (let i = 0; i < CONFESSION_CHAIR_QUESTIONS.length; i += 1) {
+        if (used.indexOf(i) === -1) {
+            available.push(i);
+        }
+    }
+    if (!available.length) {
+        game.usedQuestionIndexes = [];
+        available = CONFESSION_CHAIR_QUESTIONS.map((_, index) => index);
+    }
+    const pickedIndex = available[Math.floor(Math.random() * available.length)];
+    game.usedQuestionIndexes.push(pickedIndex);
+    return {
+        index: pickedIndex,
+        question: CONFESSION_CHAIR_QUESTIONS[pickedIndex]
+    };
+}
+
+async function stopConfessionChairGame(gameKey, stopMessage) {
+    const game = await loadConfessionChairGame(gameKey);
+    if (!game) {
+        return;
+    }
+    clearBrbGameTimers(game);
+    await deleteConfessionChairGame(gameKey);
+    if (stopMessage) {
+        emitConfessionChairTargetMessage(game.targetType, game.targetId, stopMessage, "hmsg");
+    }
+}
+
+function scheduleConfessionChairRound(gameKey, delayMs) {
+    const game = ConfessionChairGames[gameKey];
+    if (!game || !game.enabled) {
+        return;
+    }
+    clearBrbGameTimers(game);
+    game.startTimer = setTimeout(function () {
+        const activeGame = ConfessionChairGames[gameKey];
+        if (!activeGame || !activeGame.enabled) {
+            return;
+        }
+        activeGame.startTimer = null;
+        const candidates = getConfessionChairCandidates(activeGame.targetType, activeGame.targetId);
+        if (!candidates.length) {
+            emitConfessionChairTargetMessage(activeGame.targetType, activeGame.targetId, "لا يوجد أعضاء متاحون الآن لكرسي الاعتراف.", "hmsg");
+            activeGame.roundTimer = setTimeout(function () {
+                scheduleConfessionChairRound(gameKey, 10000);
+            }, 1000);
+            return;
+        }
+        activeGame.roundNumber += 1;
+        activeGame.currentQuestion = getRandomConfessionChairQuestion(activeGame);
+        const pickedUser = candidates[Math.floor(Math.random() * candidates.length)];
+        const pickedTopic = String(pickedUser.topic || "").split("<").join("&#x3C;");
+        emitConfessionChairTargetMessage(
+            activeGame.targetType,
+            activeGame.targetId,
+            "كرسي الاعتراف " + activeGame.roundNumber + ": الدور على " + pickedTopic + ". السؤال: " + activeGame.currentQuestion.question,
+            "pmsgc"
+        );
+        activeGame.roundTimer = setTimeout(function () {
+            const timedGame = ConfessionChairGames[gameKey];
+            if (!timedGame || !timedGame.enabled) {
+                return;
+            }
+            timedGame.roundTimer = null;
+            if (timedGame.roundNumber >= timedGame.targetPoints) {
+                stopConfessionChairGame(gameKey, "انتهت جلسة كرسي الاعتراف بعد " + timedGame.targetPoints + " جولات.").catch(() => { });
+                return;
+            }
+            scheduleConfessionChairRound(gameKey, 2500);
+        }, activeGame.questionTimeoutMs || 45000);
+    }, delayMs);
+}
+
+async function startConfessionChairGame(targetType, targetId, targetPoints, starterTopic, isReset, botPic) {
+    const gameKey = getBrbGameKey(targetType, targetId);
+    const game = (await loadConfessionChairGame(gameKey)) || ConfessionChairGames[gameKey] || {
+        enabled: false,
+        key: gameKey,
+        targetType: targetType,
+        targetId: targetId,
+        targetPoints: 5,
+        roundNumber: 0,
+        roundOpen: false,
+        scores: {},
+        startTimer: null,
+        roundTimer: null,
+        currentQuestion: null,
+        usedQuestionIndexes: [],
+        recentQuestionIndexes: [],
+        questionTimeoutMs: 45000,
+        questionStartedAt: 0,
+        botPic: CONFESSION_CHAIR_BOT_PIC
+    };
+    clearBrbGameTimers(game);
+    if (isReset) {
+        game.roundNumber = 0;
+        game.currentQuestion = null;
+        game.usedQuestionIndexes = [];
+    }
+    game.enabled = true;
+    game.key = gameKey;
+    game.targetType = targetType;
+    game.targetId = targetId;
+    game.targetPoints = Math.max(1, parseInt(targetPoints, 10) || 5);
+    game.questionTimeoutMs = 45000;
+    game.botPic = normalizeBotPicturePath(botPic, game.botPic || CONFESSION_CHAIR_BOT_PIC);
+    ConfessionChairGames[gameKey] = game;
+    await saveConfessionChairGame(game);
+    emitConfessionChairTargetMessage(
+        game.targetType,
+        game.targetId,
+        (isReset ? "تمت إعادة " : "تم تشغيل ") + "بوت كرسي الاعتراف بواسطة " + String(starterTopic || "") + ". عدد الجولات: " + game.targetPoints + ".",
+        "pmsgc"
+    );
+    scheduleConfessionChairRound(gameKey, 2500);
 }
 
 function buildMissingLettersScoreboardText(game) {
@@ -7142,6 +7392,7 @@ const BRB_BOT_PIC = "/imgs/brb-bot.svg";
 const CAPITALS_BOT_PIC = "/imgs/brb-bot.svg";
 const GENERAL_QUESTIONS_BOT_PIC = "/imgs/brb-bot.svg";
 const FAST_CHALLENGE_BOT_PIC = "/imgs/brb-bot.svg";
+const CONFESSION_CHAIR_BOT_PIC = "/imgs/brb-bot.svg";
 const ODD_NUMBER_BOT_PIC = "/imgs/brb-bot.svg";
 const MISSING_LETTERS_BOT_PIC = "/imgs/brb-bot.svg";
 const GUESS_NUMBER_BOT_PIC = "/imgs/brb-bot.svg";
@@ -7226,6 +7477,28 @@ const FAST_CHALLENGES = [
     { prompt: "تحدي أرقام: 9 - 4 = ؟", answer: "5", aliases: ["٥", "خمسة"] },
     { prompt: "تحدي أرقام: 3 × 3 = ؟", answer: "9", aliases: ["٩", "تسعة"] },
     { prompt: "أسرع واحد يكتب: حاضر", answer: "حاضر" }
+];
+const CONFESSION_CHAIR_QUESTIONS = [
+    "ما أكثر شيء يضحكك بسرعة؟",
+    "من أكثر عضو تحب سوالفه في الغرفة؟",
+    "لو ربحت جائزة اليوم، ماذا ستفعل بها؟",
+    "ما أفضل بلد تحب تزوره؟",
+    "اختر عضوًا ووجه له كلمة لطيفة.",
+    "ما أكثر موقف جميل صار لك في الدردشة؟",
+    "ما الشيء الذي تحب أن يتغير في يومك؟",
+    "ما أغنية أو مقطع يغير مزاجك؟",
+    "لو تقدر تختار لقب جديد لنفسك، ماذا تختار؟",
+    "من العضو الذي تتوقع أنه أسرع شخص يرد؟",
+    "ما أكثر أكلة تحبها؟",
+    "ما أجمل صفة تحبها في أصدقائك؟",
+    "لو عندك رسالة واحدة للجميع الآن، ماذا تقول؟",
+    "ما أكثر شيء يحمسك للدخول إلى الغرفة؟",
+    "اختر عضوًا واسأله سؤالًا لطيفًا.",
+    "ما الشيء الذي تتمنى تتعلمه قريبًا؟",
+    "هل تفضل السهر أم الصباح؟",
+    "ما أكثر كلمة تستخدمها في الدردشة؟",
+    "لو كانت عندك دقيقة شهرة داخل الشات، ماذا ستقول؟",
+    "ما نوع التحديات التي تحبها أكثر؟"
 ];
 
 const Browser = {
@@ -23025,11 +23298,13 @@ io.on("connection", function (socket) {
                     ? "general_questions"
                     : (requestedBotKind === "fast_challenge"
                         ? "fast_challenge"
-                        : (requestedBotKind === "odd_number"
-                            ? "odd_number"
-                            : (requestedBotKind === "missing_letters"
-                                ? "missing_letters"
-                                : (requestedBotKind === "guess_number" ? "guess_number" : "brb")))));
+                        : (requestedBotKind === "confession_chair"
+                            ? "confession_chair"
+                            : (requestedBotKind === "odd_number"
+                                ? "odd_number"
+                                : (requestedBotKind === "missing_letters"
+                                    ? "missing_letters"
+                                    : (requestedBotKind === "guess_number" ? "guess_number" : "brb"))))));
             const targetType = String((data.data && data.data.targetType) || "room").trim().toLowerCase() === "wall" ? "wall" : "room";
             const targetId = targetType === "wall" ? "wall" : String((data.data && data.data.targetId) || UserInfo[socket.id].idroom || "").trim();
             const gameKey = getBrbGameKey(targetType, targetId);
@@ -23039,11 +23314,13 @@ io.on("connection", function (socket) {
                     ? GENERAL_QUESTIONS_BOT_PIC
                     : (botKind === "fast_challenge"
                         ? FAST_CHALLENGE_BOT_PIC
-                        : (botKind === "odd_number"
-                            ? ODD_NUMBER_BOT_PIC
-                            : (botKind === "missing_letters"
-                                ? MISSING_LETTERS_BOT_PIC
-                                : (botKind === "guess_number" ? GUESS_NUMBER_BOT_PIC : BRB_BOT_PIC)))));
+                        : (botKind === "confession_chair"
+                            ? CONFESSION_CHAIR_BOT_PIC
+                            : (botKind === "odd_number"
+                                ? ODD_NUMBER_BOT_PIC
+                                : (botKind === "missing_letters"
+                                    ? MISSING_LETTERS_BOT_PIC
+                                    : (botKind === "guess_number" ? GUESS_NUMBER_BOT_PIC : BRB_BOT_PIC))))));
             const botPic = normalizeBotPicturePath((data.data && data.data.botPic) || "", botPicFallback);
             if (targetType === "room" && !targetId) {
                 socket.emit("msg", {
@@ -23139,6 +23416,33 @@ io.on("connection", function (socket) {
                 }
 
                 await startFastChallengeGame(targetType, targetId, targetPoints, UserInfo[socket.id].topic, false, botPic);
+                return;
+            }
+
+            if (botKind === "confession_chair") {
+                if (action === "stop") {
+                    if (!(await loadConfessionChairGame(gameKey))) {
+                        socket.emit("msg", {
+                            cmd: "not",
+                            data: {
+                                topic: "",
+                                force: 1,
+                                msg: "لا توجد جلسة كرسي اعتراف مفعلة في هذه الغرفة",
+                                user: ""
+                            }
+                        });
+                        return;
+                    }
+                    await stopConfessionChairGame(gameKey, "تم إيقاف بوت كرسي الاعتراف بواسطة " + UserInfo[socket.id].topic);
+                    return;
+                }
+
+                if (action === "reset") {
+                    await startConfessionChairGame(targetType, targetId, targetPoints, UserInfo[socket.id].topic, true, botPic);
+                    return;
+                }
+
+                await startConfessionChairGame(targetType, targetId, targetPoints, UserInfo[socket.id].topic, false, botPic);
                 return;
             }
 

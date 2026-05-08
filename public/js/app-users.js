@@ -1213,6 +1213,10 @@ function updateFollowUI(targetId, isFollowing, stats) {
     if (typeof updateFollowButtonState === "function") {
         updateFollowButtonState(btn, isFollowing);
     }
+
+    if (typeof addModernNotification === "function") {
+        addModernNotification({ target_id: targetId, following: isFollowing }, "follow_updated");
+    }
 }
 window.updateFollowUI = updateFollowUI;
 

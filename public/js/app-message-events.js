@@ -2165,7 +2165,7 @@
         
         let actorName = data.topic || 'تنبيه';
         let actorPic = data.pic || 'imgs/brb-bot.svg';
-        let actorId = data.id || data.user || '';
+        let actorId = data.id || data.user || data.target_id || '';
         let actorTag = actorId ? '#' + actorId.substring(0, 5) : '';
         let msg = data.msg || '';
 
@@ -2215,7 +2215,13 @@
 
         const itemHtml = `
             <div class="notif-item unread notif-filter-${filterClass}" onclick="upro('${actorId}');" data-type="${filterClass}">
-                <div class="notif-time-left">${time}</div>
+                <div class="notif-unread-dot"></div>
+                <div class="notif-avatar-wrapper">
+                    <img src="${actorPic}" class="notif-avatar-img" onerror="this.src='pic.png'">
+                    <div class="notif-type-badge ${typeClass}">
+                        <i class="fa ${icon}"></i>
+                    </div>
+                </div>
                 <div class="notif-content-center">
                     <div class="notif-user-info">
                         <span class="notif-user-name">${actorName}</span>
@@ -2223,13 +2229,7 @@
                     </div>
                     <div class="notif-message">${emo(msg)}</div>
                 </div>
-                <div class="notif-avatar-wrapper">
-                    <img src="${actorPic}" class="notif-avatar-img" onerror="this.src='pic.png'">
-                    <div class="notif-type-badge ${typeClass}">
-                        <i class="fa ${icon}"></i>
-                    </div>
-                </div>
-                <div class="notif-unread-dot"></div>
+                <div class="notif-time-left">${time}</div>
             </div>
         `;
 
