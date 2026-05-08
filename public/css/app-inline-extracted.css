@@ -9291,10 +9291,16 @@ button.btn.fr.btn-success.fa.fa-refresh {
 #room>[data-micbar="live"] {
     height: 58px !important;
     min-height: 58px !important;
-    display: flex !important;
+    display: none !important;
     align-items: center !important;
     justify-content: center !important;
     overflow: visible !important;
+}
+
+#room.xqv-mics-active>.qzbcx,
+#room.xqv-mics-active>.xqv-micbar,
+#room.xqv-mics-active>[data-micbar="live"] {
+    display: flex !important;
 }
 
 #room>.qzbcx>div,
