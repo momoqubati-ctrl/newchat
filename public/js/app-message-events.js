@@ -2148,12 +2148,35 @@
     var modernUnreadCount = 0;
     function toggleModernNotificationsHub() {
         const overlay = $('#modernNotificationsOverlay');
+        const hub = $('.notifications-hub');
+        
         if (overlay.is(':visible')) {
-            overlay.fadeOut(200);
+            overlay.fadeOut(150);
             modernUnreadCount = 0;
             updateModernNotifBadge();
         } else {
-            overlay.css('display', 'flex').hide().fadeIn(200);
+            // Precise positioning relative to bell icon
+            const trigger = $('#roomHeader .xqv-rh-chip[onclick*="toggleModernNotificationsHub"]');
+            if (trigger.length) {
+                const rect = trigger[0].getBoundingClientRect();
+                if (window.innerWidth < 640) {
+                    hub.css({
+                        'top': (rect.bottom + 5) + 'px',
+                        'right': '3%',
+                        'left': '3%',
+                        'width': '94%'
+                    });
+                } else {
+                    hub.css({
+                        'top': (rect.bottom + 10) + 'px',
+                        'right': (window.innerWidth - rect.right) + 'px',
+                        'left': 'auto',
+                        'width': '420px'
+                    });
+                }
+            }
+            overlay.show();
+            hub.hide().fadeIn(200);
         }
     }
 
