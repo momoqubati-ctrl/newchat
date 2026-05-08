@@ -1407,6 +1407,7 @@ function toggleRoomMics() {
     }
     setRoomMicsVisibility(room.hasClass("xqv-mh-1"));
 }
+var roomMessageTimeUpdateTimer = null;
 function updateTimes() {
     $.each($(".tago"), function (i, e) {
         var agoAttr = $(e).attr("ago");
@@ -1417,7 +1418,11 @@ function updateTimes() {
         }
         $(e).html(agoo(agoTs));
     });
-    setTimeout(function () {
+    if (roomMessageTimeUpdateTimer) {
+        clearTimeout(roomMessageTimeUpdateTimer);
+    }
+    roomMessageTimeUpdateTimer = setTimeout(function () {
+        roomMessageTimeUpdateTimer = null;
         updateTimes();
     }, 15000);
     prs();
@@ -1439,6 +1444,7 @@ window.__appLayoutSetRoomMicsVisibility = setRoomMicsVisibility;
 window.__appLayoutEnsureRoomMicsToggleReady = ensureRoomMicsToggleReady;
 window.__appLayoutToggleRoomMics = toggleRoomMics;
 window.__appLayoutUpdateTimes = updateTimes;
+updateTimes();
 window.__appLayoutShowGiftOverlay = showGiftOverlay;
 window.__appLayoutHandleGiftOverlayFromNotice = handleGiftOverlayFromNotice;
 function pickedemoPatched(e) {

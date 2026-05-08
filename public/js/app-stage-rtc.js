@@ -164,6 +164,32 @@ function getEffectiveStageRoomId(preferredRoomId) {
     }
     return String(myroom || "");
 }
+function doesRoomSupportStageMics(roomId) {
+    var safeRoomId = String(roomId || "");
+    if (!safeRoomId) {
+        return false;
+    }
+    try {
+        if (typeof roomSupportsStageMics === "function") {
+            return !!roomSupportsStageMics(getroom(safeRoomId));
+        }
+    } catch (e) {}
+    try {
+        var room = getroom(safeRoomId);
+        var broadcastEnabled = !!(room && (room.broadcast === true || room.broadcast === 1 || room.broadcast === "1"));
+        var micCount = room ? parseInt((typeof room.stage_count !== "undefined" ? room.stage_count : room.mic), 10) : 0;
+        return !!(broadcastEnabled && (isNaN(micCount) || micCount > 0));
+    } catch (e2) {}
+    return false;
+}
+function shouldAcceptStageEventForActiveRoom(evt) {
+    var roomId = getEffectiveStageRoomId(evt && evt.roomid);
+    if (doesRoomSupportStageMics(roomId)) {
+        return true;
+    }
+    resetStageRoomSnapshotUi();
+    return false;
+}
 function createEmptyStageSlotsState() {
     return {
         "1": { id: "", ev: false },
@@ -1551,6 +1577,14 @@ function setSpeakingGlow(userId) {
     $("#prod" + safeUserId).addClass("speaking-gold");
 }
 function fx(e) {
+    if (e && !shouldAcceptStageEventForActiveRoom(e)) {
+        stageTrace("event:ignored-stage-disabled", {
+            cmd: e && e.cmd,
+            roomid: e && e.roomid ? String(e.roomid) : "",
+            myroom: String(myroom || "")
+        });
+        return;
+    }
     if (stageRoomTransitionPending && !isStageTransitionSafeEvent(e)) {
         stageTrace("event:blocked-during-transition", {
             cmd: e && e.cmd,
@@ -1729,6 +1763,9 @@ function fx(e) {
             });
             break;
         case "all":
+            if (!shouldAcceptStageEventForActiveRoom(e)) {
+                break;
+            }
             if (flagsound == 0 && !shouldUseLegacyStageRtcSafe())
             {
                 main(myroom || null);

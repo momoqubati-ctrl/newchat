@@ -1722,11 +1722,15 @@
                             }
                         }
                         if (u != null) {
-                            if (normalizeRoomId(myroom) == roomid && (!r || !r.broadcast)) {
-                                getMicBarRoot().html("");
-                                istalkromm = false;
-                                getMicBarRoot().css("padding", "0px");
-                                $("#d2").css("padding-top", "0px");
+                            if (normalizeRoomId(myroom) == roomid && (!r || !roomSupportsStageMics(r))) {
+                                if (typeof hideRoomMicBarImmediate === "function") {
+                                    hideRoomMicBarImmediate();
+                                } else {
+                                    getMicBarRoot().html("");
+                                    istalkromm = false;
+                                    getMicBarRoot().css("padding", "0px");
+                                    $("#d2").css("padding-top", "0px");
+                                }
                             }
                             u.roomid = roomid;
                             refreshOpenProfileRoomInfo(uid);

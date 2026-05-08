@@ -4326,6 +4326,11 @@ function requestCurrentRoomMicState(force) {
     } catch (e) { }
 }
 function hideRoomMicBarImmediate() {
+    try {
+        if (typeof window.__appStagePrepareRoomSwitch === "function") {
+            window.__appStagePrepareRoomSwitch("", false);
+        }
+    } catch (stageCleanupErr) { }
     var root = getMicBarRoot();
     if (root && root.length) {
         root.hide();
@@ -4772,6 +4777,7 @@ function syncMicConnectionWithCurrentRoom(force) {
     var roomId = normalizeRoomId(myroom);
     var r = getroom(roomId);
     if (!roomSupportsStageMics(r)) {
+        hideRoomMicBarImmediate();
         disconnectCurrentRoomAudio();
         return;
     }
@@ -11908,7 +11914,7 @@ function ensureAppStageRtcLoaded() {
             return;
         }
         var script = document.createElement("script");
-        script.src = buildVersionedBundleSrc("/js/app-stage-rtc.js", "20260328-stage-local-mute-fix-1");
+        script.src = buildVersionedBundleSrc("/js/app-stage-rtc.js", "20260508-stage-room-enabled-guard-1");
         script.async = true;
         script.defer = true;
         script.setAttribute("data-app-stage-rtc", "1");
@@ -11987,7 +11993,7 @@ function ensureAppLayoutLoaded() {
             return;
         }
         var script = document.createElement("script");
-        script.src = buildVersionedBundleSrc("/js/app-layout.js", "20260425-login-online-refresh-1");
+        script.src = buildVersionedBundleSrc("/js/app-layout.js", "20260508-room-time-refresh-1");
         script.async = true;
         script.defer = true;
         script.charset = "UTF-8";
@@ -12152,7 +12158,7 @@ function ensureAppMessageEventsLoaded() {
                 return;
             }
             var script = document.createElement("script");
-            script.src = buildVersionedBundleSrc("/js/app-message-events.js", "20260508-room-atomic-render-1");
+            script.src = buildVersionedBundleSrc("/js/app-message-events.js", "20260508-stage-room-enabled-guard-1");
             script.async = true;
             script.defer = true;
             script.setAttribute("data-app-message-events", "1");
