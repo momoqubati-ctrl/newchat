@@ -2841,6 +2841,209 @@ async function startMissingLettersGame(targetType, targetId, targetPoints, start
     scheduleMissingLettersRound(gameKey, 3000);
 }
 
+function buildGuessNumberScoreboardText(game) {
+    const items = Object.keys(game.scores || {}).map((key) => game.scores[key]).sort((a, b) => {
+        if (a.points === b.points) {
+            return String(a.topic || "").localeCompare(String(b.topic || ""));
+        }
+        return b.points - a.points;
+    });
+    if (!items.length) {
+        return "لا توجد نقاط مسجلة بعد";
+    }
+    return items.map((item) => item.topic + " (" + item.points + ")").join(" - ");
+}
+
+function emitGuessNumberRoomMessage(roomId, message, className, extraData) {
+    if (!roomId) return;
+    io.to(roomId).emit("msg", {
+        cmd: "msg",
+        data: Object.assign({
+            bg: "",
+            class: className || "pmsgc",
+            mcol: "#000000",
+            uid: "",
+            msg: String(message || ""),
+            pic: GUESS_NUMBER_BOT_PIC,
+            topic: "بوت تخمين الرقم",
+            ucol: "#0ea5e9"
+        }, extraData || {})
+    });
+}
+
+function emitGuessNumberWallMessage(message, className, extraData) {
+    const payload = Object.assign({
+        numb: 0,
+        bcc: JSON.stringify([]),
+        likes: JSON.stringify([]),
+        bg: "",
+        class: className || "pmsgc",
+        mcol: "#000000",
+        uid: "",
+        lid: "",
+        msg: String(message || ""),
+        pic: GUESS_NUMBER_BOT_PIC,
+        topic: "بوت تخمين الرقم",
+        ucol: "#0ea5e9"
+    }, extraData || {});
+    io.emit("msg", { cmd: "bc", data: payload });
+}
+
+function emitGuessNumberGlobalAnnouncement(message, className, extraData) {
+    const payload = Object.assign({
+        bg: "",
+        class: className || "pmsgc",
+        mcol: "#000000",
+        uid: "",
+        lid: "",
+        msg: String(message || ""),
+        pic: GUESS_NUMBER_BOT_PIC,
+        topic: "بوت تخمين الرقم",
+        ucol: "#0ea5e9"
+    }, extraData || {});
+    io.emit("msg", { cmd: "pmsg", data: payload });
+}
+
+function emitGuessNumberTargetMessage(targetType, targetId, message, className, extraData) {
+    const game = GuessNumberGames[getBrbGameKey(targetType, targetId)];
+    const payloadExtra = Object.assign({}, extraData || {});
+    if (!payloadExtra.pic && game && game.botPic) {
+        payloadExtra.pic = game.botPic;
+    }
+    if (String(targetType || "room") === "wall") {
+        emitGuessNumberWallMessage(message, className, payloadExtra);
+        return;
+    }
+    emitGuessNumberRoomMessage(targetId, message, className, payloadExtra);
+}
+
+function emitGuessNumberWinnerMessage(targetType, targetId, winnerUser, game, isFinal) {
+    if (!winnerUser || !game) return;
+    const playerKey = String(winnerUser.lid || winnerUser.id || "");
+    const scoreRow = (game.scores && game.scores[playerKey]) ? game.scores[playerKey] : { points: 0 };
+    const winnerSourceName = String(targetType || "room") === "wall" ? "الحائط" : String(getname(targetId) || targetId || "");
+    const winnerPayload = {
+        class: isFinal ? "brb-winner-msg brb-winner-final" : "brb-winner-msg",
+        brbWinner: {
+            id: String(winnerUser.id || ""),
+            topic: String(winnerUser.topic || ""),
+            pic: String(winnerUser.pic || "pic.png"),
+            ico: String(winnerUser.ico || ""),
+            them: String(winnerUser.them || ""),
+            cover: String(winnerUser.cover || ""),
+            points: Math.max(0, parseInt(scoreRow.points, 10) || 0),
+            targetPoints: Math.max(1, parseInt(game.targetPoints, 10) || 1),
+            roundNumber: Math.max(1, parseInt(game.roundNumber, 10) || 1),
+            sourceName: winnerSourceName,
+            final: !!isFinal
+        }
+    };
+    if (isFinal) {
+        emitGuessNumberGlobalAnnouncement("الفائز النهائي في بوت تخمين الرقم", winnerPayload.class, winnerPayload);
+        return;
+    }
+    emitGuessNumberTargetMessage(targetType, targetId, "الفائز في هذه الجولة", winnerPayload.class, winnerPayload);
+}
+
+async function loadGuessNumberGame(gameKey) {
+    const safeKey = String(gameKey || "").trim();
+    if (!safeKey) return null;
+    if (GuessNumberGames[safeKey]) return GuessNumberGames[safeKey];
+    const shared = await sharedStateGet("guess_number", safeKey);
+    if (shared && typeof shared === "object") {
+        GuessNumberGames[safeKey] = Object.assign({}, GuessNumberGames[safeKey] || {}, shared);
+        return GuessNumberGames[safeKey];
+    }
+    return GuessNumberGames[safeKey] || null;
+}
+
+async function saveGuessNumberGame(game) {
+    if (!game || !game.key) return false;
+    GuessNumberGames[game.key] = game;
+    publishCompetitionHint(game.key).catch(() => { });
+    if (!SharedStateRedisClient) return false;
+    return sharedStateSet("guess_number", game.key, cloneBotGameForStorage(game));
+}
+
+async function deleteGuessNumberGame(gameKey) {
+    const safeKey = String(gameKey || "").trim();
+    if (!safeKey) return false;
+    delete GuessNumberGames[safeKey];
+    publishCompetitionHint(safeKey).catch(() => { });
+    if (!SharedStateRedisClient) return false;
+    return sharedStateDel("guess_number", safeKey);
+}
+
+async function stopGuessNumberGame(gameKey, stopMessage) {
+    const game = await loadGuessNumberGame(gameKey);
+    if (!game) return;
+    clearBrbGameTimers(game);
+    await deleteGuessNumberGame(gameKey);
+    if (stopMessage) {
+        emitGuessNumberTargetMessage(game.targetType, game.targetId, stopMessage, "hmsg");
+    }
+}
+
+function scheduleGuessNumberRound(gameKey, delayMs) {
+    const game = GuessNumberGames[gameKey];
+    if (!game || !game.enabled) return;
+    clearBrbGameTimers(game);
+    game.roundOpen = false;
+    game.startTimer = setTimeout(function () {
+        const activeGame = GuessNumberGames[gameKey];
+        if (!activeGame || !activeGame.enabled) return;
+        activeGame.startTimer = null;
+        activeGame.roundOpen = true;
+        activeGame.roundNumber += 1;
+        activeGame.currentNumber = Math.floor(Math.random() * 100) + 1; // 1-100
+        activeGame.questionStartedAt = Date.now();
+        emitGuessNumberTargetMessage(
+            activeGame.targetType,
+            activeGame.targetId,
+            "الجولة " + activeGame.roundNumber + ": خمن الرقم السري (من 1 إلى 100).",
+            "pmsgc"
+        );
+    }, delayMs);
+}
+
+async function startGuessNumberGame(targetType, targetId, targetPoints, starterTopic, isReset, botPic) {
+    const gameKey = getBrbGameKey(targetType, targetId);
+    const game = (await loadGuessNumberGame(gameKey)) || GuessNumberGames[gameKey] || {
+        enabled: false,
+        key: gameKey,
+        targetType: targetType,
+        targetId: targetId,
+        targetPoints: 5,
+        roundNumber: 0,
+        roundOpen: false,
+        scores: {},
+        startTimer: null,
+        currentNumber: null,
+        botPic: GUESS_NUMBER_BOT_PIC
+    };
+    clearBrbGameTimers(game);
+    if (isReset) {
+        game.scores = {};
+        game.roundNumber = 0;
+        game.currentNumber = null;
+    }
+    game.enabled = true;
+    game.key = gameKey;
+    game.targetType = targetType;
+    game.targetId = targetId;
+    game.targetPoints = Math.max(1, parseInt(targetPoints, 10) || 5);
+    game.botPic = normalizeBotPicturePath(botPic, game.botPic || GUESS_NUMBER_BOT_PIC);
+    GuessNumberGames[gameKey] = game;
+    await saveGuessNumberGame(game);
+    emitGuessNumberTargetMessage(
+        game.targetType,
+        game.targetId,
+        (isReset ? "تمت إعادة " : "تم تشغيل ") + "بوت تخمين الرقم بواسطة " + String(starterTopic || "") + ". الفوز عند " + game.targetPoints + " نقاط.",
+        "pmsgc"
+    );
+    scheduleGuessNumberRound(gameKey, 3000);
+}
+
 function buildOddNumberScoreboardText(game) {
     const items = Object.keys(game.scores || {}).map((key) => game.scores[key]).sort((a, b) => {
         if (a.points === b.points) {
@@ -22367,7 +22570,13 @@ io.on("connection", function (socket) {
                                 : null; // Defer DB call
                             const brbGame = null; // Defer load
                             const capitalsGame = null; // Defer load
-                            const competitionRoundOpen = false; // Defer check
+                            const competitionRoundOpen = !!(
+                                 (BrbGames[roomGameKey] && BrbGames[roomGameKey].roundOpen) ||
+                                 (CapitalsGames[roomGameKey] && CapitalsGames[roomGameKey].roundOpen) ||
+                                 (OddNumberGames[roomGameKey] && OddNumberGames[roomGameKey].roundOpen) ||
+                                 (MissingLettersGames[roomGameKey] && MissingLettersGames[roomGameKey].roundOpen) ||
+                                 (GuessNumberGames[roomGameKey] && GuessNumberGames[roomGameKey].roundOpen)
+                             );
                             if (UserInfo[socket.id] && !competitionRoundOpen) {
                                 UserInfo[socket.id].tikmsg += 1;
                                 clearTimeout(istime);
@@ -22474,17 +22683,14 @@ io.on("connection", function (socket) {
                             setImmediate(async () => {
                                 try {
                                     const roomGameKey = getBrbGameKey("room", senderRoomId);
-                                    // Fetch games in background
-                                    const competitionHint = await getCompetitionHint(roomGameKey);
-                                    const shouldCheckCompetitions = !!(competitionHint && (competitionHint.activeBrb || competitionHint.activeCapitals || competitionHint.activeOddNumber || competitionHint.activeMissingLetters || competitionHint.activeGuessNumber));
-                                    const competitionGames = shouldCheckCompetitions
-                                        ? await Promise.all([loadBrbGame(roomGameKey), loadCapitalsGame(roomGameKey), loadOddNumberGame(roomGameKey), loadMissingLettersGame(roomGameKey), loadGuessNumberGame(roomGameKey)])
-                                        : [null, null, null, null, null];
-                                    const bgBrbGame = competitionGames[0];
-                                    const bgCapitalsGame = competitionGames[1];
-                                    const bgOddNumberGame = competitionGames[2];
-                                    const bgMissingLettersGame = competitionGames[3];
-                                    const bgGuessNumberGame = competitionGames[4];
+
+                                    const [bgBrbGame, bgCapitalsGame, bgOddNumberGame, bgMissingLettersGame, bgGuessNumberGame] = await Promise.all([
+                                        loadBrbGame(roomGameKey),
+                                        loadCapitalsGame(roomGameKey),
+                                        loadOddNumberGame(roomGameKey),
+                                        loadMissingLettersGame(roomGameKey),
+                                        loadGuessNumberGame(roomGameKey)
+                                    ]);
 
                                     const normalizedBrbMsg = normalizeBrbText(incomingRoomMsg);
                                     var brbRoundWinner = null;
@@ -22574,6 +22780,7 @@ io.on("connection", function (socket) {
                                             await stopBrbGame(brbRoundWinner.game.key, "انتهت اللعبة. الفائز هو " + senderUser.topic + " بعدد " + brbRoundWinner.game.targetPoints + " نقاط.");
                                         } else {
                                             await saveBrbGame(brbRoundWinner.game);
+                                            await emitRoomCompetitionStateToRoom(senderRoomId);
                                             scheduleBrbRound(brbRoundWinner.game.key, 3000);
                                         }
                                     }
@@ -22586,6 +22793,7 @@ io.on("connection", function (socket) {
                                             await stopCapitalsGame(capitalsRoundWinner.game.key, "انتهت اللعبة. الفائز هو " + senderUser.topic + " بعدد " + capitalsRoundWinner.game.targetPoints + " نقاط.");
                                         } else {
                                             await saveCapitalsGame(capitalsRoundWinner.game);
+                                            await emitRoomCompetitionStateToRoom(senderRoomId);
                                             scheduleCapitalsRound(capitalsRoundWinner.game.key, 3000);
                                         }
                                     }
@@ -22598,6 +22806,7 @@ io.on("connection", function (socket) {
                                             await stopOddNumberGame(oddNumberRoundWinner.game.key, "انتهت اللعبة. الفائز هو " + senderUser.topic + " بعدد " + oddNumberRoundWinner.game.targetPoints + " نقاط.");
                                         } else {
                                             await saveOddNumberGame(oddNumberRoundWinner.game);
+                                            await emitRoomCompetitionStateToRoom(senderRoomId);
                                             scheduleOddNumberRound(oddNumberRoundWinner.game.key, 3000);
                                         }
                                     }
@@ -22610,6 +22819,7 @@ io.on("connection", function (socket) {
                                             await stopMissingLettersGame(missingLettersRoundWinner.game.key, "انتهت اللعبة. الفائز هو " + senderUser.topic + " بعدد " + missingLettersRoundWinner.game.targetPoints + " نقاط.");
                                         } else {
                                             await saveMissingLettersGame(missingLettersRoundWinner.game);
+                                            await emitRoomCompetitionStateToRoom(senderRoomId);
                                             scheduleMissingLettersRound(missingLettersRoundWinner.game.key, 3000);
                                         }
                                     }
@@ -22622,6 +22832,7 @@ io.on("connection", function (socket) {
                                             await stopGuessNumberGame(guessNumberRoundWinner.game.key, "انتهت اللعبة. الفائز هو " + senderUser.topic + " بعدد " + guessNumberRoundWinner.game.targetPoints + " نقاط.");
                                         } else {
                                             await saveGuessNumberGame(guessNumberRoundWinner.game);
+                                            await emitRoomCompetitionStateToRoom(senderRoomId);
                                             scheduleGuessNumberRound(guessNumberRoundWinner.game.key, 3000);
                                         }
                                     }
