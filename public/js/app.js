@@ -2644,7 +2644,11 @@ function lstat(stat, msg) {
     if (typeof msg === "string" && msg.trim()) {
         appTrace("lstat:fallback", stat + " :: " + msg, stat === "danger" ? "error" : "info");
         try {
-            $(".loginstat").text(msg);
+            var statusType = stat || "info";
+            $(".loginstat")
+                .removeClass("label-primary label-danger label-warning label-info label-success")
+                .addClass("label-" + statusType)
+                .text(msg);
         } catch (e) { }
     }
 }

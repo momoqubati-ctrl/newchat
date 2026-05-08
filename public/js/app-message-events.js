@@ -2050,6 +2050,18 @@
         return $(d).text();
     }
     function sagin(i) {
+        if (!socket || !socket.connected) {
+            lstat("danger", "غير متصل");
+            $("#Hchat button").removeAttr("disabled");
+            try {
+                if (socket && typeof socket.connect === "function") {
+                    socket.connect();
+                } else if (typeof newsock === "function") {
+                    newsock();
+                }
+            } catch (e) { }
+            return;
+        }
         $("#Hchat button").attr("disabled", "true");
         switch (i) {
             case 1:
@@ -2267,7 +2279,8 @@
         // Function preserved for compatibility but logic simplified as tabs are gone
         if (filter === 'all') {
             $('.notif-item').show();
-
+        }
+    }
 
     function clearAllModernNotifications() {
         $('#modernNotifList').html(`
