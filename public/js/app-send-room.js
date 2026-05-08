@@ -1190,6 +1190,7 @@ function buildPendingRoomLocalEchoData(msg, traceMeta) {
     return {
         _cid: traceMeta._cid,
         _cts: traceMeta._cts,
+        pendingLocalEcho: true,
         uid: myid,
         topic: me && me.topic ? me.topic : "",
         pic: me && me.pic ? me.pic : "",

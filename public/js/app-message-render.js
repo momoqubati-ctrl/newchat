@@ -166,7 +166,7 @@
             clear: "both",
             padding: "6px 12px",
             "min-width": "170px",
-            "max-width": "min(100%, 300px)",
+            "max-width": "min(calc(100vw - 124px), 300px)",
             color: "#ffffff",
             "margin-top": "3px",
             "font-weight": "700",
@@ -185,10 +185,12 @@
         }
         setImportantStyles(bodyRow, {
             display: "inline-flex",
-            "align-items": "flex-end",
-            gap: "4px",
+            "align-items": "center",
+            gap: "6px",
             "margin-top": "3px",
-            "max-width": "min(100%, 340px)"
+            "max-width": "min(calc(100vw - 72px), 356px)",
+            width: "fit-content",
+            "flex-wrap": "nowrap"
         });
         var actionsWrap = msgMeta.children(".room-msg-inline-actions").first();
         if (!actionsWrap.length) {
@@ -199,10 +201,14 @@
         }
         setImportantStyles(actionsWrap, {
             display: "inline-flex",
-            "align-items": "flex-end",
-            gap: "4px",
+            "align-items": "center",
+            "justify-content": "center",
+            gap: "5px",
             margin: "0",
-            padding: "0"
+            padding: "0",
+            "flex-direction": "row",
+            "flex-wrap": "nowrap",
+            "flex-shrink": "0"
         });
         msg.children(".btn.minix.btn-primary.fa, .room-msg-inline-action").each(function () {
             var node = this;
@@ -467,6 +473,32 @@
             ctx.msgEl.appendChild(actionNode);
         } else if (ctx.msg) {
             ctx.msg.append(actionNode);
+        }
+    }
+    function appendPendingRoomActionPlaceholders(ctx, data) {
+        if (!ctx || !ctx.msgEl || !ctx.useBubbleMessageTheme || !power.delmsg) {
+            return;
+        }
+        applyBubbleMessageTheme(ctx.msg);
+        var actionsWrap = ctx.msgEl.querySelector(".room-msg-inline-actions");
+        if (!actionsWrap) {
+            return;
+        }
+        function appendPlaceholder(className, markerClass, iconClass) {
+            if (ctx.msgEl.querySelector("." + markerClass)) {
+                return;
+            }
+            var placeholder = document.createElement("span");
+            placeholder.className = "room-msg-inline-action " + className + " fa " + iconClass;
+            placeholder.setAttribute("title", "بانتظار تأكيد الإرسال");
+            placeholder.setAttribute("aria-label", "بانتظار تأكيد الإرسال");
+            placeholder.style.opacity = ".38";
+            placeholder.style.pointerEvents = "none";
+            actionsWrap.appendChild(placeholder);
+        }
+        appendPlaceholder("room-msg-inline-action-delete room-local-delete-placeholder", "room-local-delete-placeholder", "fa-times");
+        if (!data || !data.reply) {
+            appendPlaceholder("room-msg-inline-action-reply room-local-reply-placeholder", "room-local-reply-placeholder", "fa-reply");
         }
     }
 
@@ -1037,6 +1069,9 @@
     }
 
     function applyRoomMessageFeatures(ctx, data) {
+        if (data && data.pendingLocalEcho && data._cid != null) {
+            appendPendingRoomActionPlaceholders(ctx, data);
+        }
         if (data.mi == null) {
             return;
         }

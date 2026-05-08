@@ -12271,7 +12271,7 @@ function ensureAppSendRoomLoaded() {
             return;
         }
         var script = document.createElement("script");
-        script.src = "/js/app-send-room.js?z19-local-echo-delete-inline-2";
+        script.src = "/js/app-send-room.js?z20-local-echo-atomic-actions-1";
         script.async = true;
         script.defer = true;
         script.setAttribute("data-app-send-room", "1");
