@@ -720,6 +720,7 @@ const BrbGames = {};
 const CapitalsGames = {};
 const OddNumberGames = {};
 const MissingLettersGames = {};
+const GuessNumberGames = {};
 const CompetitionHints = Object.create(null);
 const CarromGames = {};
 const CARROM_BOARD_SIZE = 620;
@@ -1831,6 +1832,16 @@ async function buildRoomCompetitionState(roomId) {
             roundNumber: Math.max(0, parseInt(missingLettersGame.roundNumber, 10) || 0)
         };
     }
+    const guessNumberGame = await loadGuessNumberGame(gameKey);
+    if (guessNumberGame && guessNumberGame.enabled) {
+        return {
+            roomId: safeRoomId,
+            active: true,
+            kind: "guess_number",
+            roundOpen: !!guessNumberGame.roundOpen,
+            roundNumber: Math.max(0, parseInt(guessNumberGame.roundNumber, 10) || 0)
+        };
+    }
     return {
         roomId: safeRoomId,
         active: false,
@@ -1997,6 +2008,7 @@ function normalizeCompetitionHint(value) {
         activeCapitals: !!source.activeCapitals,
         activeOddNumber: !!source.activeOddNumber,
         activeMissingLetters: !!source.activeMissingLetters,
+        activeGuessNumber: !!source.activeGuessNumber,
         updatedAt: Math.max(0, parseInt(source.updatedAt, 10) || 0) || Date.now()
     };
 }
@@ -2021,7 +2033,8 @@ function buildCompetitionHint(gameKey) {
         activeBrb: !!(BrbGames[safeKey] && BrbGames[safeKey].enabled),
         activeCapitals: !!(CapitalsGames[safeKey] && CapitalsGames[safeKey].enabled),
         activeOddNumber: !!(OddNumberGames[safeKey] && OddNumberGames[safeKey].enabled),
-        activeMissingLetters: !!(MissingLettersGames[safeKey] && MissingLettersGames[safeKey].enabled)
+        activeMissingLetters: !!(MissingLettersGames[safeKey] && MissingLettersGames[safeKey].enabled),
+        activeGuessNumber: !!(GuessNumberGames[safeKey] && GuessNumberGames[safeKey].enabled)
     });
 }
 
@@ -2038,6 +2051,7 @@ function peekCompetitionHint(gameKey) {
         activeCapitals: !!(CapitalsGames[safeKey] && CapitalsGames[safeKey].enabled),
         activeOddNumber: !!(OddNumberGames[safeKey] && OddNumberGames[safeKey].enabled),
         activeMissingLetters: !!(MissingLettersGames[safeKey] && MissingLettersGames[safeKey].enabled),
+        activeGuessNumber: !!(GuessNumberGames[safeKey] && GuessNumberGames[safeKey].enabled),
         updatedAt: 0
     };
 }
@@ -6274,6 +6288,7 @@ const BRB_BOT_PIC = "/imgs/brb-bot.svg";
 const CAPITALS_BOT_PIC = "/imgs/brb-bot.svg";
 const ODD_NUMBER_BOT_PIC = "/imgs/brb-bot.svg";
 const MISSING_LETTERS_BOT_PIC = "/imgs/brb-bot.svg";
+const GUESS_NUMBER_BOT_PIC = "/imgs/brb-bot.svg";
 const MISSING_LETTERS_WORDS = [
     "السلام", "مرحبا", "صديق", "محبة", "كرامة", "سعادة", "مدينة", "مدرسة",
     "مكتبة", "حديقة", "نجاح", "تعاون", "احترام", "أمانة", "شجاعة", "قهوة",
@@ -22108,7 +22123,9 @@ io.on("connection", function (socket) {
                 ? "capitals"
                 : (requestedBotKind === "odd_number"
                     ? "odd_number"
-                    : (requestedBotKind === "missing_letters" ? "missing_letters" : "brb"));
+                    : (requestedBotKind === "missing_letters"
+                        ? "missing_letters"
+                        : (requestedBotKind === "guess_number" ? "guess_number" : "brb")));
             const targetType = String((data.data && data.data.targetType) || "room").trim().toLowerCase() === "wall" ? "wall" : "room";
             const targetId = targetType === "wall" ? "wall" : String((data.data && data.data.targetId) || UserInfo[socket.id].idroom || "").trim();
             const gameKey = getBrbGameKey(targetType, targetId);
@@ -22116,7 +22133,9 @@ io.on("connection", function (socket) {
                 ? CAPITALS_BOT_PIC
                 : (botKind === "odd_number"
                     ? ODD_NUMBER_BOT_PIC
-                    : (botKind === "missing_letters" ? MISSING_LETTERS_BOT_PIC : BRB_BOT_PIC));
+                    : (botKind === "missing_letters"
+                        ? MISSING_LETTERS_BOT_PIC
+                        : (botKind === "guess_number" ? GUESS_NUMBER_BOT_PIC : BRB_BOT_PIC)));
             const botPic = normalizeBotPicturePath((data.data && data.data.botPic) || "", botPicFallback);
             if (targetType === "room" && !targetId) {
                 socket.emit("msg", {
@@ -22212,6 +22231,33 @@ io.on("connection", function (socket) {
                 }
 
                 await startMissingLettersGame(targetType, targetId, targetPoints, UserInfo[socket.id].topic, false, botPic);
+                return;
+            }
+
+            if (botKind === "guess_number") {
+                if (action === "stop") {
+                    if (!(await loadGuessNumberGame(gameKey))) {
+                        socket.emit("msg", {
+                            cmd: "not",
+                            data: {
+                                topic: "",
+                                force: 1,
+                                msg: "لا توجد لعبة تخمين الرقم مفعلة في هذه الغرفة",
+                                user: ""
+                            }
+                        });
+                        return;
+                    }
+                    await stopGuessNumberGame(gameKey, "تم إيقاف بوت تخمين الرقم بواسطة " + UserInfo[socket.id].topic);
+                    return;
+                }
+
+                if (action === "reset") {
+                    await startGuessNumberGame(targetType, targetId, targetPoints, UserInfo[socket.id].topic, true, botPic);
+                    return;
+                }
+
+                await startGuessNumberGame(targetType, targetId, targetPoints, UserInfo[socket.id].topic, false, botPic);
                 return;
             }
 
@@ -22430,20 +22476,22 @@ io.on("connection", function (socket) {
                                     const roomGameKey = getBrbGameKey("room", senderRoomId);
                                     // Fetch games in background
                                     const competitionHint = await getCompetitionHint(roomGameKey);
-                                    const shouldCheckCompetitions = !!(competitionHint && (competitionHint.activeBrb || competitionHint.activeCapitals || competitionHint.activeOddNumber || competitionHint.activeMissingLetters));
+                                    const shouldCheckCompetitions = !!(competitionHint && (competitionHint.activeBrb || competitionHint.activeCapitals || competitionHint.activeOddNumber || competitionHint.activeMissingLetters || competitionHint.activeGuessNumber));
                                     const competitionGames = shouldCheckCompetitions
-                                        ? await Promise.all([loadBrbGame(roomGameKey), loadCapitalsGame(roomGameKey), loadOddNumberGame(roomGameKey), loadMissingLettersGame(roomGameKey)])
-                                        : [null, null, null, null];
+                                        ? await Promise.all([loadBrbGame(roomGameKey), loadCapitalsGame(roomGameKey), loadOddNumberGame(roomGameKey), loadMissingLettersGame(roomGameKey), loadGuessNumberGame(roomGameKey)])
+                                        : [null, null, null, null, null];
                                     const bgBrbGame = competitionGames[0];
                                     const bgCapitalsGame = competitionGames[1];
                                     const bgOddNumberGame = competitionGames[2];
                                     const bgMissingLettersGame = competitionGames[3];
+                                    const bgGuessNumberGame = competitionGames[4];
 
                                     const normalizedBrbMsg = normalizeBrbText(incomingRoomMsg);
                                     var brbRoundWinner = null;
                                     var capitalsRoundWinner = null;
                                     var oddNumberRoundWinner = null;
                                     var missingLettersRoundWinner = null;
+                                    var guessNumberRoundWinner = null;
 
                                     if (bgBrbGame && bgBrbGame.enabled && bgBrbGame.roundOpen && normalizedBrbMsg === "برب") {
                                         bgBrbGame.roundOpen = false;
@@ -22479,6 +22527,23 @@ io.on("connection", function (socket) {
                                         bgMissingLettersGame.scores[playerKey].topic = senderUser.topic;
                                         bgMissingLettersGame.scores[playerKey].points += 1;
                                         missingLettersRoundWinner = { game: bgMissingLettersGame, points: bgMissingLettersGame.scores[playerKey].points };
+                                    }
+
+                                    if (bgGuessNumberGame && bgGuessNumberGame.enabled && bgGuessNumberGame.roundOpen && bgGuessNumberGame.currentNumber != null) {
+                                        const guess = parseInt(incomingRoomMsg.trim(), 10);
+                                        if (!isNaN(guess)) {
+                                            if (guess === bgGuessNumberGame.currentNumber) {
+                                                bgGuessNumberGame.roundOpen = false;
+                                                const playerKey = String(senderUser.lid || socket.id);
+                                                if (!bgGuessNumberGame.scores[playerKey]) bgGuessNumberGame.scores[playerKey] = { id: playerKey, topic: senderUser.topic, points: 0 };
+                                                bgGuessNumberGame.scores[playerKey].topic = senderUser.topic;
+                                                bgGuessNumberGame.scores[playerKey].points += 1;
+                                                guessNumberRoundWinner = { game: bgGuessNumberGame, points: bgGuessNumberGame.scores[playerKey].points };
+                                            } else {
+                                                const hint = guess > bgGuessNumberGame.currentNumber ? "أصغر" : "أكبر";
+                                                emitGuessNumberRoomMessage(senderRoomId, senderUser.topic + ": الرقم السري " + hint + " من " + guess, "hmsg");
+                                            }
+                                        }
                                     }
 
                                     // Filter & Mentions
@@ -22546,6 +22611,18 @@ io.on("connection", function (socket) {
                                         } else {
                                             await saveMissingLettersGame(missingLettersRoundWinner.game);
                                             scheduleMissingLettersRound(missingLettersRoundWinner.game.key, 3000);
+                                        }
+                                    }
+                                    if (guessNumberRoundWinner) {
+                                        emitGuessNumberWinnerMessage(guessNumberRoundWinner.game.targetType, guessNumberRoundWinner.game.targetId, senderUser, guessNumberRoundWinner.game, false);
+                                        emitGuessNumberTargetMessage(guessNumberRoundWinner.game.targetType, guessNumberRoundWinner.game.targetId, "إجابة صحيحة من " + senderUser.topic + ". الرقم كان " + guessNumberRoundWinner.game.currentNumber + ". النقاط: " + guessNumberRoundWinner.points + "/" + guessNumberRoundWinner.game.targetPoints, "pmsgc");
+                                        if (guessNumberRoundWinner.points >= guessNumberRoundWinner.game.targetPoints) {
+                                            awardUserEvaluation(socket.id, "game_win", null, { bypassCooldown: true });
+                                            emitGuessNumberWinnerMessage(guessNumberRoundWinner.game.targetType, guessNumberRoundWinner.game.targetId, senderUser, guessNumberRoundWinner.game, true);
+                                            await stopGuessNumberGame(guessNumberRoundWinner.game.key, "انتهت اللعبة. الفائز هو " + senderUser.topic + " بعدد " + guessNumberRoundWinner.game.targetPoints + " نقاط.");
+                                        } else {
+                                            await saveGuessNumberGame(guessNumberRoundWinner.game);
+                                            scheduleGuessNumberRound(guessNumberRoundWinner.game.key, 3000);
                                         }
                                     }
                                 } catch (e) {
@@ -22680,7 +22757,7 @@ io.on("connection", function (socket) {
                         const wallUser = UserInfo[socket.id];
                         if (!wallUser) return;
                         const wallGameKey = getBrbGameKey("wall", "wall");
-                        const wallCompetitionRoundOpen = !!(BrbGames[wallGameKey] && BrbGames[wallGameKey].roundOpen) || !!(CapitalsGames[wallGameKey] && CapitalsGames[wallGameKey].roundOpen) || !!(OddNumberGames[wallGameKey] && OddNumberGames[wallGameKey].roundOpen) || !!(MissingLettersGames[wallGameKey] && MissingLettersGames[wallGameKey].roundOpen);
+                        const wallCompetitionRoundOpen = !!(BrbGames[wallGameKey] && BrbGames[wallGameKey].roundOpen) || !!(CapitalsGames[wallGameKey] && CapitalsGames[wallGameKey].roundOpen) || !!(OddNumberGames[wallGameKey] && OddNumberGames[wallGameKey].roundOpen) || !!(MissingLettersGames[wallGameKey] && MissingLettersGames[wallGameKey].roundOpen) || !!(GuessNumberGames[wallGameKey] && GuessNumberGames[wallGameKey].roundOpen);
 
                         if (!wallCompetitionRoundOpen) {
                             wallUser.tikmsg += 1;
@@ -22758,11 +22835,13 @@ io.on("connection", function (socket) {
                                 const bgCapitalsGame = await loadCapitalsGame(wallGameKey);
                                 const bgOddNumberGame = await loadOddNumberGame(wallGameKey);
                                 const bgMissingLettersGame = await loadMissingLettersGame(wallGameKey);
+                                const bgGuessNumberGame = await loadGuessNumberGame(wallGameKey);
                                 const normalizedMsg = normalizeBrbText(data.data.msg || "");
                                 var brbWinner = null;
                                 var capWinner = null;
                                 var oddWinner = null;
                                 var missingWinner = null;
+                                var guessWinner = null;
 
                                 if (bgBrbGame && bgBrbGame.enabled && bgBrbGame.roundOpen && normalizedMsg === "برب") {
                                     bgBrbGame.roundOpen = false;
@@ -22802,6 +22881,24 @@ io.on("connection", function (socket) {
                                     bgMissingLettersGame.scores[playerKey].points += 1;
                                     missingWinner = { game: bgMissingLettersGame, points: bgMissingLettersGame.scores[playerKey].points };
                                     await saveMissingLettersGame(bgMissingLettersGame);
+                                }
+
+                                if (bgGuessNumberGame && bgGuessNumberGame.enabled && bgGuessNumberGame.roundOpen && bgGuessNumberGame.currentNumber != null) {
+                                    const guess = parseInt((data.data.msg || "").trim(), 10);
+                                    if (!isNaN(guess)) {
+                                        if (guess === bgGuessNumberGame.currentNumber) {
+                                            bgGuessNumberGame.roundOpen = false;
+                                            const playerKey = String(wallUser.lid || socket.id);
+                                            if (!bgGuessNumberGame.scores[playerKey]) bgGuessNumberGame.scores[playerKey] = { id: playerKey, topic: wallUser.topic, points: 0 };
+                                            bgGuessNumberGame.scores[playerKey].topic = wallUser.topic;
+                                            bgGuessNumberGame.scores[playerKey].points += 1;
+                                            guessWinner = { game: bgGuessNumberGame, points: bgGuessNumberGame.scores[playerKey].points };
+                                            await saveGuessNumberGame(bgGuessNumberGame);
+                                        } else {
+                                            const hint = guess > bgGuessNumberGame.currentNumber ? "أصغر" : "أكبر";
+                                            emitGuessNumberWallMessage(wallUser.topic + ": الرقم السري " + hint + " من " + guess, "hmsg");
+                                        }
+                                    }
                                 }
 
                                 if (brbWinner) {
@@ -22852,6 +22949,19 @@ io.on("connection", function (socket) {
                                         await stopMissingLettersGame(missingWinner.game.key, "انتهت اللعبة. الفائز هو " + wallUser.topic + " بعدد " + missingWinner.game.targetPoints + " نقاط.");
                                     } else {
                                         scheduleMissingLettersRound(missingWinner.game.key, 3000);
+                                    }
+                                }
+
+                                if (guessWinner) {
+                                    emitGuessNumberWinnerMessage("wall", "wall", wallUser, guessWinner.game, false);
+                                    emitGuessNumberTargetMessage("wall", "wall", "إجابة صحيحة من " + wallUser.topic + ". الرقم كان " + guessWinner.game.currentNumber + ". النقاط: " + guessWinner.points + "/" + guessWinner.game.targetPoints, "pmsgc");
+                                    emitGuessNumberTargetMessage("wall", "wall", "الترتيب الحالي: " + buildGuessNumberScoreboardText(guessWinner.game), "hmsg");
+                                    if (guessWinner.points >= guessWinner.game.targetPoints) {
+                                        awardUserEvaluation(socket.id, "game_win", null, { bypassCooldown: true });
+                                        emitGuessNumberWinnerMessage("wall", "wall", wallUser, guessWinner.game, true);
+                                        await stopGuessNumberGame(guessWinner.game.key, "انتهت اللعبة. الفائز هو " + wallUser.topic + " بعدد " + guessWinner.game.targetPoints + " نقاط.");
+                                    } else {
+                                        scheduleGuessNumberRound(guessWinner.game.key, 3000);
                                     }
                                 }
 
