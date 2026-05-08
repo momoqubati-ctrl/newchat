@@ -6028,6 +6028,11 @@ function mutedall() {
     }).catch(function () { });
 }
 function fp() {
+    var room = getroom(normalizeRoomId(myroom));
+    if (!roomSupportsStageMics(room)) {
+        hideRoomMicBarImmediate();
+        return;
+    }
     ensureAppStageRtcLoaded().then(function () {
         if (typeof window.__appRealFp === "function") {
             window.__appRealFp();
@@ -11915,7 +11920,7 @@ function ensureAppStageRtcLoaded() {
             return;
         }
         var script = document.createElement("script");
-        script.src = buildVersionedBundleSrc("/js/app-stage-rtc.js", "20260508-stage-room-enabled-guard-1");
+        script.src = buildVersionedBundleSrc("/js/app-stage-rtc.js", "20260508-stage-room-enabled-guard-2");
         script.async = true;
         script.defer = true;
         script.setAttribute("data-app-stage-rtc", "1");

@@ -292,10 +292,10 @@
 
     <script type="text/javascript" src="/js/zuck-runtime.js?z1" defer data-cfasync="false"></script>
 
-    <script type="text/javascript" src="/js/app.js?v=20260508-room-actions-responsive-3" defer
+    <script type="text/javascript" src="/js/app.js?v=20260508-stage-room-enabled-guard-2" defer
         data-cfasync="false"></script>
     <script type="text/javascript" src="/js/app-mail.js?v=20260413-internal-mail-1" defer data-cfasync="false"></script>
-    <link rel="stylesheet" href="/css/app-inline-extracted.css?z41-stage-visibility-guard-1" />
+    <link rel="stylesheet" href="/css/app-inline-extracted.css?z42-stage-visibility-guard-2" />
 
     <link rel="stylesheet" href="/css/customize.css?z63-profile-public-cover-image-1" />
     <link rel="stylesheet" href="/css/bubbles.css?v1" />
@@ -2389,9 +2389,13 @@
 
                     #room>[data-micbar="live"] {
 
-                        height: 108px !important;
+                        display: none !important;
 
-                        min-height: 108px !important;
+                        height: 0 !important;
+
+                        min-height: 0 !important;
+
+                        max-height: 0 !important;
 
                         width: fit-content !important;
 
@@ -2399,15 +2403,17 @@
 
                         margin: 0 !important;
 
-                        padding: 8px 10px 6px !important;
+                        padding: 0 !important;
 
-                        display: none !important;
+                        opacity: 0 !important;
+
+                        pointer-events: none !important;
 
                         align-items: center !important;
 
                         justify-content: center !important;
 
-                        overflow: visible !important;
+                        overflow: hidden !important;
 
                         border-radius: 28px !important;
 
@@ -2438,6 +2444,20 @@
                     #room.xqv-mics-active>[data-micbar="live"] {
 
                         display: flex !important;
+
+                        height: 108px !important;
+
+                        min-height: 108px !important;
+
+                        max-height: none !important;
+
+                        padding: 8px 10px 6px !important;
+
+                        opacity: 1 !important;
+
+                        pointer-events: auto !important;
+
+                        overflow: visible !important;
 
                     }
 
@@ -3157,11 +3177,11 @@
 
                     @media (max-width: 640px) {
 
-                        #room>.qzbcx,
+                        #room.xqv-mics-active>.qzbcx,
 
-                        #room>.xqv-micbar,
+                        #room.xqv-mics-active>.xqv-micbar,
 
-                        #room>[data-micbar="live"] {
+                        #room.xqv-mics-active>[data-micbar="live"] {
 
                             height: 96px !important;
 

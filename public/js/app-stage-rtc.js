@@ -1288,6 +1288,10 @@ function mutedall() {
     });
 }
 function fp() {
+    if (!doesRoomSupportStageMics(myroom) || !doesRoomSupportStageMics(getEffectiveStageRoomId())) {
+        resetStageRoomSnapshotUi();
+        return;
+    }
     if (isrecorder == false && istalkromm == false) {
         var templateHtml = getStageMicTemplateHtml();
         if (!templateHtml) {
