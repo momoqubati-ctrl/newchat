@@ -470,7 +470,16 @@
             return;
         }
         if (ctx.msgEl) {
-            ctx.msgEl.appendChild(actionNode);
+            var roomActionsWrap = ctx.msgEl.querySelector(".room-message-actions-row");
+            if (!roomActionsWrap) {
+                roomActionsWrap = document.createElement("div");
+                roomActionsWrap.className = "room-message-actions-row";
+                ctx.msgEl.appendChild(roomActionsWrap);
+            }
+            actionNode.removeAttribute("style");
+            actionNode.classList.add("room-message-action-button");
+            actionNode.classList.add("room-message-action-" + String(actionType || "delete"));
+            roomActionsWrap.appendChild(actionNode);
         } else if (ctx.msg) {
             ctx.msg.append(actionNode);
         }

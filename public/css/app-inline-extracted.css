@@ -6608,6 +6608,68 @@ div.uzr.d-flex.Welcome_user .u-ico {
     font-size: 11px !important;
 }
 
+#d2 .mm>.room-message-actions-row {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    gap: 4px !important;
+    float: right !important;
+    margin: 10px 2px 0 0 !important;
+    padding: 0 !important;
+    width: auto !important;
+    min-width: 0 !important;
+    line-height: 1 !important;
+}
+
+#d2 .mm>.room-message-actions-row>.room-message-action-button {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 26px !important;
+    height: 26px !important;
+    min-width: 26px !important;
+    min-height: 26px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    float: none !important;
+    position: static !important;
+    top: auto !important;
+    right: auto !important;
+    flex: 0 0 26px !important;
+    overflow: hidden !important;
+    border-radius: 2px !important;
+    line-height: 1 !important;
+}
+
+#d2 .mm>.room-message-actions-row>.room-message-action-button::before {
+    font-size: 13px !important;
+    line-height: 1 !important;
+}
+
+#d2>div.uzr.d-flex.pmsgcxx>.room-message-actions-row,
+#d2>div.uzr.d-flex.pmsgcx2>.room-message-actions-row {
+    display: none !important;
+}
+
+@media (max-width: 520px) {
+    #d2 .mm>.room-message-actions-row {
+        gap: 3px !important;
+        margin-top: 8px !important;
+        margin-right: 2px !important;
+        min-width: 0 !important;
+    }
+
+    #d2 .mm>.room-message-actions-row>.room-message-action-button {
+        width: 26px !important;
+        height: 26px !important;
+        min-width: 26px !important;
+        min-height: 26px !important;
+        flex-basis: 26px !important;
+    }
+}
+
 .Welcome_user .welcome-compact::before {
     content: '';
     display: block;

@@ -11721,7 +11721,7 @@ function ensureAppMessageRenderLoaded() {
             return;
         }
         var script = document.createElement("script");
-        script.src = "/js/app-message-render.js?v=20260508-room-atomic-render-1";
+        script.src = "/js/app-message-render.js?v=20260508-room-actions-responsive-1";
         script.async = true;
         script.defer = true;
         script.setAttribute("data-app-message-render", "1");
