@@ -269,7 +269,7 @@
 
     }
     function ondata(cmd, data) {
-        if (cmd === "not" || cmd === "pmsg" || cmd === "ppmsg" || cmd === "pmsghide" || cmd === "ppmsghide" || cmd === "follow_updated" || cmd === "action") {
+        if (cmd === "not" || cmd === "pmsg" || cmd === "ppmsg" || cmd === "pmsghide" || cmd === "ppmsghide" || cmd === "action") {
             if (typeof addModernNotification === "function") {
                 addModernNotification(data, cmd);
             }
