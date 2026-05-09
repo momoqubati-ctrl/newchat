@@ -9398,8 +9398,54 @@ function buildOnlineUserSnapshot(userRow) {
     if (!userRow || !userRow.id) {
         return null;
     }
-    const payload = Object.assign({}, userRow);
     const liveRoomId = userRow.roomid;
+    const payload = {
+        id: String(userRow.id || ""),
+        uid: String(userRow.uid || ""),
+        lid: String(userRow.lid || ""),
+        idreg: String(userRow.idreg || ""),
+        co: String(userRow.co || userRow.code || ""),
+        topic: String(userRow.topic || ""),
+        username: String(userRow.username || ""),
+        pic: String(userRow.pic || "pic.png"),
+        pich: String(userRow.pich || ""),
+        power: String(userRow.power || userRow.rank || ""),
+        rank: String(userRow.rank || userRow.power || ""),
+        islogin: String(userRow.islogin || ""),
+        bg: String(userRow.bg || ""),
+        gcol: String(userRow.gcol || ""),
+        ucol: String(userRow.ucol || ""),
+        mcol: String(userRow.mcol || ""),
+        stat: parseInt(userRow.stat, 10) || 0,
+        offline: userRow.offline === true,
+        yp: String(userRow.yp || ""),
+        ico: String(userRow.ico || ""),
+        them: String(userRow.them || ""),
+        cover: String(userRow.cover || ""),
+        documents: !!(userRow.documents || userRow.documentationc),
+        documentationc: !!(userRow.documentationc || userRow.documents),
+        gift_ico: String(userRow.gift_ico || ""),
+        msg: String(userRow.msg || ""),
+        busy: userRow.busy === true,
+        alerts: userRow.alerts === true,
+        nopmcall: userRow.nopmcall === true,
+        nopmvideocall: userRow.nopmvideocall === true,
+        rep: Math.max(0, parseInt(userRow.rep, 10) || 0),
+        wall_post_likes: Math.max(0, parseInt(userRow.wall_post_likes, 10) || 0),
+        gifts_received_count: Math.max(0, parseInt(userRow.gifts_received_count, 10) || 0),
+        coin: Math.max(0, parseInt(userRow.coin, 10) || 0),
+        evaluation: Math.max(0, parseInt(userRow.evaluation, 10) || 0),
+        site_badge_id: String(userRow.site_badge_id || "").trim(),
+        site_badge: userRow.site_badge && typeof userRow.site_badge === "object"
+            ? {
+                id: userRow.site_badge.id || userRow.site_badge_id || "",
+                icon: String(userRow.site_badge.icon || ""),
+                title: String(userRow.site_badge.title || userRow.site_badge.name || ""),
+                name: String(userRow.site_badge.name || userRow.site_badge.title || "")
+            }
+            : String(userRow.site_badge || ""),
+        meta_ts: Math.max(0, parseInt(userRow.meta_ts, 10) || 0)
+    };
     payload.roomid = (liveRoomId === undefined || liveRoomId === null || liveRoomId === "")
         ? null
         : String(liveRoomId);
