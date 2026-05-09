@@ -1223,7 +1223,9 @@
             };
             applyWallLikeCountsFromData(initialPayload);
         }
-        trimMessageList(container, isBroadcast);
+        if (!options.skipTrim) {
+            trimMessageList(container, isBroadcast);
+        }
         if (!options.skipViewportUpdate) {
             keepMessageViewportStable(container, ctx.msg, isBroadcast, Object.assign({}, options, {
                 preCapturedScrollState: preCapturedScrollState

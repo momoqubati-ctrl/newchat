@@ -8851,6 +8851,9 @@ function bindRoomNewMessagesUi() {
     }
     roomNewMessagesUiBound = true;
     indicator.off("click.roomNewMessages").on("click.roomNewMessages", function () {
+        if (typeof flushPausedRoomMessageBacklog === "function") {
+            flushPausedRoomMessageBacklog();
+        }
         scrollRoomFeedToLatest(feed, {
             immediate: true,
             force: true
@@ -10694,9 +10697,97 @@ function resolveWallHeartCount(data, likesList) {
 
 var pendingMessageRenderQueues = {};
 var pendingMessageRenderScheduled = false;
+var ROOM_MESSAGE_QUEUE_HARD_LIMIT = 72;
+var ROOM_MESSAGE_FLUSH_BATCH_LIMIT = 18;
+var ROOM_PAUSED_MESSAGE_BACKLOG_LIMIT = 36;
+var pausedRoomMessageBacklog = [];
+
+function isRoomFeedRenderingPaused() {
+    if (typeof document === "undefined") {
+        return false;
+    }
+    if (document.body && document.body.classList && document.body.classList.contains("carrom-overlay-open")) {
+        return true;
+    }
+    var overlay = document.getElementById("actualCarromProjectOverlay");
+    return !!(overlay && overlay.style && overlay.style.display !== "none" && overlay.offsetParent !== null);
+}
+
+function isOwnRoomMessageEntry(entry) {
+    return !!(entry && entry.data && String(entry.data.uid || "") === String(myid || ""));
+}
+
+function compactRoomMessageEntries(items, limit) {
+    var safeItems = Array.isArray(items) ? items : [];
+    var safeLimit = Math.max(1, parseInt(limit, 10) || ROOM_MESSAGE_FLUSH_BATCH_LIMIT);
+    if (safeItems.length <= safeLimit) {
+        return safeItems;
+    }
+    var ownEntries = [];
+    var latestOtherEntries = [];
+    for (var i = safeItems.length - 1; i >= 0; i--) {
+        var entry = safeItems[i];
+        if (isOwnRoomMessageEntry(entry)) {
+            ownEntries.unshift(entry);
+            continue;
+        }
+        if (latestOtherEntries.length < safeLimit) {
+            latestOtherEntries.unshift(entry);
+        }
+    }
+    var merged = ownEntries.concat(latestOtherEntries);
+    if (merged.length > safeLimit) {
+        merged = merged.slice(merged.length - safeLimit);
+    }
+    return merged;
+}
+
+function compactPendingRoomMessageQueue(target) {
+    if (target !== "#d2") {
+        return;
+    }
+    var items = pendingMessageRenderQueues[target];
+    if (!items || items.length <= ROOM_MESSAGE_QUEUE_HARD_LIMIT) {
+        return;
+    }
+    pendingMessageRenderQueues[target] = compactRoomMessageEntries(items, ROOM_MESSAGE_QUEUE_HARD_LIMIT);
+}
+
+function flushPausedRoomMessageBacklog() {
+    if (!pausedRoomMessageBacklog.length || isRoomFeedRenderingPaused()) {
+        return false;
+    }
+    var items = pausedRoomMessageBacklog.splice(0, pausedRoomMessageBacklog.length);
+    items = compactRoomMessageEntries(items, ROOM_PAUSED_MESSAGE_BACKLOG_LIMIT);
+    if (!items.length) {
+        return false;
+    }
+    if (!pendingMessageRenderQueues["#d2"]) {
+        pendingMessageRenderQueues["#d2"] = [];
+    }
+    pendingMessageRenderQueues["#d2"] = pendingMessageRenderQueues["#d2"].concat(items);
+    compactPendingRoomMessageQueue("#d2");
+    schedulePendingMessageRender();
+    return true;
+}
+window.__appFlushPausedRoomMessageBacklog = flushPausedRoomMessageBacklog;
 
 function queueMessageRender(target, data, afterRender, options) {
     if (!target || !data) {
+        return;
+    }
+    if (target === "#d2" && isRoomFeedRenderingPaused() && String(data.uid || "") !== String(myid || "")) {
+        pausedRoomMessageBacklog.push({
+            data: data,
+            afterRender: afterRender,
+            options: options || null
+        });
+        if (pausedRoomMessageBacklog.length > ROOM_PAUSED_MESSAGE_BACKLOG_LIMIT) {
+            pausedRoomMessageBacklog.splice(0, pausedRoomMessageBacklog.length - ROOM_PAUSED_MESSAGE_BACKLOG_LIMIT);
+        }
+        if (typeof noteRoomNewMessagesWhileAway === "function") {
+            noteRoomNewMessagesWhileAway(1);
+        }
         return;
     }
     if (!pendingMessageRenderQueues[target]) {
@@ -10707,6 +10798,7 @@ function queueMessageRender(target, data, afterRender, options) {
         afterRender: afterRender,
         options: options || null
     });
+    compactPendingRoomMessageQueue(target);
     schedulePendingMessageRender();
 }
 
@@ -10763,14 +10855,19 @@ function flushPendingMessageRenderQueues() {
         if (!items.length) {
             continue;
         }
+        if (target === "#d2") {
+            items = compactRoomMessageEntries(items, ROOM_MESSAGE_FLUSH_BATCH_LIMIT);
+        }
+        var lastRendered = null;
         for (var i = 0; i < items.length; i++) {
             var entry = items[i];
             var renderOptions = entry.options ? Object.assign({}, entry.options) : {};
             if (target === "#d2") {
                 renderOptions.deferEnhancements = false;
                 renderOptions.atomicRoomRender = true;
+                renderOptions.skipTrim = true;
             }
-            if (i !== items.length - 1) {
+            if (target === "#d2" || i !== items.length - 1) {
                 renderOptions.skipViewportUpdate = true;
             } else if (target === "#d2") {
                 renderOptions.newRoomMessagesCount = items.length;
@@ -10782,12 +10879,25 @@ function flushPendingMessageRenderQueues() {
                 suppressInitialAnimation: !!renderOptions.suppressInitialAnimation,
                 syncViewportUpdate: !!renderOptions.syncViewportUpdate,
                 forceViewportUpdate: !!renderOptions.forceViewportUpdate,
-                newRoomMessagesCount: renderOptions.newRoomMessagesCount || 0
+                newRoomMessagesCount: renderOptions.newRoomMessagesCount || 0,
+                skipTrim: !!renderOptions.skipTrim
             });
+            lastRendered = rendered || lastRendered;
             if (typeof entry.afterRender === "function") {
                 try {
                     entry.afterRender(rendered, entry.data);
                 } catch (e) { }
+            }
+        }
+        if (target === "#d2") {
+            var roomFeed = $("#d2");
+            if (typeof trimMessageList === "function") {
+                trimMessageList(roomFeed, false);
+            }
+            if (typeof keepMessageViewportStable === "function") {
+                keepMessageViewportStable(roomFeed, lastRendered, false, {
+                    newRoomMessagesCount: items.length
+                });
             }
         }
     }
@@ -10804,15 +10914,20 @@ function flushPendingMessageRenderTargetNow(target, maxItems) {
     if (typeof maxItems === "number" && maxItems > 0 && items.length > maxItems) {
         return false;
     }
+    if (target === "#d2") {
+        items = compactRoomMessageEntries(items, maxItems || ROOM_MESSAGE_FLUSH_BATCH_LIMIT);
+    }
     delete pendingMessageRenderQueues[target];
+    var lastRendered = null;
     for (var i = 0; i < items.length; i++) {
         var entry = items[i];
         var renderOptions = entry.options ? Object.assign({}, entry.options) : {};
         if (target === "#d2") {
             renderOptions.deferEnhancements = false;
             renderOptions.atomicRoomRender = true;
+            renderOptions.skipTrim = true;
         }
-        if (i !== items.length - 1) {
+        if (target === "#d2" || i !== items.length - 1) {
             renderOptions.skipViewportUpdate = true;
         } else if (target === "#d2") {
             renderOptions.newRoomMessagesCount = items.length;
@@ -10824,12 +10939,25 @@ function flushPendingMessageRenderTargetNow(target, maxItems) {
             suppressInitialAnimation: !!renderOptions.suppressInitialAnimation,
             syncViewportUpdate: !!renderOptions.syncViewportUpdate,
             forceViewportUpdate: !!renderOptions.forceViewportUpdate,
-            newRoomMessagesCount: renderOptions.newRoomMessagesCount || 0
+            newRoomMessagesCount: renderOptions.newRoomMessagesCount || 0,
+            skipTrim: !!renderOptions.skipTrim
         });
+        lastRendered = rendered || lastRendered;
         if (typeof entry.afterRender === "function") {
             try {
                 entry.afterRender(rendered, entry.data);
             } catch (e) { }
+        }
+    }
+    if (target === "#d2") {
+        var roomFeed = $("#d2");
+        if (typeof trimMessageList === "function") {
+            trimMessageList(roomFeed, false);
+        }
+        if (typeof keepMessageViewportStable === "function") {
+            keepMessageViewportStable(roomFeed, lastRendered, false, {
+                newRoomMessagesCount: items.length
+            });
         }
     }
     return true;
@@ -12682,4 +12810,7 @@ window.closeCarromModal = function () {
     $("#actualCarromIframe").attr("src", "about:blank");
     $("#actualCarromProjectOverlay").hide();
     $("body").removeClass("carrom-overlay-open");
+    if (typeof window.__appFlushPausedRoomMessageBacklog === "function") {
+        setTimeout(window.__appFlushPausedRoomMessageBacklog, 0);
+    }
 };
