@@ -298,13 +298,90 @@ function setCachedBackgroundImage(node, cacheKey, imagePath) {
     }
     var cache = getPresenceElementRenderCache(node);
     var safePath = String(imagePath || "");
+    if (cacheKey === "profileTheme" && typeof shouldSkipProfileThemeImage === "function" && shouldSkipProfileThemeImage(safePath)) {
+        if (cache) {
+            cache[cacheKey] = "";
+        }
+        node.css("background-image", "");
+        return false;
+    }
     if (cache && cache[cacheKey] === safePath) {
         return false;
     }
     if (cache) {
         cache[cacheKey] = safePath;
     }
+    if (cacheKey === "profileTheme" && typeof setProfileThemeBackgroundImage === "function") {
+        return setProfileThemeBackgroundImage(node, safePath, cacheKey);
+    }
     node.css("background-image", safePath ? ('url("' + safePath + '")') : "");
+    return true;
+}
+var failedProfileThemeImages = Object.create(null);
+var loadingProfileThemeImages = Object.create(null);
+function normalizeProfileThemePath(imagePath) {
+    var safePath = String(imagePath || "").trim();
+    if (!safePath || safePath === "them/undefined" || safePath === "/them/undefined") {
+        return "";
+    }
+    return safePath;
+}
+function shouldSkipProfileThemeImage(imagePath) {
+    var safePath = normalizeProfileThemePath(imagePath);
+    return !!(safePath && failedProfileThemeImages[safePath]);
+}
+function clearProfileThemeBackground(node, imagePath, cacheKey) {
+    if (!node || !node.length) {
+        return false;
+    }
+    var cache = getPresenceElementRenderCache(node);
+    if (cache && cacheKey) {
+        cache[cacheKey] = "";
+    }
+    node.css("background-image", "");
+    if (imagePath) {
+        node.removeAttr("data-profile-theme-path");
+    }
+    return true;
+}
+function setProfileThemeBackgroundImage(node, imagePath, cacheKey) {
+    var safePath = normalizeProfileThemePath(imagePath);
+    if (!safePath) {
+        return clearProfileThemeBackground(node, "", cacheKey);
+    }
+    if (failedProfileThemeImages[safePath]) {
+        return clearProfileThemeBackground(node, safePath, cacheKey);
+    }
+    node.attr("data-profile-theme-path", safePath);
+    if (loadingProfileThemeImages[safePath] === "loaded") {
+        node.css("background-image", 'url("' + safePath + '")');
+        return true;
+    }
+    if (!loadingProfileThemeImages[safePath]) {
+        loadingProfileThemeImages[safePath] = "loading";
+        var probe = new Image();
+        probe.onload = function () {
+            loadingProfileThemeImages[safePath] = "loaded";
+            $(".u-them").each(function () {
+                var themeNode = $(this);
+                if (String(themeNode.attr("data-profile-theme-path") || "") === safePath) {
+                    themeNode.css("background-image", 'url("' + safePath + '")');
+                }
+            });
+        };
+        probe.onerror = function () {
+            failedProfileThemeImages[safePath] = true;
+            delete loadingProfileThemeImages[safePath];
+            $(".u-them").each(function () {
+                var themeNode = $(this);
+                if (String(themeNode.attr("data-profile-theme-path") || "") === safePath) {
+                    clearProfileThemeBackground(themeNode, safePath, cacheKey);
+                }
+            });
+        };
+        probe.src = safePath;
+    }
+    node.css("background-image", "");
     return true;
 }
 var queuedUserUiUpdates = Object.create(null);
@@ -6400,7 +6477,7 @@ function AddUser(id, user) {
         u.find(".u-ico").attr("src", ico);
     }
     if (them != "") {
-        u.find(".u-them").css("background-image", 'url("' + them + '")');
+        setCachedBackgroundImage(u.find(".u-them"), "profileTheme", them);
         u.find(".u-them").css("width", '100%');
         u.find(".u-them").css("height", '100px');
         u.find(".u-them").css("background-size", 'cover');

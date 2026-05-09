@@ -1426,12 +1426,16 @@ function openw(id, open) {
     if ($("#c" + id).length == 0) {
         var uhh = $(uhtml);
         var ico = getico(u);
-        var them = getico(u);
+        var them = getthem(u);
         if (ico != "") {
             uhh.find(".u-ico").attr("src", ico);
         }
         if (them != "") {
-            uhh.find(".u-them").attr("src", them);
+            if (typeof setCachedBackgroundImage === "function") {
+                setCachedBackgroundImage(uhh.find(".u-them"), "profileTheme", them);
+            } else {
+                uhh.find(".u-them").css("background-image", 'url("' + them + '")');
+            }
         }
         uhh.find(".u-msg").text("..");
         uhh.find(".uhash").text(u.idreg);
@@ -1454,7 +1458,11 @@ function openw(id, open) {
             uh.find(".u-ico").attr("src", ico);
         }
         if (them != "") {
-            uh.find(".u-them").attr("src", them);
+            if (typeof setCachedBackgroundImage === "function") {
+                setCachedBackgroundImage(uh.find(".u-them"), "profileTheme", them);
+            } else {
+                uh.find(".u-them").css("background-image", 'url("' + them + '")');
+            }
         }
         uh.find(".head .u-pic").css("width", "28px").css("height", "28px").css("margin-top", "-2px").parent().click(function () {
             upro(id);
