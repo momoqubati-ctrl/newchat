@@ -36,11 +36,17 @@ const io = require("socket.io")(http, {
     pingInterval: Math.max(10000, parseInt(process.env.SOCKET_PING_INTERVAL_MS || "20000", 10) || 20000),
     pingTimeout: Math.max(60000, parseInt(process.env.SOCKET_PING_TIMEOUT_MS || "180000", 10) || 180000),
     maxHttpBufferSize: 1e6,
-    perMessageDeflate: {
-        threshold: 1024,
-        zlibDeflateOptions: { chunkSize: 1024 * 16, level: 3 },
-        zlibInflateOptions: { chunkSize: 1024 * 16 }
-    }
+    maxHttpBufferSize: 512 * 1024,
+perMessageDeflate: {
+    threshold: 2048,
+    zlibDeflateOptions: { chunkSize: 1024 * 16, level: 3 },
+    zlibInflateOptions: { chunkSize: 1024 * 16 }
+}
+    // perMessageDeflate: {
+    //     threshold: 1024,
+    //     zlibDeflateOptions: { chunkSize: 1024 * 16, level: 3 },
+    //     zlibInflateOptions: { chunkSize: 1024 * 16 }
+    // }
 });
 const isPowers = require("./powers");
 const NoNames = require("./names");
