@@ -779,8 +779,13 @@ let BotTalkLoopState = {
     active: false,
     message: "منورين",
     intervalMs: 5000,
-    staggerMs: 1000,
-    timers: new Map()
+    tickMs: 1000,
+    messagesPerTick: Math.max(1, parseInt(process.env.BOT_TALK_MESSAGES_PER_SECOND || "25", 10) || 25),
+    targetRefreshMs: Math.max(5000, parseInt(process.env.BOT_TALK_TARGET_REFRESH_MS || "15000", 10) || 15000),
+    timer: null,
+    targets: [],
+    cursor: 0,
+    lastRefreshAt: 0
 };
 
 function normalizeBrbText(text) {
@@ -835,27 +840,10 @@ async function getTalkingBotTargets() {
     });
 }
 
-function recordBotTalkPayloadMetrics(botRow, messageText) {
-    if (!MESSAGE_PAYLOAD_METRICS_ENABLED || !botRow || !botRow.id) {
-        return;
-    }
-    recordMessagePayloadMetrics("bot:talk", "msg", {
-        bg: botRow.bg,
-        mi: "sample",
-        mcol: botRow.mcol,
-        uid: botRow.id,
-        msg: ektisara(String(messageText || BotTalkLoopState.message || "").slice(0, walllikes.lengthMsgRoom)),
-        pic: botRow.pic,
-        topic: String(botRow.topic || "").split("<").join("&#x3C;"),
-        ucol: botRow.ucol
-    });
-}
-
 function emitBotTalkMessage(botRow, messageText) {
     if (!botRow || !botRow.id || !botRow.roomid) {
         return false;
     }
-    recordBotTalkPayloadMetrics(botRow, messageText);
     io.to(String(botRow.roomid)).emit("msg", {
         cmd: "msg",
         data: {
@@ -874,60 +862,65 @@ function emitBotTalkMessage(botRow, messageText) {
 
 function stopBotTalkLoop() {
     BotTalkLoopState.active = false;
-    if (BotTalkLoopState.timers && typeof BotTalkLoopState.timers.forEach === "function") {
-        BotTalkLoopState.timers.forEach(function (handles) {
-            if (handles && handles.initial) {
-                clearTimeout(handles.initial);
-            }
-            if (handles && handles.repeat) {
-                clearInterval(handles.repeat);
-            }
-        });
+    if (BotTalkLoopState.timer) {
+        clearInterval(BotTalkLoopState.timer);
     }
-    BotTalkLoopState.timers = new Map();
+    BotTalkLoopState.timer = null;
+    BotTalkLoopState.targets = [];
+    BotTalkLoopState.cursor = 0;
+    BotTalkLoopState.lastRefreshAt = 0;
 }
 
-function startBotTalkLoop(messageText, intervalMs) {
+async function refreshBotTalkTargets(force) {
+    if (!BotTalkLoopState.active) {
+        return [];
+    }
+    const now = Date.now();
+    if (!force && BotTalkLoopState.targets.length && (now - BotTalkLoopState.lastRefreshAt) < BotTalkLoopState.targetRefreshMs) {
+        return BotTalkLoopState.targets;
+    }
+    const bots = await getTalkingBotTargets();
+    BotTalkLoopState.targets = Array.isArray(bots) ? bots : [];
+    BotTalkLoopState.lastRefreshAt = now;
+    if (BotTalkLoopState.cursor >= BotTalkLoopState.targets.length) {
+        BotTalkLoopState.cursor = 0;
+    }
+    return BotTalkLoopState.targets;
+}
+
+async function tickBotTalkLoop() {
+    if (!BotTalkLoopState.active) {
+        return;
+    }
+    const bots = await refreshBotTalkTargets(false).catch(() => []);
+    if (!Array.isArray(bots) || !bots.length) {
+        return;
+    }
+    const limit = Math.min(BotTalkLoopState.messagesPerTick, bots.length);
+    for (let i = 0; i < limit; i += 1) {
+        const index = BotTalkLoopState.cursor % bots.length;
+        BotTalkLoopState.cursor = (BotTalkLoopState.cursor + 1) % bots.length;
+        emitBotTalkMessage(bots[index], BotTalkLoopState.message);
+    }
+}
+
+function startBotTalkLoop(messageText, intervalMs, options) {
+    const opts = options && typeof options === "object" ? options : {};
     BotTalkLoopState.active = true;
     BotTalkLoopState.message = String(messageText || "منورين").trim() || "منورين";
     BotTalkLoopState.intervalMs = Math.max(1000, parseInt(intervalMs, 10) || 5000);
-    BotTalkLoopState.staggerMs = 1000;
-    if (BotTalkLoopState.timers && typeof BotTalkLoopState.timers.forEach === "function") {
-        BotTalkLoopState.timers.forEach(function (handles) {
-            if (handles && handles.initial) {
-                clearTimeout(handles.initial);
-            }
-            if (handles && handles.repeat) {
-                clearInterval(handles.repeat);
-            }
-        });
+    BotTalkLoopState.tickMs = Math.max(250, parseInt(opts.tickMs || process.env.BOT_TALK_TICK_MS || "1000", 10) || 1000);
+    BotTalkLoopState.messagesPerTick = Math.max(1, Math.min(200, parseInt(opts.messagesPerTick || opts.rate || process.env.BOT_TALK_MESSAGES_PER_SECOND || "25", 10) || 25));
+    BotTalkLoopState.cursor = 0;
+    BotTalkLoopState.lastRefreshAt = 0;
+    if (BotTalkLoopState.timer) {
+        clearInterval(BotTalkLoopState.timer);
     }
-    BotTalkLoopState.timers = new Map();
-    getTalkingBotTargets().then(function (bots) {
-        if (!BotTalkLoopState.active || !Array.isArray(bots) || !bots.length) {
-            return;
-        }
-        bots.forEach(function (botRow, index) {
-            if (!botRow || !botRow.id) {
-                return;
-            }
-            const initialDelay = Math.max(0, index * BotTalkLoopState.staggerMs);
-            const handles = { initial: null, repeat: null };
-            handles.initial = setTimeout(function () {
-                if (!BotTalkLoopState.active) {
-                    return;
-                }
-                emitBotTalkMessage(botRow, BotTalkLoopState.message);
-                handles.repeat = setInterval(function () {
-                    if (!BotTalkLoopState.active) {
-                        return;
-                    }
-                    emitBotTalkMessage(botRow, BotTalkLoopState.message);
-                }, BotTalkLoopState.intervalMs);
-            }, initialDelay);
-            BotTalkLoopState.timers.set(String(botRow.id), handles);
-        });
-    }).catch(() => { });
+    refreshBotTalkTargets(true).catch(() => { });
+    tickBotTalkLoop().catch(() => { });
+    BotTalkLoopState.timer = setInterval(function () {
+        tickBotTalkLoop().catch(() => { });
+    }, BotTalkLoopState.tickMs);
 }
 
 function stripWallLinkFromText(rawMsg, link) {
@@ -1027,193 +1020,11 @@ function compactMessageData(data) {
     return compacted;
 }
 
-const MESSAGE_PAYLOAD_METRICS_ENABLED = process.env.MESSAGE_PAYLOAD_METRICS_ENABLED === "1";
-const MESSAGE_PAYLOAD_METRICS_SAMPLE_RATE = Math.max(1, parseInt(process.env.MESSAGE_PAYLOAD_METRICS_SAMPLE_RATE || "100", 10) || 100);
-const MESSAGE_PAYLOAD_METRICS_FLUSH_MS = Math.max(5000, parseInt(process.env.MESSAGE_PAYLOAD_METRICS_FLUSH_MS || "60000", 10) || 60000);
-const MessagePayloadMetrics = {
-    seen: 0,
-    sampled: 0,
-    lastFlushAt: Date.now(),
-    scopes: Object.create(null)
-};
-
-function estimateJsonPayloadBytes(payload) {
-    try {
-        return Buffer.byteLength(JSON.stringify(payload || null), "utf8");
-    } catch (error) {
-        return 0;
-    }
-}
-
-function getMessageMetricScope(scope, cmd) {
-    const safeScope = String(scope || "").trim();
-    if (safeScope) {
-        return safeScope.slice(0, 80);
-    }
-    return ("cmd:" + String(cmd || "unknown")).slice(0, 80);
-}
-
-function getMessageMetricBucket(scope) {
-    if (!MessagePayloadMetrics.scopes[scope]) {
-        MessagePayloadMetrics.scopes[scope] = {
-            count: 0,
-            totalBytes: 0,
-            maxBytes: 0,
-            minBytes: 0,
-            fields: Object.create(null)
-        };
-    }
-    return MessagePayloadMetrics.scopes[scope];
-}
-
-function recordMessagePayloadMetrics(scope, cmd, payload) {
-    if (!MESSAGE_PAYLOAD_METRICS_ENABLED) {
-        return;
-    }
-    MessagePayloadMetrics.seen += 1;
-    if ((MessagePayloadMetrics.seen % MESSAGE_PAYLOAD_METRICS_SAMPLE_RATE) !== 0) {
-        return;
-    }
-    MessagePayloadMetrics.sampled += 1;
-    const safeScope = getMessageMetricScope(scope, cmd);
-    const bucket = getMessageMetricBucket(safeScope);
-    const messageBytes = estimateJsonPayloadBytes({ cmd: cmd, data: payload });
-    bucket.count += 1;
-    bucket.totalBytes += messageBytes;
-    bucket.maxBytes = Math.max(bucket.maxBytes, messageBytes);
-    bucket.minBytes = bucket.minBytes ? Math.min(bucket.minBytes, messageBytes) : messageBytes;
-    if (payload && typeof payload === "object") {
-        Object.keys(payload).forEach((key) => {
-            const fieldBytes = estimateJsonPayloadBytes(payload[key]);
-            if (!bucket.fields[key]) {
-                bucket.fields[key] = { count: 0, totalBytes: 0, maxBytes: 0 };
-            }
-            bucket.fields[key].count += 1;
-            bucket.fields[key].totalBytes += fieldBytes;
-            bucket.fields[key].maxBytes = Math.max(bucket.fields[key].maxBytes, fieldBytes);
-        });
-    }
-    if ((Date.now() - MessagePayloadMetrics.lastFlushAt) >= MESSAGE_PAYLOAD_METRICS_FLUSH_MS) {
-        flushMessagePayloadMetrics();
-    }
-}
-
-function summarizeMessageMetricFields(fields) {
-    return Object.keys(fields || {})
-        .map((key) => {
-            const field = fields[key];
-            return {
-                key: key,
-                avgBytes: Math.round(field.totalBytes / Math.max(1, field.count)),
-                maxBytes: field.maxBytes
-            };
-        })
-        .sort((a, b) => b.avgBytes - a.avgBytes)
-        .slice(0, 8);
-}
-
-function flushMessagePayloadMetrics() {
-    if (!MESSAGE_PAYLOAD_METRICS_ENABLED) {
-        return;
-    }
-    const scopes = Object.keys(MessagePayloadMetrics.scopes).map((scope) => {
-        const bucket = MessagePayloadMetrics.scopes[scope];
-        return {
-            scope: scope,
-            samples: bucket.count,
-            avgBytes: Math.round(bucket.totalBytes / Math.max(1, bucket.count)),
-            minBytes: bucket.minBytes || 0,
-            maxBytes: bucket.maxBytes || 0,
-            largestFields: summarizeMessageMetricFields(bucket.fields)
-        };
-    });
-    if (scopes.length) {
-        console.log("[MSG-PAYLOAD-METRICS]", JSON.stringify({
-            seen: MessagePayloadMetrics.seen,
-            sampled: MessagePayloadMetrics.sampled,
-            sampleRate: MESSAGE_PAYLOAD_METRICS_SAMPLE_RATE,
-            scopes: scopes
-        }));
-    }
-    MessagePayloadMetrics.seen = 0;
-    MessagePayloadMetrics.sampled = 0;
-    MessagePayloadMetrics.scopes = Object.create(null);
-    MessagePayloadMetrics.lastFlushAt = Date.now();
-}
-
-const SOCKET_CMD_METRICS_ENABLED = process.env.SOCKET_CMD_METRICS_ENABLED === "1";
-const SOCKET_CMD_METRICS_FLUSH_MS = Math.max(5000, parseInt(process.env.SOCKET_CMD_METRICS_FLUSH_MS || "60000", 10) || 60000);
-const SocketCommandMetrics = {
-    startedAt: Date.now(),
-    lastFlushAt: Date.now(),
-    total: 0,
-    commands: Object.create(null)
-};
-
-function getSocketCommandMetricBucket(cmd) {
-    const safeCmd = String(cmd || "unknown").slice(0, 80);
-    if (!SocketCommandMetrics.commands[safeCmd]) {
-        SocketCommandMetrics.commands[safeCmd] = {
-            count: 0,
-            totalBytes: 0,
-            maxBytes: 0,
-            minBytes: 0
-        };
-    }
-    return SocketCommandMetrics.commands[safeCmd];
-}
-
-function recordSocketCommandMetrics(data) {
-    if (!SOCKET_CMD_METRICS_ENABLED || !data || typeof data !== "object") {
-        return;
-    }
-    SocketCommandMetrics.total += 1;
-    const bucket = getSocketCommandMetricBucket(data.cmd);
-    const dataBytes = estimateJsonPayloadBytes(data.data);
-    bucket.count += 1;
-    bucket.totalBytes += dataBytes;
-    bucket.maxBytes = Math.max(bucket.maxBytes, dataBytes);
-    bucket.minBytes = bucket.minBytes ? Math.min(bucket.minBytes, dataBytes) : dataBytes;
-    if ((Date.now() - SocketCommandMetrics.lastFlushAt) >= SOCKET_CMD_METRICS_FLUSH_MS) {
-        flushSocketCommandMetrics();
-    }
-}
-
-function flushSocketCommandMetrics() {
-    if (!SOCKET_CMD_METRICS_ENABLED) {
-        return;
-    }
-    const commands = Object.keys(SocketCommandMetrics.commands)
-        .map((cmd) => {
-            const bucket = SocketCommandMetrics.commands[cmd];
-            return {
-                cmd: cmd,
-                count: bucket.count,
-                avgBytes: Math.round(bucket.totalBytes / Math.max(1, bucket.count)),
-                minBytes: bucket.minBytes || 0,
-                maxBytes: bucket.maxBytes || 0
-            };
-        })
-        .sort((a, b) => b.count - a.count);
-    if (commands.length) {
-        console.log("[SOCKET-CMD-METRICS]", JSON.stringify({
-            seconds: Math.max(1, Math.round((Date.now() - SocketCommandMetrics.startedAt) / 1000)),
-            total: SocketCommandMetrics.total,
-            commands: commands.slice(0, 30)
-        }));
-    }
-    SocketCommandMetrics.startedAt = Date.now();
-    SocketCommandMetrics.lastFlushAt = Date.now();
-    SocketCommandMetrics.total = 0;
-    SocketCommandMetrics.commands = Object.create(null);
-}
-
-function emitSocketMessage(target, cmd, data, metricScope) {
+function emitSocketMessage(target, cmd, data) {
     if (!target || typeof target.emit !== "function") {
         return null;
     }
     const payload = compactMessageData(data);
-    recordMessagePayloadMetrics(metricScope, cmd, payload);
     emitSocketIoMessage(target, { cmd: cmd, data: payload });
     return payload;
 }
@@ -6244,7 +6055,10 @@ if (io && typeof io.on === "function") {
         }
     });
     io.on("virtual_bots_talk_start", function (payload) {
-        startBotTalkLoop(payload && payload.message, payload && payload.intervalMs);
+        startBotTalkLoop(payload && payload.message, payload && payload.intervalMs, {
+            messagesPerTick: payload && payload.messagesPerSecond,
+            tickMs: payload && payload.tickMs
+        });
     });
     io.on("virtual_bots_talk_stop", function () {
         stopBotTalkLoop();
@@ -19039,6 +18853,56 @@ app.get("/cp/cp.nd", function (req, res) {
                     } else {
                         res.end(JSON.stringify({ err: true, msg: "لا تملك صلاحية" }));
                     }
+                } else if (req.query.cmd == "preparebotloadtest") {
+                    if (data.power == "chatmaster" || data.power == "Hide" || data.power == "ispower") {
+                        const roomCount = normalizeBotLoadTestNumber(req.query.rooms, 10, 1, 50);
+                        const botCount = normalizeBotLoadTestNumber(req.query.count, 1600, 1, 5000);
+                        const roomPrefix = sanitizeBotLoadTestText(req.query.roomPrefix, "اختبار الوهمي", 60);
+                        const botPrefix = sanitizeBotLoadTestText(req.query.prefix, "صادق اختبار", 60);
+                        const country = sanitizeBotLoadTestText(req.query.country, "kw", 10);
+                        const status = normalizeBotLoadTestNumber(req.query.status, 0, 0, 3);
+                        const power = sanitizeBotLoadTestText(req.query.power, "", 80);
+                        const message = sanitizeBotLoadTestText(req.query.message, "مرحبا بكم", 160);
+                        ensureBotLoadTestRooms({ roomCount: roomCount, roomPrefix: roomPrefix }).then(function (rooms) {
+                            const roomIds = rooms.map(function (room) { return room.id; }).filter(Boolean);
+                            if (!roomIds.length) {
+                                throw new Error("no test rooms created");
+                            }
+                            const bulkConfig = {
+                                count: botCount,
+                                source: "mohammed",
+                                prefix: botPrefix,
+                                rooms: roomIds.join(","),
+                                country: country,
+                                status: status,
+                                message: message,
+                                power: power
+                            };
+                            console.log("[BOT-LOAD-TEST] prepare", {
+                                rooms: roomIds.length,
+                                bots: botCount,
+                                rate: process.env.BOT_TALK_MESSAGES_PER_SECOND || "25"
+                            });
+                            return runTalkingBotsSeed(bulkConfig).then(function (result) {
+                                res.end(JSON.stringify({
+                                    err: false,
+                                    msg: "تم تجهيز اختبار الوهمي الناطق",
+                                    rooms: roomIds,
+                                    bots: botCount,
+                                    data: result
+                                }));
+                            });
+                        }).catch(function (error) {
+                            console.log("[BOT-LOAD-TEST] prepare failed", error);
+                            res.end(JSON.stringify({
+                                err: true,
+                                msg: "فشل تجهيز اختبار الوهمي الناطق",
+                                error: error && error.message ? error.message : String(error || "")
+                            }));
+                        });
+                    } else {
+                        res.end(JSON.stringify({ err: true, msg: "لا تملك صلاحية" }));
+                    }
                 } else if (req.query.cmd == "enterbotall") {
                     if (data.power == "chatmaster" || data.power == "Hide" || data.power == "ispower") {
                         BotsRepo.getAll().then(async function (botsRows) {
@@ -19123,14 +18987,15 @@ app.get("/cp/cp.nd", function (req, res) {
                     if (data.power == "chatmaster" || data.power == "Hide" || data.power == "ispower") {
                         const talkMessage = req.query.message || "منورين";
                         const talkIntervalMs = 5000;
+                        const talkRate = normalizeBotLoadTestNumber(req.query.rate || process.env.BOT_TALK_MESSAGES_PER_SECOND, 25, 1, 200);
                         if (io && typeof io.serverSideEmit === "function") {
                             try {
                                 io.serverSideEmit("virtual_bots_talk_stop", {});
                             } catch (error) { }
                         }
                         stopBotTalkLoop();
-                        startBotTalkLoop(talkMessage, talkIntervalMs);
-                        res.end(JSON.stringify({ err: false, msg: "تم بدء الحديث", intervalMs: talkIntervalMs }));
+                        startBotTalkLoop(talkMessage, talkIntervalMs, { messagesPerTick: talkRate, tickMs: 1000 });
+                        res.end(JSON.stringify({ err: false, msg: "تم بدء الحديث", intervalMs: talkIntervalMs, messagesPerSecond: talkRate }));
                     } else {
                         res.end(JSON.stringify({ err: true, msg: "لا تملك صلاحية" }));
                     }
@@ -20157,6 +20022,94 @@ function buildBotRuntimePayload(isbot) {
     };
 }
 
+function normalizeBotLoadTestNumber(value, fallback, min, max) {
+    const parsed = parseInt(value, 10);
+    if (!Number.isFinite(parsed)) {
+        return fallback;
+    }
+    return Math.max(min, Math.min(max, parsed));
+}
+
+function sanitizeBotLoadTestText(value, fallback, maxLength) {
+    const safe = String(value || "").replace(/\s+/g, " ").trim();
+    return (safe || fallback).split("<").join("&#x3C;").slice(0, maxLength || 80);
+}
+
+async function createBotLoadTestRoom(topic, index) {
+    const existing = await RoomsRepo.getByName(topic);
+    if (existing && existing.id) {
+        return { room: existing, created: false };
+    }
+    const roomId = "bt" + stringGen(8);
+    const systemOwner = getSystemRoomOwner();
+    const stageState = JSON.stringify(createLockedSlots());
+    await RoomsRepo.create({
+        id: roomId,
+        about: "غرفة اختبار ضغط للبوتات الوهمية",
+        user: "chatmaster",
+        pass: "",
+        owner: systemOwner.owner,
+        topic: topic,
+        pic: "room.png",
+        welcome: "غرفة اختبار ضغط رقم " + index,
+        deleted: false,
+        needpass: false,
+        color: "#000000",
+        max: 2000,
+        mic: MIC_SLOT_COUNT,
+        stage_count: MIC_SLOT_COUNT,
+        stage_state: stageState,
+        message_mode: "real",
+        rmli: 0,
+        broadcast: false,
+        room_owner_meta: systemOwner.meta
+    });
+    const created = await RoomsRepo.getById(roomId);
+    return {
+        room: created || {
+            id: roomId,
+            topic: topic,
+            pic: "room.png",
+            deleted: false,
+            needpass: false,
+            color: "#000000",
+            max: 2000,
+            mic: MIC_SLOT_COUNT,
+            stage_count: MIC_SLOT_COUNT,
+            stage_state: stageState,
+            message_mode: "real",
+            rmli: 0,
+            broadcast: false,
+            room_owner_meta: systemOwner.meta
+        },
+        created: true
+    };
+}
+
+async function ensureBotLoadTestRooms(options) {
+    const opts = options && typeof options === "object" ? options : {};
+    const roomCount = normalizeBotLoadTestNumber(opts.roomCount, 10, 1, 50);
+    const roomPrefix = sanitizeBotLoadTestText(opts.roomPrefix, "اختبار الوهمي", 60);
+    const rooms = [];
+    const createdRooms = [];
+    for (let i = 1; i <= roomCount; i += 1) {
+        const entry = await createBotLoadTestRoom(roomPrefix + " " + i, i);
+        const room = entry && entry.room ? entry.room : null;
+        if (room && room.id) {
+            rooms.push(room);
+            if (entry.created) {
+                createdRooms.push(room);
+            }
+        }
+    }
+    RefreshRooms();
+    createdRooms.forEach(function (room) {
+        syncRoomSummarySnapshot(room);
+        io.emit("msg", { cmd: "r+", data: room });
+    });
+    return rooms;
+}
+
 function runTalkingBotsSeed(options) {
     const args = [
         path.join(__dirname, "scripts", "create-talking-bots.js")
@@ -20172,6 +20125,9 @@ function runTalkingBotsSeed(options) {
     }
     if (options && options.room) {
         args.push("--room=" + String(options.room));
+    }
+    if (options && options.rooms) {
+        args.push("--rooms=" + String(options.rooms));
     }
     if (options && options.country) {
         args.push("--country=" + String(options.country));
@@ -22799,8 +22755,6 @@ io.on("connection", function (socket) {
             return;
         }
 
-        recordSocketCommandMetrics(data);
-
         if (UserInfo[socket.id] != undefined) {
         } else if (data.cmd == 'g' || data.cmd == 'reg' || data.cmd == 'sagin') {
         } else {
@@ -24622,10 +24576,10 @@ io.on("connection", function (socket) {
                                         msgPreview: String(roomRawMsg || "").replace(/\s+/g, " ").trim().slice(0, 140)
                                     });
                                 }
-                                emitSocketMessage(socket, "msg", roomSenderPayload, "room:sender");
-                                emitSocketMessage(socket.to(senderRoomId), "msg", roomPayload, "room:recipients");
+                                emitSocketMessage(socket, "msg", roomSenderPayload);
+                                emitSocketMessage(socket.to(senderRoomId), "msg", roomPayload);
                             } else {
-                                emitSocketMessage(io.to(senderRoomId), "msg", roomPayload, "room:broadcast");
+                                emitSocketMessage(io.to(senderRoomId), "msg", roomPayload);
                             }
                             queueRecentChatMessageCache("room", senderRoomId, roomPayload);
                             awardUserEvaluation(socket.id, "room_message", null, { message: roomRawMsg });
@@ -26450,8 +26404,8 @@ io.on("connection", function (socket) {
                             pic: senderBase.pic,
                             uid: senderBase.uid
                         };
-                        emitSocketMessage(io.to(targetSocketId), "pm", pmReceiverPayload, "pm:receiver");
-                        emitSocketMessage(socket, "pm", pmSenderPayload, "pm:sender");
+                        emitSocketMessage(io.to(targetSocketId), "pm", pmReceiverPayload);
+                        emitSocketMessage(socket, "pm", pmSenderPayload);
                         queueRecentChatMessageCache("pm", [String(socket.id), String(targetSocketId)].sort().join(":"), {
                             from: socket.id,
                             to: targetSocketId,

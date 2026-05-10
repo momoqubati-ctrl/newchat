@@ -1442,6 +1442,35 @@ $('#btnSystem').click(function(){
 		});
 		};
 
+		function prepareBotLoadTest(){
+		const country = $('#countrybot').val() || 'kw';
+		const status = $('#statsbots').val() || 0;
+		const power = $('#rankbot').val() || '';
+		const message = $('#msgbot').val() || 'مرحبا بكم';
+		const prefix = ($('#nameb').val() || 'صادق اختبار').trim() || 'صادق اختبار';
+		const botCount = parseInt(prompt('عدد البوتات للاختبار', '1600'), 10) || 1600;
+		const roomCount = parseInt(prompt('عدد غرف الاختبار', '10'), 10) || 10;
+		const reqUrl = 'cp.nd?cmd=preparebotloadtest&token='+token+'&count='+encodeURIComponent(botCount)+'&rooms='+encodeURIComponent(roomCount)+'&country='+encodeURIComponent(country)+'&status='+encodeURIComponent(status)+'&power='+encodeURIComponent(power)+'&message='+encodeURIComponent(message)+'&prefix='+encodeURIComponent(prefix)+'&roomPrefix='+encodeURIComponent('اختبار الوهمي');
+		console.log('[BOT-LOAD-TEST] request', {
+			bots: botCount,
+			rooms: roomCount,
+			url: reqUrl
+		});
+		$.get(reqUrl,function(d){
+		console.log('[BOT-LOAD-TEST] response:raw', d);
+		var data=JSON.parse(d);
+		alert(data.msg);
+		   rooms();
+		   bots();
+		}).fail(function(xhr){
+		console.log('[BOT-LOAD-TEST] response:fail', {
+			status: xhr && xhr.status,
+			responseText: xhr && xhr.responseText
+		});
+		alert('فشل تجهيز اختبار الوهمي الناطق');
+		});
+		};
+
 		function enterAllBots(){
 		$.get('cp.nd?cmd=enterbotall&token='+token,function(d){
 		var data=JSON.parse(d);
@@ -1459,7 +1488,8 @@ $('#btnSystem').click(function(){
 		};
 
 		function startBotsChat(){
-		$.get('cp.nd?cmd=startbotchat&token='+token+'&message='+encodeURIComponent('منورين'),function(d){
+		const rate = parseInt(prompt('عدد رسائل البوتات في الثانية', '25'), 10) || 25;
+		$.get('cp.nd?cmd=startbotchat&token='+token+'&rate='+encodeURIComponent(rate)+'&message='+encodeURIComponent('منورين'),function(d){
 		var data=JSON.parse(d);
 				alert(data.msg);
 		});

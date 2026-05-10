@@ -41,6 +41,8 @@ const count = Math.max(1, asInt(argValue("count", "100"), 100));
 const source = String(argValue("source", "mohammed")).trim();
 const prefix = String(argValue("prefix", source + " bot")).trim();
 const room = String(argValue("room", "D8D8A9A9C00")).trim();
+const rooms = String(argValue("rooms", "")).split(",").map((item) => item.trim()).filter(Boolean);
+const roomList = rooms.length ? rooms : [room];
 const country = String(argValue("country", "ye")).trim();
 const power = String(argValue("power", "")).trim();
 const status = Math.max(0, asInt(argValue("status", "0"), 0));
@@ -107,7 +109,7 @@ async function insertBots(picPath) {
             picPath,
             power,
             country,
-            room,
+            roomList[(i - 1) % roomList.length],
             randomIp(),
             "bot-" + randomString(18),
             status,
@@ -142,6 +144,7 @@ async function main() {
             sourcePic: picPath,
             prefix: prefix,
             room: room,
+            rooms: roomList,
             country: country,
             status: status,
             power: power,
