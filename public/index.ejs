@@ -11,7 +11,7 @@
     <link rel="icon" type="image/x-icon" href="<%= logo %>" />
     <meta name="google" value="notranslate" />
     <meta name="HandheldFriendly" content="True" />
-    <meta name="viewport" content=" user-scalable=0, width=device-width" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
     <link rel="dns-prefetch" href="//cdn.jsdelivr.net" />
@@ -24,19 +24,19 @@
     <title><%= title %></title>
     <meta name="description" content="<%= description %>" />
     <meta content="<%= keywords %>" name="keywords" />
-    <script src="/js/jquery-1.11.1.min.js?z200" type="text/javascript"></script>
+    <script src="/js/jquery-1.11.1.min.js?z200" type="text/javascript" data-cfasync="false"></script>
     <link rel="stylesheet" href="/css/bootstrap.min.css?z153" />
     <link rel="stylesheet" href="/css/bootstrap-theme.min.css?z200" />
-    <script src="/js/bootstrap.min.js?z200" type="text/javascript" defer></script>
-    <script src="/socket.io/socket.io.js" type="text/javascript" defer></script>
-    <link rel="stylesheet" href="/css/seobaqer.css?z203" />
+    <script src="/js/bootstrap.min.js?z200" type="text/javascript" defer data-cfasync="false"></script>
+    <script src="/socket.io/socket.io.js" type="text/javascript" defer data-cfasync="false"></script>
+    <link rel="stylesheet" href="/css/seobaqer.css?z204" />
     <link rel="stylesheet" href="/css/font-awesome.min.css?z200" />
-    <script src="/js/client.min.js?z126" type="text/javascript" defer></script>
-    <script src="/js/socket.js?z200" type="text/javascript" defer></script>
-    <script type="text/javascript" src="/jscolor/jscolor.js?z200" defer></script>
-    <script src="/js/huebee.pkgd.min.js?z1" type="text/javascript" defer></script>
-    <script>
-        window.APP_BUNDLE_VERSION = "20260321-stage-mic-fix-1";
+    <script src="/js/client.min.js?z126" type="text/javascript" defer data-cfasync="false"></script>
+    <script src="/js/socket.js?z200" type="text/javascript" defer data-cfasync="false"></script>
+    <script type="text/javascript" src="/jscolor/jscolor.js?z200" defer data-cfasync="false"></script>
+    <script src="/js/huebee.pkgd.min.js?z1" type="text/javascript" defer data-cfasync="false"></script>
+    <script data-cfasync="false">
+        window.APP_BUNDLE_VERSION = "20260327-emoji-picker-target-fix-1";
         window.DAILY_ROOM_URL = <%- JSON.stringify(typeof dailyRoomUrl !== "undefined" ? dailyRoomUrl : "") %>;
         window.JITSI_MEETING_URL = <%- JSON.stringify(typeof jitsiMeetingUrl !== "undefined" ? jitsiMeetingUrl : "") %>;
         window.LIVEKIT_WS_URL = <%- JSON.stringify(typeof liveKitWsUrl !== "undefined" ? liveKitWsUrl : "") %>;
@@ -46,10 +46,11 @@
         window.LIVEKIT_ROOM_NAME = <%- JSON.stringify(typeof liveKitRoomName !== "undefined" ? liveKitRoomName : "") %>;
         window.RTC_ICE_SERVERS = <%- JSON.stringify(typeof rtcIceServers !== "undefined" ? rtcIceServers : []) %>;
         window.ENTRY_SLIDES = <%- JSON.stringify(typeof entrySlides !== "undefined" ? entrySlides : []) %>;
+        window.ROOM_SHORTCUTS = <%- JSON.stringify(typeof roomShortcuts !== "undefined" ? roomShortcuts : []) %>;
         window.INITIAL_ONLINE_PAYLOAD = <%- JSON.stringify(typeof initialOnlinePayload !== "undefined" ? initialOnlinePayload : null) %>;
         document.documentElement.setAttribute("data-room-message-theme", window.ROOM_MESSAGE_THEME || "classic");
     </script>
-    <script>
+    <script data-cfasync="false">
         (function () {
             var RTCPeer = window.RTCPeerConnection || window.webkitRTCPeerConnection;
             if (!RTCPeer || !RTCPeer.prototype) {
@@ -131,34 +132,42 @@
             }
         })();
     </script>
-    <script type="text/javascript" src="/js/zuck-runtime.js?z1" defer></script>
-    <script type="text/javascript" src="/js/app.js?v=20260321-stage-mic-fix-1" defer></script>
-    <link rel="stylesheet" href="/css/app-inline-extracted.css?z5" />
-    <link rel="stylesheet" href="/css/customize.css?z3" />
+    <script type="text/javascript" src="/js/zuck-runtime.js?z1" defer data-cfasync="false"></script>
+    <script type="text/javascript" src="/js/app.js?v=20260328-stage-local-mute-fix-1" defer data-cfasync="false"></script>
+    <link rel="stylesheet" href="/css/app-inline-extracted.css?z10" />
+    <link rel="stylesheet" href="/css/customize.css?z7" />
     <style>
         .room-msg-theme-bubble {
             background: transparent !important;
             border: 0 !important;
             box-shadow: none !important;
-            padding: 8px 0 !important;
-            margin: 0 0 4px 0 !important;
+            padding: 3px 0 !important;
+            margin: 0 0 1px 0 !important;
             border-radius: 0 !important;
         }
 
         .room-msg-theme-bubble .room-msg-theme-bubble-main {
             display: flex !important;
             align-items: flex-start !important;
-            gap: 10px !important;
+            gap: 8px !important;
             width: 100% !important;
             direction: ltr !important;
         }
 
+        .room-msg-theme-bubble .room-msg-theme-bubble-body-row {
+            display: inline-flex !important;
+            align-items: flex-end !important;
+            gap: 4px !important;
+            margin-top: 3px !important;
+            max-width: min(100%, 340px) !important;
+        }
+
         .room-msg-theme-bubble .u-pic {
             border-radius: 50% !important;
-            width: 58px !important;
-            height: 58px !important;
-            min-width: 58px !important;
-            max-width: 58px !important;
+            width: 46px !important;
+            height: 46px !important;
+            min-width: 46px !important;
+            max-width: 46px !important;
             margin: 0 !important;
             background-size: cover !important;
             background-position: center center !important;
@@ -167,6 +176,7 @@
 
         .room-msg-theme-bubble .u-msg {
             border-radius: 18px !important;
+            margin-top: 0 !important;
         }
 
         .room-msg-theme-bubble .u-msg img,
@@ -189,6 +199,56 @@
             gap: 4px !important;
             margin: 0 4px 0 0 !important;
             vertical-align: middle !important;
+        }
+
+        .room-msg-theme-bubble .room-msg-inline-actions {
+            display: inline-flex !important;
+            align-items: flex-end !important;
+            gap: 4px !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            vertical-align: bottom !important;
+        }
+
+        .room-msg-theme-bubble .room-msg-inline-action {
+            display: inline-flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            width: 22px !important;
+            height: 22px !important;
+            min-width: 22px !important;
+            padding: 0 !important;
+            margin: 0 0 4px 4px !important;
+            align-self: flex-end !important;
+            float: none !important;
+            position: static !important;
+            border-radius: 999px !important;
+            border: 1px solid rgba(240, 68, 82, 0.16) !important;
+            background: rgba(255, 255, 255, 0.96) !important;
+            color: #e23b48 !important;
+            box-shadow: 0 6px 14px rgba(15, 23, 42, 0.12) !important;
+            cursor: pointer !important;
+            text-decoration: none !important;
+        }
+
+        .room-msg-theme-bubble > .btn.minix.btn-primary.fa,
+        .room-msg-theme-bubble .room-msg-theme-bubble-main > .btn.minix.btn-primary.fa {
+            display: none !important;
+        }
+
+        .room-msg-theme-bubble .room-msg-inline-action::before {
+            font-size: 11px !important;
+            line-height: 1 !important;
+        }
+
+        .room-msg-theme-bubble .room-msg-inline-action-room-reply,
+        .room-msg-theme-bubble .room-msg-inline-action-reply {
+            border-color: rgba(59, 130, 246, 0.16) !important;
+            color: #2563eb !important;
+        }
+
+        .room-msg-theme-bubble .room-msg-inline-action:hover {
+            transform: translateY(-1px);
         }
 
         :root {
@@ -646,7 +706,7 @@
     <% if(head){ %>
     <%- head %>
     <% } %>
-    <script src="/js/page-init.js?z2" type="text/javascript" defer></script>
+    <script src="/js/page-init.js?z9" type="text/javascript" defer data-cfasync="false"></script>
 </head>
 
 <body class="bg entry-split"
@@ -767,29 +827,26 @@
                                 data-toggle="tab">تسجيل عضويه</a>
                         </li>
                     </ul>
-                    <div class="tab-content fr" style="width: 100%;">
-                        <div role="tabpanel" id="l1" class="tab-pane active">
-                            <input style="margin: 20px 1% 34px;" name="u1" class="border corner" id="u1"
-                                placeholder="أكتب الاسم المستعار">
-                            <button onclick="sagin(1);" class="btn btn-primary sagin"
-                                style="margin: 20px 1% 0;">دخول</button>
+                    <div class="tab-content fr entry-login-tabs" style="width: 100%;">
+                        <div role="tabpanel" id="l1" class="tab-pane active entry-login-pane">
+                            <input name="u1" class="border corner entry-login-input" id="u1"
+                                placeholder="اكتب الاسم المستعار">
+                            <button onclick="sagin(1);" class="btn btn-primary sagin entry-login-btn">دخول</button>
                         </div>
-                        <div id="l2" role="tabpanel" class="tab-pane">
-                            <input name="u2" id="u2" class="border corner" placeholder="اكتب اسم العضو">
-                            <button onclick="sagin(2);" class="btn btn-primary sagin">دخول</button>
-                            <input name="pass1" id="pass1" class="border corner" type="password"
-                                placeholder="اكتب كلمه المرور">
-
-                            <div class="checkbox fr">
+                        <div id="l2" role="tabpanel" class="tab-pane entry-login-pane">
+                            <input name="u2" id="u2" class="border corner entry-login-input" placeholder="اكتب اسم العضو">
+                            <input name="pass1" id="pass1" class="border corner entry-login-input" type="password"
+                                placeholder="اكتب كلمة المرور">
+                            <div class="checkbox fr entry-login-checkbox">
                                 <label><input id="stealth" type="checkbox" value="">دخول مخفي</label>
                             </div>
+                            <button onclick="sagin(2);" class="btn btn-primary sagin entry-login-btn">دخول</button>
                         </div>
-                        <div id="l3" class="tab-pane">
-                            <input name="u3" id="u3" class="border corner" placeholder="اكتب اسم العضو">
-                            <input style="margin-bottom: 3%;" name="pass2" id="pass2" class="border corner"
-                                type="password" placeholder="اكتب كلمه المرور">
-                            <button onclick="sagin(3);" class="btn btn-primary sagin"
-                                style="margin-top: -15px;">دخول</button>
+                        <div id="l3" class="tab-pane entry-login-pane">
+                            <input name="u3" id="u3" class="border corner entry-login-input" placeholder="اكتب اسم العضو">
+                            <input name="pass2" id="pass2" class="border corner entry-login-input"
+                                type="password" placeholder="اكتب كلمة المرور">
+                            <button onclick="sagin(3);" class="btn btn-primary sagin entry-login-btn">دخول</button>
                         </div>
                     </div>
 
@@ -822,9 +879,23 @@
             <div id="roomHeader" class="xqv-rh-a93">
                     <img id="roomHeaderPic" width="84" height="84" class="xqv-rh-p2" src="room.png" alt="room">
                 <div class="xqv-rh-m7">
-                    <div id="roomHeaderName" class="xqv-rh-n3">اسم الغرفة</div>
-                    <div id="roomHeaderCount" class="xqv-rh-c6">0 عضو</div>
-                    <div id="roomHeaderMicProvider" class="xqv-rh-c6">مزود الخدمة الصوتية: غير معروف</div>
+                    <div class="xqv-rh-t2">
+                        <div id="roomHeaderName" class="xqv-rh-n3">اسم الغرفة</div>
+                        <span id="roomHeaderMessageModeWrap" class="xqv-rh-chip xqv-rh-mm is-real" title="إرسال حقيقي من السيرفر">
+                            <i id="roomHeaderMessageModeIcon" class="fa fa-server xqv-rh-chip-icon"></i>
+                            <span id="roomHeaderMessageModeText">من السيرفر</span>
+                        </span>
+                    </div>
+                    <div class="xqv-rh-m9">
+                        <span class="xqv-rh-chip xqv-rh-chip-count" title="عدد أعضاء الغرفة">
+                            <i class="fa fa-users xqv-rh-chip-icon"></i>
+                            <span id="roomHeaderCount" class="xqv-rh-c6">0 عضو</span>
+                        </span>
+                        <span id="roomHeaderMicProviderWrap" class="xqv-rh-chip xqv-rh-chip-provider" title="مزود الخدمة الصوتية: غير معروف">
+                            <i class="fa fa-microphone xqv-rh-chip-icon"></i>
+                            <span id="roomHeaderMicProvider" class="xqv-rh-c6">مزود الخدمة الصوتية: غير معروف</span>
+                        </span>
+                    </div>
                     <div id="roomHeaderAbout" class="xqv-rh-b5">لا يوجد تعريف للغرفة</div>
                     <div id="roomHeaderOwnerWrap" class="xqv-rh-o1" style="display:none;">
                         <span id="roomHeaderOwnerText">مالك الغرفة: system</span>
@@ -1339,61 +1410,37 @@ background: linear-gradient(180deg, #FAFAFA, #9E9E9E) !important;
                 }
             </style>
             <div id="d2" onclick="$('.dpnl').hide();" class="d2 light filh break"></div>
+            <button id="roomNewMessagesIndicator" type="button"
+                style="display:none;position:fixed;left:50%;bottom:54px;transform:translateX(-50%);z-index:30;align-items:center;gap:6px;padding:7px 14px;border-radius:999px;background:#1f78ff !important;border-color:#1f78ff;color:#fff;box-shadow:0 6px 16px rgba(0,0,0,.24);font-size:13px;line-height:18px;"
+                class="btn btn-primary">
+                <i class="fa fa-arrow-down" style="font-size:13px;"></i>
+                <span class="room-new-messages-text">يوجد رسائل جديدة</span>
+            </button>
             <div class="isreply" class="fl hid" style="background: aliceblue;"></div>
-            <div onclick="$('.dpnl').hide();" class="tablebox footer fl light"
-                style="border-bottom-right-radius: 1em; width: 100%; padding: 1px; background-color: #e8e8e8 !important;     height: 40px;">
-                <i class="fa fa-sign-out" onclick="leaveCurrentRoomWithAudioCleanup();" style="margin-left: 2px;
-                font-size: 24px !important;
-                margin-top: 6px;
-                /* padding: 8px 5px; */
-                color: darkred;color: #777;
-    margin-left: 9px;
-                float: left;"></i>
+            <div onclick="$('.dpnl').hide();" class="tablebox footer fl light room-footer"
+                style="border-bottom-right-radius: 1em; width: 100%; background-color: #e8e8e8 !important;">
+                <div class="room-footer-tools room-footer-tools-left">
+                <i class="fa fa-sign-out room-footer-icon-btn room-footer-leave-btn" onclick="leaveCurrentRoomWithAudioCleanup();"></i>
                 <!-- <button onclick="send('rleave',{});" style="margin-left: 2px; margin-top: 2px;     padding: 8px 5px;"
                     class="fa fa-sign-out fl btn btn-primary">
                     &nbsp;
                 </button> -->
                 <!-- <img tabindex="0" role="button" data-toggle="popover" data-trigger="focus" class="fl chroo emobox"
                     style="padding: 5px; width: 34px;" src="imgs/emoii.gif" /> -->
-                    <i class="fa fa-smile-o fl chroo emobox" tabindex="0" role="button"  data-toggle="popover" data-trigger="focus" style="
-           margin-left: 15px;
-    font-size: 24px !important;
-    margin-top: 6px;
-    /* padding: 8px 5px; */
-    float: left;    color: #a86300;
-    margin-right: 10px;
-    color: #777;    position: absolute;
-    margin-left: 9px;    left: 57px;    z-index: 0;
-                "></i>
-                <i class="fa fa-gift fl chroo giftbox" tabindex="0" role="button" data-toggle="popover" data-trigger="focus" style="
-           font-size: 24px !important;
-           margin-top: 6px;
-           float: left;
-           color: #777;
-           position: absolute;
-           left: 92px;
-           z-index: 0;
-                "></i>
+                    <i class="fa fa-smile-o fl chroo emobox room-footer-icon-btn" tabindex="0" role="button" data-toggle="popover" data-trigger="focus"></i>
+                <i class="fa fa-gift fl chroo giftbox room-footer-icon-btn" tabindex="0" role="button" data-toggle="popover" data-trigger="focus"></i>
+                </div>
                 <textarea id="tbox"
                     onclick="$('.pop').pop('hide');setTimeout(function(){$('#d2').scrollTop($('#d2')[0].scrollHeight);},600);"
-                    placeholder="اكتب رسالتك هنا" class="fl corner tbox filw"
-                    style="direction: rtl; text-align: left;     padding: 0.5rem 3.5rem;
-                    font-size: .875rem;
-                    border-radius: 0.4rem;   min-height: calc(1.1em + 1rem + 6px); background-color: rgb(170, 170, 175);"></textarea>
-                <button onclick="Tsend();" style="margin-left: 2px;     width: 41px;
-                height: 35px; margin-top: 2px;       background-color: #4eac6d !important;
-    border-color: #4eac6d;border-radius: 10px;"
-                    class="fl btn btn-primary"><i class="fa fa-send" style="
-                    font-size: 24px !important;
-                "></i></button>
-                <button id="brb-bot-btn" class="fl btn btn-primary brb-bot-trigger" onclick="openBrbBotPrompt();" style="display:none;margin-left:2px;width:41px;height:35px;margin-top:2px;background-color:#f0ad4e !important;border-color:#f0ad4e;border-radius:10px;"
-                    title="بوت برب">
-                    <i class="fa fa-android" style="font-size: 22px !important;"></i>
-                </button>
-                <button id="carrom-btn" class="fl btn btn-primary carrom-trigger-btn" onclick="openCarromModal();" style="margin-left:2px;width:41px;height:35px;margin-top:2px;border-radius:10px;"
+                    placeholder="اكتب رسالتك هنا" class="fl corner tbox filw room-footer-input"
+                    style="direction: rtl; text-align: left; background-color: rgb(170, 170, 175);"></textarea>
+                <div class="room-footer-tools room-footer-tools-right">
+                <button id="room-send-btn" onclick="return triggerRoomSendFromUi(event,'click');" onpointerdown="return triggerRoomSendFromUi(event,'pointer');" class="fl btn btn-primary room-footer-action-btn room-footer-send-btn"><i class="fa fa-send"></i></button>
+                <button id="carrom-btn" class="fl btn btn-primary carrom-trigger-btn room-footer-action-btn" onclick="openCarromModal();"
                     title="لعبة الكيرم">
-                    <i class="fa fa-circle-o" style="font-size: 20px !important;"></i>
+                    <i class="fa fa-circle-o"></i>
                 </button>
+                </div>
             </div>
             <div id="d0" onclick=" " class="chroo fl bg" style="padding-left: 1px; margin-top: 1px; width: 100%;">
               
@@ -1929,7 +1976,7 @@ data-toggle="tab" data-target="#topWall3" class="border btn fl" aria-expanded="t
                         </div>
                     </div>
                     <select id="zoom" style="width: 98%;margin:2px 4px;" class="fl btn btn-primary"
-                        onchange="document.body.style.zoom=$(this).val();console.log(1);setv('zoom',$(this).val());fixSize();">
+                        onchange="document.body.style.zoom=$(this).val();setv('zoom',$(this).val());fixSize();">
                         <option seleceted="seleceted" value="1">%100 - حجم الخطوط</option>
                         <option value="1.20">%120 - حجم الخطوط</option>
                         <option value="1.10">%110 - حجم الخطوط</option>
@@ -1953,6 +2000,9 @@ data-toggle="tab" data-target="#topWall3" class="border btn fl" aria-expanded="t
                     <span style="margin:0 6px;">|</span>
                     <span>coin: </span><span class="iscoin">0</span>
                 </label>
+                <label onclick="openCoinTopupModal();"
+                    style="background-color: #eef7ff;color: #0d4b78;margin:4px; padding:8px;width:98%;display:block;"
+                    class="label tc border btn fl"><span class="fl fa fa-credit-card"></span>شراء coin / طلب شحن</label>
                 <label id="tnbehseo" title="الإشعارات" onclick="$('.pnhead').text($(this).attr('title'));$('.dpnl').show();" style="margin: 4px; padding: 8px; width: 98%; display: block; background-color: #7c2f9b !important;color:#fff;" data-toggle="tab" data-target="#notf" class="label tc border  btn  label-info fl"><span class="fl fa fa-bell"></span>الإشعارات</label>
                     <label onclick=" sendpic();"
                         style="background-color: ghostwhite;color: black;margin:4px; padding:8px;width:98%;"
@@ -1970,11 +2020,23 @@ data-toggle="tab" data-target="#topWall3" class="border btn fl" aria-expanded="t
                         style="color: black;margin:4px; padding:8px;width:98%;"
                         class="label tc border btn  label-danger fl" data-cf-modified-c62bd6f808ce8798c2a6aaf2-=""><span
                             class="fl fa fa-user-times"></span>حذف الصوره</label>
-                    <label
-                        onclick=" if (nopm){nopm=false;$(this).find('span').removeClass('fa-check');}else{nopm=true;$(this).find('span').addClass('fa-check');};send('busy',{busy:nopm});"
+                    <label id="settingsDisablePrivateMessages"
+                        onclick="togglePrivateMessagesDisabled(this);"
                         style="background-color: ghostwhite;color: black;margin:4px; padding:8px;width:98%;"
                         class="label tc border  btn   fl" data-cf-modified-c62bd6f808ce8798c2a6aaf2-=""><span
                             class="fa fl"></span>تعطيل المحادثات الخاصه</label>
+                    <br>
+                    <label id="settingsDisablePrivateVoiceCalls"
+                        onclick="togglePrivateVoiceCallsDisabled(this);"
+                        style="background-color: ghostwhite;color: black;margin:4px; padding:8px;width:98%;"
+                        class="label tc border  btn   fl" data-cf-modified-c62bd6f808ce8798c2a6aaf2-=""><span
+                            class="fa fl"></span>تعطيل المكالمات الصوتية الخاصة</label>
+                    <br>
+                    <label id="settingsDisablePrivateVideoCalls"
+                        onclick="togglePrivateVideoCallsDisabled(this);"
+                        style="background-color: ghostwhite;color: black;margin:4px; padding:8px;width:98%;"
+                        class="label tc border  btn   fl" data-cf-modified-c62bd6f808ce8798c2a6aaf2-=""><span
+                            class="fa fl"></span>تعطيل مكالمة الفيديو الخاصة</label>
                     <br>
                     <label
                         onclick=" if (nonot){nonot=false;$(this).find('span').removeClass('fa-check');}else{nonot=true;$(this).find('span').addClass('fa-check');} ;"
@@ -2018,6 +2080,26 @@ data-toggle="tab" data-target="#topWall3" class="border btn fl" aria-expanded="t
                     </label>
 
 
+                </div>
+            </div>
+        </div>
+
+        <div class="modal" id="coinTopupModal" role="dialog" style="z-index: 2150;">
+            <div class="modal-dialog">
+                <div class="modal-content" style="width: 340px; margin: -1px;">
+                    <div style="color: white; margin-top: -1px;"
+                        onclick="$(this).parent().parent().parent().modal('hide');" class="modal-header label-primary">
+                        <span class="pull-right clickable badge"><i class="fa fa-times"></i></span>
+                        <label style="margin: 1px; max-width: 90%;" class="mini dots modal-title">شراء coin / طلب شحن</label>
+                    </div>
+                    <div class="modal-body" style="padding: 8px; background: #f8fbff;">
+                        <div class="label label-info" style="display:block;white-space:normal;margin-bottom:8px;">
+                            اختر الباقة ثم الوكيل المناسب وارفع صورة سند الدفع، وبعد إرسال الطلب تواصل مع الوكيل لإتمام الدفع المحلي.
+                        </div>
+                        <div id="coinTopupPackages" style="display:flex;flex-direction:column;gap:8px;max-height:300px;overflow:auto;"></div>
+                        <div class="label label-primary" style="display:block;margin:10px 0 6px;">طلباتك الأخيرة</div>
+                        <div id="coinTopupOrders" style="display:flex;flex-direction:column;gap:8px;max-height:220px;overflow:auto;"></div>
+                    </div>
                 </div>
             </div>
         </div>
@@ -2432,16 +2514,22 @@ data-toggle="tab" data-target="#topWall3" class="border btn fl" aria-expanded="t
     </x>
 
     <x id="rhtml" style="display: none;">
-        <div class="room borderg hand chroo fl"
-            style="border-radius: 0px !important; background-color: white; width: 100%; padding: 3px; margin: 0px; margin-left: 2px;">
-            <img style="width: 36px; height: 36px; margin-right: 4px;" class="fl u-pic" />
-            <span class="corner fa fa-user label label-primary fr uc"
-                style="padding: 4px; margin-right: -1px; border-radius: 3px;"></span>
-            <div style="width: 64%;" class="fl">
-                <div style="width: 100%; margin-top: -1px;" class="fl">
-                    <div style="width: 78%;" class="u-topic ui-corner-all dots">{1}</div>
+        <div class="room borderg hand chroo fl room-card-v2"
+            style="border-radius: 0px !important; background-color: white; width: 100%; padding: 5px 6px; margin: 0px; margin-left: 2px;">
+            <img style="width: 58px; height: 58px; margin-right: 0px;" class="fl u-pic room-card-v2__pic" />
+            <div class="fl room-card-v2__body">
+                <div class="room-card-v2__top">
+                    <div class="room-card-v2__titlebox">
+                        <div class="u-topic ui-corner-all dots">{1}</div>
+                        <span class="room-message-mode-badge is-real" title="إرسال حقيقي من السيرفر">
+                            <i class="fa fa-server room-message-mode-icon"></i>
+                            <span class="room-message-mode-label">سيرفر</span>
+                        </span>
+                    </div>
+                    <span class="corner fa fa-user label label-primary fr uc"
+                        style="padding: 3px 6px; margin-right: 0px; border-radius: 4px;"></span>
                 </div>
-                <div style="width:100%;color:#888;margin-top:-8px;" class="fl mini u-msg"></div>
+                <div style="width:100%;color:#888;" class="fl mini u-msg room-card-v2__about"></div>
             </div>
         </div>
     </x>
@@ -2496,7 +2584,8 @@ data-toggle="tab" data-target="#topWall3" class="border btn fl" aria-expanded="t
                         <div class="typingIndicatorBubbleDot"></div>
                         <div class="typingIndicatorBubbleDot"></div>
                     </div>
-                    <button style=" margin-top:2px;margin-left:2px;" class="fa fa-phone call fl btn btn-success">&nbsp;&nbsp;&nbsp;&nbsp;</button>
+                    <button style=" margin-top:2px;margin-left:2px;" class="fa fa-phone call fl btn btn-success" title="مكالمة صوتية" aria-label="مكالمة صوتية">&nbsp;&nbsp;&nbsp;&nbsp;</button>
+                    <button style=" margin-top:2px;margin-left:2px;" class="fa fa-video-camera videocall fl btn btn-info" title="مكالمة فيديو" aria-label="مكالمة فيديو">&nbsp;&nbsp;&nbsp;&nbsp;</button>
                     <button style="margin-top: 2px; margin-left: 2px;"
                         class="fa fa-microphone microphone fl btn btn-success">&nbsp;&nbsp;&nbsp;</button>
                     <button style="margin-top: 2px; margin-left: 2px; display: none;"
@@ -2522,7 +2611,7 @@ data-toggle="tab" data-target="#topWall3" class="border btn fl" aria-expanded="t
             style="border-radius: 5px; margin-bottom: -2px; width: 99.5%; padding: 0px; background-color: white;">
             <div class="u-rply" class="hid fl"></div>
 
-            <img style="width: 58px; height: 58px; margin-left: 1px; margin-top: 1px;" class="fl fitimg hand u-pic" />
+            <img style="width: 46px; height: 46px; margin-left: 1px; margin-top: 1px;" class="fl fitimg hand u-pic" />
             <span style="margin-top: 2px; padding: 0px 2px; margin-left: -20px; margin-right: 4px; color: grey;"
                 class="fr minix tago"></span>
             <div class="uzr fl" style="padding: 2px 4px; width: 75%;">
