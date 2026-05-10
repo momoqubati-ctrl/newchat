@@ -36,7 +36,7 @@
     <script type="text/javascript" src="/jscolor/jscolor.js?z200" defer data-cfasync="false"></script>
     <script src="/js/huebee.pkgd.min.js?z1" type="text/javascript" defer data-cfasync="false"></script>
     <script data-cfasync="false">
-        window.APP_BUNDLE_VERSION = "20260327-emoji-picker-target-fix-1";
+        window.APP_BUNDLE_VERSION = "20260410-profile-dialog-premium-1";
         window.DAILY_ROOM_URL = <%- JSON.stringify(typeof dailyRoomUrl !== "undefined" ? dailyRoomUrl : "") %>;
         window.JITSI_MEETING_URL = <%- JSON.stringify(typeof jitsiMeetingUrl !== "undefined" ? jitsiMeetingUrl : "") %>;
         window.LIVEKIT_WS_URL = <%- JSON.stringify(typeof liveKitWsUrl !== "undefined" ? liveKitWsUrl : "") %>;
@@ -133,9 +133,9 @@
         })();
     </script>
     <script type="text/javascript" src="/js/zuck-runtime.js?z1" defer data-cfasync="false"></script>
-    <script type="text/javascript" src="/js/app.js?v=20260328-stage-local-mute-fix-1" defer data-cfasync="false"></script>
-    <link rel="stylesheet" href="/css/app-inline-extracted.css?z10" />
-    <link rel="stylesheet" href="/css/customize.css?z7" />
+    <script type="text/javascript" src="/js/app.js?v=20260410-profile-dialog-premium-1" defer data-cfasync="false"></script>
+    <link rel="stylesheet" href="/css/app-inline-extracted.css?z39-wall-external-stage-dynamic-1" />
+    <link rel="stylesheet" href="/css/customize.css?z59" />
     <style>
         .room-msg-theme-bubble {
             background: transparent !important;
@@ -702,6 +702,7 @@
                 align-items: flex-start;
             }
         }
+
     </style>
     <% if(head){ %>
     <%- head %>
@@ -834,13 +835,17 @@
                             <button onclick="sagin(1);" class="btn btn-primary sagin entry-login-btn">دخول</button>
                         </div>
                         <div id="l2" role="tabpanel" class="tab-pane entry-login-pane">
-                            <input name="u2" id="u2" class="border corner entry-login-input" placeholder="اكتب اسم العضو">
-                            <input name="pass1" id="pass1" class="border corner entry-login-input" type="password"
-                                placeholder="اكتب كلمة المرور">
-                            <div class="checkbox fr entry-login-checkbox">
-                                <label><input id="stealth" type="checkbox" value="">دخول مخفي</label>
+                            <div class="entry-login-row entry-login-row-fields">
+                                <input name="u2" id="u2" class="border corner entry-login-input" placeholder="اكتب اسم العضو">
+                                <input name="pass1" id="pass1" class="border corner entry-login-input" type="password"
+                                    placeholder="اكتب كلمة المرور">
                             </div>
-                            <button onclick="sagin(2);" class="btn btn-primary sagin entry-login-btn">دخول</button>
+                            <div class="entry-login-row entry-login-row-actions">
+                                <div class="checkbox fr entry-login-checkbox">
+                                    <label title="دخول مخفي"><input id="stealth" type="checkbox" value=""><i class="fa fa-eye-slash" aria-hidden="true"></i></label>
+                                </div>
+                                <button onclick="sagin(2);" class="btn btn-primary sagin entry-login-btn">دخول</button>
+                            </div>
                         </div>
                         <div id="l3" class="tab-pane entry-login-pane">
                             <input name="u3" id="u3" class="border corner entry-login-input" placeholder="اكتب اسم العضو">
@@ -876,27 +881,35 @@
             <iframe src="" scrolling="no" frameborder="no" allowfullscreen></iframe>
         </div>
         <div id="room" style="height: 100%; width: 100%;" class="break fr">
+            <div class="room-inline-media-stage" aria-live="polite"></div>
             <div id="roomHeader" class="xqv-rh-a93">
-                    <img id="roomHeaderPic" width="84" height="84" class="xqv-rh-p2" src="room.png" alt="room">
-                <div class="xqv-rh-m7">
-                    <div class="xqv-rh-t2">
-                        <div id="roomHeaderName" class="xqv-rh-n3">اسم الغرفة</div>
-                        <span id="roomHeaderMessageModeWrap" class="xqv-rh-chip xqv-rh-mm is-real" title="إرسال حقيقي من السيرفر">
-                            <i id="roomHeaderMessageModeIcon" class="fa fa-server xqv-rh-chip-icon"></i>
-                            <span id="roomHeaderMessageModeText">من السيرفر</span>
-                        </span>
+                <img id="roomHeaderPic" width="84" height="84" class="xqv-rh-p2" src="room.png" alt="room">
+                <div class="xqv-rh-layout">
+                    <div class="xqv-rh-m7">
+                        <div class="xqv-rh-t2">
+                            <div id="roomHeaderName" class="xqv-rh-n3">اسم الغرفة</div>
+                        </div>
+                        <div id="roomHeaderAbout" class="xqv-rh-b5">لا يوجد تعريف للغرفة</div>
                     </div>
                     <div class="xqv-rh-m9">
                         <span class="xqv-rh-chip xqv-rh-chip-count" title="عدد أعضاء الغرفة">
                             <i class="fa fa-users xqv-rh-chip-icon"></i>
                             <span id="roomHeaderCount" class="xqv-rh-c6">0 عضو</span>
                         </span>
+                        <button id="roomMicToggle" class="xqv-mt-k4" type="button" title="إخفاء المايكات"
+                            onclick="toggleRoomMics(); return false;">
+                            <i class="fa fa-microphone"></i>
+                            <span class="xqv-mt-t1">إخفاء المايكات</span>
+                        </button>
+                        <span id="roomHeaderMessageModeWrap" class="xqv-rh-chip xqv-rh-mm is-real" title="إرسال حقيقي من السيرفر">
+                            <i id="roomHeaderMessageModeIcon" class="fa fa-server xqv-rh-chip-icon"></i>
+                            <span id="roomHeaderMessageModeText">من السيرفر</span>
+                        </span>
                         <span id="roomHeaderMicProviderWrap" class="xqv-rh-chip xqv-rh-chip-provider" title="مزود الخدمة الصوتية: غير معروف">
                             <i class="fa fa-microphone xqv-rh-chip-icon"></i>
                             <span id="roomHeaderMicProvider" class="xqv-rh-c6">مزود الخدمة الصوتية: غير معروف</span>
                         </span>
                     </div>
-                    <div id="roomHeaderAbout" class="xqv-rh-b5">لا يوجد تعريف للغرفة</div>
                     <div id="roomHeaderOwnerWrap" class="xqv-rh-o1" style="display:none;">
                         <span id="roomHeaderOwnerText">مالك الغرفة: system</span>
                         <span id="roomOwnerBadge" class="xqv-rh-ob" style="display:none;">
@@ -905,37 +918,47 @@
                         </span>
                     </div>
                 </div>
-                <div class="xqv-rh-a8">
-                    <button id="roomMicToggle" class="xqv-mt-k4" type="button" title="إخفاء المايكات"
-                        onclick="toggleRoomMics(); return false;">
-                        <i class="fa fa-microphone"></i>
-                        <span class="xqv-mt-t1">إخفاء المايكات</span>
-                    </button>
-                </div>
             </div>
             <div class="qzbcx xqv-micbar" data-micbar="live"></div>
             <style>
+                #room {
+                    position: relative !important;
+                }
+
                 #room > .qzbcx,
                 #room > .xqv-micbar,
                 #room > [data-micbar="live"] {
                     height: 108px !important;
                     min-height: 108px !important;
+                    width: fit-content !important;
+                    max-width: calc(100% - 44px) !important;
+                    margin: 0 !important;
                     padding: 8px 10px 6px !important;
                     display: flex !important;
                     align-items: center !important;
-                    justify-content: space-around !important;
+                    justify-content: center !important;
                     overflow: visible !important;
+                    border-radius: 28px !important;
+                    background: radial-gradient(circle at 12% 26%, rgba(84, 184, 255, .28), transparent 24%), radial-gradient(circle at 32% 72%, rgba(120, 236, 255, .18), transparent 20%), radial-gradient(circle at 72% 30%, rgba(214, 118, 255, .26), transparent 24%), linear-gradient(135deg, #173b84 0%, #2196F3 34%, #6818d1 72%, #9C27B0 100%) !important;
+                    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14), 0 10px 20px rgba(6, 13, 35, .24) !important;
+                    border: none !important;
+                    align-self: auto !important;
+                    position: absolute !important;
+                    top: 64px !important;
+                    left: 50% !important;
+                    transform: translateX(-50%) !important;
+                    z-index: 3 !important;
                 }
 
                 #room > .qzbcx > .xqv-stage-shell,
                 #room > .xqv-micbar > .xqv-stage-shell,
                 #room > [data-micbar="live"] > .xqv-stage-shell {
-                    width: min(100%, 492px) !important;
-                    max-width: 492px !important;
+                    width: min(100%, 620px) !important;
+                    max-width: 620px !important;
                     display: grid !important;
                     grid-template-columns: minmax(0, 1fr) auto !important;
                     align-items: center !important;
-                    column-gap: 12px !important;
+                    column-gap: 18px !important;
                     position: relative !important;
                     direction: ltr !important;
                 }
@@ -1289,7 +1312,16 @@ background: linear-gradient(180deg, #FAFAFA, #9E9E9E) !important;
                     #room > [data-micbar="live"] {
                         height: 96px !important;
                         min-height: 96px !important;
+                        width: 100% !important;
+                        max-width: none !important;
+                        margin: 0 !important;
                         padding: 6px 6px 2px !important;
+                        border-radius: 0 !important;
+                        position: static !important;
+                        top: auto !important;
+                        left: auto !important;
+                        transform: none !important;
+                        z-index: 0 !important;
                     }
 
                     #room > .qzbcx > .xqv-stage-shell,
@@ -1408,6 +1440,135 @@ background: linear-gradient(180deg, #FAFAFA, #9E9E9E) !important;
                         transform: scale(1.16);
                     }
                 }
+
+                #roomHeader.xqv-rh-a93 {
+                    padding: 4px 8px !important;
+                    gap: 8px !important;
+                    min-height: 0 !important;
+                    align-items: center !important;
+                }
+
+                #roomHeader .xqv-rh-p2 {
+                    width: 48px !important;
+                    height: 48px !important;
+                    border-radius: 8px !important;
+                }
+
+                #roomHeader .xqv-rh-layout {
+                    min-width: 0 !important;
+                    flex: 1 1 auto !important;
+                    display: flex !important;
+                    align-items: center !important;
+                    justify-content: space-between !important;
+                    gap: 10px !important;
+                }
+
+                #roomHeader .xqv-rh-t2 {
+                    gap: 6px !important;
+                    align-items: center !important;
+                    justify-content: flex-start !important;
+                }
+
+                #roomHeader .xqv-rh-m9 {
+                    margin-top: 0 !important;
+                    gap: 4px !important;
+                    justify-content: flex-end !important;
+                    flex-wrap: nowrap !important;
+                    flex: 0 0 auto !important;
+                    align-items: center !important;
+                }
+
+                #roomHeader .xqv-rh-chip,
+                #roomHeader #roomMicToggle.xqv-mt-k4 {
+                    height: 30px !important;
+                    min-height: 30px !important;
+                    border-radius: 999px !important;
+                }
+
+                #roomHeader .xqv-rh-chip {
+                    padding: 3px 8px !important;
+                }
+
+                #roomHeader .xqv-rh-n3 {
+                    font-size: 13px !important;
+                }
+
+                #roomHeader .xqv-rh-c6,
+                #roomHeader .xqv-rh-b5,
+                #roomHeader .xqv-rh-o1,
+                #roomHeader #roomHeaderOwnerText {
+                    font-size: 11px !important;
+                }
+
+                #roomHeader #roomHeaderMicProviderWrap,
+                #roomHeader #roomHeaderOwnerWrap {
+                    display: none !important;
+                }
+
+                #roomHeader #roomHeaderAbout {
+                    display: block !important;
+                    margin-top: 2px !important;
+                    line-height: 1.35 !important;
+                    opacity: .92 !important;
+                    white-space: nowrap !important;
+                    overflow: hidden !important;
+                    text-overflow: ellipsis !important;
+                }
+
+                #roomHeader #roomHeaderMessageModeWrap {
+                    min-width: 30px !important;
+                    width: 30px !important;
+                    padding: 0 !important;
+                    justify-content: center !important;
+                }
+
+                #roomHeader #roomHeaderMessageModeText,
+                #roomHeader #roomMicToggle .xqv-mt-t1 {
+                    display: none !important;
+                }
+
+                #roomHeader .xqv-rh-a8 {
+                    display: flex !important;
+                    align-items: center !important;
+                }
+
+                #roomHeader .xqv-rh-chip-count {
+                    padding: 3px 8px 3px 10px !important;
+                }
+
+                #roomHeader .xqv-rh-chip-icon,
+                #roomHeader #roomMicToggle.xqv-mt-k4 .fa {
+                    width: 14px !important;
+                    min-width: 14px !important;
+                    text-align: center !important;
+                    font-size: 13px !important;
+                    line-height: 1 !important;
+                }
+
+                #roomHeader #roomMicToggle.xqv-mt-k4 {
+                    width: 30px !important;
+                    min-width: 30px !important;
+                    padding: 0 !important;
+                    gap: 0 !important;
+                    justify-content: center !important;
+                }
+
+                #roomHeader .xqv-rh-m7 {
+                    display: flex !important;
+                    flex-direction: column !important;
+                    justify-content: center !important;
+                    align-items: flex-start !important;
+                    min-width: 0 !important;
+                    flex: 1 1 auto !important;
+                }
+
+                #roomHeader .xqv-rh-n3 {
+                    flex: 0 1 auto !important;
+                }
+
+                #roomHeader .xqv-rh-c6 {
+                    white-space: nowrap !important;
+                }
             </style>
             <div id="d2" onclick="$('.dpnl').hide();" class="d2 light filh break"></div>
             <button id="roomNewMessagesIndicator" type="button"
@@ -1419,6 +1580,28 @@ background: linear-gradient(180deg, #FAFAFA, #9E9E9E) !important;
             <div class="isreply" class="fl hid" style="background: aliceblue;"></div>
             <div onclick="$('.dpnl').hide();" class="tablebox footer fl light room-footer"
                 style="border-bottom-right-radius: 1em; width: 100%; background-color: #e8e8e8 !important;">
+                <div class="wall-upload-progress room-upload-progress" id="roomUploadProgress" style="display:none;">
+                    <div class="wall-upload-progress__meta">
+                        <span class="wall-upload-progress__name">جاري رفع الملف...</span>
+                        <button type="button" class="wall-upload-progress__cancel" title="إلغاء الرفع">إلغاء</button>
+                    </div>
+                    <div class="wall-upload-progress__bar">
+                        <span class="wall-upload-progress__fill"></span>
+                    </div>
+                    <div class="wall-upload-progress__value">0%</div>
+                </div>
+                <div class="wall-voice-recorder room-voice-recorder" id="roomVoiceRecorder" style="display:none;">
+                    <button type="button" class="wall-voice-recorder__cancel" onclick="cancelRoomVoiceRecorder(); return false;" title="إلغاء التسجيل">
+                        <i class="fa fa-trash"></i>
+                    </button>
+                    <div class="wall-voice-recorder__status">
+                        <span class="wall-voice-recorder__dot"></span>
+                        <span class="wall-voice-recorder__time" id="roomVoiceRecorderTime">0:00</span>
+                    </div>
+                    <button type="button" class="wall-voice-recorder__send" onclick="finishRoomVoiceRecorderAndSend(); return false;" title="إرسال التسجيل">
+                        <i class="fa fa-send"></i>
+                    </button>
+                </div>
                 <div class="room-footer-tools room-footer-tools-left">
                 <i class="fa fa-sign-out room-footer-icon-btn room-footer-leave-btn" onclick="leaveCurrentRoomWithAudioCleanup();"></i>
                 <!-- <button onclick="send('rleave',{});" style="margin-left: 2px; margin-top: 2px;     padding: 8px 5px;"
@@ -1436,6 +1619,25 @@ background: linear-gradient(180deg, #FAFAFA, #9E9E9E) !important;
                     style="direction: rtl; text-align: left; background-color: rgb(170, 170, 175);"></textarea>
                 <div class="room-footer-tools room-footer-tools-right">
                 <button id="room-send-btn" onclick="return triggerRoomSendFromUi(event,'click');" onpointerdown="return triggerRoomSendFromUi(event,'pointer');" class="fl btn btn-primary room-footer-action-btn room-footer-send-btn"><i class="fa fa-send"></i></button>
+                <div class="room-composer-menu">
+                    <button type="button" onclick="toggleRoomComposerMenu(); return false;" class="fl btn btn-primary room-footer-action-btn room-composer-menu__toggle" title="خيارات الغرفة" aria-expanded="false">
+                        <i class="fa fa-plus"></i>
+                    </button>
+                    <div class="room-composer-menu__panel" style="display:none;">
+                        <button type="button" onclick="closeRoomComposerMenu(); openRoomComposerFilePicker(); return false;" class="room-composer-menu__item room-composer-menu__item--files">
+                            <span>إرفاق ملفات</span>
+                            <i class="fa fa-paperclip"></i>
+                        </button>
+                        <button type="button" onclick="closeRoomComposerMenu(); openRoomYoutubeSearchDialog(); return false;" class="room-composer-menu__item room-composer-menu__item--youtube">
+                            <span>بحث يوتيوب</span>
+                            <i class="fa fa-youtube-play"></i>
+                        </button>
+                        <button type="button" onclick="closeRoomComposerMenu(); startRoomVoiceRecorder(); return false;" class="room-composer-menu__item room-composer-menu__item--audio">
+                            <span>تسجيل صوتي</span>
+                            <i class="fa fa-microphone"></i>
+                        </button>
+                    </div>
+                </div>
                 <button id="carrom-btn" class="fl btn btn-primary carrom-trigger-btn room-footer-action-btn" onclick="openCarromModal();"
                     title="لعبة الكيرم">
                     <i class="fa fa-circle-o"></i>
@@ -1460,11 +1662,11 @@ background: linear-gradient(180deg, #FAFAFA, #9E9E9E) !important;
                 </label>
                 <label title="غرف الدردشه" href="#"
                     onclick="$('.pnhead').text($(this).attr('title'));$('.dpnl').show();" data-toggle="tab"
-                    data-target="#rooms" class="ae fa label label-primary"></span><text> <i class="fa fa-home" style="
+                    data-target="#rooms" class="ae fa label label-primary"><text><i class="fa fa-home" style="
                         font-size: 20px !important;
-                    "></i>
+                    "></i></text>
                     <span class="brooms minix badge border"
-                        style="margin-top: -8px; padding: 1px 4px;">0</text>
+                        style="margin-top: -8px; padding: 1px 4px;">0</span>
                 </label>
                 <label title="الحائط" href="#"
                     onclick="$('.pnhead').text($(this).attr('title'));$('.dpnl').show();setTimeout(function(){$('#d2bc').scrollTop(0);},100);hl($(this),'primary');$(this).find('.bwall').text('0');bcc=0;"
@@ -1534,7 +1736,8 @@ background: linear-gradient(180deg, #FAFAFA, #9E9E9E) !important;
             </div>
             <div id="chats" style="height: 100%; width: 100%;" class="break light tab-pane border"></div>
             <div id="wall" style="height: 100%; width: 100%;" class="break tab-pane border">
-                <div style="position: relative;float: right;width: 100%;top: 0;">
+                <div class="wall-inline-media-stage" aria-live="polite"></div>
+                <div class="wall-top-panels" style="position: relative;float: right;width: 100%;top: 0;">
 
                     <label title="الاكثر نقاط" href="#"
                         onclick=" $('.pnhead').text($(this).attr('title'));$('.dpnl').show();getop()" data-toggle="tab"
@@ -1554,7 +1757,7 @@ background: linear-gradient(180deg, #FAFAFA, #9E9E9E) !important;
                     -webkit-text-fill-color: #fff;
                     animation: textclip 2s linear infinite;
                     display: inline-block;
-                    " class="border btn fl" aria-expanded="true"><span><span class="fa fa-paint-brush"
+                    " class="border btn fl wall-top-action wall-top-action--points" aria-expanded="true"><span><span class="fa fa-paint-brush"
                                 style="margin-right: 5px;"></span>الاكثر نقاط</span></label>
                     <label title="مبدع الحائط" href="#"
                         onclick="send('topbarref',{});checkTopWall() ;$('.pnhead').html($(this).attr('title'));$('.pnhead').html($(this).attr('title'));"
@@ -1574,7 +1777,7 @@ background: linear-gradient(180deg, #FAFAFA, #9E9E9E) !important;
                         -webkit-text-fill-color: #fff;
                         animation: textclip 2s linear infinite;
                         display: inline-block;
-                        " class="border btn fl" aria-expanded="true"><span><span class="fa fa-paint-brush"
+                        " class="border btn fl wall-top-action wall-top-action--creator" aria-expanded="true"><span><span class="fa fa-paint-brush"
                                 style="margin-right: 5px;"></span>مبدع الحائط</span></label>
                     <label title="القصص" href="#"
                         onclick="send('topbarref',{});checkTopWall();$('.pnhead').html($(this).attr('title'));$('.pnhead').html($(this).attr('title'));"
@@ -1588,12 +1791,12 @@ background: linear-gradient(180deg, #FAFAFA, #9E9E9E) !important;
                         -webkit-text-fill-color: #fff;
                         animation: textclip 2s linear infinite;
                         display: inline-block;
-                        " class="border btn fl" aria-expanded="true"><span><span class="fa fa-history"
+                        " class="border btn fl wall-top-action wall-top-action--stories" aria-expanded="true"><span><span class="fa fa-history"
                                 style="margin-right: 5px;"></span>القصص</span></label>
                 </div>
 
 
-                <div class="youtubeSearch" style="position: relative; float: right; width: 100%; top: 0;">
+                <div class="youtubeSearch wall-youtube-legacy-search" style="display: none; position: relative; float: right; width: 100%; top: 0;">
                     <div class="youtubeLoad"
                         style="display: none; text-align: center; position: absolute; right: 0; left: 0; background-color: #ffffff80;">
                         <img style="margin-top: -9px; width: 60px;" src="imgs/icon.gif" />
@@ -1620,17 +1823,62 @@ background: linear-gradient(180deg, #FAFAFA, #9E9E9E) !important;
                             class="youtubeCloos fa fl btn btn-primary">الغاء</button>
                     </div>
                 </div>
-
-                <div id="d2bc" class="d2 light fl d2bc filh break" style="width: 100%;"></div>
-                <div class="tablebox fl light" style="width: 100%; padding: 4px;">
-                    <button onclick="sendbc(true);" style="margin-left: 2px; margin-right: 3px; margin-top: 2px;"
-                        class="fr fa fa-share-alt sndfilebc fl btn btn-primary"></button>
-                    <img tabindex="0" role="button" data-toggle="popover" data-trigger="focus" class="fl emobc"
+                <div id="d2bc" class="d2 light fl d2bc filh break wall-feed" style="width: 100%;"></div>
+                <button id="wallNewMessagesIndicator" type="button" class="btn btn-primary wall-new-messages-indicator"
+                    style="display:none;">
+                    <i class="fa fa-arrow-up" style="font-size:13px;"></i>
+                    <span class="wall-new-messages-text">يوجد رسائل جديدة</span>
+                </button>
+                <div id="wallUploadProgress" class="wall-upload-progress" style="display:none;">
+                    <div class="wall-upload-progress__meta">
+                        <span class="wall-upload-progress__name">جاري رفع الملف...</span>
+                        <button type="button" class="wall-upload-progress__cancel" title="إلغاء الرفع">إلغاء</button>
+                    </div>
+                    <div class="wall-upload-progress__bar">
+                        <span class="wall-upload-progress__fill"></span>
+                    </div>
+                    <div class="wall-upload-progress__value">0%</div>
+                </div>
+                <div class="tablebox fl light wall-composer" style="width: 100%; padding: 4px;">
+                    <div class="wall-voice-recorder" id="wallVoiceRecorder" style="display:none;">
+                        <button type="button" class="wall-voice-recorder__cancel" onclick="cancelWallVoiceRecorder(); return false;" title="إلغاء التسجيل">
+                            <i class="fa fa-trash"></i>
+                        </button>
+                        <div class="wall-voice-recorder__status">
+                            <span class="wall-voice-recorder__dot"></span>
+                            <span class="wall-voice-recorder__time" id="wallVoiceRecorderTime">0:00</span>
+                        </div>
+                        <button type="button" class="wall-voice-recorder__send" onclick="finishWallVoiceRecorderAndSend(); return false;" title="إرسال التسجيل">
+                            <i class="fa fa-send"></i>
+                        </button>
+                    </div>
+                    <div class="wall-composer-menu">
+                        <button type="button" onclick="toggleWallComposerMenu(); return false;" style="margin-left: 2px; margin-right: 3px; margin-top: 2px;"
+                            class="fr fa fa-plus wall-composer-btn wall-composer-btn-icon wall-composer-menu__toggle" title="خيارات الحائط" aria-expanded="false"></button>
+                        <div class="wall-composer-menu__panel" id="wall-composer-menu-panel" style="display:none;">
+                            <button type="button" onclick="closeWallComposerMenu(); sendbc(true); return false;"
+                                class="wall-composer-menu__item wall-composer-menu__item--files">
+                                <span>إرفاق ملفات</span>
+                                <i class="fa fa-paperclip"></i>
+                            </button>
+                            <button type="button" onclick="closeWallComposerMenu(); openWallYoutubeSearchDialog(); return false;"
+                                class="wall-composer-menu__item wall-composer-menu__item--youtube">
+                                <span>بحث يوتيوب</span>
+                                <i class="fa fa-youtube-play"></i>
+                            </button>
+                            <button type="button" onclick="closeWallComposerMenu(); startWallVoiceRecorder(); return false;"
+                                class="wall-composer-menu__item wall-composer-menu__item--audio">
+                                <span>تسجيل صوتي</span>
+                                <i class="fa fa-microphone"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <img tabindex="0" role="button" data-toggle="popover" data-trigger="focus" class="fl emobc wall-composer-emoji"
                         style="padding: 5px; width: 34px;" src="imgs/emoii.gif" />
-                    <textarea placeholder="اكتب رسالتك هنا" class="fl tbox corner tboxbc filw"
+                    <textarea placeholder="اكتب رسالتك هنا" class="fl tbox corner tboxbc filw wall-composer-input"
                         style="width: 49px; direction: rtl; text-align: left;"></textarea>
                     <button onclick="sendbc();" style="margin-top: 2px; margin-left: 2px;"
-                        class="fa fa-send sndbc fl btn btn-primary">
+                        class="fa fa-send sndbc fl btn btn-primary wall-composer-btn wall-composer-send">
                         إرسال
                     </button>
                 </div>
@@ -1937,149 +2185,292 @@ data-toggle="tab" data-target="#topWall3" class="border btn fl" aria-expanded="t
                 <div class="chat_pane__container border" id="userblock"></div>
             </div>
             <div id="settings" style="height: 100% !important; width: 100%; margin-top: 2px;"
-                class="break border light tab-pane ">
-                <center> <a class="label label-primary  fr">الملف الشخصي</a></center>
-                <div class="borderg corner" style="background-color: white;margin-top:2px;">
-                    <div>
-                        <div class="borderg corner" style="background-color: white;margin-top:-4px;">
-                            <div>
-                                <div class=" label label-primary  ">الزخرفه</div>
-                                <br> <input class="stopic  corner   dots"
-                                    style="border: 1px solid !important; width: 99%; border-radius: 1px !important; height: 35px; text-align: center;">
-                                <br>
-                                <div class="   label label-primary">الحاله</div>
-                                <br><input class="smsg  corner   dots"
-                                    style="border: 1px solid !important; width: 99%; border-radius: 1px !important; height: 35px; text-align: center;">
-                                <br>
-                                <div class="   label label-primary">رابط اغنية البروفايل</div>
-                                <br><input class="yp  corner   dots"
-                                    style="border: 1px solid !important; width: 99%; border-radius: 1px !important; height: 35px; text-align: center;">
-                                <br>
-                                <div class="   label label-primary">لون الإسم</div>
-                                <input class="color {pickerPosition:'top'} scolor  corner   dots"
-                                    style="border-radius: 1px !important; width: 100px; color: rgb(0, 0, 0); background-image: none; background-color: rgb(255, 255, 255);"
-                                    autocomplete="off">
-                                <br>
-                                <div class="   label label-primary">لون الخط</div>
-                                <input class="color {pickerPosition:'top'} mcolor  corner   dots"
-                                    style="border-radius: 1px !important; width: 100px; color: rgb(0, 0, 0); background-image: none; background-color: rgb(255, 255, 255);"
-                                    autocomplete="off">
-                                <br>
-                                <div class="   label label-primary">لون الخلفيه</div>
-                                <input class="color {pickerPosition:'top'} sbg  corner   dots"
-                                    style="border-radius: 1px !important; width: 100px; color: rgb(0, 0, 0); background-image: none; background-color: rgb(255, 255, 255);"
-                                    autocomplete="off">
-                                <a class=" border  label mini label-success    hand fa fa-edit fr"
-                                    style="padding: 10px; width: 100%; margin-top: 2px; margin-bottom: 4px; border-radius: 1px; text-align: center;"
-                                    onclick=" setprofile();" data-cf-modified-c62bd6f808ce8798c2a6aaf2-="">حـفـظ</a>
+                class="break border light tab-pane settings-pane">
+                <div class="settings-profile-hero">
+                    <div class="settings-profile-hero__main">
+                        <div class="settings-profile-avatar spic settings-profile-avatar--cover"></div>
+                        <div class="settings-profile-hero__meta">
+                            <div class="settings-profile-name">admin</div>
+                            <div class="settings-profile-stats">
+                                <span class="settings-profile-stat settings-profile-stat--points">
+                                    <i class="fa fa-circle"></i>
+                                    <span class="ispoint settings-profile-points-value">0</span>
+                                </span>
+                                <span class="settings-profile-stat settings-profile-stat--coin">
+                                    <i class="fa fa-database"></i>
+                                    <span class="iscoin settings-profile-coin-value">0</span>
+                                </span>
                             </div>
                         </div>
                     </div>
-                    <select id="zoom" style="width: 98%;margin:2px 4px;" class="fl btn btn-primary"
-                        onchange="document.body.style.zoom=$(this).val();setv('zoom',$(this).val());fixSize();">
-                        <option seleceted="seleceted" value="1">%100 - حجم الخطوط</option>
-                        <option value="1.20">%120 - حجم الخطوط</option>
-                        <option value="1.10">%110 - حجم الخطوط</option>
-                        <option value="1.05">%105 - حجم الخطوط</option>
-                        <option value="0.95">%95 - حجم الخطوط</option>
-                        <option value="0.9">%90 - حجم الخطوط</option>
-                    </select>
-                    <script type="c62bd6f808ce8798c2a6aaf2-text/javascript">
-                $(document).ready(function(){
-                var vl=getv('zoom');
-                if(vl==''){vl='1';setv('zoom',vl);}
-                if(isNaN(parseInt(vl))==false)
-                { 
-                $('#zoom').val(vl).trigger('change');fixSize(1);
-                }
-                });
-                </script>
-                <label style="background-color: ghostwhite;color: black;margin:4px; padding:8px;width:98%;"
-                    class="label tc border btn label-info fl">
-                    <span>النقاط: </span><span class="ispoint">0</span>
-                    <span style="margin:0 6px;">|</span>
-                    <span>coin: </span><span class="iscoin">0</span>
-                </label>
-                <label onclick="openCoinTopupModal();"
-                    style="background-color: #eef7ff;color: #0d4b78;margin:4px; padding:8px;width:98%;display:block;"
-                    class="label tc border btn fl"><span class="fl fa fa-credit-card"></span>شراء coin / طلب شحن</label>
-                <label id="tnbehseo" title="الإشعارات" onclick="$('.pnhead').text($(this).attr('title'));$('.dpnl').show();" style="margin: 4px; padding: 8px; width: 98%; display: block; background-color: #7c2f9b !important;color:#fff;" data-toggle="tab" data-target="#notf" class="label tc border  btn  label-info fl"><span class="fl fa fa-bell"></span>الإشعارات</label>
-                    <label onclick=" sendpic();"
-                        style="background-color: ghostwhite;color: black;margin:4px; padding:8px;width:98%;"
-                        class="label tc border  btn  label-info fl" data-cf-modified-c62bd6f808ce8798c2a6aaf2-=""><img
-                            style="width:32px;height:32px;margin:-8px;" src="pic.png"
-                            class="fitimg fl borderg spic corner hand">تغيير
-                        الصوره الشخصية</label>
-                        <label onclick=" sendpic2();"
-                        style="background-color: ghostwhite;color: black;margin:4px; padding:8px;width:98%;"
-                        class="label tc border  btn  label-info fl" data-cf-modified-c62bd6f808ce8798c2a6aaf2-=""><img
-                            style="width:32px;height:32px;margin:-8px;" src="pic.png"
-                            class="fitimg fl borderg spic2 corner hand">تغيير
-                        الصوره العامة للبروفايل</label>
-                    <label onclick=" send('setpic',{pic: 'pic.png'});"
-                        style="color: black;margin:4px; padding:8px;width:98%;"
-                        class="label tc border btn  label-danger fl" data-cf-modified-c62bd6f808ce8798c2a6aaf2-=""><span
-                            class="fl fa fa-user-times"></span>حذف الصوره</label>
-                    <label id="settingsDisablePrivateMessages"
-                        onclick="togglePrivateMessagesDisabled(this);"
-                        style="background-color: ghostwhite;color: black;margin:4px; padding:8px;width:98%;"
-                        class="label tc border  btn   fl" data-cf-modified-c62bd6f808ce8798c2a6aaf2-=""><span
-                            class="fa fl"></span>تعطيل المحادثات الخاصه</label>
-                    <br>
-                    <label id="settingsDisablePrivateVoiceCalls"
-                        onclick="togglePrivateVoiceCallsDisabled(this);"
-                        style="background-color: ghostwhite;color: black;margin:4px; padding:8px;width:98%;"
-                        class="label tc border  btn   fl" data-cf-modified-c62bd6f808ce8798c2a6aaf2-=""><span
-                            class="fa fl"></span>تعطيل المكالمات الصوتية الخاصة</label>
-                    <br>
-                    <label id="settingsDisablePrivateVideoCalls"
-                        onclick="togglePrivateVideoCallsDisabled(this);"
-                        style="background-color: ghostwhite;color: black;margin:4px; padding:8px;width:98%;"
-                        class="label tc border  btn   fl" data-cf-modified-c62bd6f808ce8798c2a6aaf2-=""><span
-                            class="fa fl"></span>تعطيل مكالمة الفيديو الخاصة</label>
-                    <br>
-                    <label
-                        onclick=" if (nonot){nonot=false;$(this).find('span').removeClass('fa-check');}else{nonot=true;$(this).find('span').addClass('fa-check');} ;"
-                        style="background-color: ghostwhite;color: black;margin:4px; padding:8px;width:98%;"
-                        class="label tc border  btn  bb4 fl" data-cf-modified-c62bd6f808ce8798c2a6aaf2-=""><span
-                            class="fa fl"></span>تعطيل التنبيهات</label>
-                    <br>
-                    <label onclick=" pmsg();"
-                        style="background-color: ghostwhite;color: black;margin:4px; padding:8px;width:98%;"
-                        class="label tc border pmsg  btn  label-info fl"
-                        data-cf-modified-c62bd6f808ce8798c2a6aaf2-=""><span class="fl fa fa-send"></span>إرسال
-                        إعلان</label>
-                    <br>
-                    <label onclick=" if(myroom!=null){redit(myroom);}"
-                        style="background-color: ghostwhite;color: black;margin:4px; padding:8px;width:98%;"
-                        class="label tc border redit  btn  label-info fl"
-                        data-cf-modified-c62bd6f808ce8798c2a6aaf2-=""><span class="fl fa fa-home"></span>إداره
-                        الغرفه</label>
-                    <br>
-                    <label id="chngpass" onclick=" ChangePassword();"
-                        style="background-color: ghostwhite;color: black;margin:4px; padding:8px;width:98%;display:none"
-                        class="label tc border btn label-danger fl"><span class="fl fa fa-key"></span>تغيير كلمة
-                        المرور</label>
-                    <br>
-                    <label onclick=" window.open('cp/token='+token,'_blank');"
-                        style="background-color: ghostwhite;color: black;margin:4px; padding:8px;width:98%;"
-                        class="label tc border cp  btn  label-danger fl"
-                        data-cf-modified-c62bd6f808ce8798c2a6aaf2-=""><span class="fl fa fa-star"></span>لوحه
-                        التحكم</label>
-                    <br>
-                    <label onclick=" logout();" style="margin:4px; padding:8px;width:98%;"
-                        class="label border  btn  label-danger tc fl"
-                        data-cf-modified-c62bd6f808ce8798c2a6aaf2-=""><span class="fl fa fa-sign-out"></span>تسجيل
-                        خروج</label>
+                    <div class="settings-profile-hero__menu">
+                        <i class="fa fa-bars"></i>
+                    </div>
+                </div>
 
-                    <label
-                        style="margin: 32px 10px 20px 91px; padding:8px;width: 52%;border-radius: 18px;/* margin: 0px 0px; *//* padding: 2px; *//* width: 50%; */line-height: 17px;border: none;background-color: white;display: inherit;/* border-radius: 0; */text-transform: uppercase;/* letter-spacing: 1px; *//* background-image: linear-gradient(324deg,#47525d 0%,hsl(11deg 80% 45%) 29%,#d9534f 67%,#580705 100%); *//* background-size: auto auto; */background-clip: border-box;background-size: 220;/* background-image: linear-gradient(122deg,#8870e1 0%,#511559 29%,#51b6c2 67%,#fe16c8 100%); *//* background-image: linear-gradient(-225deg,#607d8b 0%,#511559 29%,#df3868 67%,#9e9e9e 100%); */background-size: auto auto;/* background-image: linear-gradient(-225deg,#8870e1 0%,#511559 29%,#51b6c2 67%,#fe16c8 100%); */background-clip: border-box;background-image: linear-gradient(-225deg,#571557 0%,#700811 29%,#500920 67%,#333 100%);background-size: 236% auto;color: #fff;text-fill-color: #fff;-webkit-text-fill-color: #fff;animation: textclip 4s linear infinite;"
-                        class="label border  btn  label-danger tc fl"
-                        data-cf-modified-c62bd6f808ce8798c2a6aaf2-=""><span></span> <a href="safari/index.html"
-                            target="_blank" style="    color: white !important;"> سفاري هوست v 10.8.0</a>
-                    </label>
+                <div class="settings-section settings-section--profile">
+                    <div class="settings-section__head">
+                        <div class="settings-section__title-wrap">
+                            <span class="settings-section__icon fa fa-user"></span>
+                            <div class="settings-section__meta">
+                                <div class="settings-section__title">Profile</div>
+                                <div class="settings-section__subtitle">البيانات الأساسية والهوية الشخصية</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="settings-card settings-card--profile">
+                        <div class="settings-field-group">
+                            <label class="settings-label">الزخرفه</label>
+                            <input class="stopic corner dots settings-input" type="text">
+                        </div>
+                        <div class="settings-field-group">
+                            <label class="settings-label">الحاله</label>
+                            <input class="smsg corner dots settings-input" type="text">
+                        </div>
+                        <div class="settings-field-group">
+                            <label class="settings-label">رابط اغنية البروفايل</label>
+                            <input class="yp corner dots settings-input" type="text">
+                        </div>
+                    </div>
+                </div>
 
+                <div class="settings-section settings-section--appearance">
+                    <div class="settings-section__head">
+                        <div class="settings-section__title-wrap">
+                            <span class="settings-section__icon fa fa-sliders"></span>
+                            <div class="settings-section__meta">
+                                <div class="settings-section__title">Appearance</div>
+                                <div class="settings-section__subtitle">تخصيص العرض وحجم النص والواجهة</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="settings-card settings-card--preferences">
+                        <div class="settings-select-wrap">
+                            <label class="settings-label">حجم الخطوط</label>
+                            <div class="settings-select-shell">
+                                <select id="zoom" class="settings-select"
+                                    onchange="document.body.style.zoom=$(this).val();setv('zoom',$(this).val());fixSize();">
+                                    <option seleceted="seleceted" value="1">%100 - حجم الخطوط</option>
+                                    <option value="1.20">%120 - حجم الخطوط</option>
+                                    <option value="1.10">%110 - حجم الخطوط</option>
+                                    <option value="1.05">%105 - حجم الخطوط</option>
+                                    <option value="0.95">%95 - حجم الخطوط</option>
+                                    <option value="0.9">%90 - حجم الخطوط</option>
+                                </select>
+                                <i class="fa fa-angle-down settings-select-arrow"></i>
+                            </div>
+                        </div>
+                        <script type="c62bd6f808ce8798c2a6aaf2-text/javascript">
+                    $(document).ready(function(){
+                    var vl=getv('zoom');
+                    if(vl==''){vl='1';setv('zoom',vl);}
+                    if(isNaN(parseInt(vl))==false)
+                    { 
+                    $('#zoom').val(vl).trigger('change');fixSize(1);
+                    }
+                    });
+                    </script>
+                    </div>
+                </div>
 
+                <div class="settings-section settings-section--colors">
+                    <div class="settings-section__head">
+                        <div class="settings-section__title-wrap">
+                            <span class="settings-section__icon fa fa-paint-brush"></span>
+                            <div class="settings-section__meta">
+                                <div class="settings-section__title">Colors</div>
+                                <div class="settings-section__subtitle">ألوان الاسم والخط والخلفية والعضوية</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="settings-card settings-card--colors">
+                        <div class="settings-color-grid">
+                            <div class="settings-color-item">
+                                <label class="settings-label">لون الإسم</label>
+                                <div class="settings-color-field" data-fallback="#7D7D7D">
+                                    <span class="settings-color-swatch" aria-hidden="true"></span>
+                                    <input class="color {pickerPosition:'top', onFineChange:'window.__syncSettingsColorField(this)'} scolor corner dots settings-color-input" type="text" inputmode="text" autocomplete="off" placeholder="#7D7D7D" oninput="window.__syncSettingsColorField(this)" onchange="window.__syncSettingsColorField(this)" onkeyup="window.__syncSettingsColorField(this)">
+                                    <input class="settings-color-native" type="color" value="#7D7D7D" aria-label="اختيار لون الإسم">
+                                </div>
+                            </div>
+                            <div class="settings-color-item">
+                                <label class="settings-label">لون الخط</label>
+                                <div class="settings-color-field" data-fallback="#050505">
+                                    <span class="settings-color-swatch" aria-hidden="true"></span>
+                                    <input class="color {pickerPosition:'top', onFineChange:'window.__syncSettingsColorField(this)'} mcolor corner dots settings-color-input" type="text" inputmode="text" autocomplete="off" placeholder="#050505" oninput="window.__syncSettingsColorField(this)" onchange="window.__syncSettingsColorField(this)" onkeyup="window.__syncSettingsColorField(this)">
+                                    <input class="settings-color-native" type="color" value="#050505" aria-label="اختيار لون الخط">
+                                </div>
+                            </div>
+                            <div class="settings-color-item">
+                                <label class="settings-label">لون الخلفيه</label>
+                                <div class="settings-color-field" data-fallback="#FFFFFF">
+                                    <span class="settings-color-swatch" aria-hidden="true"></span>
+                                    <input class="color {pickerPosition:'top', onFineChange:'window.__syncSettingsColorField(this)'} sbg corner dots settings-color-input" type="text" inputmode="text" autocomplete="off" placeholder="#FFFFFF" oninput="window.__syncSettingsColorField(this)" onchange="window.__syncSettingsColorField(this)" onkeyup="window.__syncSettingsColorField(this)">
+                                    <input class="settings-color-native" type="color" value="#FFFFFF" aria-label="اختيار لون الخلفيه">
+                                </div>
+                            </div>
+                            <div class="settings-color-item">
+                                <label class="settings-label">لون عضوية العضو</label>
+                                <div class="settings-color-field" data-fallback="#518577">
+                                    <span class="settings-color-swatch" aria-hidden="true"></span>
+                                    <input class="color {pickerPosition:'top', onFineChange:'window.__syncSettingsColorField(this)'} gcolor corner dots settings-color-input" type="text" inputmode="text" autocomplete="off" placeholder="#518577" oninput="window.__syncSettingsColorField(this)" onchange="window.__syncSettingsColorField(this)" onkeyup="window.__syncSettingsColorField(this)">
+                                    <input class="settings-color-native" type="color" value="#518577" aria-label="اختيار لون عضوية العضو">
+                                </div>
+                            </div>
+                        </div>
+                        <button type="button" class="settings-save-btn" onclick=" setprofile();">
+                            <i class="fa fa-save"></i>
+                            <span>حفظ التغييرات</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="settings-section settings-section--account">
+                    <div class="settings-section__head">
+                        <div class="settings-section__title-wrap">
+                            <span class="settings-section__icon fa fa-id-card-o"></span>
+                            <div class="settings-section__meta">
+                                <div class="settings-section__title">Membership</div>
+                                <div class="settings-section__subtitle">النقاط والكوين والرصيد والعضوية الحالية</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="settings-card settings-card--account">
+                        <div class="settings-stats-card settings-stats-card--account">
+                            <div class="settings-stats-card__item">
+                                <span class="settings-stats-card__label">النقاط</span>
+                                <span class="ispoint settings-stats-card__value">0</span>
+                            </div>
+                            <div class="settings-stats-card__item">
+                                <span class="settings-stats-card__label">coin</span>
+                                <span class="iscoin settings-stats-card__value">0</span>
+                            </div>
+                            <div class="settings-stats-card__item">
+                                <span class="settings-stats-card__label">الرصيد</span>
+                                <span class="iscoin settings-stats-card__value settings-account-balance">0</span>
+                            </div>
+                            <div class="settings-stats-card__item">
+                                <span class="settings-stats-card__label">العضوية</span>
+                                <span class="settings-stats-card__value settings-membership-value">عضو</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="settings-section settings-section--media">
+                    <div class="settings-section__head">
+                        <div class="settings-section__title-wrap">
+                            <span class="settings-section__icon fa fa-image"></span>
+                            <div class="settings-section__meta">
+                                <div class="settings-section__title">Media</div>
+                                <div class="settings-section__subtitle">إدارة صور الحساب والبروفايل</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="settings-card settings-card--actions">
+                        <label onclick=" sendpic();" class="settings-action-card settings-action-card--image">
+                            <img src="pic.png" class="fitimg spic settings-action-card__image" alt="">
+                            <span class="settings-action-card__text">تغيير الصورة الشخصية</span>
+                        </label>
+                        <label onclick=" sendpic2();" class="settings-action-card settings-action-card--image">
+                            <img src="pic.png" class="fitimg spic2 settings-action-card__image" alt="">
+                            <span class="settings-action-card__text">تغيير الصورة العامة للبروفايل</span>
+                        </label>
+                        <label onclick=" send('setpic',{pic: 'pic.png'});" class="settings-action-card settings-action-card--danger">
+                            <span class="settings-action-card__icon fa fa-user-times"></span>
+                            <span class="settings-action-card__text">حذف الصوره</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="settings-section settings-section--services">
+                    <div class="settings-section__head">
+                        <div class="settings-section__title-wrap">
+                            <span class="settings-section__icon fa fa-bolt"></span>
+                            <div class="settings-section__meta">
+                                <div class="settings-section__title">Actions / Services</div>
+                                <div class="settings-section__subtitle">الخدمات السريعة وإدارة الحساب والغرفة</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="settings-card settings-card--actions">
+                        <label onclick="openCoinTopupModal();" class="settings-action-card settings-action-card--wallet">
+                            <span class="settings-action-card__icon fa fa-credit-card"></span>
+                            <span class="settings-action-card__text">شراء coin / طلب شحن</span>
+                        </label>
+                        <label id="tnbehseo" title="الإشعارات" onclick="$('.pnhead').text($(this).attr('title'));$('.dpnl').show();" data-toggle="tab" data-target="#notf" class="settings-action-card settings-action-card--secondary">
+                            <span class="settings-action-card__icon fa fa-bell"></span>
+                            <span class="settings-action-card__text">الإشعارات</span>
+                        </label>
+                        <label onclick=" pmsg();" class="settings-action-card settings-action-card--info">
+                            <span class="settings-action-card__icon fa fa-send"></span>
+                            <span class="settings-action-card__text">إرسال إعلان</span>
+                        </label>
+                        <label onclick=" if(myroom!=null){redit(myroom);}" class="settings-action-card settings-action-card--info redit">
+                            <span class="settings-action-card__icon fa fa-home"></span>
+                            <span class="settings-action-card__text">إداره الغرفه</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="settings-section settings-section--security">
+                    <div class="settings-section__head">
+                        <div class="settings-section__title-wrap">
+                            <span class="settings-section__icon fa fa-lock"></span>
+                            <div class="settings-section__meta">
+                                <div class="settings-section__title">Security</div>
+                                <div class="settings-section__subtitle">كلمة المرور ولوحة التحكم والخروج الآمن</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="settings-card settings-card--actions">
+                        <label id="chngpass" onclick=" ChangePassword();" style="display:none" class="settings-action-card settings-action-card--danger">
+                            <span class="settings-action-card__icon fa fa-key"></span>
+                            <span class="settings-action-card__text">تغيير كلمة المرور</span>
+                        </label>
+                        <label onclick=" window.open('cp/token='+token,'_blank');" class="settings-action-card settings-action-card--danger cp">
+                            <span class="settings-action-card__icon fa fa-star"></span>
+                            <span class="settings-action-card__text">لوحه التحكم</span>
+                        </label>
+                        <label onclick=" logout();" class="settings-action-card settings-action-card--logout">
+                            <span class="settings-action-card__icon fa fa-sign-out"></span>
+                            <span class="settings-action-card__text">تسجيل خروج</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="settings-section settings-section--privacy">
+                    <div class="settings-section__head">
+                        <div class="settings-section__title-wrap">
+                            <span class="settings-section__icon fa fa-shield"></span>
+                            <div class="settings-section__meta">
+                                <div class="settings-section__title">Privacy</div>
+                                <div class="settings-section__subtitle">التحكم في الرسائل والمكالمات والتنبيهات</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="settings-card settings-card--actions">
+                        <label id="settingsDisablePrivateMessages" onclick="togglePrivateMessagesDisabled(this);" class="settings-action-card">
+                            <span class="settings-action-card__icon fa"></span>
+                            <span class="settings-action-card__text">تعطيل المحادثات الخاصه</span>
+                        </label>
+                        <label id="settingsDisablePrivateVoiceCalls" onclick="togglePrivateVoiceCallsDisabled(this);" class="settings-action-card">
+                            <span class="settings-action-card__icon fa"></span>
+                            <span class="settings-action-card__text">تعطيل المكالمات الصوتية الخاصة</span>
+                        </label>
+                        <label id="settingsDisablePrivateVideoCalls" onclick="togglePrivateVideoCallsDisabled(this);" class="settings-action-card">
+                            <span class="settings-action-card__icon fa"></span>
+                            <span class="settings-action-card__text">تعطيل مكالمة الفيديو الخاصة</span>
+                        </label>
+                        <label onclick=" if (nonot){nonot=false;$(this).find('span').removeClass('fa-check');}else{nonot=true;$(this).find('span').addClass('fa-check');} ;" class="settings-action-card bb4">
+                            <span class="settings-action-card__icon fa"></span>
+                            <span class="settings-action-card__text">تعطيل التنبيهات</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="settings-footer-brand">
+                    <a href="safari/index.html" target="_blank">سفاري هوست v 10.8.0</a>
                 </div>
             </div>
         </div>
@@ -2105,16 +2496,16 @@ data-toggle="tab" data-target="#topWall3" class="border btn fl" aria-expanded="t
         </div>
 
         <div class="modal" id="upro" role="dialog" style="z-index: 2100;">
-            <div class="modal-dialog">
-                <div class="modal-content" style="width: 340px; margin: -1px;">
+            <div class="modal-dialog upro-dialog">
+                <div class="modal-content upro-profile-modal" style="width: 340px; margin: -1px;">
                     <div style="color: white; margin-top: -1px;"
-                        onclick="$(this).parent().parent().parent().modal('hide');" class="modal-header label-primary">
+                        onclick="$(this).parent().parent().parent().modal('hide');" class="modal-header label-primary upro-profile-modal__header">
                         <span class="pull-right clickable badge"><i class="fa fa-times"></i></span>
                         <label style="margin: 1px; max-width: 90%;" class="mini dots chroo modal-title">إنشاء غرفه
                             جديدة</label>
                     </div>
-                    <div class="modal-body" style="padding: 1px;">
-                        <div class="light fl pro center break"
+                    <div class="modal-body upro-body-shell" style="padding: 1px;">
+                        <div class="light fl pro center break upro-profile-legacy"
                             style="width: 100%; border: 1px solid lightgrey; padding: 0px; margin: 0px;">
                             <div class="notadmin">
                                 <center>
@@ -2135,21 +2526,14 @@ data-toggle="tab" data-target="#topWall3" class="border btn fl" aria-expanded="t
                                         top: 131px;
                                         margin: auto;
                                         border: 3px solid #fcf8e3;">
-                                        <div class="mt-auto p-3" style="
+                                        <div class="mt-auto p-3 upro-hero-name-block" style="
                                         position: absolute;
                                         right: 16px;
                                         color: rgb(255 255 255);
                                         top: 126px;
                                         text-align: right;
-                                    "><h5 class="user-name"></h5></div>
-                                        <!-- <div class="mt-auto p-3" style="
-                                        position: absolute;
-                                        right: 16px;
-                                        color: rgb(255 255 255);
-                                        top: 145px;
-                                        text-align: right;
-                                    "><h5 class="user-pow"></h5></div> -->
-                                      <div class="mt-auto p-3" style="
+                                    "><h5 class="user-name"></h5><span class="user-pow upro-membership-badge"></span></div>
+                                      <div class="mt-auto p-3 upro-hero-status-block" style="
                                       position: absolute;
                                       right: 16px;
                                       color: rgb(255 255 255);
@@ -2160,8 +2544,36 @@ data-toggle="tab" data-target="#topWall3" class="border btn fl" aria-expanded="t
                                   color: antiquewhite;
                               "><h5 class="user-st"></h5></i>
                                      </div>
+                                    <div class="upro-hero-counters">
+                                        <div class="upro-counter">
+                                            <span class="upro-counter__label">Likes</span>
+                                            <span class="ulike upro-counter__value">0</span>
+                                        </div>
+                                        <div class="upro-counter">
+                                            <span class="upro-counter__label">Coins</span>
+                                            <span class="upro-coins-value upro-counter__value">0</span>
+                                        </div>
+                                        <div class="upro-counter">
+                                            <span class="upro-counter__label">Points</span>
+                                            <span class="upro-points-value upro-counter__value">0</span>
+                                        </div>
+                                    </div>
                                     <label style="width:100%;text-align:end;margin-bottom:0px;padding-top: 182px;"
-                                        class="">
+                                        class="upro-top-actions-wrap">
+                                    <div class="upro-quick-stats">
+                                        <div class="upro-quick-stat">
+                                            <span class="upro-quick-stat__label">رسائل</span>
+                                            <span class="upro-quick-message upro-quick-stat__value">-</span>
+                                        </div>
+                                        <div class="upro-quick-stat">
+                                            <span class="upro-quick-stat__label">ساعات دخول</span>
+                                            <span class="timetoday upro-quick-stat__value">-</span>
+                                        </div>
+                                        <div class="upro-quick-stat">
+                                            <span class="upro-quick-stat__label">مشاهدات</span>
+                                            <span class="upro-quick-views upro-quick-stat__value">0</span>
+                                        </div>
+                                    </div>
 
 
                                     <div class="prf" style="display: inline-block;    cursor: pointer;color: black;margin: 2px;width: 63px;height: 62px;text-align: center;align-items: center;margin: 10px;" >
@@ -2206,16 +2618,16 @@ data-toggle="tab" data-target="#topWall3" class="border btn fl" aria-expanded="t
                                 </center>
 
 
-                                <div class="w3-bar w3-black">
+                                <div class="w3-bar w3-black upro-tabs">
                                     <button class="w3-bar-item w3-button tablink w3-red"
-                                        onclick="openCity(event,'London')">صلاحيات</button>
-                                    <button class="w3-bar-item w3-button tablink"
                                         onclick="openCity(event,'Paris')">معلومات</button>
+                                    <button class="w3-bar-item w3-button tablink"
+                                        onclick="openCity(event,'London')">المشتريات</button>
                                     <button class="w3-bar-item w3-button tablink" id="myadmin" style="display:none"
-                                        onclick="openCity(event,'Tokyo')">أدوات إداريه</button>
+                                        onclick="openCity(event,'Tokyo')">شخصيتي</button>
                                 </div>
 
-                                <div id="London" class="w3-container w3-border city">
+                                <div id="London" class="w3-container w3-border city" style="display:none">
 
                                     <div class="border fl" style="
                                     width: 100%;
@@ -2270,115 +2682,59 @@ data-toggle="tab" data-target="#topWall3" class="border btn fl" aria-expanded="t
                                 </div>
 
 
-                                <div id="Paris" class="w3-container w3-border city" style="display:none">
-                                        
-                                    <center>
-                                        <div class="border fl" style="
-                                        width: 100%;
-                                        text-align: right;
-                                        padding: 5px;
-                                     " <label>:الحالة</label>
-                                        <div style="width:100%;" class="fl u-msg"></div>
-
-                                         </div>
-                                      
-                                        <div class="border fl" style="
-                                            width: 100%;
-                                            text-align: right;
-                                            padding: 5px;
-                                            display: inline-grid;
-                                        " <label>:التواجد </label>
-                                            <div class="timetoday" style="margin-right: 5px;"></div>
-
-                                        </div>
-                                     
-                                        <div class="border fl" style="
-                                        width: 100%;
-                                        text-align: right;
-                                        padding: 5px;
-                                        display: inline-grid;
-                                    " <label>:البلد  </label>
-                                        <div class="fl mini u-co" style="margin:4px;"></div>
-
-                                    </div>
-                                        <div class="border fl" style="
-                                                    width: 100%;
-                                                    text-align: right;
-                                                    padding: 5px;
-                                                    display: inline-grid;
-                                                " <label>:الغرفة المتواجد فيها </label>
-                                            <div class="ui-corner-all ui-shadow fr u-room">
-
+                                <div id="Paris" class="w3-container w3-border city">
+                                    <div class="upro-info-card">
+                                        <div class="upro-info-row">
+                                            <span class="upro-info-row__icon fa fa-commenting-o"></span>
+                                            <div class="upro-info-row__meta">
+                                                <div class="upro-info-row__label">الحالة</div>
+                                                <div class="u-msg upro-info-row__value"></div>
                                             </div>
                                         </div>
-                  
-                                        <div class="border fl" style="
-                                        width: 100%;
-                                        text-align: right;
-                                        padding: 5px;
-                                        display: inline-grid;
-                                    " <label>:النقاط </label>
-                                        <div class="mony fitimg" style="
-                                        width: 100%;
-                                        border-radius: 0 3
-                                    px
-                                    3
-                                    px
-                                    0;
-                                        margin: -2px
-                                    px
-                                    0;
-                                        background-image: url(imgs/z7.png);
-                                        height: 25
-                                    px;
-                                        background-position: 3%;
-                                        text-align: center;
-                                        color: #e64d21;
-                                        font-size: 18px !important;
-                                        background: antiquewhite;
-                                        color: brown;
-                                        line-height: 25px;
-                                        padding: 0 5
-                                    px
-                                    0 25
-                                    px;
-                                        font-family: monospace,serif;
-                                        border: 1
-                                    px
-                                    solid;
-                                        border-bottom: 1px solid #d8d6d6;
-                                    "><label style="font-size: 18px !important; "
-                                    class="fa fa-bolt pointtop">&nbsp;</label></label>
-                                </div>
-                                <div class="fr rating-box">
-                                    <span class="rating-star empty-star"></span>
-                                    <span class="rating-star empty-star"></span>
-                                    <span class="rating-star empty-star"></span>
-                                    <span class="rating-star empty-star"></span>
-                                    <span class="rating-star empty-star"></span>
-                                </div>
-                                    </div>
-                                  
-
-                                    </center>
-                                    <div class="border fl" style="
-                                            width: 100%;
-                                            text-align: right;
-                                            padding: 5px;
-                                        " <label>:أغنيتك المفضلة</label>
-                                         <div class="proyp" >
-
-                                            
-                                         </div>
-                                         <div class="proyps">
-                                          
-                                
-                                         </div>
-                                         <div class="proyps2">
-                                          
-                                
+                                        <div class="upro-info-row">
+                                            <span class="upro-info-row__icon fa fa-clock-o"></span>
+                                            <div class="upro-info-row__meta">
+                                                <div class="upro-info-row__label">التواجد</div>
+                                                <div class="timetoday upro-info-row__value"></div>
+                                            </div>
                                         </div>
-
+                                        <div class="upro-info-row">
+                                            <span class="upro-info-row__icon fa fa-flag-o"></span>
+                                            <div class="upro-info-row__meta">
+                                                <div class="upro-info-row__label">البلد</div>
+                                                <div class="mini u-co upro-info-row__value"></div>
+                                            </div>
+                                        </div>
+                                        <div class="upro-info-row">
+                                            <span class="upro-info-row__icon fa fa-home"></span>
+                                            <div class="upro-info-row__meta">
+                                                <div class="upro-info-row__label">الغرفة المتواجد فيها</div>
+                                                <div class="u-room upro-info-row__value"></div>
+                                            </div>
+                                        </div>
+                                        <div class="upro-info-row">
+                                            <span class="upro-info-row__icon fa fa-line-chart"></span>
+                                            <div class="upro-info-row__meta">
+                                                <div class="upro-info-row__label">النقاط</div>
+                                                <div class="pointtop upro-info-row__value"></div>
+                                            </div>
+                                        </div>
+                                        <div class="rating-box">
+                                            <span class="rating-star empty-star"></span>
+                                            <span class="rating-star empty-star"></span>
+                                            <span class="rating-star empty-star"></span>
+                                            <span class="rating-star empty-star"></span>
+                                            <span class="rating-star empty-star"></span>
+                                        </div>
+                                        <div class="upro-info-row upro-info-row--song">
+                                            <span class="upro-info-row__icon fa fa-music"></span>
+                                            <div class="upro-info-row__meta">
+                                                <div class="upro-info-row__label">أغنيتك المفضلة</div>
+                                                <div class="proyp"></div>
+                                                <div class="proyps upro-info-row__value"></div>
+                                                <div class="proyps2 upro-info-row__hint"></div>
+                                            </div>
+                                        </div>
                                     </div>
                                 </div>
                             </div>
@@ -2471,18 +2827,25 @@ data-toggle="tab" data-target="#topWall3" class="border btn fl" aria-expanded="t
         <img style="width: 44px; height: 44px; background-size: cover;border-radius: 6px;position: relative;margin:2px;" class="fitimg fl u-pic" />
         <img class="u-cover" style="border-radius: 6px;position: absolute;left: 0px;top: 0px;" />
         <label class="fl muted fa" style="color: indianred; margin-left: -50px;">&nbsp;</label>
-        <span class="fr uhash" style="color: grey; font-size: 70% !important; margin-top: -3px;"></span>
-        <div style="width: 200px; padding: 2px 4px;" class="fl break nek">
-        <div style="width: 100%;" class="fl">
+        <div style="width: calc(100% - 78px); padding: 2px 4px 2px 2px;" class="fl break nek">
+        <div class="u-headline fl" style="width: 100%; display:flex; align-items:flex-start; justify-content:space-between; gap:8px;">
+        <div class="u-titleline fl" style="display:flex; align-items:flex-start; gap:4px; min-width:0; flex:1 1 auto;">
         <img class="fl u-ico" style="object-fit: contain; min-height: 14px;" />
-        <div class="fl u-card-meta" style="display:flex; flex-direction:column; align-items:center; gap:2px; margin:0 4px 0 2px; width:20px;">
+        <div class="fl" style="width: auto; max-width: 100%; min-width:0; flex:1 1 auto;"><span style="margin-top: 1px; padding: 0px 2px; max-width: 100%; border-radius: 3px;" class="corner u-topic dots"></span></div>
+        </div>
+        <div class="fr u-side-meta" style="display:flex; flex-direction:row; align-items:center; justify-content:flex-start; gap:6px; width:auto; margin:0; flex:0 0 auto;">
+        <div class="u-card-meta" style="display:flex; flex-direction:row; align-items:center; justify-content:flex-start; gap:6px; margin:0; width:auto;">
         <img class="co" style="width: 18px; height: 13px; border-radius: 2px; display:none;" />
         </div>
-        <div class="fl" style="width: auto; max-width: 100%;"><span style="margin-top: 1px; padding: 0px 2px; max-width: 100%; border-radius: 3px;" class="corner u-topic dots"></span></div>
+        <span class="uhash" style="color: grey; font-size: 70% !important; line-height: 1; margin: 0;"></span>
+        </div>
         </div>
         <div style="width:100%;color:#888;" class="fl mini u-msg"></div>
-        <div class="u-bottom-tools" style="display:flex; align-items:center; gap:6px; justify-content:flex-end; margin-top:4px; width:100%; clear:both; float:none;">
+        <div class="u-subline" style="width:100%; display:flex; align-items:center; justify-content:space-between; gap:6px; margin-top:4px; clear:both; float:none;">
+        <div class="u-handle mini" style="width:auto; max-width:100%; color:#9aa4b2; display:none;"></div>
+        <div class="u-bottom-tools" style="display:flex; align-items:center; gap:6px; justify-content:flex-end; margin:0; width:auto; clear:none; float:none;">
         <button type="button" class="u-yt" style="display:none; background:#d92323; color:#fff; font-size:11px; font-weight:bold; line-height:1; border:0; text-decoration:none; align-items:center; justify-content:center; min-width:64px; height:22px; border-radius:6px; padding:0 8px; direction:ltr; cursor:pointer; float:none;">يوتيوب</button>
+        </div>
         </div>
         </div>
         </div>
