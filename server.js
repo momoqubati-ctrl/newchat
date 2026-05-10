@@ -1124,6 +1124,73 @@ function flushMessagePayloadMetrics() {
     MessagePayloadMetrics.lastFlushAt = Date.now();
 }
 
+const SOCKET_CMD_METRICS_ENABLED = process.env.SOCKET_CMD_METRICS_ENABLED === "1";
+const SOCKET_CMD_METRICS_FLUSH_MS = Math.max(5000, parseInt(process.env.SOCKET_CMD_METRICS_FLUSH_MS || "60000", 10) || 60000);
+const SocketCommandMetrics = {
+    startedAt: Date.now(),
+    lastFlushAt: Date.now(),
+    total: 0,
+    commands: Object.create(null)
+};
+
+function getSocketCommandMetricBucket(cmd) {
+    const safeCmd = String(cmd || "unknown").slice(0, 80);
+    if (!SocketCommandMetrics.commands[safeCmd]) {
+        SocketCommandMetrics.commands[safeCmd] = {
+            count: 0,
+            totalBytes: 0,
+            maxBytes: 0,
+            minBytes: 0
+        };
+    }
+    return SocketCommandMetrics.commands[safeCmd];
+}
+
+function recordSocketCommandMetrics(data) {
+    if (!SOCKET_CMD_METRICS_ENABLED || !data || typeof data !== "object") {
+        return;
+    }
+    SocketCommandMetrics.total += 1;
+    const bucket = getSocketCommandMetricBucket(data.cmd);
+    const dataBytes = estimateJsonPayloadBytes(data.data);
+    bucket.count += 1;
+    bucket.totalBytes += dataBytes;
+    bucket.maxBytes = Math.max(bucket.maxBytes, dataBytes);
+    bucket.minBytes = bucket.minBytes ? Math.min(bucket.minBytes, dataBytes) : dataBytes;
+    if ((Date.now() - SocketCommandMetrics.lastFlushAt) >= SOCKET_CMD_METRICS_FLUSH_MS) {
+        flushSocketCommandMetrics();
+    }
+}
+
+function flushSocketCommandMetrics() {
+    if (!SOCKET_CMD_METRICS_ENABLED) {
+        return;
+    }
+    const commands = Object.keys(SocketCommandMetrics.commands)
+        .map((cmd) => {
+            const bucket = SocketCommandMetrics.commands[cmd];
+            return {
+                cmd: cmd,
+                count: bucket.count,
+                avgBytes: Math.round(bucket.totalBytes / Math.max(1, bucket.count)),
+                minBytes: bucket.minBytes || 0,
+                maxBytes: bucket.maxBytes || 0
+            };
+        })
+        .sort((a, b) => b.count - a.count);
+    if (commands.length) {
+        console.log("[SOCKET-CMD-METRICS]", JSON.stringify({
+            seconds: Math.max(1, Math.round((Date.now() - SocketCommandMetrics.startedAt) / 1000)),
+            total: SocketCommandMetrics.total,
+            commands: commands.slice(0, 30)
+        }));
+    }
+    SocketCommandMetrics.startedAt = Date.now();
+    SocketCommandMetrics.lastFlushAt = Date.now();
+    SocketCommandMetrics.total = 0;
+    SocketCommandMetrics.commands = Object.create(null);
+}
+
 function emitSocketMessage(target, cmd, data, metricScope) {
     if (!target || typeof target.emit !== "function") {
         return null;
@@ -22714,6 +22781,8 @@ io.on("connection", function (socket) {
         if (data.data == null) {
             return;
         }
+
+        recordSocketCommandMetrics(data);
 
         if (UserInfo[socket.id] != undefined) {
         } else if (data.cmd == 'g' || data.cmd == 'reg' || data.cmd == 'sagin') {
