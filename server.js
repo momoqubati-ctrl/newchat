@@ -1010,11 +1010,126 @@ function compactMessageData(data) {
     return compacted;
 }
 
-function emitSocketMessage(target, cmd, data) {
+const MESSAGE_PAYLOAD_METRICS_ENABLED = process.env.MESSAGE_PAYLOAD_METRICS_ENABLED === "1";
+const MESSAGE_PAYLOAD_METRICS_SAMPLE_RATE = Math.max(1, parseInt(process.env.MESSAGE_PAYLOAD_METRICS_SAMPLE_RATE || "100", 10) || 100);
+const MESSAGE_PAYLOAD_METRICS_FLUSH_MS = Math.max(5000, parseInt(process.env.MESSAGE_PAYLOAD_METRICS_FLUSH_MS || "60000", 10) || 60000);
+const MessagePayloadMetrics = {
+    seen: 0,
+    sampled: 0,
+    lastFlushAt: Date.now(),
+    scopes: Object.create(null)
+};
+
+function estimateJsonPayloadBytes(payload) {
+    try {
+        return Buffer.byteLength(JSON.stringify(payload || null), "utf8");
+    } catch (error) {
+        return 0;
+    }
+}
+
+function getMessageMetricScope(scope, cmd) {
+    const safeScope = String(scope || "").trim();
+    if (safeScope) {
+        return safeScope.slice(0, 80);
+    }
+    return ("cmd:" + String(cmd || "unknown")).slice(0, 80);
+}
+
+function getMessageMetricBucket(scope) {
+    if (!MessagePayloadMetrics.scopes[scope]) {
+        MessagePayloadMetrics.scopes[scope] = {
+            count: 0,
+            totalBytes: 0,
+            maxBytes: 0,
+            minBytes: 0,
+            fields: Object.create(null)
+        };
+    }
+    return MessagePayloadMetrics.scopes[scope];
+}
+
+function recordMessagePayloadMetrics(scope, cmd, payload) {
+    if (!MESSAGE_PAYLOAD_METRICS_ENABLED) {
+        return;
+    }
+    MessagePayloadMetrics.seen += 1;
+    if ((MessagePayloadMetrics.seen % MESSAGE_PAYLOAD_METRICS_SAMPLE_RATE) !== 0) {
+        return;
+    }
+    MessagePayloadMetrics.sampled += 1;
+    const safeScope = getMessageMetricScope(scope, cmd);
+    const bucket = getMessageMetricBucket(safeScope);
+    const messageBytes = estimateJsonPayloadBytes({ cmd: cmd, data: payload });
+    bucket.count += 1;
+    bucket.totalBytes += messageBytes;
+    bucket.maxBytes = Math.max(bucket.maxBytes, messageBytes);
+    bucket.minBytes = bucket.minBytes ? Math.min(bucket.minBytes, messageBytes) : messageBytes;
+    if (payload && typeof payload === "object") {
+        Object.keys(payload).forEach((key) => {
+            const fieldBytes = estimateJsonPayloadBytes(payload[key]);
+            if (!bucket.fields[key]) {
+                bucket.fields[key] = { count: 0, totalBytes: 0, maxBytes: 0 };
+            }
+            bucket.fields[key].count += 1;
+            bucket.fields[key].totalBytes += fieldBytes;
+            bucket.fields[key].maxBytes = Math.max(bucket.fields[key].maxBytes, fieldBytes);
+        });
+    }
+    if ((Date.now() - MessagePayloadMetrics.lastFlushAt) >= MESSAGE_PAYLOAD_METRICS_FLUSH_MS) {
+        flushMessagePayloadMetrics();
+    }
+}
+
+function summarizeMessageMetricFields(fields) {
+    return Object.keys(fields || {})
+        .map((key) => {
+            const field = fields[key];
+            return {
+                key: key,
+                avgBytes: Math.round(field.totalBytes / Math.max(1, field.count)),
+                maxBytes: field.maxBytes
+            };
+        })
+        .sort((a, b) => b.avgBytes - a.avgBytes)
+        .slice(0, 8);
+}
+
+function flushMessagePayloadMetrics() {
+    if (!MESSAGE_PAYLOAD_METRICS_ENABLED) {
+        return;
+    }
+    const scopes = Object.keys(MessagePayloadMetrics.scopes).map((scope) => {
+        const bucket = MessagePayloadMetrics.scopes[scope];
+        return {
+            scope: scope,
+            samples: bucket.count,
+            avgBytes: Math.round(bucket.totalBytes / Math.max(1, bucket.count)),
+            minBytes: bucket.minBytes || 0,
+            maxBytes: bucket.maxBytes || 0,
+            largestFields: summarizeMessageMetricFields(bucket.fields)
+        };
+    });
+    if (scopes.length) {
+        console.log("[MSG-PAYLOAD-METRICS]", JSON.stringify({
+            seen: MessagePayloadMetrics.seen,
+            sampled: MessagePayloadMetrics.sampled,
+            sampleRate: MESSAGE_PAYLOAD_METRICS_SAMPLE_RATE,
+            scopes: scopes
+        }));
+    }
+    MessagePayloadMetrics.seen = 0;
+    MessagePayloadMetrics.sampled = 0;
+    MessagePayloadMetrics.scopes = Object.create(null);
+    MessagePayloadMetrics.lastFlushAt = Date.now();
+}
+
+function emitSocketMessage(target, cmd, data, metricScope) {
     if (!target || typeof target.emit !== "function") {
         return null;
     }
     const payload = compactMessageData(data);
+    recordMessagePayloadMetrics(metricScope, cmd, payload);
     emitSocketIoMessage(target, { cmd: cmd, data: payload });
     return payload;
 }
@@ -24421,10 +24536,10 @@ io.on("connection", function (socket) {
                                         msgPreview: String(roomRawMsg || "").replace(/\s+/g, " ").trim().slice(0, 140)
                                     });
                                 }
-                                emitSocketMessage(socket, "msg", roomSenderPayload);
-                                emitSocketMessage(socket.to(senderRoomId), "msg", roomPayload);
+                                emitSocketMessage(socket, "msg", roomSenderPayload, "room:sender");
+                                emitSocketMessage(socket.to(senderRoomId), "msg", roomPayload, "room:recipients");
                             } else {
-                                emitSocketMessage(io.to(senderRoomId), "msg", roomPayload);
+                                emitSocketMessage(io.to(senderRoomId), "msg", roomPayload, "room:broadcast");
                             }
                             queueRecentChatMessageCache("room", senderRoomId, roomPayload);
                             awardUserEvaluation(socket.id, "room_message", null, { message: roomRawMsg });
@@ -26249,8 +26364,8 @@ io.on("connection", function (socket) {
                             pic: senderBase.pic,
                             uid: senderBase.uid
                         };
-                        emitSocketMessage(io.to(targetSocketId), "pm", pmReceiverPayload);
-                        emitSocketMessage(socket, "pm", pmSenderPayload);
+                        emitSocketMessage(io.to(targetSocketId), "pm", pmReceiverPayload, "pm:receiver");
+                        emitSocketMessage(socket, "pm", pmSenderPayload, "pm:sender");
                         queueRecentChatMessageCache("pm", [String(socket.id), String(targetSocketId)].sort().join(":"), {
                             from: socket.id,
                             to: targetSocketId,
