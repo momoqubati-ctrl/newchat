@@ -4,8 +4,13 @@ var refreshOnlineTimer = null;
 var initialOnlineHydrated = false;
 var loginOnlineRenderToken = 0;
 var LOGIN_ONLINE_RENDER_BATCH = 12;
-var LOGIN_ONLINE_RENDER_LIMIT_DESKTOP = 220;
-var LOGIN_ONLINE_RENDER_LIMIT_MOBILE = 140;
+var LOGIN_ONLINE_RENDER_INITIAL_LIMIT = 100;
+var LOGIN_ONLINE_RENDER_LOAD_STEP = 100;
+var LOGIN_ONLINE_RENDER_MAX_LIMIT = 5000;
+var loginOnlineCurrentRenderLimit = LOGIN_ONLINE_RENDER_INITIAL_LIMIT;
+var loginOnlineVisibleTotal = 0;
+var loginOnlineScrollBound = false;
+var lastLoginOnlinePayload = null;
 var loginOnlineRootCache = null;
 var loginOnlineTemplateSource = "";
 var loginOnlineTemplateNode = null;
@@ -21,10 +26,32 @@ function getLoginOnlineRoot() {
     return loginOnlineRootCache;
 }
 function getLoginOnlineRenderLimit() {
-    if (window.matchMedia && window.matchMedia("(max-width: 768px)").matches) {
-        return LOGIN_ONLINE_RENDER_LIMIT_MOBILE;
+    return Math.max(1, Math.min(LOGIN_ONLINE_RENDER_MAX_LIMIT, parseInt(loginOnlineCurrentRenderLimit, 10) || LOGIN_ONLINE_RENDER_INITIAL_LIMIT));
+}
+function loadMoreLoginOnlineCards() {
+    if (loginOnlineCurrentRenderLimit >= loginOnlineVisibleTotal || !lastLoginOnlinePayload) {
+        return false;
     }
-    return LOGIN_ONLINE_RENDER_LIMIT_DESKTOP;
+    loginOnlineCurrentRenderLimit = Math.min(
+        LOGIN_ONLINE_RENDER_MAX_LIMIT,
+        loginOnlineCurrentRenderLimit + LOGIN_ONLINE_RENDER_LOAD_STEP
+    );
+    lastLoginOnlinePayloadSignature = "";
+    renderOnlinePayload(lastLoginOnlinePayload, null);
+    return true;
+}
+function bindLoginOnlineInfiniteScroll() {
+    if (loginOnlineScrollBound) {
+        return;
+    }
+    loginOnlineScrollBound = true;
+    $(document).off("scroll.loginOnlineLoadMore", ".lonline").on("scroll.loginOnlineLoadMore", ".lonline", function () {
+        var el = this;
+        var distanceToBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
+        if (distanceToBottom <= 260) {
+            loadMoreLoginOnlineCards();
+        }
+    });
 }
 function getLoginOnlineTemplateNode() {
     var templateHtml = String($("#uhtml").html() || "");
@@ -657,6 +684,8 @@ function renderOnlinePayload(d, requestId) {
         d = JSON.parse(d);
     }
     var data = d || {};
+    lastLoginOnlinePayload = data;
+    bindLoginOnlineInfiniteScroll();
     var onlineList = $.isArray(data.online) ? data.online : [];
     powers = data.powers || powers;
     onlineList = onlineList.slice().sort(function (a, b) {
@@ -676,15 +705,16 @@ function renderOnlinePayload(d, requestId) {
     var visibleOnlineList = [];
     var nextCardIds = Object.create(null);
     var renderLimit = getLoginOnlineRenderLimit();
+    loginOnlineVisibleTotal = 0;
     for (var listIndex = 0; listIndex < onlineList.length; listIndex++) {
         var onlineUser = onlineList[listIndex];
         if (!onlineUser || onlineUser.s == true || !onlineUser.id) {
             continue;
         }
-        visibleOnlineList.push(onlineUser);
-        nextCardIds[String(onlineUser.id)] = true;
-        if (visibleOnlineList.length >= renderLimit) {
-            break;
+        loginOnlineVisibleTotal += 1;
+        if (visibleOnlineList.length < renderLimit) {
+            visibleOnlineList.push(onlineUser);
+            nextCardIds[String(onlineUser.id)] = true;
         }
     }
     var nextPayloadSignature = buildLoginOnlinePayloadSignature(visibleOnlineList, nextCount);

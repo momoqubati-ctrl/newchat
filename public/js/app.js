@@ -95,9 +95,12 @@ var presenceUserCardTemplateNode = null;
 var presenceUserCardPartsCache = Object.create(null);
 var deferredPresenceUserCardUpdates = Object.create(null);
 var presenceUsersRenderPending = false;
-var PRESENCE_USERS_RENDER_LIMIT_DESKTOP = 220;
-var PRESENCE_USERS_RENDER_LIMIT_MOBILE = 140;
-var PRESENCE_USERS_SEARCH_RENDER_LIMIT = 260;
+var PRESENCE_USERS_RENDER_INITIAL_LIMIT = 100;
+var PRESENCE_USERS_RENDER_LOAD_STEP = 100;
+var PRESENCE_USERS_RENDER_MAX_LIMIT = 5000;
+var presenceUsersCurrentRenderLimit = PRESENCE_USERS_RENDER_INITIAL_LIMIT;
+var presenceUsersMatchedCount = 0;
+var presenceUsersScrollBound = false;
 var supportsVirtualListContainment = !!(window.CSS && typeof window.CSS.supports === "function" && window.CSS.supports("content-visibility", "auto"));
 function applyVirtualListCardHint(card, kind) {
     if (!card || !card.length || !supportsVirtualListContainment) {
@@ -6414,13 +6417,38 @@ function markPresenceUsersRenderPending() {
     needSort = true;
 }
 function getPresenceUsersRenderLimit() {
-    if (lastus) {
-        return PRESENCE_USERS_SEARCH_RENDER_LIMIT;
+    return Math.max(1, Math.min(PRESENCE_USERS_RENDER_MAX_LIMIT, parseInt(presenceUsersCurrentRenderLimit, 10) || PRESENCE_USERS_RENDER_INITIAL_LIMIT));
+}
+function resetPresenceUsersRenderWindow() {
+    presenceUsersCurrentRenderLimit = PRESENCE_USERS_RENDER_INITIAL_LIMIT;
+}
+function loadMorePresenceUsers() {
+    if (presenceUsersCurrentRenderLimit >= presenceUsersMatchedCount) {
+        return false;
     }
-    if (window.matchMedia && window.matchMedia("(max-width: 768px)").matches) {
-        return PRESENCE_USERS_RENDER_LIMIT_MOBILE;
+    presenceUsersCurrentRenderLimit = Math.min(
+        PRESENCE_USERS_RENDER_MAX_LIMIT,
+        presenceUsersCurrentRenderLimit + PRESENCE_USERS_RENDER_LOAD_STEP
+    );
+    markPresenceUsersRenderPending();
+    renderPendingPresenceUsersForVisiblePanel();
+    return true;
+}
+function bindPresenceUsersInfiniteScroll() {
+    if (presenceUsersScrollBound) {
+        return;
     }
-    return PRESENCE_USERS_RENDER_LIMIT_DESKTOP;
+    presenceUsersScrollBound = true;
+    $(document).off("scroll.presenceUsersLoadMore", "#users").on("scroll.presenceUsersLoadMore", "#users", function () {
+        if (!isUsersPanelVisiblyActive()) {
+            return;
+        }
+        var el = this;
+        var distanceToBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
+        if (distanceToBottom <= 260) {
+            loadMorePresenceUsers();
+        }
+    });
 }
 function doesPresenceUserMatchSearch(userObj) {
     if (!lastus) {
@@ -6435,16 +6463,18 @@ function buildVisiblePresenceUserRows(sourceRows) {
     var safeRows = $.isArray(sourceRows) ? sourceRows : [];
     var limit = getPresenceUsersRenderLimit();
     var out = [];
+    var matched = 0;
     for (var i = 0; i < safeRows.length; i++) {
         var row = safeRows[i];
         if (!row || !row.id || !doesPresenceUserMatchSearch(row)) {
             continue;
         }
-        out.push(row);
-        if (out.length >= limit) {
-            break;
+        matched += 1;
+        if (out.length < limit) {
+            out.push(row);
         }
     }
+    presenceUsersMatchedCount = matched;
     return out;
 }
 function removePresenceUserCardDomOnly(userId) {
@@ -6478,6 +6508,7 @@ function renderPendingPresenceUsersForVisiblePanel() {
     if (!presenceUsersRenderPending || !isUsersPanelVisiblyActive()) {
         return false;
     }
+    bindPresenceUsersInfiniteScroll();
     presenceUsersRenderPending = false;
     var rows = buildVisiblePresenceUserRows($.isArray(users) ? users.slice() : []);
     var allowedIds = Object.create(null);
@@ -8287,6 +8318,7 @@ function usearch(force) {
     } else {
         searchInput.addClass("bg");
     }
+    resetPresenceUsersRenderWindow();
     markPresenceUsersRenderPending();
     if (renderPendingPresenceUsersForVisiblePanel()) {
         return;
