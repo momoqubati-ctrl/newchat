@@ -38,7 +38,7 @@ const io = require("socket.io")(http, {
     maxHttpBufferSize: 1e6,
     maxHttpBufferSize: 512 * 1024,
 perMessageDeflate: {
-    threshold: 2048,
+    threshold: 2248,
     zlibDeflateOptions: { chunkSize: 1024 * 16, level: 3 },
     zlibInflateOptions: { chunkSize: 1024 * 16 }
 }
