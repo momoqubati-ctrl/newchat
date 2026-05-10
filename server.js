@@ -835,10 +835,27 @@ async function getTalkingBotTargets() {
     });
 }
 
+function recordBotTalkPayloadMetrics(botRow, messageText) {
+    if (!MESSAGE_PAYLOAD_METRICS_ENABLED || !botRow || !botRow.id) {
+        return;
+    }
+    recordMessagePayloadMetrics("bot:talk", "msg", {
+        bg: botRow.bg,
+        mi: "sample",
+        mcol: botRow.mcol,
+        uid: botRow.id,
+        msg: ektisara(String(messageText || BotTalkLoopState.message || "").slice(0, walllikes.lengthMsgRoom)),
+        pic: botRow.pic,
+        topic: String(botRow.topic || "").split("<").join("&#x3C;"),
+        ucol: botRow.ucol
+    });
+}
+
 function emitBotTalkMessage(botRow, messageText) {
     if (!botRow || !botRow.id || !botRow.roomid) {
         return false;
     }
+    recordBotTalkPayloadMetrics(botRow, messageText);
     io.to(String(botRow.roomid)).emit("msg", {
         cmd: "msg",
         data: {
