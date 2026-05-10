@@ -95,6 +95,9 @@ var presenceUserCardTemplateNode = null;
 var presenceUserCardPartsCache = Object.create(null);
 var deferredPresenceUserCardUpdates = Object.create(null);
 var presenceUsersRenderPending = false;
+var PRESENCE_USERS_RENDER_LIMIT_DESKTOP = 220;
+var PRESENCE_USERS_RENDER_LIMIT_MOBILE = 140;
+var PRESENCE_USERS_SEARCH_RENDER_LIMIT = 260;
 var supportsVirtualListContainment = !!(window.CSS && typeof window.CSS.supports === "function" && window.CSS.supports("content-visibility", "auto"));
 function applyVirtualListCardHint(card, kind) {
     if (!card || !card.length || !supportsVirtualListContainment) {
@@ -6410,12 +6413,80 @@ function markPresenceUsersRenderPending() {
     needUpdate = true;
     needSort = true;
 }
+function getPresenceUsersRenderLimit() {
+    if (lastus) {
+        return PRESENCE_USERS_SEARCH_RENDER_LIMIT;
+    }
+    if (window.matchMedia && window.matchMedia("(max-width: 768px)").matches) {
+        return PRESENCE_USERS_RENDER_LIMIT_MOBILE;
+    }
+    return PRESENCE_USERS_RENDER_LIMIT_DESKTOP;
+}
+function doesPresenceUserMatchSearch(userObj) {
+    if (!lastus) {
+        return true;
+    }
+    var normalizedQuery = normalizeUserSearchText(lastus);
+    var normalizedTopic = normalizeUserSearchText(userObj && userObj.topic || "");
+    var userIdreg = String(userObj && userObj.idreg || "");
+    return normalizedTopic.indexOf(normalizedQuery) !== -1 || userIdreg.indexOf(lastus) == 0 || userIdreg.indexOf(lastus) == 1;
+}
+function buildVisiblePresenceUserRows(sourceRows) {
+    var safeRows = $.isArray(sourceRows) ? sourceRows : [];
+    var limit = getPresenceUsersRenderLimit();
+    var out = [];
+    for (var i = 0; i < safeRows.length; i++) {
+        var row = safeRows[i];
+        if (!row || !row.id || !doesPresenceUserMatchSearch(row)) {
+            continue;
+        }
+        out.push(row);
+        if (out.length >= limit) {
+            break;
+        }
+    }
+    return out;
+}
+function removePresenceUserCardDomOnly(userId) {
+    var safeId = String(userId || "");
+    if (!safeId) {
+        return;
+    }
+    delete queuedUserUiUpdates[safeId];
+    delete queuedUserUiUpdateFlags[safeId];
+    delete presenceUserCardSignatureCache[safeId];
+    delete presenceUserCardPartsCache[safeId];
+    delete deferredPresenceUserCardUpdates[safeId];
+    if (ux[safeId] && ux[safeId].length) {
+        ux[safeId].remove();
+    }
+    delete ux[safeId];
+}
+function prunePresenceUserCards(allowedIds) {
+    var usersRoot = getUsersRoot();
+    if (!usersRoot || !usersRoot.length || !allowedIds) {
+        return;
+    }
+    usersRoot.children(".uzr").each(function () {
+        var safeId = String(this.getAttribute("data-presence-card-id") || "");
+        if (safeId && !allowedIds[safeId]) {
+            removePresenceUserCardDomOnly(safeId);
+        }
+    });
+}
 function renderPendingPresenceUsersForVisiblePanel() {
     if (!presenceUsersRenderPending || !isUsersPanelVisiblyActive()) {
         return false;
     }
     presenceUsersRenderPending = false;
-    var rows = $.isArray(users) ? users.slice() : [];
+    var rows = buildVisiblePresenceUserRows($.isArray(users) ? users.slice() : []);
+    var allowedIds = Object.create(null);
+    for (var allowedIndex = 0; allowedIndex < rows.length; allowedIndex++) {
+        if (rows[allowedIndex] && rows[allowedIndex].id) {
+            allowedIds[String(rows[allowedIndex].id)] = true;
+        }
+    }
+    prunePresenceUserCards(allowedIds);
     var renderToken = Date.now();
     window.__presenceUsersRenderToken = renderToken;
     function renderBatch(startIndex) {
@@ -8216,13 +8287,11 @@ function usearch(force) {
     } else {
         searchInput.addClass("bg");
     }
-    $("#users .uzr").css("display", "");
-    if (!lastus) {
+    markPresenceUsersRenderPending();
+    if (renderPendingPresenceUsersForVisiblePanel()) {
         return;
     }
-    $.each(users || [], function (i, e) {
-        applyUserSearchVisibilityForUser(e);
-    });
+    $("#users .uzr").css("display", "");
 }
 $(document).off("input.userSearch", "#usearch").on("input.userSearch", "#usearch", function () {
     clearTimeout(userSearchTimer);

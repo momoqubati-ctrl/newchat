@@ -4,6 +4,8 @@ var refreshOnlineTimer = null;
 var initialOnlineHydrated = false;
 var loginOnlineRenderToken = 0;
 var LOGIN_ONLINE_RENDER_BATCH = 12;
+var LOGIN_ONLINE_RENDER_LIMIT_DESKTOP = 220;
+var LOGIN_ONLINE_RENDER_LIMIT_MOBILE = 140;
 var loginOnlineRootCache = null;
 var loginOnlineTemplateSource = "";
 var loginOnlineTemplateNode = null;
@@ -17,6 +19,12 @@ function getLoginOnlineRoot() {
     }
     loginOnlineRootCache = $(".lonline");
     return loginOnlineRootCache;
+}
+function getLoginOnlineRenderLimit() {
+    if (window.matchMedia && window.matchMedia("(max-width: 768px)").matches) {
+        return LOGIN_ONLINE_RENDER_LIMIT_MOBILE;
+    }
+    return LOGIN_ONLINE_RENDER_LIMIT_DESKTOP;
 }
 function getLoginOnlineTemplateNode() {
     var templateHtml = String($("#uhtml").html() || "");
@@ -665,18 +673,9 @@ function renderOnlinePayload(d, requestId) {
         nextCount = onlineList.length;
     }
     $(".s1").text(nextCount);
-    var nextPayloadSignature = buildLoginOnlinePayloadSignature(onlineList, nextCount);
-    if (lastLoginOnlinePayloadSignature === nextPayloadSignature && lonline.length && lonline.children().length) {
-        return;
-    }
-    lastLoginOnlinePayloadSignature = nextPayloadSignature;
-    loginOnlineRenderToken += 1;
-    var renderToken = loginOnlineRenderToken;
     var visibleOnlineList = [];
     var nextCardIds = Object.create(null);
-    if (lonline.length && lonline[0]) {
-        lonline.empty();
-    }
+    var renderLimit = getLoginOnlineRenderLimit();
     for (var listIndex = 0; listIndex < onlineList.length; listIndex++) {
         var onlineUser = onlineList[listIndex];
         if (!onlineUser || onlineUser.s == true || !onlineUser.id) {
@@ -684,6 +683,19 @@ function renderOnlinePayload(d, requestId) {
         }
         visibleOnlineList.push(onlineUser);
         nextCardIds[String(onlineUser.id)] = true;
+        if (visibleOnlineList.length >= renderLimit) {
+            break;
+        }
+    }
+    var nextPayloadSignature = buildLoginOnlinePayloadSignature(visibleOnlineList, nextCount);
+    if (lastLoginOnlinePayloadSignature === nextPayloadSignature && lonline.length && lonline.children().length) {
+        return;
+    }
+    lastLoginOnlinePayloadSignature = nextPayloadSignature;
+    loginOnlineRenderToken += 1;
+    var renderToken = loginOnlineRenderToken;
+    if (lonline.length && lonline[0]) {
+        lonline.empty();
     }
     Object.keys(loginOnlineCardCache).forEach(function (cachedId) {
         if (!Object.prototype.hasOwnProperty.call(nextCardIds, cachedId)) {
