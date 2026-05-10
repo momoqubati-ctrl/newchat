@@ -10787,7 +10787,11 @@ function isRoomFeedRenderingPaused() {
         return true;
     }
     var overlay = document.getElementById("actualCarromProjectOverlay");
-    return !!(overlay && overlay.style && overlay.style.display !== "none" && overlay.offsetParent !== null);
+    if (overlay && overlay.style && overlay.style.display !== "none" && overlay.offsetParent !== null) {
+        return true;
+    }
+    var profileModal = document.getElementById("upro");
+    return !!(profileModal && (profileModal.classList.contains("in") || profileModal.style.display === "block"));
 }
 
 function isOwnRoomMessageEntry(entry) {
@@ -10848,6 +10852,20 @@ function flushPausedRoomMessageBacklog() {
     return true;
 }
 window.__appFlushPausedRoomMessageBacklog = flushPausedRoomMessageBacklog;
+var profileRoomFeedPauseFlushBound = false;
+function bindProfileRoomFeedPauseFlush() {
+    if (profileRoomFeedPauseFlushBound || typeof $ !== "function") {
+        return;
+    }
+    profileRoomFeedPauseFlushBound = true;
+    $(document)
+        .off("hidden.bs.modal.roomFeedPause", "#upro")
+        .on("hidden.bs.modal.roomFeedPause", "#upro", function () {
+            if (typeof window.__appFlushPausedRoomMessageBacklog === "function") {
+                setTimeout(window.__appFlushPausedRoomMessageBacklog, 0);
+            }
+        });
+}
 
 function queueMessageRender(target, data, afterRender, options) {
     if (!target || !data) {
@@ -11041,6 +11059,7 @@ function flushPendingMessageRenderTargetNow(target, maxItems) {
 }
 window.__appFlushPendingMessageRenderTargetNow = flushPendingMessageRenderTargetNow;
 window.__appGetPendingMessageRenderTargetCount = getPendingMessageRenderTargetCount;
+bindProfileRoomFeedPauseFlush();
 bindRoomNewMessagesUi();
 bindWallNewMessagesUi();
 
