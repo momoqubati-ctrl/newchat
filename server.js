@@ -36,9 +36,9 @@ const io = require("socket.io")(http, {
     pingInterval: Math.max(10000, parseInt(process.env.SOCKET_PING_INTERVAL_MS || "20000", 10) || 20000),
     pingTimeout: Math.max(60000, parseInt(process.env.SOCKET_PING_TIMEOUT_MS || "180000", 10) || 180000),
     maxHttpBufferSize: 1e6,
-    maxHttpBufferSize: 1024 * 1024,
+    maxHttpBufferSize: 1048 * 1048,
 perMessageDeflate: {
-    threshold: 4248,
+    threshold: 8248,
     zlibDeflateOptions: { chunkSize: 1024 * 16, level: 3 },
     zlibInflateOptions: { chunkSize: 1024 * 16 }
 }
