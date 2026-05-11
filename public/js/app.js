@@ -6106,9 +6106,9 @@ function prs() {
 function isnl(s) {
     return s == null || s == "" || s.length < 3 || s.length > 8 || s == "undefined" || s.indexOf("X") != 0;
 }
-window.onunload = function () {
+window.addEventListener("pagehide", function () {
     prs();
-};
+}, { passive: true });
 var confirmOnPageExit = function (e) {
     e = e || window.event;
     prs();
