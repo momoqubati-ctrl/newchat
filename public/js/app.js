@@ -12823,7 +12823,7 @@ function ensureAppSendRoomLoaded() {
             return;
         }
         var script = document.createElement("script");
-        script.src = "/js/app-send-room.js?z22-room-send-force-scroll-1";
+        script.src = "/js/app-send-room.js?z23-room-send-cache-1";
         script.async = true;
         script.defer = true;
         script.setAttribute("data-app-send-room", "1");
