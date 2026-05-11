@@ -14767,20 +14767,21 @@ app.set("view engine", "ejs");
 
 function setPublicStaticHeaders(res, filePath) {
     const ext = path.extname(filePath).toLowerCase();
-    const weekSeconds = 7 * 24 * 60 * 60;
+    const monthSeconds = 30 * 24 * 60 * 60;
     const daySeconds = 24 * 60 * 60;
 
     if ([
-        ".js", ".css", ".woff", ".woff2", ".ttf", ".otf", ".eot", ".svg", ".ico"
+        ".js", ".css", ".woff", ".woff2", ".ttf", ".otf", ".eot", ".svg", ".ico", ".png"
     ].includes(ext)) {
-        res.setHeader("Cache-Control", `public, max-age=${weekSeconds}, immutable`);
+        // PNGs are included here for icons/logos which are often immutable
+        res.setHeader("Cache-Control", `public, max-age=${monthSeconds}, immutable`);
         return;
     }
 
     if ([
-        ".png", ".jpg", ".jpeg", ".gif", ".webp", ".avif", ".bmp"
+        ".jpg", ".jpeg", ".gif", ".webp", ".avif", ".bmp"
     ].includes(ext)) {
-        res.setHeader("Cache-Control", `public, max-age=${daySeconds}`);
+        res.setHeader("Cache-Control", `public, max-age=${monthSeconds}`);
         return;
     }
 

@@ -18,7 +18,8 @@
 
     <meta property="og:image" content="<%= logo %>" />
 
-    <link rel="icon" type="image/x-icon" href="<%= logo %>" />
+    <link rel="icon" type="image/png" href="/favicon.png" />
+    <link rel="apple-touch-icon" href="/favicon.png" />
 
     <meta name="google" value="notranslate" />
 
@@ -59,6 +60,10 @@
     <link rel="preconnect" href="https://meet.jit.si" crossorigin />
 
     <link rel="preload" as="image" href="44.png" />
+    <link rel="preload" as="image" href="<%= logo %>" />
+    <% if (typeof banner !== 'undefined' && banner) { %>
+    <link rel="preload" as="image" href="<%= banner %>" />
+    <% } %>
 
     <title>
         <%= title %>
@@ -68,7 +73,7 @@
 
     <meta content="<%= keywords %>" name="keywords" />
 
-    <script src="/js/jquery-1.11.1.min.js?z200" type="text/javascript" data-cfasync="false"></script>
+    <script src="/js/jquery-1.11.1.min.js?z200" type="text/javascript" defer data-cfasync="false"></script>
 
     <link rel="stylesheet" href="/css/bootstrap.min.css?z153" />
 
@@ -91,7 +96,7 @@
     <script type="text/javascript" src="/jscolor/jscolor.js?z200" defer data-cfasync="false"></script>
 
     <script src="/js/huebee.pkgd.min.js?z1" type="text/javascript" defer data-cfasync="false"></script>
-    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.tailwindcss.com" defer></script>
     <script data-cfasync="false">
 
         window.APP_BUNDLE_VERSION = "20260509-login-status-fix-1";
@@ -2134,7 +2139,7 @@
                     <a onclick="location.href='/';" class="label label-primary fl"
                         style="width: 100%; padding: 6px; border-radius: 0px; text-align: left;">
 
-                        <img src="<%= logo %>" width="28" height="28" class="fl"
+                        <img src="<%= logo %>" width="28" height="28" class="fl" alt="<%= title %>"
                             style="margin-right: 2px; width: 28px;" />
                         <%= istite %><button class="btn fr btn-success fa fa-refresh"
                                 style="margin: 0px; margin-top: -2px;"></button>
@@ -2143,8 +2148,8 @@
 
 
 
-                    <img src='<%=banner%>' width="1200" height="300" class="isbnr fr"
-                        style="width: 100%; height: auto;">
+                    <img src='<%=banner%>' width="1200" height="300" class="isbnr fr" alt="Banner"
+                        style="width: 100%; height: auto;" fetchpriority="high">
 
 
 
