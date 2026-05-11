@@ -4002,9 +4002,25 @@ function blurI() {
 }
 function removegifpic(data) {
     if (typeof data !== "string" || !data) {
-        return "pic.png";
+        return "pic.webp";
     }
     var lower = data.toLowerCase();
+    var defaultWebpMap = {
+        "pic.png": "pic.webp",
+        "/pic.png": "/pic.webp",
+        "pich.png": "pich.webp",
+        "/pich.png": "/pich.webp",
+        "room.png": "room.webp",
+        "/room.png": "/room.webp",
+        "prv1.png": "prv1.webp",
+        "/prv1.png": "/prv1.webp"
+    };
+    if (defaultWebpMap[lower]) {
+        return defaultWebpMap[lower];
+    }
+    if (/^\/?(pic|picroom|pic2|cover|sico|site|bot-pic)\/[^?#]+\.(gif|png|jpe?g|bmp|avif)(\?.*)?$/i.test(data)) {
+        return data.replace(/(\?.*)?$/i, ".webp$1");
+    }
     if (
         lower.includes(".png") ||
         lower.includes(".jpg") ||

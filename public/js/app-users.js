@@ -323,7 +323,7 @@
         }
         var publicProfilePic = String(u.pich || "").trim();
         ht.find(".spic2").css("background-image", publicProfilePic ? 'url("' + publicProfilePic + '")' : "").removeClass("fitimg").addClass("fitimg");
-        ht.find(".upro-public-cover-image").attr("src", publicProfilePic || "pic.png").toggleClass("hidden", !publicProfilePic);
+        ht.find(".upro-public-cover-image").attr("src", publicProfilePic || "pic.webp").toggleClass("hidden", !publicProfilePic);
         ht.find(".u-pic").css("background-image", 'url("' + upic.join(".") + '")').removeClass("fitimg").addClass("fitimg");
         if (ybshort == "https://youtu.be/") {
             ht.find(".proyps").text("لا يوجد");
@@ -982,7 +982,7 @@
             var item = $(`
             <div class="flex items-center gap-3 p-4 hover:bg-white transition cursor-pointer" onclick="upro('${v.visitor_id}'); $('#profileVisitorsModal').modal('hide');">
                 <div class="relative">
-                    <img src="${v.visitor_pic}" class="w-11 h-11 rounded-xl object-cover border border-slate-200 shadow-sm" onerror="this.src='pic.png'">
+                    <img src="${v.visitor_pic}" class="w-11 h-11 rounded-xl object-cover border border-slate-200 shadow-sm" onerror="this.src='pic.webp'">
                     <div class="absolute -bottom-1 -right-1 w-3 h-3 bg-green-500 border-2 border-white rounded-full"></div>
                 </div>
                 <div class="flex-1 min-w-0">

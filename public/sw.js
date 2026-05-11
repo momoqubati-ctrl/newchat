@@ -1,6 +1,6 @@
 importScripts("https://storage.googleapis.com/workbox-cdn/releases/6.5.4/workbox-sw.js");
 
-const CACHE_VERSION = "alhawia-v5-pagespeed";
+const CACHE_VERSION = "alhawia-v6-webp";
 const APP_SHELL_CACHE = CACHE_VERSION + "-shell";
 const STATIC_CACHE = CACHE_VERSION + "-static";
 const IMAGE_CACHE = CACHE_VERSION + "-images";
@@ -9,7 +9,9 @@ const PAGE_CACHE = CACHE_VERSION + "-pages";
 
 const APP_SHELL_ASSETS = [
     "/manifest.json",
-    "/favicon.ico",
+    "/favicon-192.webp",
+    "/pic.webp",
+    "/room.webp",
     "/css/bootstrap.min.css",
     "/css/font-awesome.min.css",
     "/css/style.css",

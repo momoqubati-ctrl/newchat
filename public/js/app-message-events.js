@@ -142,7 +142,7 @@
         var avatar = $('<img class="level-promotion-card__avatar" alt="">').attr("src", pic);
         avatar.on("error", function () {
             this.onerror = null;
-            this.src = "pic.png";
+            this.src = "pic.webp";
         });
         var body = $('<div class="level-promotion-card__body"></div>');
         body.append($('<div class="level-promotion-card__title"></div>').append($("<span></span>").text("🎉 ترقية جديدة!")));
@@ -2251,7 +2251,7 @@
             <div class="notif-item unread type-filter-${filterClass}" onclick="upro('${actorId}'); $(this).removeClass('unread');" data-type="${filterClass}">
                 <div class="notif-unread-dot"></div>
                 <div class="notif-avatar-wrapper">
-                    <img src="${actorPic}" class="notif-avatar-img" onerror="this.src='pic.png'">
+                    <img src="${actorPic}" class="notif-avatar-img" onerror="this.src='pic.webp'">
                     <div class="online-indicator"></div>
                     <div class="notif-type-badge ${typeClass}">
                         <i class="fa ${icon}"></i>

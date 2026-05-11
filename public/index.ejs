@@ -69,7 +69,7 @@
     <link rel="preload" as="image" href="44.png" />
     <link rel="preload" as="image" href="<%= logo %>" />
     <% if (typeof banner !== 'undefined' && banner) { %>
-    <link rel="preload" as="image" href="<%= typeof bannerOptimized !== 'undefined' && bannerOptimized ? bannerOptimized : banner %>" />
+    <link rel="preload" as="image" href="<%= typeof bannerWebp !== 'undefined' && bannerWebp ? bannerWebp : (typeof bannerOptimized !== 'undefined' && bannerOptimized ? bannerOptimized : banner) %>" />
     <% } %>
 
     <title>
@@ -111,7 +111,7 @@
     <script src="https://cdn.tailwindcss.com" defer></script>
     <script data-cfasync="false">
 
-        window.APP_BUNDLE_VERSION = "20260512-pagespeed-image-css-1";
+        window.APP_BUNDLE_VERSION = "20260512-webp-images-1";
 
         window.DAILY_ROOM_URL = <%- JSON.stringify(typeof dailyRoomUrl !== "undefined" ? dailyRoomUrl : "") %>;
 
@@ -311,7 +311,7 @@
 
     <script type="text/javascript" src="/js/zuck-runtime.js?z1" defer data-cfasync="false"></script>
 
-    <script type="text/javascript" src="/js/app.js?v=20260512-pagespeed-image-css-1" defer
+    <script type="text/javascript" src="/js/app.js?v=20260512-webp-images-1" defer
         data-cfasync="false"></script>
     <script type="text/javascript" src="/js/app-mail.js?v=20260413-internal-mail-1" defer data-cfasync="false"></script>
     <link rel="stylesheet" href="/css/app-inline-extracted.css?z42-stage-visibility-guard-2" />
@@ -2161,8 +2161,13 @@
 
 
 
-                    <img src='<%= typeof bannerOptimized !== "undefined" && bannerOptimized ? bannerOptimized : banner %>' width="864" height="216" class="isbnr fr" alt="Banner"
-                        style="width: 100%; height: auto;" fetchpriority="high">
+                    <picture>
+                        <% if (typeof bannerWebp !== "undefined" && bannerWebp) { %>
+                        <source type="image/webp" srcset="<%= bannerWebp %>">
+                        <% } %>
+                        <img src='<%= typeof bannerOptimized !== "undefined" && bannerOptimized ? bannerOptimized : banner %>' width="864" height="216" class="isbnr fr" alt="Banner"
+                            style="width: 100%; height: auto;" fetchpriority="high">
+                    </picture>
 
 
 
@@ -2309,7 +2314,7 @@
 
                 <div id="roomHeader" class="xqv-rh-a93">
 
-                    <img id="roomHeaderPic" width="84" height="84" class="xqv-rh-p2" src="room.png" alt="room" loading="lazy">
+                    <img id="roomHeaderPic" width="84" height="84" class="xqv-rh-p2" src="room.webp" alt="room" loading="lazy">
 
                     <div class="xqv-rh-layout">
 
@@ -4828,7 +4833,7 @@ position: relative;display:flex;text-align:center;color:#fff;">
                         </div>
 
                         <div style="text-align: center;"><img class="fitimg u-top3"
-                                style="border-radius: 50%; width: 80px; height: 80px; border: 3pt solid rgb(243, 164, 114); margin: 20px 10px 10px 25px; background-image: url(&quot;pic.png&quot;);" loading="lazy">
+                                style="border-radius: 50%; width: 80px; height: 80px; border: 3pt solid rgb(243, 164, 114); margin: 20px 10px 10px 25px; background-image: url(&quot;pic.webp&quot;);" loading="lazy">
 
                             <img style="width: 50px;display:block;margin-top: -48px;margin-left: 40px;"
                                 src="imgs/bronz.png?z1" loading="lazy">
@@ -4871,7 +4876,7 @@ position: relative;display:flex;text-align:center;color:#fff;">
                             <span class="fl ntop"
                                 style="color:#666;padding: 10px;text-align: center;font-weight: bold;font-family:sans-serif,'trebuchet ms','lucida grande','lucida sans unicode',arial,helvetica">4</span>
 
-                            <img style="width: 40px; height: 40px; border-radius: 50%; margin: 0px auto; background-image: url(&quot;pic.png&quot;);"
+                            <img style="width: 40px; height: 40px; border-radius: 50%; margin: 0px auto; background-image: url(&quot;pic.webp&quot;);"
                                 class="fitimg fl u-pic" loading="lazy">
 
                             <text class="fr co"
@@ -4897,7 +4902,7 @@ position: relative;display:flex;text-align:center;color:#fff;">
                             <span class="fl ntop"
                                 style="color:#666;padding: 10px;text-align: center;font-weight: bold;font-family:sans-serif,'trebuchet ms','lucida grande','lucida sans unicode',arial,helvetica">5</span>
 
-                            <img style="width: 40px; height: 40px; border-radius: 50%; margin: 0px auto; background-image: url(&quot;pic.png&quot;);"
+                            <img style="width: 40px; height: 40px; border-radius: 50%; margin: 0px auto; background-image: url(&quot;pic.webp&quot;);"
                                 class="fitimg fl u-pic" loading="lazy">
 
                             <text class="fr co"
@@ -4923,7 +4928,7 @@ position: relative;display:flex;text-align:center;color:#fff;">
                             <span class="fl ntop"
                                 style="color:#666;padding: 10px;text-align: center;font-weight: bold;font-family:sans-serif,'trebuchet ms','lucida grande','lucida sans unicode',arial,helvetica">6</span>
 
-                            <img style="width: 40px; height: 40px; border-radius: 50%; margin: 0px auto; background-image: url(&quot;pic.png&quot;);"
+                            <img style="width: 40px; height: 40px; border-radius: 50%; margin: 0px auto; background-image: url(&quot;pic.webp&quot;);"
                                 class="fitimg fl u-pic" loading="lazy">
 
                             <text class="fr co"
@@ -4949,7 +4954,7 @@ position: relative;display:flex;text-align:center;color:#fff;">
                             <span class="fl ntop"
                                 style="color:#666;padding: 10px;text-align: center;font-weight: bold;font-family:sans-serif,'trebuchet ms','lucida grande','lucida sans unicode',arial,helvetica">7</span>
 
-                            <img style="width: 40px; height: 40px; border-radius: 50%; margin: 0px auto; background-image: url(&quot;pic.png&quot;);"
+                            <img style="width: 40px; height: 40px; border-radius: 50%; margin: 0px auto; background-image: url(&quot;pic.webp&quot;);"
                                 class="fitimg fl u-pic" loading="lazy">
 
                             <text class="fr co"
@@ -4975,7 +4980,7 @@ position: relative;display:flex;text-align:center;color:#fff;">
                             <span class="fl ntop"
                                 style="color:#666;padding: 10px;text-align: center;font-weight: bold;font-family:sans-serif,'trebuchet ms','lucida grande','lucida sans unicode',arial,helvetica">8</span>
 
-                            <img style="width: 40px; height: 40px; border-radius: 50%; margin: 0px auto; background-image: url(&quot;pic.png&quot;);"
+                            <img style="width: 40px; height: 40px; border-radius: 50%; margin: 0px auto; background-image: url(&quot;pic.webp&quot;);"
                                 class="fitimg fl u-pic" loading="lazy">
 
                             <text class="fr co"
@@ -5411,7 +5416,7 @@ position: relative;display:flex;text-align:center;color:#fff;">
 
                             <label onclick=" sendpic();" class="settings-action-card settings-action-card--image">
 
-                                <img src="pic.png" class="fitimg spic settings-action-card__image" alt="" loading="lazy">
+                                <img src="pic.webp" class="fitimg spic settings-action-card__image" alt="" loading="lazy">
 
                                 <span class="settings-action-card__text">تغيير الصورة الشخصية</span>
 
@@ -5419,7 +5424,7 @@ position: relative;display:flex;text-align:center;color:#fff;">
 
                             <label onclick=" sendpic2();" class="settings-action-card settings-action-card--image">
 
-                                <img src="pic.png" class="fitimg spic2 settings-action-card__image" alt="" loading="lazy">
+                                <img src="pic.webp" class="fitimg spic2 settings-action-card__image" alt="" loading="lazy">
 
                                 <span class="settings-action-card__text">تغيير الصورة العامة للبروفايل</span>
 
@@ -7103,7 +7108,7 @@ position: relative;display:flex;text-align:center;color:#fff;">
                                         <section class="cover">
                                             <img class="upro-public-cover-image"
                                                 style="position:absolute;top:0;left:0;width:100%;height:100%;object-fit:cover;"
-                                                src="pic.png" loading="lazy">
+                                                src="pic.webp" loading="lazy">
                                             <div
                                                 style="position:absolute;top:0;left:0;width:100%;height:100%;background:linear-gradient(to bottom, rgba(0, 0, 0, .05), rgba(0, 0, 0, .52));pointer-events:none;">
                                             </div>
@@ -7118,7 +7123,7 @@ position: relative;display:flex;text-align:center;color:#fff;">
                                         <section class="identity-panel">
                                             <div class="avatar-wrap">
                                                 <div class="avatar u-pic lazy"
-                                                    style="background-image: url('pic.png'); background-size: cover; background-position: center; border: 5px solid #fff; border-radius: 50%;">
+                                                    style="background-image: url('pic.webp'); background-size: cover; background-position: center; border: 5px solid #fff; border-radius: 50%;">
                                                 </div>
                                                 <span class="avatar-status stat-s fa fa-circle"
                                                     style="display:flex;align-items:center;justify-content:center;font-size:14px;"></span>

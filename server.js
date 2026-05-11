@@ -7649,6 +7649,16 @@ async function resizeWriteImageSafe(imageBuffer, width, height, outPath) {
     }
 }
 
+async function resizeWriteImageWebpSafe(imageBuffer, width, height, outPath) {
+    try {
+        await sharp(imageBuffer)
+            .resize({ width: width, height: height, fit: 'cover' })
+            .webp({ quality: 76, effort: 4 })
+            .toFile(outPath);
+    } catch (error) {
+    }
+}
+
 function resetDir(dirPath, done) {
     fs.rm(dirPath, { recursive: true, force: true }, () => {
         if (!fs.existsSync(dirPath)) {
@@ -8407,7 +8417,8 @@ async function warmInternalSiteCaches() {
                                 title: array["title"] || "",
                                 logo: "/site/" + issi.logo,
                                 banner: "/site/" + issi.banner,
-                                bannerOptimized: getOptimizedSiteBannerUrl(issi.banner),
+                                bannerOptimized: getOptimizedSiteBannerUrl(issi.banner, "jpg"),
+                                bannerWebp: getOptimizedSiteBannerUrl(issi.banner, "webp"),
                                 micProvider: normalizeMicProviderSetting(siteSettings["micprovider"]),
                                 roomMessageTheme: normalizeRoomMessageThemeSetting(siteSettings["roomMessageTheme"]),
                                 dailyRoomUrl: Config.DailyRoomUrl || "",
@@ -10456,9 +10467,11 @@ app.post("/picroom", function (req, res) {
                 }
                 if (req.file["filename"].includes("gif")) {
                     await resizeWriteImageSafe(image, 100, 100, "uploads/picroom/" + req.file["filename"].replace("gif", "jpg.jpg"));
+                    await resizeWriteImageWebpSafe(image, 100, 100, "uploads/picroom/" + req.file["filename"] + ".webp");
                 } else {
                     await writeImageSafe(image, "uploads/pic/" + req.file["filename"]);
                     await resizeWriteImageSafe(image, 100, 100, "uploads/picroom/" + req.file["filename"] + ".jpg");
+                    await resizeWriteImageWebpSafe(image, 100, 100, "uploads/picroom/" + req.file["filename"] + ".webp");
                 }
             })();
 
@@ -10509,9 +10522,11 @@ app.post("/pic", function (req, res) {
                     }
                     if (req.file["filename"].includes("gif")) {
                         await resizeWriteImageSafe(image, 100, 100, "uploads/pic/" + req.file["filename"].replace("gif", "jpg.jpg"));
+                        await resizeWriteImageWebpSafe(image, 100, 100, "uploads/pic/" + req.file["filename"] + ".webp");
                     } else {
                         await writeImageSafe(image, "uploads/pic/" + req.file["filename"]);
                         await resizeWriteImageSafe(image, 100, 100, "uploads/pic/" + req.file["filename"] + ".jpg");
+                        await resizeWriteImageWebpSafe(image, 100, 100, "uploads/pic/" + req.file["filename"] + ".webp");
                     }
                 })();
 
@@ -10553,9 +10568,11 @@ app.post("/bot-pic", function (req, res) {
                     if (!image) return;
                     if (req.file["filename"].includes("gif")) {
                         await resizeWriteImageSafe(image, 100, 100, "uploads/bot-pic/" + req.file["filename"].replace("gif", "jpg.jpg"));
+                        await resizeWriteImageWebpSafe(image, 100, 100, "uploads/bot-pic/" + req.file["filename"] + ".webp");
                     } else {
                         await writeImageSafe(image, "uploads/bot-pic/" + req.file["filename"]);
                         await resizeWriteImageSafe(image, 100, 100, "uploads/bot-pic/" + req.file["filename"] + ".jpg");
+                        await resizeWriteImageWebpSafe(image, 100, 100, "uploads/bot-pic/" + req.file["filename"] + ".webp");
                     }
                 })();
 
@@ -10607,9 +10624,11 @@ app.post("/pic2", function (req, res) {
                     }
                     if (req.file["filename"].includes("gif")) {
                         await resizeWriteImageSafe(image, 100, 100, "uploads/pic2/" + req.file["filename"].replace("gif", "jpg.jpg"));
+                        await resizeWriteImageWebpSafe(image, 100, 100, "uploads/pic2/" + req.file["filename"] + ".webp");
                     } else {
                         await writeImageSafe(image, "uploads/pic2/" + req.file["filename"]);
                         await resizeWriteImageSafe(image, 100, 100, "uploads/pic2/" + req.file["filename"] + ".jpg");
+                        await resizeWriteImageWebpSafe(image, 100, 100, "uploads/pic2/" + req.file["filename"] + ".webp");
                     }
                 })();
 
@@ -13981,9 +14000,11 @@ app.post("/upload", function (req, res) {
                                         if (image) {
                                             if (req.file["filename"].includes("gif")) {
                                                 await resizeWriteImageSafe(image, 100, 100, path.join(uploadPath, req.file["filename"].replace("gif", "jpg.jpg")));
+                                                await resizeWriteImageWebpSafe(image, 100, 100, path.join(uploadPath, req.file["filename"] + ".webp"));
                                             } else {
                                                 await writeImageSafe(image, filePath);
                                                 await resizeWriteImageSafe(image, 100, 100, path.join(uploadPath, req.file["filename"] + ".jpg"));
+                                                await resizeWriteImageWebpSafe(image, 100, 100, path.join(uploadPath, req.file["filename"] + ".webp"));
                                             }
                                         }
                                     } catch (error) {
@@ -14836,7 +14857,7 @@ function normalizeUploadAssetName(value) {
     return safeName;
 }
 
-function getOptimizedSiteBannerUrl(value) {
+function getOptimizedSiteBannerUrl(value, format) {
     const safeName = normalizeUploadAssetName(value);
     if (!safeName) {
         return value;
@@ -14845,16 +14866,67 @@ function getOptimizedSiteBannerUrl(value) {
     if (![".gif", ".png", ".jpg", ".jpeg", ".webp"].includes(ext)) {
         return value;
     }
-    return "/site/" + safeName + ".banner.jpg";
+    const targetFormat = String(format || "jpg").toLowerCase() === "webp" ? "webp" : "jpg";
+    return "/site/" + safeName + ".banner." + targetFormat;
 }
 
 function sendOptimizedSiteBanner(req, res) {
     const requestedName = normalizeUploadAssetName(req.params && (req.params.name || req.params[0]));
-    const originalName = requestedName.replace(/\.banner\.jpg$/i, "");
+    const formatMatch = requestedName.match(/\.banner\.(webp|jpg)$/i);
+    const requestedFormat = formatMatch ? formatMatch[1].toLowerCase() : "";
+    const originalName = requestedName.replace(/\.banner\.(webp|jpg)$/i, "");
     const originalPath = path.join(__dirname, "uploads", "site", originalName);
     const optimizedPath = path.join(__dirname, "uploads", "site", requestedName);
 
-    if (!requestedName || requestedName === originalName || !fs.existsSync(originalPath)) {
+    if (!requestedName || !requestedFormat || requestedName === originalName || !fs.existsSync(originalPath)) {
+        return res.sendStatus(404);
+    }
+
+    res.setHeader("Cache-Control", "public, max-age=2592000, immutable");
+    res.setHeader("X-Content-Type-Options", "nosniff");
+
+    if (fs.existsSync(optimizedPath)) {
+        return res.sendFile(optimizedPath);
+    }
+
+    let pipeline = sharp(originalPath, { animated: false })
+        .resize({ width: 864, height: 216, fit: "cover", withoutEnlargement: true });
+
+    if (requestedFormat === "webp") {
+        pipeline = pipeline.webp({ quality: 76, effort: 4 });
+    } else {
+        pipeline = pipeline.jpeg({ quality: 78, progressive: true, mozjpeg: true });
+    }
+
+    return pipeline.toFile(optimizedPath)
+        .then(function () {
+            return res.sendFile(optimizedPath);
+        })
+        .catch(function () {
+            if (requestedFormat === "webp") {
+                return res.sendStatus(404);
+            }
+            return res.sendFile(originalPath);
+        });
+}
+
+function sendOptimizedUploadWebp(req, res) {
+    const folder = String(req.params && req.params[0] || "").toLowerCase();
+    const requestedName = normalizeUploadAssetName(req.params && req.params[1]);
+    const allowedFolders = new Set(["pic", "picroom", "pic2", "cover", "sico", "site", "bot-pic"]);
+    const originalName = requestedName.replace(/\.webp$/i, "");
+    const originalExt = path.extname(originalName).toLowerCase();
+
+    if (!allowedFolders.has(folder) || !requestedName || requestedName === originalName) {
+        return res.sendStatus(404);
+    }
+    if (![".gif", ".png", ".jpg", ".jpeg", ".bmp", ".avif", ".webp"].includes(originalExt)) {
+        return res.sendStatus(404);
+    }
+
+    const originalPath = path.join(__dirname, "uploads", folder, originalName);
+    const optimizedPath = path.join(__dirname, "uploads", folder, requestedName);
+    if (!fs.existsSync(originalPath)) {
         return res.sendStatus(404);
     }
 
@@ -14866,14 +14938,14 @@ function sendOptimizedSiteBanner(req, res) {
     }
 
     return sharp(originalPath, { animated: false })
-        .resize({ width: 864, height: 216, fit: "cover", withoutEnlargement: true })
-        .jpeg({ quality: 78, progressive: true, mozjpeg: true })
+        .resize({ width: 256, height: 256, fit: "inside", withoutEnlargement: true })
+        .webp({ quality: 76, effort: 4 })
         .toFile(optimizedPath)
         .then(function () {
             return res.sendFile(optimizedPath);
         })
         .catch(function () {
-            return res.sendFile(originalPath);
+            return res.sendStatus(404);
         });
 }
 
@@ -16625,7 +16697,8 @@ app.get("/", async function (req, res) {
                                     title: array["title"] || "",
                                     logo: "/site/" + issi.logo,
                                     banner: "/site/" + issi.banner,
-                                    bannerOptimized: getOptimizedSiteBannerUrl(issi.banner),
+                                    bannerOptimized: getOptimizedSiteBannerUrl(issi.banner, "jpg"),
+                                    bannerWebp: getOptimizedSiteBannerUrl(issi.banner, "webp"),
                                     micProvider: normalizeMicProviderSetting(SiteSettings["micprovider"]),
                                     roomMessageTheme: normalizeRoomMessageThemeSetting(SiteSettings["roomMessageTheme"]),
                                     dailyRoomUrl: Config.DailyRoomUrl || "",
@@ -19936,7 +20009,8 @@ app.use("/public", function (req, res) {
     return res.redirect(301, target);
 });
 
-app.get(/^\/site\/([^/]+\.banner\.jpg)$/i, sendOptimizedSiteBanner);
+app.get(/^\/site\/([^/]+\.banner\.(?:webp|jpg))$/i, sendOptimizedSiteBanner);
+app.get(/^\/(pic|picroom|pic2|cover|sico|site|bot-pic)\/([^/]+\.(?:gif|png|jpe?g|bmp|avif|webp)\.webp)$/i, sendOptimizedUploadWebp);
 
 app.use(
     express.static("uploads", {
