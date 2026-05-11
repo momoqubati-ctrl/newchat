@@ -71,7 +71,7 @@
         if (document.getElementById("des0")) {
             return;
         }
-        window.jQuery('<div><marquee direction="right" width="100%" id="des0" onmouseover="this.stop()" onmouseout="this.start()" scrolldelay="2" scrollamount="4"> اهلا وسهلا بكم في شات <font color="#357524" class="des2"> ارجوان  </font>افضل حضور الاسبوع<font class="des2" color="#800000">قريبا </font>مبدع الشات <font class="des2" color="#223366"> قريبا </font>افضل روم لهذا الاسبوع<font class="des2" color="#ff00ff"> قريبا   </font>افضل سوبر هذا الآسبوع  <font class="des2" color="#5CAD9A">قريبا </font>مبدع الحائط لهذا الاسبوع<font class="des2" color="#800000"> َقريبا  </font>مع تمنياتنا للجميع باطيب الاوقات </marquee></div>').insertBefore('.lonline.light.break');
+        window.jQuery('<div><marquee direction="right" width="100%" id="des0" onmouseover="this.stop()" onmouseout="this.start()" scrolldelay="2" scrollamount="4"> اهلا وسهلا بكم في شات <font color="#357524" class="des2"> سفاري هوست </font>افضل حضور الاسبوع<font class="des2" color="#800000">قريبا </font>مبدع الشات <font class="des2" color="#223366"> قريبا </font>افضل روم لهذا الاسبوع<font class="des2" color="#ff00ff"> قريبا   </font>افضل سوبر هذا الآسبوع  <font class="des2" color="#5CAD9A">قريبا </font>مبدع الحائط لهذا الاسبوع<font class="des2" color="#800000"> َقريبا  </font>مع تمنياتنا للجميع باطيب الاوقات </marquee></div>').insertBefore('.lonline.light.break');
     }
 
     function syncEntrySplitState() {
