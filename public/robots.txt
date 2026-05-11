@@ -1,7 +1,7 @@
 User-agent: *
 Allow: /
-Disallow: /admin/
 Disallow: /cp/
-Disallow: /_coins_
+Disallow: /admin/
+Disallow: /api/
 
-Sitemap: /sitemap.xml
+Sitemap: https://ch.alhawia.store/sitemap.xml

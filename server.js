@@ -13,6 +13,17 @@ const crypto = require("crypto");
 const { monitorEventLoopDelay } = require("perf_hooks");
 const compression = require("compression");
 const app = express();
+app.disable("x-powered-by"); // إخفاء أن السيرفر يستخدم Express
+
+// هيدرز الأمان الأساسية
+app.use((req, res, next) => {
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    res.setHeader("X-Frame-Options", "SAMEORIGIN");
+    res.setHeader("X-XSS-Protection", "1; mode=block");
+    res.setHeader("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
+    next();
+});
+
 app.set("view cache", true);
 app.use(compression());
 app.set("trust proxy", true);
@@ -16580,9 +16591,9 @@ app.get("/", async function (req, res) {
                                     ifbanner: own.isbanner,
                                     script: String(array["settscr"] || ""),
                                     head: String(array["setthead"] || ""),
-                                    description: array["settdescription"] || "",
-                                    keywords: array["settkeywords"] || "",
-                                    istite: array["name"] || ""
+                                    description: array["settdescription"] || "شات سفاري هوست - أفضل دردشة عربية كتابية وصوتية، تواصل مع أصدقاء جدد من جميع أنحاء الوطن العربي في غرف دردشة آمنة وممتعة.",
+                                    keywords: array["settkeywords"] || "شات, دردشة, سفاري هوست, شات عربي, دردشة صوتية, تعارف, أصدقاء عربي, شات الجوال",
+                                    istite: array["name"] || "شات سفاري هوست"
                                 });
                             }).catch(reject);
                         });

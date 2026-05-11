@@ -2553,7 +2553,7 @@ function ensureAppStorageLoaded() {
             return;
         }
         var script = document.createElement("script");
-        script.src = "/js/app-storage.js?z1";
+        script.src = "/js/app-storage.min.js?z1";
         script.async = true;
         script.defer = true;
         script.setAttribute("data-app-storage", "1");
@@ -2591,7 +2591,7 @@ function ensureAppBootstrapLoaded() {
             return;
         }
         var script = document.createElement("script");
-        script.src = "/js/app-bootstrap.js?z1";
+        script.src = "/js/app-bootstrap.min.js?z1";
         script.async = true;
         script.defer = true;
         script.setAttribute("data-app-bootstrap", "1");
@@ -12236,7 +12236,7 @@ function ensureAppMessageRenderLoaded() {
             return;
         }
         var script = document.createElement("script");
-        script.src = "/js/app-message-render.js?v=20260508-room-actions-responsive-3";
+        script.src = "/js/app-message-render.min.js?v=20260508-room-actions-responsive-3";
         script.async = true;
         script.defer = true;
         script.setAttribute("data-app-message-render", "1");
@@ -12275,7 +12275,7 @@ function ensureAppRoomsLoaded() {
             return;
         }
         var script = document.createElement("script");
-        script.src = buildVersionedBundleSrc("/js/app-rooms.js", "20260328-room-card-mode-ui-1");
+        script.src = buildVersionedBundleSrc("/js/app-rooms.min.js", "20260328-room-card-mode-ui-1");
         script.async = true;
         script.defer = true;
         script.setAttribute("data-app-rooms", "1");
@@ -12314,7 +12314,7 @@ function ensureAppUiLoaded() {
             return;
         }
         var script = document.createElement("script");
-        script.src = "/js/app-ui.js?z1";
+        script.src = "/js/app-ui.min.js?z1";
         script.async = true;
         script.defer = true;
         script.setAttribute("data-app-ui", "1");
@@ -12353,7 +12353,7 @@ function ensureAppUploadLoaded() {
             return;
         }
         var script = document.createElement("script");
-        script.src = "/js/app-upload.js?z1";
+        script.src = "/js/app-upload.min.js?z1";
         script.async = true;
         script.defer = true;
         script.setAttribute("data-app-upload", "1");
@@ -12423,7 +12423,7 @@ function ensureAppStageRtcLoaded() {
             return;
         }
         var script = document.createElement("script");
-        script.src = buildVersionedBundleSrc("/js/app-stage-rtc.js", "20260508-stage-room-enabled-guard-2");
+        script.src = buildVersionedBundleSrc("/js/app-stage-rtc.min.js", "20260508-stage-room-enabled-guard-2");
         script.async = true;
         script.defer = true;
         script.setAttribute("data-app-stage-rtc", "1");
@@ -12462,7 +12462,7 @@ function ensureAppRuntimeLoaded() {
             return;
         }
         var script = document.createElement("script");
-        script.src = buildVersionedBundleSrc("/js/app-runtime.js", "20260508-presence-exit-cleanup-1");
+        script.src = buildVersionedBundleSrc("/js/app-runtime.min.js", "20260508-presence-exit-cleanup-1");
         script.async = true;
         script.defer = true;
         script.setAttribute("data-app-runtime", "1");
@@ -12502,7 +12502,7 @@ function ensureAppLayoutLoaded() {
             return;
         }
         var script = document.createElement("script");
-        script.src = buildVersionedBundleSrc("/js/app-layout.js", "20260508-room-time-refresh-1");
+        script.src = buildVersionedBundleSrc("/js/app-layout.min.js", "20260508-room-time-refresh-1");
         script.async = true;
         script.defer = true;
         script.charset = "UTF-8";
@@ -12544,7 +12544,7 @@ function ensureAppPmUiLoaded() {
                 return;
             }
             var script = document.createElement("script");
-            script.src = buildVersionedBundleSrc("/js/app-pm-ui.js", "20260322-pm-video-call-layout-2");
+            script.src = buildVersionedBundleSrc("/js/app-pm-ui.min.js", "20260322-pm-video-call-layout-2");
             script.async = true;
             script.defer = true;
             script.setAttribute("data-app-pm-ui", "1");
@@ -12586,7 +12586,7 @@ function ensureAppRoomAdminLoaded() {
                 return;
             }
             var script = document.createElement("script");
-            script.src = "/js/app-room-admin.js?z3-global-room-admin";
+            script.src = "/js/app-room-admin.min.js?z3-global-room-admin";
             script.async = true;
             script.defer = true;
             script.setAttribute("data-app-room-admin", "1");
@@ -12626,7 +12626,7 @@ function ensureAppUsersLoaded() {
             return;
         }
         var script = document.createElement("script");
-        script.src = "/js/app-users.js?v=20260501-auto-promotion-progress-1";
+        script.src = "/js/app-users.min.js?v=20260501-auto-promotion-progress-1";
         script.async = true;
         script.defer = true;
         script.setAttribute("data-app-users", "1");
@@ -12667,7 +12667,7 @@ function ensureAppMessageEventsLoaded() {
                 return;
             }
             var script = document.createElement("script");
-            script.src = buildVersionedBundleSrc("/js/app-message-events.js", "20260508-room-send-force-scroll-1");
+            script.src = buildVersionedBundleSrc("/js/app-message-events.min.js", "20260508-room-send-force-scroll-1");
             script.async = true;
             script.defer = true;
             script.setAttribute("data-app-message-events", "1");
@@ -12708,7 +12708,7 @@ function ensureAppSendPmLoaded() {
             return;
         }
         var script = document.createElement("script");
-        script.src = "/js/app-send-pm.js?z2-typing-sync";
+        script.src = "/js/app-send-pm.min.js?z2-typing-sync";
         script.async = true;
         script.defer = true;
         script.setAttribute("data-app-send-pm", "1");
@@ -12747,7 +12747,7 @@ function ensureAppSendWallLoaded() {
             return;
         }
         var script = document.createElement("script");
-        script.src = "/js/app-send-wall.js?z10-wall-tiktok-chat-feed";
+        script.src = "/js/app-send-wall.min.js?z10-wall-tiktok-chat-feed";
         script.async = true;
         script.defer = true;
         script.setAttribute("data-app-send-wall", "1");
@@ -12786,7 +12786,7 @@ function ensureAppSendRoomLoaded() {
             return;
         }
         var script = document.createElement("script");
-        script.src = "/js/app-send-room.js?z22-room-send-force-scroll-1";
+        script.src = "/js/app-send-room.min.js?z22-room-send-force-scroll-1";
         script.async = true;
         script.defer = true;
         script.setAttribute("data-app-send-room", "1");
@@ -12825,7 +12825,7 @@ function ensureAppSocialLoaded() {
             return;
         }
         var script = document.createElement("script");
-        script.src = "/js/app-social.js?z9-gift-source-scope";
+        script.src = "/js/app-social.min.js?z9-gift-source-scope";
         script.async = true;
         script.defer = true;
         script.setAttribute("data-app-social", "1");
@@ -12894,7 +12894,7 @@ function ensureAppMicProvidersLoaded() {
                 return;
             }
             var script = document.createElement("script");
-            script.src = buildVersionedBundleSrc("/js/app-mic-providers.js", "20260425-jitsi-no-livekit-3");
+            script.src = buildVersionedBundleSrc("/js/app-mic-providers.min.js", "20260425-jitsi-no-livekit-3");
             script.async = true;
             script.defer = true;
             script.setAttribute("data-app-mic-providers", "1");
