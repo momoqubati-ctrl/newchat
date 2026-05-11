@@ -6434,6 +6434,7 @@ function loadMorePresenceUsers() {
     renderPendingPresenceUsersForVisiblePanel();
     return true;
 }
+window.__appLoadMorePresenceUsers = loadMorePresenceUsers;
 function bindPresenceUsersInfiniteScroll() {
     if (presenceUsersScrollBound) {
         return;
@@ -6504,6 +6505,39 @@ function prunePresenceUserCards(allowedIds) {
         }
     });
 }
+function syncPresenceUsersLoadMoreButton() {
+    var usersRoot = getUsersRoot();
+    if (!usersRoot || !usersRoot.length) {
+        return;
+    }
+    usersRoot.children(".presence-users-load-more").remove();
+    if (presenceUsersCurrentRenderLimit >= presenceUsersMatchedCount) {
+        return;
+    }
+    var shownCount = Math.min(presenceUsersCurrentRenderLimit, presenceUsersMatchedCount);
+    var button = $(
+        "<button type='button' class='presence-users-load-more'>" +
+        "تحميل المزيد (" + shownCount + " / " + presenceUsersMatchedCount + ")" +
+        "</button>"
+    );
+    button.css({
+        display: "block",
+        width: "calc(100% - 16px)",
+        margin: "10px 8px 14px",
+        padding: "10px 12px",
+        border: "1px solid #2f6ea3",
+        "border-radius": "8px",
+        background: "#337ab7",
+        color: "#fff",
+        "font-weight": "bold",
+        "text-align": "center",
+        cursor: "pointer"
+    });
+    button.off("click.presenceUsersLoadMore").on("click.presenceUsersLoadMore", function () {
+        loadMorePresenceUsers();
+    });
+    usersRoot.append(button);
+}
 function renderPendingPresenceUsersForVisiblePanel() {
     if (!presenceUsersRenderPending || !isUsersPanelVisiblyActive()) {
         return false;
@@ -6548,6 +6582,7 @@ function renderPendingPresenceUsersForVisiblePanel() {
         refreshInRoomMarkers();
         sortUsersListIfNeeded(true);
         flushDeferredPresenceUserCardUpdates();
+        syncPresenceUsersLoadMoreButton();
     }
     renderBatch(0);
     return true;
