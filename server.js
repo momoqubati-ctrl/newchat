@@ -14806,6 +14806,7 @@ function setPublicStaticHeaders(res, filePath) {
 function setUploadStaticHeaders(res, filePath) {
     const ext = path.extname(filePath).toLowerCase();
     const hourSeconds = 60 * 60;
+    const weekSeconds = 7 * 24 * 60 * 60;
     const daySeconds = 24 * 60 * 60;
     res.setHeader("X-Content-Type-Options", "nosniff");
 
@@ -14819,7 +14820,7 @@ function setUploadStaticHeaders(res, filePath) {
         ".jpg", ".jpeg", ".png", ".gif", ".webp", ".avif", ".bmp",
         ".mp3", ".wav", ".ogg", ".mp4", ".webm"
     ].includes(ext)) {
-        res.setHeader("Cache-Control", `public, max-age=${hourSeconds}`);
+        res.setHeader("Cache-Control", `public, max-age=${weekSeconds}`);
         return;
     }
 
