@@ -1,6 +1,6 @@
 importScripts("https://storage.googleapis.com/workbox-cdn/releases/6.5.4/workbox-sw.js");
 
-const CACHE_VERSION = "alhawia-v8-stable-first-paint";
+const CACHE_VERSION = "alhawia-v9-minified-assets";
 const APP_SHELL_CACHE = CACHE_VERSION + "-shell";
 const STATIC_CACHE = CACHE_VERSION + "-static";
 const IMAGE_CACHE = CACHE_VERSION + "-images";
@@ -12,11 +12,12 @@ const APP_SHELL_ASSETS = [
     "/favicon-192.webp",
     "/pic.webp",
     "/room.webp",
-    "/css/bootstrap.min.css",
+    "/css/bootstrap.min.min.css",
     "/css/font-awesome.min.css",
     "/css/style.css",
-    "/css/app-inline-extracted.css",
-    "/js/app.js",
+    "/css/app-inline-extracted.min.css",
+    "/css/customize.min.css",
+    "/js/app.min.js",
     "/js/app-runtime.js",
     "/js/app-message-events.js",
     "/imgs/2.png",
