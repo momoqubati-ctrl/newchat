@@ -49,8 +49,8 @@ const io = require("socket.io")(http, {
     maxHttpBufferSize: 1e6,
     maxHttpBufferSize: 1048 * 1048,
 perMessageDeflate: {
-    threshold: 8248,
-    zlibDeflateOptions: { chunkSize: 1024 * 16, level: 3 },
+    threshold: 0,
+    zlibDeflateOptions: { chunkSize: 1024 * 16, level: 9 },
     zlibInflateOptions: { chunkSize: 1024 * 16 }
 }
     // perMessageDeflate: {
@@ -8416,6 +8416,8 @@ async function warmInternalSiteCaches() {
                             resolve({
                                 title: array["title"] || "",
                                 logo: "/site/" + issi.logo,
+                                logoOptimized: getOptimizedSiteLogoUrl(issi.logo, "jpg"),
+                                logoWebp: getOptimizedSiteLogoUrl(issi.logo, "webp"),
                                 banner: "/site/" + issi.banner,
                                 bannerOptimized: getOptimizedSiteBannerUrl(issi.banner, "jpg"),
                                 bannerWebp: getOptimizedSiteBannerUrl(issi.banner, "webp"),
@@ -14870,15 +14872,29 @@ function getOptimizedSiteBannerUrl(value, format) {
     return "/site/" + safeName + ".banner." + targetFormat;
 }
 
-function sendOptimizedSiteBanner(req, res) {
+function getOptimizedSiteLogoUrl(value, format) {
+    const safeName = normalizeUploadAssetName(value);
+    if (!safeName) {
+        return value;
+    }
+    const ext = path.extname(safeName).toLowerCase();
+    if (![".gif", ".png", ".jpg", ".jpeg", ".webp"].includes(ext)) {
+        return value;
+    }
+    const targetFormat = String(format || "jpg").toLowerCase() === "webp" ? "webp" : "jpg";
+    return "/site/" + safeName + ".logo." + targetFormat;
+}
+
+function sendOptimizedSiteVisual(req, res) {
     const requestedName = normalizeUploadAssetName(req.params && (req.params.name || req.params[0]));
-    const formatMatch = requestedName.match(/\.banner\.(webp|jpg)$/i);
-    const requestedFormat = formatMatch ? formatMatch[1].toLowerCase() : "";
-    const originalName = requestedName.replace(/\.banner\.(webp|jpg)$/i, "");
+    const formatMatch = requestedName.match(/\.(banner|logo)\.(webp|jpg)$/i);
+    const requestedVariant = formatMatch ? formatMatch[1].toLowerCase() : "";
+    const requestedFormat = formatMatch ? formatMatch[2].toLowerCase() : "";
+    const originalName = requestedName.replace(/\.(banner|logo)\.(webp|jpg)$/i, "");
     const originalPath = path.join(__dirname, "uploads", "site", originalName);
     const optimizedPath = path.join(__dirname, "uploads", "site", requestedName);
 
-    if (!requestedName || !requestedFormat || requestedName === originalName || !fs.existsSync(originalPath)) {
+    if (!requestedName || !requestedVariant || !requestedFormat || requestedName === originalName || !fs.existsSync(originalPath)) {
         return res.sendStatus(404);
     }
 
@@ -14889,8 +14905,12 @@ function sendOptimizedSiteBanner(req, res) {
         return res.sendFile(optimizedPath);
     }
 
+    const resizeOptions = requestedVariant === "logo"
+        ? { width: 96, height: 96, fit: "cover", withoutEnlargement: true }
+        : { width: 864, height: 216, fit: "cover", withoutEnlargement: true };
+
     let pipeline = sharp(originalPath, { animated: false })
-        .resize({ width: 864, height: 216, fit: "cover", withoutEnlargement: true });
+        .resize(resizeOptions);
 
     if (requestedFormat === "webp") {
         pipeline = pipeline.webp({ quality: 76, effort: 4 });
@@ -16696,6 +16716,8 @@ app.get("/", async function (req, res) {
                                 resolve({
                                     title: array["title"] || "",
                                     logo: "/site/" + issi.logo,
+                                    logoOptimized: getOptimizedSiteLogoUrl(issi.logo, "jpg"),
+                                    logoWebp: getOptimizedSiteLogoUrl(issi.logo, "webp"),
                                     banner: "/site/" + issi.banner,
                                     bannerOptimized: getOptimizedSiteBannerUrl(issi.banner, "jpg"),
                                     bannerWebp: getOptimizedSiteBannerUrl(issi.banner, "webp"),
@@ -20009,7 +20031,7 @@ app.use("/public", function (req, res) {
     return res.redirect(301, target);
 });
 
-app.get(/^\/site\/([^/]+\.banner\.(?:webp|jpg))$/i, sendOptimizedSiteBanner);
+app.get(/^\/site\/([^/]+\.(?:banner|logo)\.(?:webp|jpg))$/i, sendOptimizedSiteVisual);
 app.get(/^\/(pic|picroom|pic2|cover|sico|site|bot-pic)\/([^/]+\.(?:gif|png|jpe?g|bmp|avif|webp)\.webp)$/i, sendOptimizedUploadWebp);
 
 app.use(
