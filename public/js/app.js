@@ -2591,7 +2591,7 @@ function ensureAppBootstrapLoaded() {
             return;
         }
         var script = document.createElement("script");
-        script.src = "/js/app-bootstrap.js?z1";
+        script.src = "/js/app-bootstrap.js?z2";
         script.async = true;
         script.defer = true;
         script.setAttribute("data-app-bootstrap", "1");
