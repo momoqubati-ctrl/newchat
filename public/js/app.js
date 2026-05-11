@@ -4017,7 +4017,7 @@ function removegifpic(data) {
         return data;
     }
     if (lower.includes(".gif")) {
-        return data.replace(/\.gif(\?.*)?$/i, ".gif.jpg");
+        return data.replace(/\.gif(\?.*)?$/i, ".jpg.jpg$1");
     }
     return data;
 }

@@ -55,18 +55,21 @@
     <link rel="dns-prefetch" href="//www.w3schools.com" />
 
     <link rel="dns-prefetch" href="//unpkg.com" />
+    <link rel="dns-prefetch" href="//fonts.googleapis.com" />
+    <link rel="dns-prefetch" href="//fonts.gstatic.com" />
 
     <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
     <link rel="preconnect" href="https://cdn.socket.io" crossorigin />
 
     <link rel="preconnect" href="https://meet.jit.si" crossorigin />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 
     <link rel="preload" as="font" type="font/woff2" href="/fonts/fontawesome-webfont3295.woff2?v=4.5.0" crossorigin />
 
     <link rel="preload" as="image" href="44.png" />
     <link rel="preload" as="image" href="<%= logo %>" />
     <% if (typeof banner !== 'undefined' && banner) { %>
-    <link rel="preload" as="image" href="<%= banner %>" />
+    <link rel="preload" as="image" href="<%= typeof bannerOptimized !== 'undefined' && bannerOptimized ? bannerOptimized : banner %>" />
     <% } %>
 
     <title>
@@ -81,7 +84,8 @@
 
     <link rel="stylesheet" href="/css/bootstrap.min.css?z153" />
 
-    <link rel="stylesheet" href="/css/bootstrap-theme.min.css?z200" />
+    <link rel="stylesheet" href="/css/bootstrap-theme.min.css?z200" media="print" onload="this.media='all'" />
+    <noscript><link rel="stylesheet" href="/css/bootstrap-theme.min.css?z200" /></noscript>
 
     <script src="/js/bootstrap.min.js?z200" type="text/javascript" defer data-cfasync="false"></script>
 
@@ -91,7 +95,10 @@
 
     <link rel="stylesheet" href="/css/font-awesome.min.css?z200" media="print" onload="this.media='all'" />
     <noscript><link rel="stylesheet" href="/css/font-awesome.min.css?z200" /></noscript>
-    <link rel="stylesheet" href="/css/notif-modern.css" />
+    <link rel="stylesheet" href="/css/notif-modern.css" media="print" onload="this.media='all'" />
+    <noscript><link rel="stylesheet" href="/css/notif-modern.css" /></noscript>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Tajawal:wght@200;300;400;500;700;800;900&display=swap" media="print" onload="this.media='all'" />
+    <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Tajawal:wght@200;300;400;500;700;800;900&display=swap" /></noscript>
 
 
     <script src="/js/client.min.js?z126" type="text/javascript" defer data-cfasync="false"></script>
@@ -104,7 +111,7 @@
     <script src="https://cdn.tailwindcss.com" defer></script>
     <script data-cfasync="false">
 
-        window.APP_BUNDLE_VERSION = "20260509-login-status-fix-1";
+        window.APP_BUNDLE_VERSION = "20260512-pagespeed-image-css-1";
 
         window.DAILY_ROOM_URL = <%- JSON.stringify(typeof dailyRoomUrl !== "undefined" ? dailyRoomUrl : "") %>;
 
@@ -304,13 +311,14 @@
 
     <script type="text/javascript" src="/js/zuck-runtime.js?z1" defer data-cfasync="false"></script>
 
-    <script type="text/javascript" src="/js/app.js?v=20260509-login-status-fix-1" defer
+    <script type="text/javascript" src="/js/app.js?v=20260512-pagespeed-image-css-1" defer
         data-cfasync="false"></script>
     <script type="text/javascript" src="/js/app-mail.js?v=20260413-internal-mail-1" defer data-cfasync="false"></script>
     <link rel="stylesheet" href="/css/app-inline-extracted.css?z42-stage-visibility-guard-2" />
 
-    <link rel="stylesheet" href="/css/customize.css?z63-profile-public-cover-image-1" />
-    <link rel="stylesheet" href="/css/bubbles.css?v1" />
+    <link rel="stylesheet" href="/css/customize.css?z64-pagespeed-font-load-1" />
+    <link rel="stylesheet" href="/css/bubbles.css?v1" media="print" onload="this.media='all'" />
+    <noscript><link rel="stylesheet" href="/css/bubbles.css?v1" /></noscript>
 
     <style>
         .room-msg-theme-bubble {
@@ -2153,7 +2161,7 @@
 
 
 
-                    <img src='<%= banner %>' width="1200" height="300" class="isbnr fr" alt="Banner"
+                    <img src='<%= typeof bannerOptimized !== "undefined" && bannerOptimized ? bannerOptimized : banner %>' width="864" height="216" class="isbnr fr" alt="Banner"
                         style="width: 100%; height: auto;" fetchpriority="high">
 
 

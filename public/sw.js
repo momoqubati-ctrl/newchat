@@ -1,6 +1,6 @@
 importScripts("https://storage.googleapis.com/workbox-cdn/releases/6.5.4/workbox-sw.js");
 
-const CACHE_VERSION = "alhawia-v4";
+const CACHE_VERSION = "alhawia-v5-pagespeed";
 const APP_SHELL_CACHE = CACHE_VERSION + "-shell";
 const STATIC_CACHE = CACHE_VERSION + "-static";
 const IMAGE_CACHE = CACHE_VERSION + "-images";

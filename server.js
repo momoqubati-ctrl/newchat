@@ -8407,6 +8407,7 @@ async function warmInternalSiteCaches() {
                                 title: array["title"] || "",
                                 logo: "/site/" + issi.logo,
                                 banner: "/site/" + issi.banner,
+                                bannerOptimized: getOptimizedSiteBannerUrl(issi.banner),
                                 micProvider: normalizeMicProviderSetting(siteSettings["micprovider"]),
                                 roomMessageTheme: normalizeRoomMessageThemeSetting(siteSettings["roomMessageTheme"]),
                                 dailyRoomUrl: Config.DailyRoomUrl || "",
@@ -14827,6 +14828,55 @@ function setUploadStaticHeaders(res, filePath) {
     res.setHeader("Cache-Control", `public, max-age=${daySeconds}`);
 }
 
+function normalizeUploadAssetName(value) {
+    const safeName = path.basename(String(value || "").split("?")[0].trim());
+    if (!safeName || safeName === "." || safeName === "..") {
+        return "";
+    }
+    return safeName;
+}
+
+function getOptimizedSiteBannerUrl(value) {
+    const safeName = normalizeUploadAssetName(value);
+    if (!safeName) {
+        return value;
+    }
+    const ext = path.extname(safeName).toLowerCase();
+    if (![".gif", ".png", ".jpg", ".jpeg", ".webp"].includes(ext)) {
+        return value;
+    }
+    return "/site/" + safeName + ".banner.jpg";
+}
+
+function sendOptimizedSiteBanner(req, res) {
+    const requestedName = normalizeUploadAssetName(req.params && (req.params.name || req.params[0]));
+    const originalName = requestedName.replace(/\.banner\.jpg$/i, "");
+    const originalPath = path.join(__dirname, "uploads", "site", originalName);
+    const optimizedPath = path.join(__dirname, "uploads", "site", requestedName);
+
+    if (!requestedName || requestedName === originalName || !fs.existsSync(originalPath)) {
+        return res.sendStatus(404);
+    }
+
+    res.setHeader("Cache-Control", "public, max-age=2592000, immutable");
+    res.setHeader("X-Content-Type-Options", "nosniff");
+
+    if (fs.existsSync(optimizedPath)) {
+        return res.sendFile(optimizedPath);
+    }
+
+    return sharp(originalPath, { animated: false })
+        .resize({ width: 864, height: 216, fit: "cover", withoutEnlargement: true })
+        .jpeg({ quality: 78, progressive: true, mozjpeg: true })
+        .toFile(optimizedPath)
+        .then(function () {
+            return res.sendFile(optimizedPath);
+        })
+        .catch(function () {
+            return res.sendFile(originalPath);
+        });
+}
+
 function normalizeForwardedClientIp(value) {
     let safeValue = String(value || "").trim();
     if (!safeValue) {
@@ -16575,6 +16625,7 @@ app.get("/", async function (req, res) {
                                     title: array["title"] || "",
                                     logo: "/site/" + issi.logo,
                                     banner: "/site/" + issi.banner,
+                                    bannerOptimized: getOptimizedSiteBannerUrl(issi.banner),
                                     micProvider: normalizeMicProviderSetting(SiteSettings["micprovider"]),
                                     roomMessageTheme: normalizeRoomMessageThemeSetting(SiteSettings["roomMessageTheme"]),
                                     dailyRoomUrl: Config.DailyRoomUrl || "",
@@ -19884,6 +19935,8 @@ app.use("/public", function (req, res) {
     const target = suffix && suffix.length ? suffix : "/";
     return res.redirect(301, target);
 });
+
+app.get(/^\/site\/([^/]+\.banner\.jpg)$/i, sendOptimizedSiteBanner);
 
 app.use(
     express.static("uploads", {

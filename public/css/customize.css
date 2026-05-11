@@ -1,5 +1,3 @@
-@import url("https://fonts.googleapis.com/css2?family=Tajawal:wght@200;300;400;500;700;800;900&display=swap");
-
 /* Removable visual skin only: keeps current app logic intact */
 :root {
     --app-ui-font-family: "Tajawal", Helvetica, sans-serif;
