@@ -6094,6 +6094,27 @@ function initGiftPopovers() {
         }
     }).catch(function () { });
 }
+function showDeferredGiftPopover(selector, targetBox) {
+    ensureAppSocialLoaded().then(function () {
+        if (giftpop !== window.__giftpopDeferredLoader) {
+            giftpop(selector, targetBox);
+            setTimeout(function () {
+                try {
+                    $(selector).filter(":visible").first().popover("show");
+                } catch (e) { }
+            }, 0);
+        }
+    }).catch(function () { });
+}
+$(document).off("click.deferredGiftPopover").on("click.deferredGiftPopover", ".giftbox, .giftbc", function (event) {
+    if (window.__appSocialReady) {
+        return;
+    }
+    event.preventDefault();
+    event.stopPropagation();
+    var isWallGift = $(this).hasClass("giftbc");
+    showDeferredGiftPopover(isWallGift ? ".giftbc" : ".giftbox", isWallGift ? ".tboxbc" : "#tbox");
+});
 window.__giftpopDeferredLoader = giftpop;
 window.__pmgiftpopDeferredLoader = pmgiftpop;
 window.__initGiftPopoversDeferredLoader = initGiftPopovers;
@@ -12841,7 +12862,7 @@ function ensureAppSocialLoaded() {
             return;
         }
         var script = document.createElement("script");
-        script.src = "/js/app-social.js?z9-gift-source-scope";
+        script.src = "/js/app-social.js?z10-gift-popover-first-click";
         script.async = true;
         script.defer = true;
         script.setAttribute("data-app-social", "1");
