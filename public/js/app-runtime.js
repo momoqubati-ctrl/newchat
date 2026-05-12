@@ -482,6 +482,8 @@ function resolveLegacyPmTypingContext(inputEl) {
         id: idMatch[1]
     };
 }
+var currentPmTypingInputEl = null;
+
 function rememberLegacyPmTypingContext(inputEl) {
     var context = resolveLegacyPmTypingContext(inputEl);
     if (!context) {
@@ -489,6 +491,8 @@ function rememberLegacyPmTypingContext(inputEl) {
     }
     tbox = context.box;
     tboxid = context.id;
+    var input = inputEl && inputEl.jquery ? inputEl : $(inputEl);
+    currentPmTypingInputEl = input && input.length ? input[0] : null;
     return true;
 }
 function sortVisibleRoomsList() {
@@ -505,23 +509,14 @@ function syncLegacyPmTypingState(forceOff) {
     if (myid == null || cpend == true || tboxid == null) {
         return;
     }
-    var activeBox = tbox && tbox.jquery ? tbox : $(tbox || []);
-    if (!activeBox || !activeBox.length) {
+    if (!currentPmTypingInputEl || !document.body.contains(currentPmTypingInputEl)) {
         if (forceOff && tboxl != 0) {
             tboxl = 0;
             send("ty", [tboxid, 0]);
         }
         return;
     }
-    var input = activeBox.find(".tbox:visible").first();
-    if (!input.length) {
-        if (forceOff && tboxl != 0) {
-            tboxl = 0;
-            send("ty", [tboxid, 0]);
-        }
-        return;
-    }
-    var inputValue = input.val();
+    var inputValue = currentPmTypingInputEl.value;
     var textLength = String(inputValue == null ? "" : inputValue).length;
     if (!forceOff && textLength > 0) {
         if (tboxl != 1) {
@@ -747,15 +742,15 @@ function load() {
     $(document).off("focus.pmTypingSync input.pmTypingSync blur.pmTypingSync", ".tbox")
         .on("focus.pmTypingSync", ".tbox", function () {
             rememberLegacyPmTypingContext(this);
-            scheduleLegacyPmTypingSync(0, false);
+            scheduleLegacyPmTypingSync(150, false);
         })
         .on("input.pmTypingSync", ".tbox", function () {
             rememberLegacyPmTypingContext(this);
-            scheduleLegacyPmTypingSync(0, false);
+            scheduleLegacyPmTypingSync(150, false);
         })
         .on("blur.pmTypingSync", ".tbox", function () {
             rememberLegacyPmTypingContext(this);
-            scheduleLegacyPmTypingSync(40, true);
+            scheduleLegacyPmTypingSync(150, true);
         });
     $(document).off("focus.roomInputPerf input.roomInputPerf keydown.roomInputPerf", "#tbox")
         .on("focus.roomInputPerf", "#tbox", function () {
