@@ -89,7 +89,7 @@ function renderPendingPmLocalEcho(targetId, msg, traceMeta) {
             ucol: me && me.ucol ? me.ucol : "#000",
             bg: me && me.bg ? me.bg : "",
             mcol: me && me.mcol ? me.mcol : "",
-            msg: '<span class="pm-local-pending-note" style="display:inline-block;margin-left:6px;color:rgba(49,112,143,.42);font-size:12px;vertical-align:middle;"><i class="fa fa-clock-o" title="ط¨ط§ظ†طھط¸ط§ط± طھط£ظƒظٹط¯ ط§ظ„ط³ظٹط±ظپط±"></i></span>' + toEnglishDigits(msg),
+            msg: '<span class="pm-local-pending-note" style="display:inline-block;margin-left:6px;color:rgba(49,112,143,.42);font-size:12px;vertical-align:middle;"><i class="fa fa-clock-o" title="بانتظار تأكيد السيرفر"></i></span>' + toEnglishDigits(msg),
             t: Date.now(),
             pm: targetId
         });

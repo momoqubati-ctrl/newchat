@@ -811,16 +811,16 @@ a#remove::before,
 }
 
 #d2bc a.like2::after {
-    content: "ط¥ط¹ط¬ط§ط¨" !important;
+    content: "إعجاب" !important;
 }
 
 #d2bc a#giftbc::after {
-    content: "ظ‡ط¯ظٹط©" !important;
+    content: "هدية" !important;
 }
 
 #d2bc a#cooment::after,
 #d2bc a.wall-comment-toggle::after {
-    content: "طھط¹ظ„ظٹظ‚" !important;
+    content: "تعليق" !important;
 }
 
 #d2 a.like2.btn.minix,

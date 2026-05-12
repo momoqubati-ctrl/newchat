@@ -228,7 +228,7 @@ function applyLoginOnlineProfileSong(parts, user) {
         hasSong = !!getUserProfileSongEmbedUrl(user.yp || "");
     }
     if (hasSong && typeof openProfileSongPlayerForUser === "function") {
-        youtubeEl.attr("title", "طھط´ط؛ظٹظ„ ط£ط؛ظ†ظٹط© ط§ظ„ط¨ط±ظˆظپط§ظٹظ„");
+        youtubeEl.attr("title", "تشغيل أغنية البروفايل");
         if (youtubeEl[0] && youtubeEl[0].style) {
             youtubeEl[0].style.setProperty("display", "inline-flex", "important");
         }
@@ -992,7 +992,7 @@ function isRegisteredGiftTarget(user) {
     if (loginType.indexOf("bot") !== -1 || loginType.indexOf("guest") !== -1) {
         return false;
     }
-    if (loginRaw === "ط¨ظˆطھ" || loginRaw === "ط²ط§ط¦ط±") {
+    if (loginRaw === "بوت" || loginRaw === "زائر") {
         return false;
     }
     var userType = parseInt(user.type, 10);
@@ -1423,9 +1423,9 @@ function setRoomMicsVisibility(show) {
     }
     room.toggleClass("xqv-mh-1", !show);
     btn.toggleClass("is-off", !show);
-    btn.attr("title", show ? "ط¥ط®ظپط§ط، ط§ظ„ظ…ط§ظٹظƒط§طھ" : "ط¥ط¸ظ‡ط§ط± ط§ظ„ظ…ط§ظٹظƒط§طھ");
+    btn.attr("title", show ? "إخفاء المايكات" : "إظهار المايكات");
     btn.find("iconify-icon").attr("icon", show ? "mdi:microphone" : "mdi:microphone-off");
-    btn.find(".xqv-mt-t1").text(show ? "ط¥ط®ظپط§ط، ط§ظ„ظ…ط§ظٹظƒط§طھ" : "ط¥ط¸ظ‡ط§ط± ط§ظ„ظ…ط§ظٹظƒط§طھ");
+    btn.find(".xqv-mt-t1").text(show ? "إخفاء المايكات" : "إظهار المايكات");
     try {
         localStorage.setItem("room_mics_hidden", show ? "0" : "1");
     } catch (e) {}

@@ -1601,7 +1601,7 @@ function renderPendingWallLocalEcho(msg, link, traceMeta) {
         if (link) {
             pendingMsg += ' <a href="' + link + '" class="uplink">' + link + "</a>";
         }
-        pendingMsg = '<span class="wall-local-pending-note" style="display:inline-block;margin-left:6px;color:rgba(49,112,143,.42);font-size:12px;vertical-align:middle;"><i class="fa fa-clock-o" title="ط¨ط§ظ†طھط¸ط§ط± طھط£ظƒظٹط¯ ط§ظ„ط³ظٹط±ظپط±"></i></span>' + pendingMsg;
+        pendingMsg = '<span class="wall-local-pending-note" style="display:inline-block;margin-left:6px;color:rgba(49,112,143,.42);font-size:12px;vertical-align:middle;"><i class="fa fa-clock-o" title="بانتظار تأكيد السيرفر"></i></span>' + pendingMsg;
         var rendered = AddMsg(".d2bc", {
             _cid: traceMeta._cid,
             uid: myid,

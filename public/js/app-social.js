@@ -578,13 +578,19 @@ giftpop = function (eid, targetBox) {
     giftBtn.popover({
         container: "body",
         placement: "top",
-        trigger: "focus",
+        trigger: "manual",
         html: true,
         template: '<div class="popover gift-sheet-popover" role="tooltip"><div class="arrow"></div><div class="popover-content"></div></div>',
         content: function () {
             return buildGiftMiniPopoverContent("room", "", targetBox);
         },
         title: ""
+    });
+    giftBtn.off(".giftSheetRoom").on("click.giftSheetRoom keydown.giftSheetRoom", function (ev) {
+        if (ev.type === "keydown" && ev.key !== "Enter" && ev.key !== " ") return;
+        ev.preventDefault();
+        ev.stopPropagation();
+        $(this).popover("toggle");
     });
 };
 
@@ -597,13 +603,19 @@ pmgiftpop = function (eid, targetId) {
     giftBtn.popover({
         container: "body",
         placement: "top",
-        trigger: "focus",
+        trigger: "manual",
         html: true,
         template: '<div class="popover gift-sheet-popover" role="tooltip"><div class="arrow"></div><div class="popover-content"></div></div>',
         content: function () {
             return buildGiftMiniPopoverContent("pm", targetId, "");
         },
         title: ""
+    });
+    giftBtn.off(".giftSheetPm").on("click.giftSheetPm keydown.giftSheetPm", function (ev) {
+        if (ev.type === "keydown" && ev.key !== "Enter" && ev.key !== " ") return;
+        ev.preventDefault();
+        ev.stopPropagation();
+        $(this).popover("toggle");
     });
 };
 
@@ -635,7 +647,7 @@ wallGiftPop = function (trigger, targetLid, fallbackId, ev) {
     btn.popover({
         container: "body",
         placement: "auto left",
-        trigger: "focus",
+        trigger: "manual",
         html: true,
         template: '<div class="popover gift-sheet-popover wall-gift-pop" role="tooltip"><div class="arrow"></div><div class="popover-content"></div></div>',
         content: function () {
