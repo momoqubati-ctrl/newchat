@@ -4,13 +4,6 @@
 # Place as: /etc/nginx/sites-available/alhawia
 # =========================================
 
-# ---- uWebSockets.js upstream (محرك C++ فائق السرعة) ----
-# يُستخدم فقط لاتصالات WebSocket عبر Socket.IO
-upstream alhawia_uws {
-    server 127.0.0.1:9443;
-    keepalive 64;
-}
-
 server {
     listen 80;
     listen [::]:80;
@@ -36,10 +29,9 @@ server {
         try_files $uri @node;
     }
 
-    # Socket.IO / WebSocket → uWebSockets.js (C++ Engine)
-    # ⚡ جميع اتصالات WebSocket تمر عبر محرك uWS السريع على المنفذ 9443
+    # Socket.IO / WebSocket
     location /socket.io/ {
-        proxy_pass http://alhawia_uws;
+        proxy_pass http://alhawia_upstream;
         proxy_http_version 1.1;
 
         proxy_set_header Upgrade $http_upgrade;
@@ -51,11 +43,10 @@ server {
         proxy_set_header X-Forwarded-Proto $scheme;
 
         proxy_connect_timeout 10s;
-        proxy_read_timeout 86400s;
-        proxy_send_timeout 86400s;
+        proxy_read_timeout 3600s;
+        proxy_send_timeout 3600s;
 
         proxy_buffering off;
-        proxy_cache off;
         proxy_cache_bypass $http_upgrade;
     }
 
@@ -64,7 +55,7 @@ server {
         try_files $uri @node;
     }
 
-    # Node upstream (Express - صفحات + ملفات + API)
+    # Node upstream
     location @node {
         proxy_pass http://alhawia_upstream;
         proxy_http_version 1.1;

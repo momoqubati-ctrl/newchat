@@ -60,10 +60,9 @@ perMessageDeflate: {
     // }
 });
 
-// uWebSockets.js - محرك WebSocket فائق السرعة (C++)
-// يعمل فقط على Linux/Ubuntu. على Windows يتم تجاهله تلقائياً.
-const { initUWebSocketsTransport, shutdownUWebSockets } = require("./uws-bootstrap");
-const uwsResult = initUWebSocketsTransport(io);
+// [معطّل] uWebSockets.js - يتطلب إعادة هيكلة كاملة للسيرفر ليعمل بشكل صحيح
+// const { initUWebSocketsTransport, shutdownUWebSockets } = require("./uws-bootstrap");
+// const uwsResult = initUWebSocketsTransport(io);
 
 const isPowers = require("./powers");
 const NoNames = require("./names");
@@ -9937,10 +9936,6 @@ if (SHARED_STATE_ENABLED && DISTRIBUTED_PRESENCE_HEARTBEAT_MS > 0) {
 ["SIGINT", "SIGTERM", "beforeExit"].forEach(function (eventName) {
     process.on(eventName, function () {
         cleanupLocalDistributedPresenceOnShutdown().catch(() => { });
-        // إيقاف uWebSockets.js بشكل آمن
-        if (typeof shutdownUWebSockets === "function") {
-            try { shutdownUWebSockets(); } catch (e) { }
-        }
     });
 });
 
