@@ -11248,6 +11248,260 @@ window.__appFlushPendingMessageRenderTargetNow = flushPendingMessageRenderTarget
 window.__appGetPendingMessageRenderTargetCount = getPendingMessageRenderTargetCount;
 bindProfileRoomFeedPauseFlush();
 bindRoomNewMessagesUi();
+
+function initChatPerformanceLab() {
+    var enabled = false;
+    try {
+        enabled = /(?:\?|&)chatperf=1(?:&|$)/.test(String(window.location.search || ""));
+    } catch (e) {
+        enabled = false;
+    }
+    if (!enabled || window.__chatPerfLab) {
+        return;
+    }
+
+    var state = {
+        startedAt: Date.now(),
+        viewportEvents: [],
+        inputEvents: [],
+        focusEvents: [],
+        longTasks: [],
+        snapshots: [],
+        latestViewport: null,
+        maxRoomInputFrameMs: 0,
+        maxPmInputFrameMs: 0,
+        maxViewportDeltaPx: 0
+    };
+
+    function nowMs() {
+        return typeof performance !== "undefined" && performance.now ? performance.now() : Date.now();
+    }
+
+    function trim(list, limit) {
+        while (list.length > limit) {
+            list.shift();
+        }
+    }
+
+    function getVisiblePmInputCount() {
+        return $(".pm-window-composer__input:visible").length;
+    }
+
+    function getVisiblePmWindowCount() {
+        return $(".pm-window:visible, .pm-window-stage:visible").length;
+    }
+
+    function getViewportSnapshot(source) {
+        var vv = window.visualViewport || null;
+        return {
+            source: source || "snapshot",
+            ts: Date.now(),
+            iw: Math.round(window.innerWidth || 0),
+            ih: Math.round(window.innerHeight || 0),
+            vw: vv && vv.width ? Math.round(vv.width) : null,
+            vh: vv && vv.height ? Math.round(vv.height) : null,
+            scale: vv && vv.scale ? Number(vv.scale) : null,
+            roomFocused: isRoomInputFocused(),
+            pmFocused: !!document.activeElement && $(document.activeElement).hasClass("pm-window-composer__input")
+        };
+    }
+
+    function captureSnapshot(label) {
+        var nav = null;
+        try {
+            nav = performance && performance.getEntriesByType ? performance.getEntriesByType("navigation")[0] : null;
+        } catch (e) {
+            nav = null;
+        }
+        var snapshot = {
+            label: label || "manual",
+            ts: Date.now(),
+            usersTotal: $.isArray(users) ? users.length : 0,
+            usersRendered: $("#users .uhtml, #users .uzr").length,
+            roomsRendered: $("#rooms .room-card-v2, #rooms .uzr").length,
+            pmVisibleInputs: getVisiblePmInputCount(),
+            pmVisibleWindows: getVisiblePmWindowCount(),
+            roomMessagesRendered: $("#d2 .mm").length,
+            viewport: getViewportSnapshot(label || "manual"),
+            navDomContentLoadedMs: nav ? Math.round(nav.domContentLoadedEventEnd || 0) : null,
+            navLoadMs: nav ? Math.round(nav.loadEventEnd || 0) : null,
+            maxRoomInputFrameMs: Math.round(state.maxRoomInputFrameMs || 0),
+            maxPmInputFrameMs: Math.round(state.maxPmInputFrameMs || 0),
+            maxViewportDeltaPx: Math.round(state.maxViewportDeltaPx || 0),
+            longTaskCount: state.longTasks.length
+        };
+        state.snapshots.push(snapshot);
+        trim(state.snapshots, 40);
+        renderPanel();
+        return snapshot;
+    }
+
+    function recordInput(kind, startedAt, valueLength) {
+        var schedule = window.requestAnimationFrame || function (cb) { return setTimeout(cb, 16); };
+        schedule(function () {
+            var frameMs = Math.max(0, nowMs() - startedAt);
+            var event = {
+                ts: Date.now(),
+                kind: kind,
+                frameMs: Math.round(frameMs * 10) / 10,
+                valueLength: Math.max(0, parseInt(valueLength, 10) || 0),
+                usersTotal: $.isArray(users) ? users.length : 0,
+                roomMessagesRendered: $("#d2 .mm").length,
+                viewport: getViewportSnapshot(kind + "-input")
+            };
+            state.inputEvents.push(event);
+            trim(state.inputEvents, 120);
+            if (kind === "room") {
+                state.maxRoomInputFrameMs = Math.max(state.maxRoomInputFrameMs, frameMs);
+            } else {
+                state.maxPmInputFrameMs = Math.max(state.maxPmInputFrameMs, frameMs);
+            }
+            renderPanel();
+        });
+    }
+
+    function recordViewport(source) {
+        var next = getViewportSnapshot(source);
+        var prev = state.latestViewport;
+        if (prev && prev.vh != null && next.vh != null) {
+            state.maxViewportDeltaPx = Math.max(state.maxViewportDeltaPx, Math.abs(next.vh - prev.vh));
+        }
+        state.latestViewport = next;
+        state.viewportEvents.push(next);
+        trim(state.viewportEvents, 120);
+        renderPanel();
+    }
+
+    function recordFocus(kind, phase) {
+        state.focusEvents.push({
+            ts: Date.now(),
+            kind: kind,
+            phase: phase,
+            viewport: getViewportSnapshot(kind + "-" + phase)
+        });
+        trim(state.focusEvents, 80);
+        renderPanel();
+    }
+
+    function buildPanel() {
+        var panel = $("#chatPerfLabPanel");
+        if (panel.length) {
+            return panel;
+        }
+        panel = $(
+            '<section id="chatPerfLabPanel" dir="rtl" style="' +
+            'position:fixed;right:10px;bottom:10px;z-index:4000;width:min(360px,calc(100vw - 20px));' +
+            'padding:10px;border:1px solid rgba(15,23,42,.16);border-radius:12px;background:rgba(255,255,255,.96);' +
+            'box-shadow:0 18px 40px rgba(15,23,42,.18);color:#0f172a;font:12px/1.6 Tahoma,Arial,sans-serif;">' +
+            '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;">' +
+            '<strong>مختبر أداء الشات</strong>' +
+            '<div style="display:flex;gap:6px;">' +
+            '<button type="button" data-chatperf="snapshot" style="border:0;border-radius:8px;padding:4px 8px;background:#2563eb;color:#fff;">لقطة</button>' +
+            '<button type="button" data-chatperf="clear" style="border:0;border-radius:8px;padding:4px 8px;background:#475569;color:#fff;">مسح</button>' +
+            '</div></div>' +
+            '<div class="chatperf-body"></div>' +
+            '</section>'
+        );
+        $("body").append(panel);
+        panel.on("click", "[data-chatperf='snapshot']", function () {
+            captureSnapshot("panel");
+        });
+        panel.on("click", "[data-chatperf='clear']", function () {
+            state.viewportEvents = [];
+            state.inputEvents = [];
+            state.focusEvents = [];
+            state.longTasks = [];
+            state.snapshots = [];
+            state.maxRoomInputFrameMs = 0;
+            state.maxPmInputFrameMs = 0;
+            state.maxViewportDeltaPx = 0;
+            renderPanel();
+        });
+        return panel;
+    }
+
+    function renderPanel() {
+        var panel = buildPanel();
+        var lastViewport = state.viewportEvents.length ? state.viewportEvents[state.viewportEvents.length - 1] : getViewportSnapshot("initial");
+        var lastInput = state.inputEvents.length ? state.inputEvents[state.inputEvents.length - 1] : null;
+        panel.find(".chatperf-body").html(
+            '<div>الأعضاء: <b>' + ($.isArray(users) ? users.length : 0) + '</b> | عناصر المعروضين: <b>' + $("#users .uhtml, #users .uzr").length + '</b></div>' +
+            '<div>الغرف/الرسائل: <b>' + $("#rooms .room-card-v2, #rooms .uzr").length + '</b> / <b>' + $("#d2 .mm").length + '</b></div>' +
+            '<div>أقصى تأخر كتابة الغرفة: <b>' + Math.round(state.maxRoomInputFrameMs || 0) + 'ms</b></div>' +
+            '<div>أقصى تأخر كتابة الخاص: <b>' + Math.round(state.maxPmInputFrameMs || 0) + 'ms</b></div>' +
+            '<div>أكبر تغير viewport: <b>' + Math.round(state.maxViewportDeltaPx || 0) + 'px</b></div>' +
+            '<div>مهام طويلة: <b>' + state.longTasks.length + '</b></div>' +
+            '<div>آخر viewport: <b>' + (lastViewport.vh == null ? "-" : lastViewport.vh + "px") + '</b> | آخر إدخال: <b>' + (lastInput ? lastInput.kind + " " + lastInput.frameMs + "ms" : "-") + '</b></div>'
+        );
+    }
+
+    $(document)
+        .on("input.chatPerfLab", "#tbox", function () {
+            recordInput("room", nowMs(), String(this.value || "").length);
+        })
+        .on("input.chatPerfLab", ".pm-window-composer__input", function () {
+            recordInput("pm", nowMs(), String(this.value || "").length);
+        })
+        .on("focusin.chatPerfLab", "#tbox", function () {
+            recordFocus("room", "focus");
+        })
+        .on("focusout.chatPerfLab", "#tbox", function () {
+            recordFocus("room", "blur");
+        })
+        .on("focusin.chatPerfLab", ".pm-window-composer__input", function () {
+            recordFocus("pm", "focus");
+        })
+        .on("focusout.chatPerfLab", ".pm-window-composer__input", function () {
+            recordFocus("pm", "blur");
+        });
+
+    $(window).on("resize.chatPerfLab", function () {
+        recordViewport("window-resize");
+    });
+    if (window.visualViewport && typeof window.visualViewport.addEventListener === "function") {
+        window.visualViewport.addEventListener("resize", function () {
+            recordViewport("visual-viewport-resize");
+        });
+    }
+    if (typeof PerformanceObserver === "function") {
+        try {
+            var observer = new PerformanceObserver(function (list) {
+                list.getEntries().forEach(function (entry) {
+                    state.longTasks.push({
+                        ts: Date.now(),
+                        duration: Math.round(entry.duration || 0)
+                    });
+                });
+                trim(state.longTasks, 120);
+                renderPanel();
+            });
+            observer.observe({ entryTypes: ["longtask"] });
+        } catch (e) { }
+    }
+
+    window.__chatPerfLab = {
+        state: state,
+        snapshot: captureSnapshot,
+        clear: function () {
+            state.viewportEvents = [];
+            state.inputEvents = [];
+            state.focusEvents = [];
+            state.longTasks = [];
+            state.snapshots = [];
+            state.maxRoomInputFrameMs = 0;
+            state.maxPmInputFrameMs = 0;
+            state.maxViewportDeltaPx = 0;
+            renderPanel();
+        },
+        export: function () {
+            return JSON.stringify(state, null, 2);
+        }
+    };
+
+    recordViewport("init");
+    captureSnapshot("init");
+}
+initChatPerformanceLab();
 bindWallNewMessagesUi();
 
 function summarizePmMessageForChatList(data) {
