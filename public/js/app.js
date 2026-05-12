@@ -11396,6 +11396,7 @@ function initChatPerformanceLab() {
             '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;">' +
             '<strong>مختبر أداء الشات</strong>' +
             '<div style="display:flex;gap:6px;">' +
+            '<button type="button" data-chatperf="toggle" aria-label="تصغير اللوحة" title="تصغير اللوحة" style="border:0;border-radius:8px;padding:4px 8px;background:#0f766e;color:#fff;">تصغير</button>' +
             '<button type="button" data-chatperf="snapshot" style="border:0;border-radius:8px;padding:4px 8px;background:#2563eb;color:#fff;">لقطة</button>' +
             '<button type="button" data-chatperf="clear" style="border:0;border-radius:8px;padding:4px 8px;background:#475569;color:#fff;">مسح</button>' +
             '</div></div>' +
@@ -11403,6 +11404,24 @@ function initChatPerformanceLab() {
             '</section>'
         );
         $("body").append(panel);
+        if (window.matchMedia && window.matchMedia("(max-width: 640px)").matches) {
+            panel.css({
+                top: "10px",
+                bottom: "auto",
+                right: "8px",
+                width: "calc(100vw - 16px)"
+            });
+        }
+        panel.on("click", "[data-chatperf='toggle']", function () {
+            var body = panel.find(".chatperf-body");
+            var collapsed = panel.attr("data-collapsed") === "1";
+            panel.attr("data-collapsed", collapsed ? "0" : "1");
+            body.toggle(collapsed);
+            $(this)
+                .text(collapsed ? "تصغير" : "توسيع")
+                .attr("title", collapsed ? "تصغير اللوحة" : "توسيع اللوحة")
+                .attr("aria-label", collapsed ? "تصغير اللوحة" : "توسيع اللوحة");
+        });
         panel.on("click", "[data-chatperf='snapshot']", function () {
             captureSnapshot("panel");
         });
