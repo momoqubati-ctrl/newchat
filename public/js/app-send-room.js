@@ -1079,7 +1079,7 @@ function getCurrentRoomMessageMode(roomId) {
 }
 
 function shouldUseOptimisticRoomEcho(roomId) {
-    return true;
+    return getCurrentRoomMessageMode(roomId) === "local";
 }
 
 function removePendingRoomLocalEcho(cid) {
