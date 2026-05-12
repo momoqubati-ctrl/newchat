@@ -9932,31 +9932,54 @@ function buildRoomComposerReplyPreview(data) {
 }
 function normalizeRoomMentionName(value) {
     var name = String(value || "").trim();
-    if (typeof gettext === "function") {
-        name = gettext($("<div>" + name + "</div>")).trim();
-    }
+    // Lightweight text cleaning without DOM creation (performance critical)
+    name = name.replace(/<[^>]*>/g, "").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&#x3C;/g, "<").replace(/&#x3E;/g, ">").trim();
     return name.replace(/\s+/g, " ").slice(0, 80);
 }
+// --- Cached Mention Users System ---
+var _mentionUsersCache = null;
+var _mentionUsersCacheRoomId = null;
+var _mentionUsersCacheUsersLen = -1;
+var _mentionUsersCacheTimestamp = 0;
+var MENTION_CACHE_TTL_MS = 2000; // refresh every 2s max
+
+function invalidateRoomMentionUsersCache() {
+    _mentionUsersCache = null;
+}
+
 function getRoomMentionUsers() {
+    var roomId = typeof myroom !== "undefined" ? String(myroom || "") : "";
+    var usersLen = (typeof users !== "undefined" && Array.isArray(users)) ? users.length : 0;
+    var now = Date.now();
+    // Return cached list if still valid
+    if (_mentionUsersCache && _mentionUsersCacheRoomId === roomId &&
+        _mentionUsersCacheUsersLen === usersLen &&
+        (now - _mentionUsersCacheTimestamp) < MENTION_CACHE_TTL_MS) {
+        return _mentionUsersCache;
+    }
     var list = [];
     var seen = Object.create(null);
-    var roomId = typeof myroom !== "undefined" ? String(myroom || "") : "";
-    if (typeof users === "undefined" || !Array.isArray(users)) {
+    if (!usersLen) {
+        _mentionUsersCache = list;
+        _mentionUsersCacheRoomId = roomId;
+        _mentionUsersCacheUsersLen = usersLen;
+        _mentionUsersCacheTimestamp = now;
         return list;
     }
-    users.forEach(function (user) {
+    for (var i = 0, len = users.length; i < len; i++) {
+        var user = users[i];
         if (!user) {
-            return;
+            continue;
         }
         if (roomId && String(user.idroom || "") !== roomId) {
-            return;
+            continue;
         }
         if (typeof myid !== "undefined" && String(user.id || "") === String(myid || "")) {
-            return;
+            continue;
         }
         var name = normalizeRoomMentionName(user.topic || user.username || "");
         if (!name || seen[name]) {
-            return;
+            continue;
         }
         seen[name] = true;
         list.push({
@@ -9964,10 +9987,15 @@ function getRoomMentionUsers() {
             name: name,
             pic: user.pic || ""
         });
-    });
-    return list.sort(function (a, b) {
+    }
+    list.sort(function (a, b) {
         return a.name.localeCompare(b.name, "ar");
     });
+    _mentionUsersCache = list;
+    _mentionUsersCacheRoomId = roomId;
+    _mentionUsersCacheUsersLen = usersLen;
+    _mentionUsersCacheTimestamp = now;
+    return list;
 }
 function ensureRoomMentionSuggestionsBox() {
     var box = $("#roomMentionSuggestions");
@@ -10026,40 +10054,49 @@ function chooseRoomMentionSuggestion(name) {
     return false;
 }
 function updateRoomMentionSuggestions() {
-    var input = $("#tbox");
-    if (!input.length) {
+    var inputEl = document.getElementById("tbox");
+    if (!inputEl) {
         hideRoomMentionSuggestions();
         return;
     }
-    var token = getRoomMentionTokenInfo(input[0]);
+    var token = getRoomMentionTokenInfo(inputEl);
     if (!token) {
         hideRoomMentionSuggestions();
         return;
     }
     var query = token.query.toLowerCase();
-    var matches = getRoomMentionUsers().filter(function (user) {
-        return !query || user.name.toLowerCase().indexOf(query) !== -1;
-    }).slice(0, 8);
+    var allUsers = getRoomMentionUsers();
+    var matches = [];
+    for (var i = 0, len = allUsers.length; i < len && matches.length < 8; i++) {
+        if (!query || allUsers[i].name.toLowerCase().indexOf(query) !== -1) {
+            matches.push(allUsers[i]);
+        }
+    }
     var box = ensureRoomMentionSuggestionsBox();
     if (!matches.length) {
         hideRoomMentionSuggestions();
         return;
     }
-    box.empty();
-    matches.forEach(function (user, index) {
-        var item = $('<button type="button" class="room-mention-suggestions__item"></button>');
-        item.attr("data-index", String(index));
-        item.attr("data-name", user.name);
-        item.append('<span class="room-mention-suggestions__avatar" style="background-image:url(\'' + removegifpic(user.pic || "") + '\')"></span>');
-        item.append('<span class="room-mention-suggestions__name">@' + escapeHtml(user.name) + '</span>');
-        item.on("mousedown", function (event) {
+    // Build all items in a DocumentFragment to minimize reflows
+    var fragment = document.createDocumentFragment();
+    for (var j = 0; j < matches.length; j++) {
+        var user = matches[j];
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "room-mention-suggestions__item" + (j === 0 ? " is-active" : "");
+        btn.setAttribute("data-index", String(j));
+        btn.setAttribute("data-name", user.name);
+        btn.innerHTML = '<span class="room-mention-suggestions__avatar" style="background-image:url(\'' + removegifpic(user.pic || "") + '\')"></span>' +
+            '<span class="room-mention-suggestions__name">@' + escapeHtml(user.name) + '</span>';
+        btn.addEventListener("mousedown", function (event) {
             event.preventDefault();
-            chooseRoomMentionSuggestion($(this).attr("data-name"));
+            chooseRoomMentionSuggestion(this.getAttribute("data-name"));
         });
-        box.append(item);
-    });
+        fragment.appendChild(btn);
+    }
+    box[0].innerHTML = "";
+    box[0].appendChild(fragment);
     box.attr("data-active-index", "0");
-    box.children().first().addClass("is-active");
     box.show();
 }
 function moveRoomMentionSuggestion(step) {
@@ -10122,8 +10159,20 @@ function insertRoomMentionFromMessage(node) {
     var name = target.attr("data-mention-topic") || target.text();
     return addRoomMentionToComposer(name);
 }
+// Debounced mention suggestions - prevents expensive user list processing on every keystroke
+var _mentionInputDebounceTimer = 0;
+function debouncedUpdateRoomMentionSuggestions() {
+    if (_mentionInputDebounceTimer) {
+        clearTimeout(_mentionInputDebounceTimer);
+    }
+    _mentionInputDebounceTimer = setTimeout(function () {
+        _mentionInputDebounceTimer = 0;
+        updateRoomMentionSuggestions();
+    }, 150);
+}
 $(document)
-    .on("input focus", "#tbox", updateRoomMentionSuggestions)
+    .on("input", "#tbox", debouncedUpdateRoomMentionSuggestions)
+    .on("focus", "#tbox", updateRoomMentionSuggestions)
     .on("keydown", "#tbox", function (event) {
         if (!$("#roomMentionSuggestions:visible").length) {
             return;

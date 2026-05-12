@@ -163,9 +163,18 @@ function expandRoomShortcutMessageForClient(rawMsg) {
     }
     var text = sourceText;
     for (var pass = 0; pass < 3; pass++) {
-        text = rules.reduce(function (acc, rule) {
-            return acc.replace(rule.regex, rule.replacement);
-        }, text);
+        var changed = false;
+        for (var r = 0; r < rules.length; r++) {
+            var next = text.replace(rules[r].regex, rules[r].replacement);
+            if (next !== text) {
+                text = next;
+                changed = true;
+            }
+        }
+        // Early exit: if no rule matched in this pass, further passes won't match either
+        if (!changed) {
+            break;
+        }
     }
     return cacheRoomShortcutExpansion(sourceText, text.split("<").join("&#x3C;"));
 }
@@ -753,7 +762,23 @@ function getRoomLatencyMetricLabels(entry) {
     };
 }
 
+// --- RAF-throttled render to coalesce multiple calls into a single paint ---
+var _roomLatencyPanelRafId = 0;
+
 function renderRoomLatencyPanel() {
+    if (!window.__roomMessageTraceEnabled) {
+        return false;
+    }
+    if (_roomLatencyPanelRafId) {
+        return; // already scheduled
+    }
+    _roomLatencyPanelRafId = requestAnimationFrame(function () {
+        _roomLatencyPanelRafId = 0;
+        _renderRoomLatencyPanelNow();
+    });
+}
+
+function _renderRoomLatencyPanelNow() {
     if (!window.__roomMessageTraceEnabled) {
         return false;
     }

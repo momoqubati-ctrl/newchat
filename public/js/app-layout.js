@@ -886,17 +886,53 @@ function refreshonline() {
 }
 refreshonline();
 var pendingRoomFeedScrollStateAfterFixSize = null;
+var _fixSizeRafId = 0;
+var _fixSizeLastRunAt = 0;
+var _fixSizeThrottleMs = 200;
+
 function fixSize(again) {
+    // If called as the recursive 2nd pass (again=1), run immediately
+    if (again === 1) {
+        _fixSizeNow(1);
+        return;
+    }
+    // Throttle: coalesce rapid calls into one per animation frame
+    if (_fixSizeRafId) {
+        return;
+    }
+    var now = Date.now();
+    var timeSinceLastRun = now - _fixSizeLastRunAt;
+    if (timeSinceLastRun < _fixSizeThrottleMs) {
+        _fixSizeRafId = setTimeout(function () {
+            _fixSizeRafId = 0;
+            _fixSizeLastRunAt = Date.now();
+            _fixSizeNow(0);
+        }, _fixSizeThrottleMs - timeSinceLastRun);
+        return;
+    }
+    _fixSizeLastRunAt = now;
+    _fixSizeNow(0);
+}
+
+function _fixSizeNow(again) {
     var viewportHeight = (window.visualViewport && window.visualViewport.height) ? window.visualViewport.height : $(window).height();
     var roomFeed = $("#d2");
-    $(document.documentElement).css("height", viewportHeight - 2 + "px");
+    document.documentElement.style.height = (viewportHeight - 2) + "px";
     docss();
-    startcss();
+    _startcssOnce();
     var lonline = $(".lonline");
     if (lonline.length > 0) {
-        lonline.css("height", viewportHeight - lonline.position().top - 5 + "px");
+        lonline[0].style.height = (viewportHeight - lonline.position().top - 5) + "px";
     }
-    $("#dpnl").css("left", $(".dad").width() - ($("#dpnl").width() + 2) + "px").css("height", $("#room").height() - ($("#d0").height() + 2) + "px").css("top", "0px");
+    var dpnl = document.getElementById("dpnl");
+    if (dpnl) {
+        var dad = $(".dad");
+        var d0 = $("#d0");
+        var roomEl = $("#room");
+        dpnl.style.left = (dad.width() - ($(dpnl).width() + 2)) + "px";
+        dpnl.style.height = (roomEl.height() - (d0.height() + 2)) + "px";
+        dpnl.style.top = "0px";
+    }
     if (again != 1) {
         if (roomFeed.length && typeof window.__appCaptureRoomFeedScrollState === "function") {
             pendingRoomFeedScrollStateAfterFixSize = window.__appCaptureRoomFeedScrollState(roomFeed);
@@ -904,7 +940,7 @@ function fixSize(again) {
             pendingRoomFeedScrollStateAfterFixSize = null;
         }
         setTimeout(function () {
-            fixSize(1);
+            _fixSizeNow(1);
         }, 10);
     } else {
         var scrollState = pendingRoomFeedScrollStateAfterFixSize;
@@ -924,42 +960,78 @@ function fixSize(again) {
         }
     }
 }
+// startcss: called once only to avoid re-binding tab events
+var _startcssBound = false;
+function _startcssOnce() {
+    if (_startcssBound) {
+        return;
+    }
+    _startcssBound = true;
+    startcss();
+}
 function startcss() {
-    $.each($(".tab-pane"), function (i, e) {
-        if ($(e).hasClass("active")) {
-            $(e).removeClass("hid");
+    var tabPanes = document.querySelectorAll(".tab-pane");
+    for (var i = 0; i < tabPanes.length; i++) {
+        var pane = tabPanes[i];
+        if (pane.classList.contains("active")) {
+            pane.classList.remove("hid");
         } else {
-            $(e).addClass("hid");
+            pane.classList.add("hid");
         }
-    });
-    $('a[data-toggle="tab"]').on("shown.bs.tab", function (e) {
+    }
+    $('a[data-toggle="tab"]').off("shown.bs.tab.startcss").on("shown.bs.tab.startcss", function (e) {
         $($(e.relatedTarget).attr("href")).addClass("hid");
         $($(e.target).attr("href")).removeClass("hid");
     });
 }
 function docss() {
-    $.each($(".filw"), function (i, e) {
-        var par = $(e).parent();
+    // Batch read all dimensions first, then batch write — avoids layout thrashing
+    var filwElements = document.querySelectorAll(".filw");
+    var filhElements = document.querySelectorAll(".filh");
+    var filwWrites = [];
+    var filhWrites = [];
+    // --- BATCH READ for .filw ---
+    for (var i = 0; i < filwElements.length; i++) {
+        var el = filwElements[i];
+        var par = el.parentNode;
+        if (!par) continue;
         var wd = 0;
-        $.each(par.children(), function (ii, child) {
-            if ($(child).hasClass("filw") || $(child).hasClass("popover") || $(child).css("position") == "absolute") {
-                return;
-            }
-            wd += $(child).outerWidth(true);
-        });
-        $(e).css("width", par.width() - wd - 12 + "px");
-    });
-    $.each($(".filh"), function (i, e) {
-        var par = $(e).parent();
-        var wd = 0;
-        $.each(par.children(), function (ii, child) {
-            if ($(child).hasClass("filh") || $(child).css("position") == "absolute") {
-                return;
-            }
-            wd += $(child).outerHeight(true);
-        });
-        $(e).css("height", par.height() - wd - 1 + "px");
-    });
+        var children = par.children;
+        for (var c = 0; c < children.length; c++) {
+            var child = children[c];
+            if (child === el || child.classList.contains("filw") || child.classList.contains("popover")) continue;
+            var style = child.style;
+            if (style && style.position === "absolute") continue;
+            // getComputedStyle only if needed
+            var computedPos = window.getComputedStyle(child).position;
+            if (computedPos === "absolute") continue;
+            wd += child.offsetWidth + (parseInt(window.getComputedStyle(child).marginLeft, 10) || 0) + (parseInt(window.getComputedStyle(child).marginRight, 10) || 0);
+        }
+        filwWrites.push({ el: el, width: (par.clientWidth - wd - 12) });
+    }
+    // --- BATCH READ for .filh ---
+    for (var j = 0; j < filhElements.length; j++) {
+        var elH = filhElements[j];
+        var parH = elH.parentNode;
+        if (!parH) continue;
+        var hd = 0;
+        var childrenH = parH.children;
+        for (var ch = 0; ch < childrenH.length; ch++) {
+            var childH = childrenH[ch];
+            if (childH === elH || childH.classList.contains("filh")) continue;
+            var computedPosH = window.getComputedStyle(childH).position;
+            if (computedPosH === "absolute") continue;
+            hd += childH.offsetHeight + (parseInt(window.getComputedStyle(childH).marginTop, 10) || 0) + (parseInt(window.getComputedStyle(childH).marginBottom, 10) || 0);
+        }
+        filhWrites.push({ el: elH, height: (parH.clientHeight - hd - 1) });
+    }
+    // --- BATCH WRITE --- (no reads between writes = no layout thrashing)
+    for (var w = 0; w < filwWrites.length; w++) {
+        filwWrites[w].el.style.width = filwWrites[w].width + "px";
+    }
+    for (var h = 0; h < filhWrites.length; h++) {
+        filhWrites[h].el.style.height = filhWrites[h].height + "px";
+    }
 }
 function pickedemo(e) {
     e = $(e);
