@@ -8943,13 +8943,27 @@ function scrollRoomFeedToLatest(feed, options) {
     }
     return true;
 }
+function shouldUseKeyboardStableRoomScroll(options) {
+    if (options && options.keyboardStable === true) {
+        return true;
+    }
+    return isRoomInputFocused() && shouldUseMobileLightRoomRender();
+}
+function getReliableRoomScrollAttempts(options) {
+    if (options && Array.isArray(options.attempts) && options.attempts.length) {
+        return options.attempts;
+    }
+    return shouldUseKeyboardStableRoomScroll(options)
+        ? [0, 16, 96]
+        : [0, 16, 48, 120, 260, 520];
+}
 function forceRoomFeedToLatestReliable(feed, options) {
     options = options || {};
     if (!feed || !feed.length || !feed[0]) {
         return false;
     }
     var el = feed[0];
-    var attempts = options.attempts || [0, 16, 48, 120, 260, 520];
+    var attempts = getReliableRoomScrollAttempts(options);
     var token = Date.now() + ":" + Math.random();
     el.__roomForceScrollToken = token;
     function apply() {
