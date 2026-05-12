@@ -754,8 +754,7 @@
             ctx.msgTopicEl.style.color = data.ucol || "";
             ctx.msgTopicEl.setAttribute("data-mention-topic", normalizeMentionDisplayName(data.topic));
             ctx.msgTopicEl.setAttribute("title", "إضافة منشن");
-            ctx.msgTopicEl.setAttribute("onclick", "return insertRoomMentionFromMessage(this);");
-        }
+            }
         if (data.reply && ctx.msgReplyEl) {
             var replyPreviewHtml = buildMessageReplyPreviewHtml(data.reply);
             if (!replyPreviewHtml) {
