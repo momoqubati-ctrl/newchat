@@ -8523,9 +8523,10 @@ function buildPresenceNodeSortSignature(snapshot) {
         String(sortSnapshot.metaTs || 0)
     ].join("^");
 }
+var _arCollator = (typeof Intl !== "undefined" && Intl.Collator) ? new Intl.Collator("ar") : null;
 function comparePresenceUserNodes(a, b) {
-    var as = getPresenceNodeSortSnapshot(a);
-    var bs = getPresenceNodeSortSnapshot(b);
+    var as = a.snapshot || getPresenceNodeSortSnapshot(a);
+    var bs = b.snapshot || getPresenceNodeSortSnapshot(b);
     if (as.group !== bs.group) {
         return bs.group - as.group;
     }
@@ -8536,20 +8537,21 @@ function comparePresenceUserNodes(a, b) {
         return bs.registered - as.registered;
     }
     if (as.roomTopic !== bs.roomTopic) {
-        return String(as.roomTopic || "").localeCompare(String(bs.roomTopic || ""), "ar");
+        return _arCollator ? _arCollator.compare(String(as.roomTopic || ""), String(bs.roomTopic || "")) : String(as.roomTopic || "").localeCompare(String(bs.roomTopic || ""), "ar");
     }
     if (as.topic !== bs.topic) {
-        return String(as.topic || "").localeCompare(String(bs.topic || ""), "ar");
+        return _arCollator ? _arCollator.compare(String(as.topic || ""), String(bs.topic || "")) : String(as.topic || "").localeCompare(String(bs.topic || ""), "ar");
     }
     if (as.metaTs !== bs.metaTs) {
         return bs.metaTs - as.metaTs;
     }
     return String(as.id || "").localeCompare(String(bs.id || ""));
 }
-function buildUsersSortSignature() {
+function buildUsersSortSignature(nodesMap) {
     var parts = [];
     $("#users").find(".uzr").each(function () {
-        parts.push(buildPresenceNodeSortSignature(getPresenceNodeSortSnapshot(this)));
+        var snapshot = (nodesMap && nodesMap.has(this)) ? nodesMap.get(this) : getPresenceNodeSortSnapshot(this);
+        parts.push(buildPresenceNodeSortSignature(snapshot));
     });
     return parts.join("|");
 }
@@ -8558,17 +8560,46 @@ function sortUsersListIfNeeded(forceSort) {
     if (!usersRoot.length) {
         return;
     }
+    var usersMap = Object.create(null);
+    for (var i = 0, len = users.length; i < len; i++) {
+        var u = users[i];
+        if (u && u.id) {
+            usersMap[u.id] = u;
+        }
+    }
+    var originalGetUser = window.getuser;
+    window.getuser = function(uid) {
+        return usersMap[uid] || null;
+    };
+    var nodes = usersRoot.find(".uzr").get();
+    var nodeSnapshots = new Map();
+    for (var j = 0; j < nodes.length; j++) {
+        var node = nodes[j];
+        nodeSnapshots.set(node, getPresenceNodeSortSnapshot(node));
+    }
+    var nextSignature = "";
+    if (forceSort !== true) {
+        nextSignature = buildUsersSortSignature(nodeSnapshots);
+        if (nextSignature === lastUsersSortSignature) {
+            window.getuser = originalGetUser;
+            return;
+        }
+    }
+    var mapped = nodes.map(function(node) {
+        return { node: node, snapshot: nodeSnapshots.get(node) };
+    });
+    mapped.sort(comparePresenceUserNodes);
+    var fragment = document.createDocumentFragment();
+    for (var k = 0; k < mapped.length; k++) {
+        fragment.appendChild(mapped[k].node);
+    }
+    usersRoot[0].appendChild(fragment);
     if (forceSort === true) {
-        usersRoot.find(".uzr").sort(comparePresenceUserNodes);
-        lastUsersSortSignature = buildUsersSortSignature();
-        return;
+        lastUsersSortSignature = buildUsersSortSignature(nodeSnapshots);
+    } else {
+        lastUsersSortSignature = nextSignature;
     }
-    var nextSignature = buildUsersSortSignature();
-    if (nextSignature === lastUsersSortSignature) {
-        return;
-    }
-    usersRoot.find(".uzr").sort(comparePresenceUserNodes);
-    lastUsersSortSignature = buildUsersSortSignature();
+    window.getuser = originalGetUser;
 }
 function updateusers() {
     if (needUpdate == false && needSort !== true) {
@@ -9989,7 +10020,7 @@ function getRoomMentionUsers() {
         });
     }
     list.sort(function (a, b) {
-        return a.name.localeCompare(b.name, "ar");
+        return _arCollator ? _arCollator.compare(a.name, b.name) : a.name.localeCompare(b.name, "ar");
     });
     _mentionUsersCache = list;
     _mentionUsersCacheRoomId = roomId;
