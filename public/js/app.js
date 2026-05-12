@@ -11272,6 +11272,8 @@ function initChatPerformanceLab() {
         maxPmInputFrameMs: 0,
         maxViewportDeltaPx: 0
     };
+    var panelRenderTimer = 0;
+    var panelRenderPending = false;
 
     function nowMs() {
         return typeof performance !== "undefined" && performance.now ? performance.now() : Date.now();
@@ -11332,7 +11334,7 @@ function initChatPerformanceLab() {
         };
         state.snapshots.push(snapshot);
         trim(state.snapshots, 40);
-        renderPanel();
+        schedulePanelRender(0);
         return snapshot;
     }
 
@@ -11356,7 +11358,7 @@ function initChatPerformanceLab() {
             } else {
                 state.maxPmInputFrameMs = Math.max(state.maxPmInputFrameMs, frameMs);
             }
-            renderPanel();
+            schedulePanelRender(180);
         });
     }
 
@@ -11369,7 +11371,7 @@ function initChatPerformanceLab() {
         state.latestViewport = next;
         state.viewportEvents.push(next);
         trim(state.viewportEvents, 120);
-        renderPanel();
+        schedulePanelRender(180);
     }
 
     function recordFocus(kind, phase) {
@@ -11380,7 +11382,7 @@ function initChatPerformanceLab() {
             viewport: getViewportSnapshot(kind + "-" + phase)
         });
         trim(state.focusEvents, 80);
-        renderPanel();
+        schedulePanelRender(180);
     }
 
     function buildPanel() {
@@ -11440,9 +11442,25 @@ function initChatPerformanceLab() {
             state.maxRoomInputFrameMs = 0;
             state.maxPmInputFrameMs = 0;
             state.maxViewportDeltaPx = 0;
-            renderPanel();
+            schedulePanelRender(0);
         });
         return panel;
+    }
+
+    function schedulePanelRender(delay) {
+        if (panelRenderTimer) {
+            panelRenderPending = true;
+            return;
+        }
+        panelRenderTimer = setTimeout(function () {
+            var rerenderAfterFlush = panelRenderPending;
+            panelRenderTimer = 0;
+            panelRenderPending = false;
+            renderPanel();
+            if (rerenderAfterFlush) {
+                schedulePanelRender(180);
+            }
+        }, Math.max(0, parseInt(delay, 10) || 0));
     }
 
     function setPanelStatus(message) {
@@ -11538,7 +11556,7 @@ function initChatPerformanceLab() {
                     });
                 });
                 trim(state.longTasks, 120);
-                renderPanel();
+                schedulePanelRender(240);
             });
             observer.observe({ entryTypes: ["longtask"] });
         } catch (e) { }
@@ -11556,7 +11574,7 @@ function initChatPerformanceLab() {
             state.maxRoomInputFrameMs = 0;
             state.maxPmInputFrameMs = 0;
             state.maxViewportDeltaPx = 0;
-            renderPanel();
+            schedulePanelRender(0);
         },
         export: function () {
             return JSON.stringify(state, null, 2);
