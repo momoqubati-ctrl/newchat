@@ -24763,16 +24763,22 @@ io.on("connection", function (socket) {
                                 try {
                                     const roomGameKey = getBrbGameKey("room", senderRoomId);
 
-                                    const [bgBrbGame, bgCapitalsGame, bgGeneralQuestionsGame, bgEnglishWordGame, bgFastChallengeGame, bgOddNumberGame, bgMissingLettersGame, bgGuessNumberGame] = await Promise.all([
-                                        loadBrbGame(roomGameKey),
-                                        loadCapitalsGame(roomGameKey),
-                                        loadGeneralQuestionsGame(roomGameKey),
-                                        loadEnglishWordGame(roomGameKey),
-                                        loadFastChallengeGame(roomGameKey),
-                                        loadOddNumberGame(roomGameKey),
-                                        loadMissingLettersGame(roomGameKey),
-                                        loadGuessNumberGame(roomGameKey)
-                                    ]);
+                                    const cHint = await getCompetitionHint(roomGameKey);
+                                    let bgBrbGame = null, bgCapitalsGame = null, bgGeneralQuestionsGame = null, bgEnglishWordGame = null, bgFastChallengeGame = null, bgOddNumberGame = null, bgMissingLettersGame = null, bgGuessNumberGame = null;
+
+                                    const loads = [];
+                                    if (cHint.activeBrb) loads.push(loadBrbGame(roomGameKey).then(g => bgBrbGame = g));
+                                    if (cHint.activeCapitals) loads.push(loadCapitalsGame(roomGameKey).then(g => bgCapitalsGame = g));
+                                    if (cHint.activeGeneralQuestions) loads.push(loadGeneralQuestionsGame(roomGameKey).then(g => bgGeneralQuestionsGame = g));
+                                    if (cHint.activeEnglishWord) loads.push(loadEnglishWordGame(roomGameKey).then(g => bgEnglishWordGame = g));
+                                    if (cHint.activeFastChallenge) loads.push(loadFastChallengeGame(roomGameKey).then(g => bgFastChallengeGame = g));
+                                    if (cHint.activeOddNumber) loads.push(loadOddNumberGame(roomGameKey).then(g => bgOddNumberGame = g));
+                                    if (cHint.activeMissingLetters) loads.push(loadMissingLettersGame(roomGameKey).then(g => bgMissingLettersGame = g));
+                                    if (cHint.activeGuessNumber) loads.push(loadGuessNumberGame(roomGameKey).then(g => bgGuessNumberGame = g));
+
+                                    if (loads.length > 0) {
+                                        await Promise.all(loads);
+                                    }
 
                                     const normalizedBrbMsg = normalizeBrbText(incomingRoomMsg);
                                     var brbRoundWinner = null;
