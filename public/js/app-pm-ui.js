@@ -1561,10 +1561,18 @@ function openw(id, open) {
         $(".w" + id).css("display", "").addClass("active").show();
         positionPmWindowToRight(id);
         $(".pn2").hide();
-        setTimeout(function () {
+        var schedulePmOpenFrame = window.requestAnimationFrame || function (cb) {
+            return setTimeout(cb, 16);
+        };
+        schedulePmOpenFrame(function () {
             fixSize(1);
-            $(".w" + id).find(".d2").scrollTop($(".w" + id).find(".d2")[0].scrollHeight);
-        }, 50);
+            schedulePmOpenFrame(function () {
+                var pmFeed = $(".w" + id).find(".d2");
+                if (pmFeed.length && pmFeed[0]) {
+                    pmFeed.scrollTop(pmFeed[0].scrollHeight);
+                }
+            });
+        });
         $("#dpnl").hide();
     } else {
         if ($(".w" + id).css("display") == "none") {

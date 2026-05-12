@@ -8577,7 +8577,9 @@ function updateusers() {
     renderPendingPresenceUsersForVisiblePanel();
     flushDeferredPresenceUserCardUpdates();
     refreshInRoomMarkers();
-    sortUsersListIfNeeded(needSort === true);
+    if (isUsersPanelVisiblyActive()) {
+        sortUsersListIfNeeded(needSort === true);
+    }
     $.each($.grep(users, function (e) {
         return e.s != null;
     }), function (i, e) {
