@@ -11398,9 +11398,11 @@ function initChatPerformanceLab() {
             '<div style="display:flex;gap:6px;">' +
             '<button type="button" data-chatperf="toggle" aria-label="تصغير اللوحة" title="تصغير اللوحة" style="border:0;border-radius:8px;padding:4px 8px;background:#0f766e;color:#fff;">تصغير</button>' +
             '<button type="button" data-chatperf="snapshot" style="border:0;border-radius:8px;padding:4px 8px;background:#2563eb;color:#fff;">لقطة</button>' +
+            '<button type="button" data-chatperf="copy" style="border:0;border-radius:8px;padding:4px 8px;background:#7c3aed;color:#fff;">نسخ التقرير</button>' +
             '<button type="button" data-chatperf="clear" style="border:0;border-radius:8px;padding:4px 8px;background:#475569;color:#fff;">مسح</button>' +
             '</div></div>' +
             '<div class="chatperf-body"></div>' +
+            '<div class="chatperf-status" aria-live="polite" style="display:none;margin-top:6px;padding:6px 8px;border-radius:8px;background:#ecfeff;color:#155e75;"></div>' +
             '</section>'
         );
         $("body").append(panel);
@@ -11424,6 +11426,10 @@ function initChatPerformanceLab() {
         });
         panel.on("click", "[data-chatperf='snapshot']", function () {
             captureSnapshot("panel");
+            setPanelStatus("تم حفظ اللقطة رقم " + state.snapshots.length + ".");
+        });
+        panel.on("click", "[data-chatperf='copy']", function () {
+            copyPerformanceReport();
         });
         panel.on("click", "[data-chatperf='clear']", function () {
             state.viewportEvents = [];
@@ -11439,6 +11445,45 @@ function initChatPerformanceLab() {
         return panel;
     }
 
+    function setPanelStatus(message) {
+        var panel = buildPanel();
+        var status = panel.find(".chatperf-status");
+        status.text(message || "").toggle(!!message);
+    }
+
+    function copyPerformanceReport() {
+        var report = JSON.stringify(state, null, 2);
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+            navigator.clipboard.writeText(report).then(function () {
+                setPanelStatus("تم نسخ التقرير. أرسله هنا.");
+            }).catch(function () {
+                fallbackCopyPerformanceReport(report);
+            });
+            return;
+        }
+        fallbackCopyPerformanceReport(report);
+    }
+
+    function fallbackCopyPerformanceReport(report) {
+        var helper = $("<textarea readonly></textarea>")
+            .val(report)
+            .css({
+                position: "fixed",
+                top: "-9999px",
+                left: "-9999px"
+            })
+            .appendTo("body");
+        helper[0].focus();
+        helper[0].select();
+        try {
+            document.execCommand("copy");
+            setPanelStatus("تم نسخ التقرير. أرسله هنا.");
+        } catch (e) {
+            setPanelStatus("تعذر النسخ التلقائي. استخدم console: __chatPerfLab.export()");
+        }
+        helper.remove();
+    }
+
     function renderPanel() {
         var panel = buildPanel();
         var lastViewport = state.viewportEvents.length ? state.viewportEvents[state.viewportEvents.length - 1] : getViewportSnapshot("initial");
@@ -11450,6 +11495,7 @@ function initChatPerformanceLab() {
             '<div>أقصى تأخر كتابة الخاص: <b>' + Math.round(state.maxPmInputFrameMs || 0) + 'ms</b></div>' +
             '<div>أكبر تغير viewport: <b>' + Math.round(state.maxViewportDeltaPx || 0) + 'px</b></div>' +
             '<div>مهام طويلة: <b>' + state.longTasks.length + '</b></div>' +
+            '<div>اللقطات المحفوظة: <b>' + state.snapshots.length + '</b></div>' +
             '<div>آخر viewport: <b>' + (lastViewport.vh == null ? "-" : lastViewport.vh + "px") + '</b> | آخر إدخال: <b>' + (lastInput ? lastInput.kind + " " + lastInput.frameMs + "ms" : "-") + '</b></div>'
         );
     }
