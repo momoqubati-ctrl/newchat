@@ -1267,7 +1267,7 @@ a#remove::before,
 }
 
 /* Premium wall/feed post cards */
-#wall>#d2bc.wall-feed {
+#wall>#d2bc {
     padding-inline: 8px !important;
     padding-bottom: 22px !important;
 }
@@ -2056,7 +2056,7 @@ a#remove::before,
 }
 
 /* Modern wall cards and wall comments only */
-#d2bc.wall-feed {
+#d2bc {
     --wall-card-primary: #6847ff;
     --wall-card-primary-2: #8b5cf6;
     --wall-card-danger: #ff385c;
@@ -2715,7 +2715,7 @@ a#remove::before,
 }
 
 @media (max-width: 420px) {
-    #d2bc.wall-feed {
+    #d2bc {
         padding: 12px 10px 18px !important;
     }
 
