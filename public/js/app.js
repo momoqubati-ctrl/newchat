@@ -4221,6 +4221,34 @@ function sendWallCommentReply(el, ev) {
 window.toggleWallCommentReplyForm = toggleWallCommentReplyForm;
 window.toggleWallCommentReplies = toggleWallCommentReplies;
 window.sendWallCommentReply = sendWallCommentReply;
+function wallLikeCommentClick(el, ev) {
+    if (ev && typeof ev.preventDefault === "function") ev.preventDefault();
+    if (ev && typeof ev.stopPropagation === "function") ev.stopPropagation();
+    var item = $(el).closest(".wall-comment-item");
+    if (!item.length) { return false; }
+    var liked = item.attr("data-comment-liked") === "1";
+    var currentLikes = parseInt(item.attr("data-comment-likes") || "0", 10) || 0;
+    var newLikes = liked ? Math.max(0, currentLikes - 1) : currentLikes + 1;
+    liked = !liked;
+    item.attr("data-comment-liked", liked ? "1" : "0");
+    item.attr("data-comment-likes", String(newLikes));
+    var countEl = item.find(".wall-comment-like-count").first();
+    countEl.text(newLikes > 0 ? newLikes : "");
+    var heartEl = item.find(".wall-comment-like-heart").first();
+    heartEl.toggleClass("wall-comment-like-heart--active", liked);
+    var likeBtn = item.find(".wall-comment-like-btn").first();
+    likeBtn.toggleClass("wall-comment-like-btn--liked", liked);
+    var bid = String(item.attr("data-post-bid") || "");
+    var cid = String(item.attr("data-comment-cid") || "");
+    var idx = String(item.attr("data-comment-index") || "0");
+    if (bid) {
+        try {
+            send("sco_like", { bid: bid, cid: cid, index: parseInt(idx, 10) || 0, v: liked ? 1 : -1 });
+        } catch (e) {}
+    }
+    return false;
+}
+window.wallLikeCommentClick = wallLikeCommentClick;
 function toggleWallComposerMenu() {
     var menu = $(".wall-composer-menu");
     if (!menu.length) {
@@ -12585,7 +12613,7 @@ function ensureAppMessageRenderLoaded() {
             return;
         }
         var script = document.createElement("script");
-        script.src = "/js/app-message-render.js?v=20260513-wall-comments-replies-1";
+        script.src = "/js/app-message-render.js?v=20260514-wall-comment-like-emoji-1";
         script.async = true;
         script.defer = true;
         script.setAttribute("data-app-message-render", "1");
@@ -13016,7 +13044,7 @@ function ensureAppMessageEventsLoaded() {
                 return;
             }
             var script = document.createElement("script");
-            script.src = buildVersionedBundleSrc("/js/app-message-events.js", "20260508-room-send-force-scroll-1");
+            script.src = buildVersionedBundleSrc("/js/app-message-events.js", "20260514-wall-comment-like-emoji-1");
             script.async = true;
             script.defer = true;
             script.setAttribute("data-app-message-events", "1");

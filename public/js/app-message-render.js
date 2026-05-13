@@ -900,9 +900,10 @@
     function buildWallCommentBoxMarkup(bid) {
         return '<div class="sco wall-comment-box" style="display:none;">' +
             '<div class="wall-comment-composer">' +
-            '<input class="wall-comment-input" placeholder="اكتب تعليقك هنا" type="text">' +
-            '<button onclick="send(\'sco\',{bid:\'' + bid + '\',c:$(this).parent().children(\'input\').val()});$(this).closest(\'.wall-comment-box\').stop(true,true).slideUp(180)" class="sndbc wall-comment-send btn btn-primary">' +
-            '<i class="fa fa-send"></i><span>إرسال</span>' +
+            '<button type="button" class="wall-comment-emoji-btn" onclick="return false" title="إيموجي"><i class="fa fa-smile-o"></i></button>' +
+            '<input class="wall-comment-input" placeholder="اكتب تعليقاً..." type="text" dir="rtl">' +
+            '<button onclick="send(\'sco\',{bid:\'' + bid + '\',c:$(this).closest(\'.wall-comment-composer\').find(\'.wall-comment-input\').val()});$(this).closest(\'.wall-comment-box\').stop(true,true).slideUp(180)" class="sndbc wall-comment-send btn btn-primary" title="إرسال">' +
+            '<i class="fa fa-paper-plane"></i>' +
             "</button>" +
             "</div>" +
             "</div>";
@@ -947,28 +948,39 @@
         var commentAuthor = String(comment.pccus || comment.user || "عضو");
         var commentText = String(comment.topic || comment.msg || "");
         var commentCid = String(comment.cid || "");
+        var commentTime = String(comment.time || "");
+        var commentLikes = Math.max(0, parseInt(comment.likes || comment.like || 0, 10) || 0);
         var replies = parseArrayPayload(comment.replies);
         var item = $(
             '<div class="wall-comment-item">' +
-            '<img class="wall-comment-avatar" src="' + commentPic + '" alt="">' +
+            '<img class="wall-comment-avatar" src="' + commentPic + '" alt="" onclick="upro(\'' + String(comment.uid || comment.id || '') + '\')" style="cursor:pointer">' +
             '<div class="wall-comment-bubble">' +
-            '<div class="wall-comment-author">' + commentAuthor + "</div>" +
-            '<div class="wall-comment-text">' + commentText + "</div>" +
+            '<div class="wall-comment-meta-row">' +
+            '<span class="wall-comment-author">' + commentAuthor + '</span>' +
+            (commentTime ? '<span class="wall-comment-time">' + commentTime + '</span>' : '') +
+            '</div>' +
+            '<div class="wall-comment-text">' + commentText + '</div>' +
             '<div class="wall-comment-actions">' +
-            '<button type="button" class="wall-comment-reply-toggle" onclick="return toggleWallCommentReplyForm(this,event)">رد</button>' +
-            (replies.length ? '<button type="button" class="wall-comment-replies-toggle" onclick="return toggleWallCommentReplies(this,event)">عرض الردود (' + replies.length + ')</button>' : '') +
+            '<span class="wall-comment-action-like" onclick="wallLikeCommentClick(this,event)">أعجبني</span>' +
+            '<span class="wall-comment-action-reply" onclick="return toggleWallCommentReplyForm(this,event)">رد</span>' +
+            (replies.length ? '<span class="wall-comment-replies-toggle" onclick="return toggleWallCommentReplies(this,event)">📌 عرض الردود (' + replies.length + ')</span>' : '') +
             '</div>' +
             '<div class="wall-comment-reply-form" style="display:none;">' +
-            '<input class="wall-comment-reply-input" type="text" placeholder="اكتب رداً...">' +
+            '<input class="wall-comment-reply-input" type="text" placeholder="اكتب رداً..." dir="rtl">' +
             '<button type="button" class="wall-comment-reply-send" onclick="return sendWallCommentReply(this,event)">إرسال</button>' +
             '</div>' +
             '<div class="wall-comment-replies" style="display:none;"></div>' +
-            "</div>" +
-            "</div>"
+            '</div>' +
+            '<div class="wall-comment-like-btn" onclick="wallLikeCommentClick(this,event)">' +
+            '<span class="wall-comment-like-count">' + (commentLikes > 0 ? commentLikes : '') + '</span>' +
+            '<span class="wall-comment-like-heart">❤</span>' +
+            '</div>' +
+            '</div>'
         );
         item.attr("data-comment-cid", commentCid);
         item.attr("data-comment-index", String(commentIndex || 0));
         item.attr("data-post-bid", String(postBid || comment.bid || ""));
+        item.attr("data-comment-likes", String(commentLikes));
         var repliesWrap = item.find(".wall-comment-replies").first();
         $.each(replies, function (i, reply) {
             repliesWrap.append(createWallReplyNode(reply));

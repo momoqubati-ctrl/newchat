@@ -6,6 +6,8 @@ pm2 flush
 pm2 restart all
 pm2 status
 pm2 logs
+pm2 restart ecosystem.config.js --only alhawia --env uws_staging --update-env
+
 -----------------------------
 git add .
 git commit -m "Add all files"

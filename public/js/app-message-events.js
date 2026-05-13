@@ -1015,6 +1015,7 @@
                         var ee = $(".bid" + data.bid + "  .bccos");
                         if (typeof window.createWallCommentNode === "function") {
                             var nextIndex = ee.children(".wall-comment-item").length;
+                            if (!data.time) { data.time = "الآن"; }
                             window.createWallCommentNode(data, data.bid, nextIndex).prependTo(ee);
                         } else {
                             $('<div style="border-top: 1px solid rgba(0,0,0,0.1);width: 100%;padding: 2px" class="fl"><div class="fl" style="width: 87%;text-align: right;" c><span class="fr" style="width: 100%;">' +
@@ -1047,9 +1048,9 @@
                             var toggle = target.find(".wall-comment-replies-toggle").first();
                             var count = repliesBox.children(".wall-comment-reply").length;
                             if (!toggle.length) {
-                                $('<button type="button" class="wall-comment-replies-toggle" onclick="return toggleWallCommentReplies(this,event)">عرض الردود (' + count + ')</button>').appendTo(target.find(".wall-comment-actions").first());
+                                $('<span class="wall-comment-replies-toggle" onclick="return toggleWallCommentReplies(this,event)">📌 عرض الردود (' + count + ')</span>').appendTo(target.find(".wall-comment-actions").first());
                             } else {
-                                toggle.text("عرض الردود (" + count + ")");
+                                toggle.text("📌 عرض الردود (" + count + ")");
                             }
                         }
                     };

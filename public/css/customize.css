@@ -2540,6 +2540,180 @@ a#remove::before,
     }
 }
 
+/* ===== عناصر التعليقات الجديدة ===== */
+
+/* صف metadata التعليق (اسم + وقت) */
+#d2bc>.wall-post-card .wall-comment-meta-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-bottom: 4px;
+    justify-content: flex-end;
+}
+
+#d2bc>.wall-post-card .wall-comment-time {
+    color: var(--wall-card-muted, #64748b);
+    font-size: 10px;
+    font-weight: 600;
+    opacity: 0.75;
+}
+
+/* تحديث اتجاه تبويب المؤلف ليصبح span بدل div */
+#d2bc>.wall-post-card .wall-comment-author {
+    display: inline !important;
+    margin-bottom: 0 !important;
+}
+
+/* أكشن التعليق - spans بدل buttons لتسهيل المحاذاة */
+#d2bc>.wall-post-card .wall-comment-action-like,
+#d2bc>.wall-post-card .wall-comment-action-reply {
+    display: inline-flex;
+    align-items: center;
+    cursor: pointer;
+    color: var(--wall-card-muted, #64748b);
+    font-size: 11px;
+    font-weight: 700;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    transition: color 0.15s;
+    user-select: none;
+}
+
+#d2bc>.wall-post-card .wall-comment-action-like:hover,
+#d2bc>.wall-post-card .wall-comment-action-reply:hover {
+    color: var(--wall-card-primary, #6847ff);
+}
+
+#d2bc>.wall-post-card .wall-comment-replies-toggle {
+    display: inline-flex;
+    align-items: center;
+    cursor: pointer;
+    color: var(--wall-card-primary, #6847ff);
+    font-size: 10px;
+    font-weight: 700;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    user-select: none;
+}
+
+#d2bc>.wall-post-card .wall-comment-replies-toggle:hover {
+    text-decoration: underline;
+}
+
+/* زر الإعجاب بجانب التعليق */
+#d2bc>.wall-post-card .wall-comment-item {
+    grid-template-columns: 38px 1fr auto !important;
+}
+
+#d2bc>.wall-post-card .wall-comment-like-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    cursor: pointer;
+    padding: 0 4px;
+    align-self: center;
+    transition: transform 0.2s;
+    user-select: none;
+    min-width: 24px;
+}
+
+#d2bc>.wall-post-card .wall-comment-like-btn:active {
+    transform: scale(1.15);
+}
+
+#d2bc>.wall-post-card .wall-comment-like-count {
+    display: block;
+    color: var(--wall-card-danger, #ff385c);
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1;
+    text-align: center;
+    min-height: 13px;
+}
+
+#d2bc>.wall-post-card .wall-comment-like-heart {
+    color: var(--wall-card-muted, #64748b);
+    font-size: 16px;
+    line-height: 1;
+    transition: color 0.2s, transform 0.2s;
+}
+
+#d2bc>.wall-post-card .wall-comment-like-heart--active,
+#d2bc>.wall-post-card .wall-comment-like-btn--liked .wall-comment-like-heart {
+    color: var(--wall-card-danger, #ff385c);
+}
+
+#d2bc>.wall-post-card .wall-comment-like-btn--liked .wall-comment-like-heart {
+    animation: wall-heart-pop 0.2s ease-out;
+}
+
+@keyframes wall-heart-pop {
+    0%   { transform: scale(0.85); }
+    60%  { transform: scale(1.2); }
+    100% { transform: scale(1); }
+}
+
+/* صندوق كتابة التعليق - تخطيط ثلاثي (إرسال | نص | إيموجي) */
+#d2bc>.wall-post-card .wall-comment-composer {
+    display: grid !important;
+    grid-template-columns: 38px 1fr 38px !important;
+    align-items: center !important;
+    gap: 8px !important;
+}
+
+/* زر الإيموجي */
+#d2bc>.wall-post-card .wall-comment-emoji-btn {
+    width: 38px !important;
+    height: 38px !important;
+    min-width: 38px !important;
+    border: 1px solid var(--wall-card-line, #eef2f6) !important;
+    border-radius: 12px !important;
+    background: #fff !important;
+    color: var(--wall-card-muted, #64748b) !important;
+    font-size: 18px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    cursor: pointer !important;
+    transition: all 0.2s !important;
+    padding: 0 !important;
+    box-shadow: none !important;
+}
+
+#d2bc>.wall-post-card .wall-comment-emoji-btn:active {
+    transform: scale(0.94);
+}
+
+/* إعادة ترتيب أعمدة: إيموجي-أول (RTL) | نص | إرسال */
+#d2bc>.wall-post-card .wall-comment-emoji-btn { order: 3; }
+#d2bc>.wall-post-card .wall-comment-input     { order: 2; }
+#d2bc>.wall-post-card .wall-comment-send      { order: 1; }
+
+/* تحسين شكل الردود ليطابق التصميم */
+#d2bc>.wall-post-card .wall-comment-reply-text {
+    display: inline-block;
+    margin-top: 4px;
+    padding: 4px 10px;
+    border-radius: 14px;
+    border-bottom-right-radius: 4px;
+    background: #f0f2f5;
+    color: var(--wall-card-text, #1e293b);
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1.5;
+    word-break: break-word;
+}
+
+/* إخفاء aria/empty spans في المتصفح */
+#d2bc>.wall-post-card .wall-comment-like-count:empty {
+    min-height: 0;
+}
+
 @media (max-width: 420px) {
     #d2bc.wall-feed {
         padding: 12px 10px 18px !important;
