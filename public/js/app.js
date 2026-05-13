@@ -10882,8 +10882,7 @@ function isRoomFeedRenderingPaused() {
     if (overlay && overlay.style && overlay.style.display !== "none" && overlay.offsetParent !== null) {
         return true;
     }
-    var profileModal = document.getElementById("upro");
-    return !!(profileModal && (profileModal.classList.contains("in") || profileModal.style.display === "block"));
+    return false;
 }
 
 function isOwnRoomMessageEntry(entry) {
