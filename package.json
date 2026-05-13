@@ -45,6 +45,7 @@
     "socket.io": "^4.8.3",
     "socket.io-client": "^4.8.3",
     "socket.io-msgpack-parser": "^3.0.2",
+    "uWebSockets.js": "github:uNetworking/uWebSockets.js#v20.64.0",
     "sharp": "^0.33.2",
     "@bull-board/api": "^5.15.2",
     "@bull-board/express": "^5.15.2"

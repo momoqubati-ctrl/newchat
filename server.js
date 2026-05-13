@@ -40,7 +40,7 @@ try {
     console.error("[Socket.io] MsgPack parser not found. Falling back to JSON. Run: npm install socket.io-msgpack-parser");
 }
 
-const io = require("socket.io")(http, {
+const socketIoOptions = {
     parser: msgpackParser,
     transports: ["websocket", "polling"],
     allowUpgrades: true,
@@ -58,11 +58,19 @@ perMessageDeflate: {
     //     zlibDeflateOptions: { chunkSize: 1024 * 16, level: 3 },
     //     zlibInflateOptions: { chunkSize: 1024 * 16 }
     // }
-});
+};
 
-// [معطّل] uWebSockets.js - يتطلب إعادة هيكلة كاملة للسيرفر ليعمل بشكل صحيح
-// const { initUWebSocketsTransport, shutdownUWebSockets } = require("./uws-bootstrap");
-// const uwsResult = initUWebSocketsTransport(io);
+// Optional staging transport: enabled only with UWS_ENABLED=1.
+const SocketIOServer = require("socket.io");
+const { createUWebSocketsSocketServer, shutdownUWebSockets } = require("./uws-bootstrap");
+const uwsResult = createUWebSocketsSocketServer(SocketIOServer, socketIoOptions);
+const io = uwsResult && uwsResult.io ? uwsResult.io : SocketIOServer(http, socketIoOptions);
+
+if (uwsResult && uwsResult.enabled) {
+    console.log("[uWS] Socket.IO is running on the uWebSockets.js transport.");
+} else {
+    console.log("[uWS] Socket.IO is running on the default Node HTTP transport.");
+}
 
 const isPowers = require("./powers");
 const NoNames = require("./names");
@@ -9936,6 +9944,7 @@ if (SHARED_STATE_ENABLED && DISTRIBUTED_PRESENCE_HEARTBEAT_MS > 0) {
 ["SIGINT", "SIGTERM", "beforeExit"].forEach(function (eventName) {
     process.on(eventName, function () {
         cleanupLocalDistributedPresenceOnShutdown().catch(() => { });
+        shutdownUWebSockets();
     });
 });
 

@@ -22,6 +22,8 @@ module.exports = {
       env: {
         NODE_ENV: "production",
         PORT: 3002,
+        UWS_ENABLED: "0",
+        UWS_PORT: 9443,
         SOCKET_REDIS_ENABLED: "1",
         REDIS_URL: "redis://127.0.0.1:6379",
         DDOS_GUARD_ENABLED: "1"
@@ -29,6 +31,17 @@ module.exports = {
       env_production: {
         NODE_ENV: "production",
         PORT: 3002,
+        UWS_ENABLED: "0",
+        UWS_PORT: 9443,
+        SOCKET_REDIS_ENABLED: "1",
+        REDIS_URL: "redis://127.0.0.1:6379",
+        DDOS_GUARD_ENABLED: "1"
+      },
+      env_uws_staging: {
+        NODE_ENV: "production",
+        PORT: 3002,
+        UWS_ENABLED: "1",
+        UWS_PORT: 9443,
         SOCKET_REDIS_ENABLED: "1",
         REDIS_URL: "redis://127.0.0.1:6379",
         DDOS_GUARD_ENABLED: "1"
@@ -36,6 +49,8 @@ module.exports = {
       env_loadtest: {
         NODE_ENV: "production",
         PORT: 3002,
+        UWS_ENABLED: "0",
+        UWS_PORT: 9443,
         SOCKET_REDIS_ENABLED: "1",
         REDIS_URL: "redis://127.0.0.1:6379",
         DDOS_GUARD_ENABLED: "0"
