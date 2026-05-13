@@ -6,7 +6,7 @@ module.exports = {
       cwd: __dirname,
      // instances: Number(process.env.PM2_INSTANCES || 2),
       instances: 1,
-      exec_mode: "fork",
+      exec_mode: "cluster",
       autorestart: true,
       watch: false,
       max_memory_restart: "900M",
