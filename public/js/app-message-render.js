@@ -155,7 +155,17 @@
             order: "-1"
         });
         setImportantStyles(msgIcon, {
-            margin: "0 0 0 2px"
+            display: "inline-flex",
+            width: "18px",
+            height: "18px",
+            "min-width": "18px",
+            "max-width": "18px",
+            "min-height": "18px",
+            "max-height": "18px",
+            flex: "0 0 18px",
+            "object-fit": "contain",
+            margin: "0 0 0 2px",
+            "vertical-align": "middle"
         });
         setImportantStyles(msgTopic, {
             display: "inline-flex",
@@ -806,6 +816,9 @@
         if (ctx.user != null) {
             var userMeta = getResolvedRoomMessageUserMeta(ctx.user, data);
             if (userMeta.ico != "" && ctx.msgIconEl) {
+                ctx.msgIconEl.setAttribute("width", "18");
+                ctx.msgIconEl.setAttribute("height", "18");
+                ctx.msgIconEl.setAttribute("decoding", "async");
                 ctx.msgIconEl.setAttribute("src", userMeta.ico);
             }
             if (ctx.msgTopicEl) {

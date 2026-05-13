@@ -47,7 +47,7 @@
                         });
                         activeWorker.postMessage({
                             type: 'WARM_ROOM_SEND_CACHE',
-                            urls: ['/js/app-send-room.js?z23-room-send-cache-1']
+                            urls: ['/js/app-send-room.js?z24-room-guest-pending-reply-1']
                         });
                     }).catch(function() {});
                 }).catch(function(err) {
@@ -57,7 +57,7 @@
         }
     </script>
 
-    <link rel="prefetch" href="/js/app-send-room.js?z23-room-send-cache-1" as="script" />
+    <link rel="prefetch" href="/js/app-send-room.js?z24-room-guest-pending-reply-1" as="script" />
 
     <meta name="apple-mobile-web-app-capable" content="yes" />
 
@@ -329,7 +329,7 @@
 
     <script type="text/javascript" src="/js/zuck-runtime.js?z1" defer data-cfasync="false"></script>
 
-    <script type="text/javascript" src="/js/app.js?v=20260513-room-render-stable-1" defer
+    <script type="text/javascript" src="/js/app.js?v=20260513-room-decor-stable-1" defer
         data-cfasync="false"></script>
     <script type="text/javascript" src="/js/app-mail.js?v=20260413-internal-mail-1" defer data-cfasync="false"></script>
     <link rel="stylesheet" href="/css/bubbles.css?v1" media="print" onload="this.media='all'" />
@@ -533,6 +533,166 @@
             margin: 0 4px 0 0 !important;
 
             vertical-align: middle !important;
+
+            height: 20px !important;
+
+            min-height: 20px !important;
+
+            flex: 0 0 auto !important;
+
+            line-height: 20px !important;
+
+        }
+
+        .room-msg-theme-bubble .u-ico,
+
+        .room-msg-theme-bubble .u-gico {
+
+            display: inline-flex !important;
+
+            width: 18px !important;
+
+            height: 18px !important;
+
+            min-width: 18px !important;
+
+            max-width: 18px !important;
+
+            min-height: 18px !important;
+
+            max-height: 18px !important;
+
+            flex: 0 0 18px !important;
+
+            object-fit: contain !important;
+
+            margin: 0 2px 0 0 !important;
+
+            padding: 0 !important;
+
+            vertical-align: middle !important;
+
+        }
+
+        .room-msg-theme-bubble .room-owner-badge-inline-icon,
+
+        .room-msg-theme-bubble .site-badge-inline-icon {
+
+            display: inline-flex !important;
+
+            align-items: center !important;
+
+            justify-content: center !important;
+
+            width: 18px !important;
+
+            height: 18px !important;
+
+            min-width: 18px !important;
+
+            max-width: 18px !important;
+
+            flex: 0 0 18px !important;
+
+            line-height: 18px !important;
+
+        }
+
+        .room-msg-theme-bubble .room-owner-badge-inline-icon img,
+
+        .room-msg-theme-bubble .site-badge-inline-icon img {
+
+            display: block !important;
+
+            width: 18px !important;
+
+            height: 18px !important;
+
+            min-width: 18px !important;
+
+            max-width: 18px !important;
+
+            min-height: 18px !important;
+
+            max-height: 18px !important;
+
+            object-fit: cover !important;
+
+            flex: 0 0 18px !important;
+
+        }
+
+        .room-msg-theme-bubble .room-owner-badge-inline-name,
+
+        .room-msg-theme-bubble .site-badge-inline-name {
+
+            display: inline-flex !important;
+
+            align-items: center !important;
+
+            height: 20px !important;
+
+            max-width: 132px !important;
+
+            overflow: hidden !important;
+
+            text-overflow: ellipsis !important;
+
+            white-space: nowrap !important;
+
+            line-height: 18px !important;
+
+            box-sizing: border-box !important;
+
+        }
+
+        #d2 .u-headline .u-ico,
+
+        #d2 .u-titleline .u-ico,
+
+        #d2 .u-gico,
+
+        #d2 .mm .u-ico {
+
+            width: 18px !important;
+
+            height: 18px !important;
+
+            min-width: 18px !important;
+
+            max-width: 18px !important;
+
+            min-height: 18px !important;
+
+            max-height: 18px !important;
+
+            object-fit: contain !important;
+
+            flex: 0 0 18px !important;
+
+            margin-top: 0 !important;
+
+            transform: translateZ(0);
+
+        }
+
+        #d2 .site-badge-inline-icon img,
+
+        #d2 .room-owner-badge-inline-icon img {
+
+            width: 18px !important;
+
+            height: 18px !important;
+
+            min-width: 18px !important;
+
+            max-width: 18px !important;
+
+            min-height: 18px !important;
+
+            max-height: 18px !important;
+
+            object-fit: cover !important;
 
         }
 

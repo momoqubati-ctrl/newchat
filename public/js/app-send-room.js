@@ -1156,9 +1156,17 @@ function decoratePendingRoomLocalEcho(rendered, cid, pendingData) {
     }
     rendered.addClass("room-local-pending").attr("data-cid", cid);
     rendered.find(".u-msg").prepend('<span class="room-local-pending-note" style="display:none;margin-left:6px;color:rgba(49,112,143,.42);font-size:12px;vertical-align:middle;"><i class="fa fa-clock-o" title="بانتظار تأكيد السيرفر"></i></span>');
-    if (power.delmsg && !rendered.find(".room-local-delete-placeholder").length) {
+    var shouldReserveDeleteAction = !!power.delmsg;
+    var shouldReserveReplyAction = !pendingData || !pendingData.reply;
+    if (shouldReserveDeleteAction || shouldReserveReplyAction) {
         var bubbleActionsWrap = rendered.find(".room-msg-inline-actions").first();
         if (bubbleActionsWrap.length) {
+            if (shouldReserveDeleteAction && !rendered.find(".room-local-delete-placeholder").length) {
+                bubbleActionsWrap.append('<span title="بانتظار تأكيد الإرسال" aria-label="بانتظار تأكيد الإرسال" class="room-msg-inline-action room-msg-inline-action-delete room-local-delete-placeholder fa fa-times" style="opacity:.38;pointer-events:none;"></span>');
+            }
+            if (shouldReserveReplyAction && !rendered.find(".room-local-reply-placeholder").length) {
+                bubbleActionsWrap.append('<span title="بانتظار تأكيد الإرسال" aria-label="بانتظار تأكيد الإرسال" class="room-msg-inline-action room-msg-inline-action-reply room-local-reply-placeholder fa fa-reply" style="opacity:.38;pointer-events:none;"></span>');
+            }
             return;
         }
         var actionsRow = rendered.children(".room-message-actions-row").first();
@@ -1176,8 +1184,10 @@ function decoratePendingRoomLocalEcho(rendered, cid, pendingData) {
                 'style="opacity:.38;pointer-events:none;"></span>'
             );
         }
-        appendPendingAction("delete", "fa-times", "room-local-delete-placeholder");
-        if (!pendingData || !pendingData.reply) {
+        if (shouldReserveDeleteAction) {
+            appendPendingAction("delete", "fa-times", "room-local-delete-placeholder");
+        }
+        if (shouldReserveReplyAction) {
             appendPendingAction("reply", "fa-reply", "room-local-reply-placeholder");
         }
     }

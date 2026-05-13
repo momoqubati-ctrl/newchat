@@ -5301,6 +5301,10 @@ function createInlineBadgeElement(baseClass, badge) {
             iconWrapNode.className = baseClass + "-icon";
             var iconImgNode = document.createElement("img");
             iconImgNode.alt = "badge";
+            iconImgNode.width = 18;
+            iconImgNode.height = 18;
+            iconImgNode.loading = "lazy";
+            iconImgNode.decoding = "async";
             iconImgNode.src = badge.icon;
             iconWrapNode.appendChild(iconImgNode);
             badgeNode.appendChild(iconWrapNode);
@@ -5941,9 +5945,21 @@ function applyGiftIconToTopicWrap(wrapEl, userObj) {
     if (!templateNode) {
         templateNode = document.createElement("img");
         templateNode.className = "u-gico fl";
+        templateNode.width = 18;
+        templateNode.height = 18;
+        templateNode.loading = "lazy";
+        templateNode.decoding = "async";
+        templateNode.style.width = "18px";
+        templateNode.style.height = "18px";
+        templateNode.style.minWidth = "18px";
+        templateNode.style.maxWidth = "18px";
+        templateNode.style.minHeight = "18px";
         templateNode.style.maxHeight = "18px";
         templateNode.style.margin = "0 2px 0 0";
         templateNode.style.objectFit = "contain";
+        templateNode.style.flex = "0 0 18px";
+        templateNode.style.display = "inline-flex";
+        templateNode.style.verticalAlign = "middle";
         templateNode.alt = "";
         templateNode.src = gi;
         giftIconElementTemplateCache[gi] = templateNode;
@@ -12510,7 +12526,7 @@ function ensureAppMessageRenderLoaded() {
             return;
         }
         var script = document.createElement("script");
-        script.src = "/js/app-message-render.js?v=20260513-room-render-stable-1";
+        script.src = "/js/app-message-render.js?v=20260513-room-decor-stable-1";
         script.async = true;
         script.defer = true;
         script.setAttribute("data-app-message-render", "1");
@@ -13060,7 +13076,7 @@ function ensureAppSendRoomLoaded() {
             return;
         }
         var script = document.createElement("script");
-        script.src = "/js/app-send-room.js?z23-room-send-cache-1";
+        script.src = "/js/app-send-room.js?z24-room-guest-pending-reply-1";
         script.async = true;
         script.defer = true;
         script.setAttribute("data-app-send-room", "1");
