@@ -928,8 +928,8 @@
     function createWallReplyNode(replyData) {
         var reply = replyData || {};
         var replyPic = removegifpic(String(reply.pic || ""));
-        var replyAuthor = String(reply.topic || reply.user || "عضو");
-        var replyText = String(reply.pccus || reply.msg || "");
+        var replyAuthor = String(reply.pccus || reply.user || "عضو");
+        var replyText = extractCleanText(reply.topic || reply.msg || "");
         var replyTime = String(reply.time || "الآن");
         return $(
             '<div class="wall-comment-reply">' +
@@ -941,12 +941,26 @@
             '</div>'
         );
     }
+    function extractCleanText(rawHtml) {
+        if (!rawHtml) return "";
+        var str = String(rawHtml);
+        if (str.indexOf('class="fl"') !== -1 && str.indexOf('class="fr"') !== -1) {
+            try {
+                var temp = $('<div>').html(str);
+                var textSpan = temp.find('span.fr').first();
+                if (textSpan.length) {
+                    return textSpan.html();
+                }
+            } catch(e) {}
+        }
+        return str;
+    }
 
     createWallCommentNode = function (commentData, postBid, commentIndex) {
         var comment = commentData || {};
         var commentPic = removegifpic(String(comment.pic || ""));
         var commentAuthor = String(comment.pccus || comment.user || "عضو");
-        var commentText = String(comment.topic || comment.msg || "");
+        var commentText = extractCleanText(comment.topic || comment.msg || "");
         var commentCid = String(comment.cid || "");
         var commentTime = String(comment.time || "");
         var commentLikes = Math.max(0, parseInt(comment.likes || comment.like || 0, 10) || 0);

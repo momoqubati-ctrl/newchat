@@ -12613,7 +12613,7 @@ function ensureAppMessageRenderLoaded() {
             return;
         }
         var script = document.createElement("script");
-        script.src = "/js/app-message-render.js?v=20260514-wall-comment-like-emoji-1";
+        script.src = "/js/app-message-render.js?v=20260514-wall-comment-like-emoji-5";
         script.async = true;
         script.defer = true;
         script.setAttribute("data-app-message-render", "1");

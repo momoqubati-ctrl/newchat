@@ -2553,7 +2553,12 @@ a#remove::before,
     flex-wrap: wrap;
     gap: 5px;
     margin-bottom: 4px;
-    justify-content: flex-end;
+    justify-content: flex-start;
+}
+
+#d2bc>.wall-post-card .wall-comment-author,
+#d2bc>.wall-post-card .wall-comment-text {
+    order: unset !important;
 }
 
 #d2bc>.wall-post-card .wall-comment-time {
