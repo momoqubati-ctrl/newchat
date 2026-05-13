@@ -42,8 +42,9 @@ var roomLatencySocketProbeState = window.__roomLatencySocketProbeState || {
 window.__roomMsgLatencyEntries = roomLatencyEntries;
 window.__roomLatencySocketProbeState = roomLatencySocketProbeState;
 window.__roomMessageTraceEnabled =
-    window.__roomMessageTraceEnabled === true ||
-    (typeof getUrlParameter === "function" && getUrlParameter("roomtrace") == "1");
+    window.APP_CLIENT_TRACKING_ENABLED === true &&
+    (window.__roomMessageTraceEnabled === true ||
+        (typeof getUrlParameter === "function" && getUrlParameter("roomtrace") == "1"));
 window.__roomMsgLatencyDebugEnabled =
     !!window.__roomMessageTraceEnabled &&
     (window.__roomMsgLatencyDebugEnabled === true ||

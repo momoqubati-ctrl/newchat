@@ -412,7 +412,7 @@ var ybshort = yytu;
 var ybshortimg;
 var inmic = false;
 prs();
-window.PRESENCE_TRACE = window.PRESENCE_TRACE === true;
+window.PRESENCE_TRACE = window.APP_CLIENT_TRACKING_ENABLED === true && window.PRESENCE_TRACE === true;
 var __appTraceLogs = [];
 function appTrace() {
     try {
@@ -441,6 +441,9 @@ function getClientTraceViewportMeta() {
 }
 function emitServerClientTrace(label, payload) {
     try {
+        if (window.APP_CLIENT_TRACKING_ENABLED !== true) {
+            return;
+        }
         if (typeof send !== "function") {
             return;
         }
@@ -13076,7 +13079,7 @@ function ensureAppSendRoomLoaded() {
             return;
         }
         var script = document.createElement("script");
-        script.src = "/js/app-send-room.js?z24-room-guest-pending-reply-1";
+        script.src = "/js/app-send-room.js?z25-logs-trace-off-1";
         script.async = true;
         script.defer = true;
         script.setAttribute("data-app-send-room", "1");

@@ -12,6 +12,24 @@ const cp = require("child_process");
 const crypto = require("crypto");
 const { monitorEventLoopDelay } = require("perf_hooks");
 const compression = require("compression");
+
+const APP_LOGS_ENABLED = /^(1|true|yes)$/i.test(String(process.env.APP_LOGS_ENABLED || process.env.DEBUG_LOGS || ""));
+const APP_TRACKING_ENABLED = /^(1|true|yes)$/i.test(String(process.env.APP_TRACKING_ENABLED || ""));
+
+if (!APP_LOGS_ENABLED) {
+    ["log", "info", "debug", "warn", "error", "trace"].forEach(function (method) {
+        if (typeof console[method] === "function") {
+            console[method] = function () { };
+        }
+    });
+}
+
+if (!APP_TRACKING_ENABLED) {
+    process.env.SOCKET_DIAG_ENABLED = "0";
+    process.env.PRESENCE_TRACE = "0";
+    process.env.ROOM_MESSAGE_TRACE_ENABLED = "0";
+}
+
 const app = express();
 app.disable("x-powered-by"); // إخفاء أن السيرفر يستخدم Express
 
@@ -486,7 +504,7 @@ const AccountPassword1 = String(process.env.SYSTEM_ACCOUNT2_PASSWORD || Config.S
 const EVENT_LOOP_BLOCK_LOG_FILE = path.join(__dirname, "tmp", "event-loop-blocks.log");
 const EVENT_LOOP_BLOCK_LOG_THRESHOLD_MS = Math.max(100, parseInt(process.env.EVENT_LOOP_BLOCK_LOG_THRESHOLD_MS || "100", 10) || 100);
 const EVENT_LOOP_BLOCK_SCOPE_SNAPSHOT_LIMIT = Math.max(1, parseInt(process.env.EVENT_LOOP_BLOCK_SCOPE_SNAPSHOT_LIMIT || "6", 10) || 6);
-const ROOM_MESSAGE_TRACE_ENABLED = /^(1|true|yes)$/i.test(String(process.env.ROOM_MESSAGE_TRACE_ENABLED || "0"));
+const ROOM_MESSAGE_TRACE_ENABLED = APP_TRACKING_ENABLED && /^(1|true|yes)$/i.test(String(process.env.ROOM_MESSAGE_TRACE_ENABLED || "0"));
 const ROOM_MESSAGE_LATENCY_LOG_FILE = path.join(__dirname, "tmp", "room-message-latency.log");
 const ROOM_LATENCY_EVENT_LOOP_SAMPLE_INTERVAL_MS = 250;
 const ROOM_LATENCY_EVENT_LOOP_RESOLUTION_MS = 20;
@@ -554,7 +572,7 @@ function snapshotEventLoopBlockScopes(now) {
 }
 
 function appendEventLoopBlockLog(entry) {
-    if (eventLoopBlockLogInitError || !entry || entry.lagMs == null) {
+    if (!APP_TRACKING_ENABLED || eventLoopBlockLogInitError || !entry || entry.lagMs == null) {
         return;
     }
     const line = JSON.stringify(Object.assign({
@@ -569,6 +587,9 @@ function appendEventLoopBlockLog(entry) {
 }
 
 function trackEventLoopBlockScope(label, meta, runner) {
+    if (!APP_TRACKING_ENABLED) {
+        return runner();
+    }
     const scopeId = beginEventLoopBlockScope(label, meta);
     let result;
     try {
@@ -687,23 +708,25 @@ function getRoomLatencyEventLoopSnapshot() {
     };
 }
 
-if (ROOM_MESSAGE_TRACE_ENABLED && !roomLatencyEventLoopInitError) {
+if (APP_TRACKING_ENABLED && ROOM_MESSAGE_TRACE_ENABLED && !roomLatencyEventLoopInitError) {
     startRoomLatencyEventLoopTracking();
 }
-app.use(function trackEventLoopBlockHttpScope(req, res, next) {
-    const requestLabel = "http:" + String(req.method || "GET") + " " + String(req.path || req.originalUrl || "/");
-    const scopeId = beginEventLoopBlockScope(requestLabel, {
-        method: req.method || "GET",
-        path: req.path || req.originalUrl || "/",
-        ip: req.ip || req.headers["x-forwarded-for"] || req.connection && req.connection.remoteAddress || ""
+if (APP_TRACKING_ENABLED) {
+    app.use(function trackEventLoopBlockHttpScope(req, res, next) {
+        const requestLabel = "http:" + String(req.method || "GET") + " " + String(req.path || req.originalUrl || "/");
+        const scopeId = beginEventLoopBlockScope(requestLabel, {
+            method: req.method || "GET",
+            path: req.path || req.originalUrl || "/",
+            ip: req.ip || req.headers["x-forwarded-for"] || req.connection && req.connection.remoteAddress || ""
+        });
+        const clearScope = function () {
+            endEventLoopBlockScope(scopeId);
+        };
+        res.on("finish", clearScope);
+        res.on("close", clearScope);
+        next();
     });
-    const clearScope = function () {
-        endEventLoopBlockScope(scopeId);
-    };
-    res.on("finish", clearScope);
-    res.on("close", clearScope);
-    next();
-});
+}
 var isVPN = false;
 var istime;
 var islaod;
@@ -28314,6 +28337,9 @@ io.on("connection", function (socket) {
                 });
             });
         } else if (data.cmd == "client_trace") {
+            if (!APP_TRACKING_ENABLED) {
+                return;
+            }
             if (typeof data.data != "object") {
                 return;
             }
