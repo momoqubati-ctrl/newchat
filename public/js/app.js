@@ -12510,7 +12510,7 @@ function ensureAppMessageRenderLoaded() {
             return;
         }
         var script = document.createElement("script");
-        script.src = "/js/app-message-render.js?v=20260508-room-actions-responsive-3";
+        script.src = "/js/app-message-render.js?v=20260513-room-render-stable-1";
         script.async = true;
         script.defer = true;
         script.setAttribute("data-app-message-render", "1");

@@ -94,6 +94,8 @@
             "align-items": "flex-start",
             gap: "8px",
             width: "100%",
+            "max-width": "100%",
+            "box-sizing": "border-box",
             direction: "ltr"
         });
         setImportantStyles(msgPicHost, {
@@ -124,9 +126,13 @@
         });
         setImportantStyles(msgMeta, {
             width: "auto",
+            "min-width": "0",
+            "max-width": "calc(100% - 54px)",
+            flex: "1 1 auto",
             margin: "0",
             padding: "0",
-            overflow: "visible"
+            overflow: "visible",
+            "box-sizing": "border-box"
         });
         setImportantStyles(headRow, {
             display: "flex",
@@ -134,6 +140,8 @@
             "justify-content": "flex-start",
             gap: "6px",
             width: "100%",
+            "max-width": "100%",
+            "min-width": "0",
             float: "none",
             "flex-wrap": "wrap",
             margin: "0"
@@ -155,18 +163,24 @@
             float: "none",
             padding: "0 2px",
             margin: "0",
-            "max-width": "none",
+            "max-width": "100%",
+            "min-width": "0",
             "white-space": "normal",
             overflow: "visible",
-            "text-overflow": "clip"
+            "text-overflow": "clip",
+            "overflow-wrap": "anywhere",
+            "word-break": "break-word"
         });
         setImportantStyles(msgBody, {
             display: "inline-block",
             float: "none",
             clear: "both",
+            "box-sizing": "border-box",
             padding: "6px 12px",
-            "min-width": "170px",
-            "max-width": "min(calc(100vw - 124px), 300px)",
+            "min-width": "120px",
+            "max-width": "min(calc(100vw - 156px), 300px)",
+            "min-height": "32px",
+            "line-height": "1.45",
             color: "#ffffff",
             "margin-top": "3px",
             "font-weight": "700",
@@ -174,6 +188,8 @@
             "text-align": "center",
             "border-radius": "18px",
             "margin-top": "0",
+            "overflow-wrap": "anywhere",
+            "word-break": "break-word",
             "box-shadow": "inset -3px 0 0 #f04452, 0 12px 22px rgba(11,140,57,.18)"
 
         });
@@ -188,8 +204,10 @@
             "align-items": "center",
             gap: "6px",
             "margin-top": "3px",
-            "max-width": "min(calc(100vw - 72px), 356px)",
+            "max-width": "min(calc(100vw - 72px), 386px)",
             width: "fit-content",
+            "min-width": "0",
+            "box-sizing": "border-box",
             "flex-wrap": "nowrap"
         });
         var actionsWrap = msgMeta.children(".room-msg-inline-actions").first();
@@ -208,7 +226,8 @@
             padding: "0",
             "flex-direction": "row",
             "flex-wrap": "nowrap",
-            "flex-shrink": "0"
+            "flex": "0 0 auto",
+            "min-width": "49px"
         });
         msg.children(".btn.minix.btn-primary.fa, .room-msg-inline-action").each(function () {
             var node = this;
@@ -486,7 +505,7 @@
         }
     }
     function appendPendingRoomActionPlaceholders(ctx, data) {
-        if (!ctx || !ctx.msgEl || !ctx.useBubbleMessageTheme || !power.delmsg) {
+        if (!ctx || !ctx.msgEl || !ctx.useBubbleMessageTheme) {
             return;
         }
         applyBubbleMessageTheme(ctx.msg);
@@ -506,7 +525,9 @@
             placeholder.style.pointerEvents = "none";
             actionsWrap.appendChild(placeholder);
         }
-        appendPlaceholder("room-msg-inline-action-delete room-local-delete-placeholder", "room-local-delete-placeholder", "fa-times");
+        if (power.delmsg) {
+            appendPlaceholder("room-msg-inline-action-delete room-local-delete-placeholder", "room-local-delete-placeholder", "fa-times");
+        }
         if (!data || !data.reply) {
             appendPlaceholder("room-msg-inline-action-reply room-local-reply-placeholder", "room-local-reply-placeholder", "fa-reply");
         }

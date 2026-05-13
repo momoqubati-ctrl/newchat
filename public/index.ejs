@@ -329,7 +329,7 @@
 
     <script type="text/javascript" src="/js/zuck-runtime.js?z1" defer data-cfasync="false"></script>
 
-    <script type="text/javascript" src="/js/app.js?v=20260512-arabic-gift-fix-1" defer
+    <script type="text/javascript" src="/js/app.js?v=20260513-room-render-stable-1" defer
         data-cfasync="false"></script>
     <script type="text/javascript" src="/js/app-mail.js?v=20260413-internal-mail-1" defer data-cfasync="false"></script>
     <link rel="stylesheet" href="/css/bubbles.css?v1" media="print" onload="this.media='all'" />
@@ -364,7 +364,31 @@
 
             width: 100% !important;
 
+            max-width: 100% !important;
+
+            box-sizing: border-box !important;
+
             direction: ltr !important;
+
+        }
+
+        .room-msg-theme-bubble .uzr.fl {
+
+            flex: 1 1 auto !important;
+
+            min-width: 0 !important;
+
+            max-width: calc(100% - 54px) !important;
+
+            box-sizing: border-box !important;
+
+        }
+
+        .room-msg-theme-bubble .uzr.fl > div.fl {
+
+            max-width: 100% !important;
+
+            min-width: 0 !important;
 
         }
 
@@ -380,11 +404,31 @@
 
             margin-top: 3px !important;
 
-            max-width: min(calc(100vw - 72px), 356px) !important;
+            max-width: min(calc(100vw - 72px), 386px) !important;
 
             width: fit-content !important;
 
+            min-width: 0 !important;
+
+            box-sizing: border-box !important;
+
             flex-wrap: nowrap !important;
+
+        }
+
+        .room-msg-theme-bubble .u-avatar-verified-shell {
+
+            flex: 0 0 46px !important;
+
+            width: 46px !important;
+
+            min-width: 46px !important;
+
+            max-width: 46px !important;
+
+            min-height: 46px !important;
+
+            box-sizing: border-box !important;
 
         }
 
@@ -420,7 +464,31 @@
 
             margin-top: 0 !important;
 
-            max-width: min(calc(100vw - 124px), 300px) !important;
+            min-width: 120px !important;
+
+            min-height: 32px !important;
+
+            max-width: min(calc(100vw - 156px), 300px) !important;
+
+            box-sizing: border-box !important;
+
+            line-height: 1.45 !important;
+
+            overflow-wrap: anywhere !important;
+
+            word-break: break-word !important;
+
+        }
+
+        .room-msg-theme-bubble .u-topic {
+
+            max-width: 100% !important;
+
+            min-width: 0 !important;
+
+            overflow-wrap: anywhere !important;
+
+            word-break: break-word !important;
 
         }
 
@@ -490,7 +558,9 @@
 
             flex-wrap: nowrap !important;
 
-            flex-shrink: 0 !important;
+            flex: 0 0 auto !important;
+
+            min-width: 49px !important;
 
         }
 
@@ -612,7 +682,7 @@
 
                 min-width: 0 !important;
 
-                max-width: calc(100vw - 118px) !important;
+                max-width: calc(100vw - 128px) !important;
 
                 padding: 6px 10px !important;
 
