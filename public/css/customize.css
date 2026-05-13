@@ -2364,6 +2364,10 @@ a#remove::before,
     font-weight: 800;
 }
 
+#d2bc>.wall-post-card .wall-comments-list:empty {
+    display: none !important;
+}
+
 #d2bc>.wall-post-card .wall-comment-item {
     display: grid !important;
     grid-template-columns: 38px 1fr !important;
@@ -2753,12 +2757,15 @@ a#remove::before,
     }
 
     #d2bc>.wall-post-card .wall-comment-composer {
-        grid-template-columns: 40px 1fr !important;
+        grid-template-columns: 36px 1fr 36px !important;
+        gap: 6px !important;
     }
 
-    #d2bc>.wall-post-card .wall-comment-send {
-        width: 40px !important;
-        min-width: 40px !important;
+    #d2bc>.wall-post-card .wall-comment-send,
+    #d2bc>.wall-post-card .wall-comment-emoji-btn {
+        width: 36px !important;
+        min-width: 36px !important;
+        height: 36px !important;
     }
 
     #d2bc>.wall-post-card .wall-comment-item {
