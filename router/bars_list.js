@@ -9,7 +9,7 @@ class GetBars {
         const sql = `
     CREATE TABLE IF NOT EXISTS bars (
       id INTEGER PRIMARY KEY AUTO_INCREMENT,
-       bcc VARCHAR(2000) DEFAULT '[]',
+       bcc TEXT,
       likes VARCHAR(2000) DEFAULT '[]',
       bg VARCHAR(255),
       bid VARCHAR(255),
@@ -20,7 +20,10 @@ class GetBars {
       topic VARCHAR(255),
       ucol VARCHAR(255),
       uid VARCHAR(255))`;
-        return this.dao.run(sql)
+        return this.dao.run(sql).then((res) => {
+            this.dao.run(`ALTER TABLE bars MODIFY bcc TEXT`).catch(() => {});
+            return res;
+        })
     }
 
     create(data) {

@@ -124,7 +124,7 @@
 
     <link rel="stylesheet" href="/css/safarihost.css?z206-stable-first-paint-1" />
     <link rel="stylesheet" href="/css/app-inline-extracted.min.css?z45-minified-assets-1" />
-    <link rel="stylesheet" href="/css/customize.css?v=20260512-arabic-gift-fix-1" />
+    <link rel="stylesheet" href="/css/customize.css?v=20260513-wall-comments-replies-1" />
 
     <link rel="stylesheet" href="/css/font-awesome.min.css?z200" media="print" onload="this.media='all'" />
     <noscript><link rel="stylesheet" href="/css/font-awesome.min.css?z200" /></noscript>
@@ -344,7 +344,7 @@
 
     <script type="text/javascript" src="/js/zuck-runtime.js?z1" defer data-cfasync="false"></script>
 
-    <script type="text/javascript" src="/js/app.js?v=20260513-upro-mobile-fullscreen-1" defer
+    <script type="text/javascript" src="/js/app.js?v=20260513-wall-comments-replies-1" defer
         data-cfasync="false"></script>
     <script type="text/javascript" src="/js/app-mail.js?v=20260413-internal-mail-1" defer data-cfasync="false"></script>
     <link rel="stylesheet" href="/css/bubbles.css?v1" media="print" onload="this.media='all'" />
@@ -1979,21 +1979,31 @@
 
         @media (max-width: 640px) {
             #upro {
+                inset: 0 !important;
                 padding: 0 !important;
+                overflow: hidden !important;
+                width: 100% !important;
+                height: 100vh !important;
+                height: 100dvh !important;
             }
 
             #upro .modal-dialog.upro-dialog {
-                width: 100vw !important;
-                max-width: 100vw !important;
+                position: fixed !important;
+                inset: 0 !important;
+                width: 100% !important;
+                max-width: 100% !important;
                 height: 100vh !important;
                 height: 100dvh !important;
                 margin: 0 !important;
                 padding: 0 !important;
+                transform: none !important;
             }
 
             #upro .modal-content.upro-profile-modal {
-                width: 100vw !important;
-                max-width: 100vw !important;
+                position: fixed !important;
+                inset: 0 !important;
+                width: 100% !important;
+                max-width: 100% !important;
                 height: 100vh !important;
                 height: 100dvh !important;
                 min-height: 100vh !important;
@@ -2015,8 +2025,8 @@
             }
 
             #upro .profile-modal {
-                width: 100vw !important;
-                max-width: 100vw !important;
+                width: 100% !important;
+                max-width: 100% !important;
                 height: 100vh !important;
                 height: 100dvh !important;
                 max-height: 100vh !important;

@@ -924,6 +924,62 @@
         );
     }
 
+    function createWallReplyNode(replyData) {
+        var reply = replyData || {};
+        var replyPic = removegifpic(String(reply.pic || ""));
+        var replyAuthor = String(reply.topic || reply.user || "عضو");
+        var replyText = String(reply.pccus || reply.msg || "");
+        var replyTime = String(reply.time || "الآن");
+        return $(
+            '<div class="wall-comment-reply">' +
+            '<img class="wall-comment-reply-avatar" src="' + replyPic + '" alt="">' +
+            '<div class="wall-comment-reply-body">' +
+            '<div><span class="wall-comment-reply-author">' + replyAuthor + '</span><span class="wall-comment-reply-time">' + replyTime + '</span></div>' +
+            '<div class="wall-comment-reply-text">' + replyText + '</div>' +
+            '</div>' +
+            '</div>'
+        );
+    }
+
+    createWallCommentNode = function (commentData, postBid, commentIndex) {
+        var comment = commentData || {};
+        var commentPic = removegifpic(String(comment.pic || ""));
+        var commentAuthor = String(comment.pccus || comment.user || "عضو");
+        var commentText = String(comment.topic || comment.msg || "");
+        var commentCid = String(comment.cid || "");
+        var replies = parseArrayPayload(comment.replies);
+        var item = $(
+            '<div class="wall-comment-item">' +
+            '<img class="wall-comment-avatar" src="' + commentPic + '" alt="">' +
+            '<div class="wall-comment-bubble">' +
+            '<div class="wall-comment-author">' + commentAuthor + "</div>" +
+            '<div class="wall-comment-text">' + commentText + "</div>" +
+            '<div class="wall-comment-actions">' +
+            '<button type="button" class="wall-comment-reply-toggle" onclick="return toggleWallCommentReplyForm(this,event)">رد</button>' +
+            (replies.length ? '<button type="button" class="wall-comment-replies-toggle" onclick="return toggleWallCommentReplies(this,event)">عرض الردود (' + replies.length + ')</button>' : '') +
+            '</div>' +
+            '<div class="wall-comment-reply-form" style="display:none;">' +
+            '<input class="wall-comment-reply-input" type="text" placeholder="اكتب رداً...">' +
+            '<button type="button" class="wall-comment-reply-send" onclick="return sendWallCommentReply(this,event)">إرسال</button>' +
+            '</div>' +
+            '<div class="wall-comment-replies" style="display:none;"></div>' +
+            "</div>" +
+            "</div>"
+        );
+        item.attr("data-comment-cid", commentCid);
+        item.attr("data-comment-index", String(commentIndex || 0));
+        item.attr("data-post-bid", String(postBid || comment.bid || ""));
+        var repliesWrap = item.find(".wall-comment-replies").first();
+        $.each(replies, function (i, reply) {
+            repliesWrap.append(createWallReplyNode(reply));
+        });
+        return item;
+    };
+    if (typeof window !== "undefined") {
+        window.createWallCommentNode = createWallCommentNode;
+        window.createWallReplyNode = createWallReplyNode;
+    }
+
     function createWallStatsRow(data, likeCount, commentCount) {
         var statsRow = $('<div class="wall-post-stats"></div>');
         var viewsCount = resolveWallViewCount(data);
@@ -1040,7 +1096,7 @@
             var commentBox = $(buildWallCommentBoxMarkup(data.bid));
             var commentsWrap = $('<div class="bccos wall-comments-list" style="display:none;"></div>');
             $.each(commentsPayload, function (i, e) {
-                createWallCommentNode(e).prependTo(commentsWrap);
+                createWallCommentNode(e, data.bid, i).prependTo(commentsWrap);
             });
         }
         actionsRow.append(

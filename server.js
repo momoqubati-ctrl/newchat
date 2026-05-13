@@ -27217,10 +27217,17 @@ io.on("connection", function (socket) {
                 BarsRepo.getById(data.data.bid).then((isiscomms) => {
                     if (isiscomms) {
                         if (isiscomms.bcc) {
-                            listcomment = JSON.parse(isiscomms.bcc);
+                            try {
+                                listcomment = JSON.parse(isiscomms.bcc);
+                            } catch (error) {
+                                listcomment = [];
+                            }
                         }
 
-                        listcomment.push({ bid: data.data.bid, pic: UserInfo[socket.id].pic, topic: UserInfo[socket.id].topic.split("<").join("&#x3C;"), pccus: data.data.c.split("<").join("&#x3C;").slice(0, 100) });
+                        listcomment.push({ cid: "c" + Date.now() + "_" + Math.random().toString(36).slice(2, 8), bid: data.data.bid, pic: UserInfo[socket.id].pic, topic: UserInfo[socket.id].topic.split("<").join("&#x3C;"), pccus: data.data.c.split("<").join("&#x3C;").slice(0, 100), replies: [] });
+                        if (listcomment.length > 30) {
+                            listcomment = listcomment.slice(listcomment.length - 30);
+                        }
                         BarsRepo.updateComment({ bid: data.data.bid, bcc: JSON.stringify(listcomment) }).then((iscomm) => {
                             if (iscomm) {
                                 UsersRepo.getByLid(isiscomms.lid).then(function (uid) {
@@ -27242,10 +27249,103 @@ io.on("connection", function (socket) {
                                         });
                                     }
                                 });
-                                io.emit("msg", { cmd: "bcco", data: { bid: data.data.bid, pic: UserInfo[socket.id].pic, topic: UserInfo[socket.id].topic, pccus: data.data.c.split("<").join("&#x3C;").slice(0, 100) } });
+                                var savedComment = listcomment[listcomment.length - 1] || {};
+                                io.emit("msg", { cmd: "bcco", data: { cid: savedComment.cid || "", replies: [], bid: data.data.bid, pic: UserInfo[socket.id].pic, topic: UserInfo[socket.id].topic, pccus: data.data.c.split("<").join("&#x3C;").slice(0, 100) } });
                             }
                         });
                     }
+                });
+            }
+        } else if (data.cmd == "sco_reply") {
+            if (typeof data.data != "object") {
+                return;
+            }
+            if (!data.data["c"] || !data.data["bid"]) {
+                return;
+            }
+            if (typeof data.data.c != "string" || typeof data.data.bid != "string") {
+                return;
+            }
+            if (UserInfo[socket.id]) {
+                if (UserInfo[socket.id].rep < SiteSetting["bclikes"]) {
+                    socket.emit("msg", {
+                        cmd: "not",
+                        data: {
+                            topic: "",
+                            force: 1,
+                            msg: SiteSetting["bclikes"] + " عدد اللايكات المطلوبة للرد ",
+                            user: "",
+                        },
+                    });
+                    return;
+                }
+                var replyText = data.data.c.split("<").join("&#x3C;").trim().slice(0, 100);
+                if (!replyText) {
+                    socket.emit("msg", {
+                        cmd: "not",
+                        data: {
+                            topic: "",
+                            force: 1,
+                            msg: "الرجاء كتابة رد",
+                            user: "",
+                        },
+                    });
+                    return;
+                }
+                BarsRepo.getById(data.data.bid).then((isiscomms) => {
+                    if (!isiscomms) {
+                        return;
+                    }
+                    var listcomment = [];
+                    try {
+                        listcomment = isiscomms.bcc ? JSON.parse(isiscomms.bcc) : [];
+                    } catch (error) {
+                        listcomment = [];
+                    }
+                    if (!Array.isArray(listcomment) || !listcomment.length) {
+                        return;
+                    }
+                    var targetCid = String(data.data.cid || "");
+                    var targetIndex = Math.max(0, parseInt(data.data.index, 10) || 0);
+                    var commentIndex = -1;
+                    if (targetCid) {
+                        commentIndex = listcomment.findIndex((item) => item && String(item.cid || "") === targetCid);
+                    }
+                    if (commentIndex === -1 && listcomment[targetIndex]) {
+                        commentIndex = targetIndex;
+                    }
+                    if (commentIndex === -1 || !listcomment[commentIndex]) {
+                        return;
+                    }
+                    if (!listcomment[commentIndex].cid) {
+                        listcomment[commentIndex].cid = "c" + Date.now() + "_" + Math.random().toString(36).slice(2, 8);
+                    }
+                    if (!Array.isArray(listcomment[commentIndex].replies)) {
+                        listcomment[commentIndex].replies = [];
+                    }
+                    var reply = {
+                        rid: "r" + Date.now() + "_" + Math.random().toString(36).slice(2, 8),
+                        pic: UserInfo[socket.id].pic,
+                        topic: UserInfo[socket.id].topic.split("<").join("&#x3C;"),
+                        pccus: replyText,
+                        time: "الآن"
+                    };
+                    listcomment[commentIndex].replies.push(reply);
+                    if (listcomment[commentIndex].replies.length > 10) {
+                        listcomment[commentIndex].replies = listcomment[commentIndex].replies.slice(listcomment[commentIndex].replies.length - 10);
+                    }
+                    BarsRepo.updateComment({ bid: data.data.bid, bcc: JSON.stringify(listcomment) }).then((iscomm) => {
+                        if (iscomm) {
+                            io.emit("msg", {
+                                cmd: "bcco_reply",
+                                data: Object.assign({
+                                    bid: data.data.bid,
+                                    cid: listcomment[commentIndex].cid,
+                                    index: commentIndex
+                                }, reply)
+                            });
+                        }
+                    });
                 });
             }
         } else if (data.cmd == "likebc") {

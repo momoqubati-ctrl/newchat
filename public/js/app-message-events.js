@@ -1013,13 +1013,45 @@
                 case "bcco":
                     if (myid) {
                         var ee = $(".bid" + data.bid + "  .bccos");
-                        $('<div style="border-top: 1px solid rgba(0,0,0,0.1);width: 100%;padding: 2px" class="fl"><div class="fl" style="width: 87%;text-align: right;" c><span class="fr" style="width: 100%;">' +
-                            data.topic +
-                            '</span><span class="fl" style="color: #7e7c7c;width: 100%">' +
-                            data.pccus +
-                            '</span></div><img class="fr" src="' +
-                            data.pic +
-                            '" style="width: 30px;height: 37px;border-radius: 50%;border: 1px solid #616161;"></div>').prependTo(ee);
+                        if (typeof window.createWallCommentNode === "function") {
+                            var nextIndex = ee.children(".wall-comment-item").length;
+                            window.createWallCommentNode(data, data.bid, nextIndex).prependTo(ee);
+                        } else {
+                            $('<div style="border-top: 1px solid rgba(0,0,0,0.1);width: 100%;padding: 2px" class="fl"><div class="fl" style="width: 87%;text-align: right;" c><span class="fr" style="width: 100%;">' +
+                                data.topic +
+                                '</span><span class="fl" style="color: #7e7c7c;width: 100%">' +
+                                data.pccus +
+                                '</span></div><img class="fr" src="' +
+                                data.pic +
+                                '" style="width: 30px;height: 37px;border-radius: 50%;border: 1px solid #616161;"></div>').prependTo(ee);
+                        }
+                    };
+                    break;
+                case "bcco_reply":
+                    if (myid) {
+                        var card = $(".bid" + data.bid);
+                        var target = $();
+                        if (data.cid) {
+                            target = card.find('.wall-comment-item[data-comment-cid="' + String(data.cid).replace(/"/g, '\\"') + '"]').first();
+                        }
+                        if (!target.length) {
+                            target = card.find(".wall-comment-item").eq(parseInt(data.index, 10) || 0);
+                        }
+                        if (target.length && typeof window.createWallReplyNode === "function") {
+                            var repliesBox = target.find(".wall-comment-replies").first();
+                            if (!repliesBox.length) {
+                                repliesBox = $('<div class="wall-comment-replies" style="display:none;"></div>').appendTo(target.find(".wall-comment-bubble").first());
+                            }
+                            repliesBox.append(window.createWallReplyNode(data));
+                            repliesBox.stop(true, true).slideDown(160);
+                            var toggle = target.find(".wall-comment-replies-toggle").first();
+                            var count = repliesBox.children(".wall-comment-reply").length;
+                            if (!toggle.length) {
+                                $('<button type="button" class="wall-comment-replies-toggle" onclick="return toggleWallCommentReplies(this,event)">عرض الردود (' + count + ')</button>').appendTo(target.find(".wall-comment-actions").first());
+                            } else {
+                                toggle.text("عرض الردود (" + count + ")");
+                            }
+                        }
                     };
                     break;
                 case "bc":

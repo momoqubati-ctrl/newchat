@@ -4164,6 +4164,63 @@ function toggleWallComments(el, ev) {
     }
     return false;
 }
+function toggleWallCommentReplyForm(el, ev) {
+    if (ev && typeof ev.preventDefault === "function") ev.preventDefault();
+    if (ev && typeof ev.stopPropagation === "function") ev.stopPropagation();
+    var item = $(el).closest(".wall-comment-item");
+    var form = item.find(".wall-comment-reply-form").first();
+    if (form.length) {
+        form.stop(true, true).slideToggle(160);
+        form.find(".wall-comment-reply-input").first().focus();
+    }
+    return false;
+}
+function toggleWallCommentReplies(el, ev) {
+    if (ev && typeof ev.preventDefault === "function") ev.preventDefault();
+    if (ev && typeof ev.stopPropagation === "function") ev.stopPropagation();
+    var item = $(el).closest(".wall-comment-item");
+    var replies = item.find(".wall-comment-replies").first();
+    if (replies.length) {
+        replies.stop(true, true).slideToggle(160);
+    }
+    return false;
+}
+function sendWallCommentReply(el, ev) {
+    if (ev && typeof ev.preventDefault === "function") ev.preventDefault();
+    if (ev && typeof ev.stopPropagation === "function") ev.stopPropagation();
+    var button = $(el);
+    var item = button.closest(".wall-comment-item");
+    var input = item.find(".wall-comment-reply-input").first();
+    var replyText = $.trim(input.val() || "");
+    var bid = String(item.attr("data-post-bid") || item.closest(".wall-post-card").attr("class") || "");
+    if (bid.indexOf("bid") !== -1) {
+        var match = bid.match(/\bbid([^ \t\r\n]+)/);
+        bid = match && match[1] ? match[1] : bid;
+    }
+    if (!replyText) {
+        input.focus();
+        return false;
+    }
+    if (!bid) {
+        return false;
+    }
+    button.prop("disabled", true).addClass("disabled");
+    send("sco_reply", {
+        bid: bid,
+        cid: String(item.attr("data-comment-cid") || ""),
+        index: parseInt(item.attr("data-comment-index"), 10) || 0,
+        c: replyText
+    });
+    input.val("");
+    item.find(".wall-comment-reply-form").first().stop(true, true).slideUp(160);
+    setTimeout(function () {
+        button.prop("disabled", false).removeClass("disabled");
+    }, 900);
+    return false;
+}
+window.toggleWallCommentReplyForm = toggleWallCommentReplyForm;
+window.toggleWallCommentReplies = toggleWallCommentReplies;
+window.sendWallCommentReply = sendWallCommentReply;
 function toggleWallComposerMenu() {
     var menu = $(".wall-composer-menu");
     if (!menu.length) {
@@ -12528,7 +12585,7 @@ function ensureAppMessageRenderLoaded() {
             return;
         }
         var script = document.createElement("script");
-        script.src = "/js/app-message-render.js?v=20260513-room-decor-stable-1";
+        script.src = "/js/app-message-render.js?v=20260513-wall-comments-replies-1";
         script.async = true;
         script.defer = true;
         script.setAttribute("data-app-message-render", "1");
